@@ -1,3 +1,5 @@
+from kivy.clock import Clock
+
 from app.ui.hooks import wire
 from app.ui.widgets.styled_button import StyledButton
 from app.ui.widgets.user_picker import UserPickerForm
@@ -7,6 +9,12 @@ def _form(**hooks) -> UserPickerForm:
     form = UserPickerForm()
     wire(form, **hooks)
     return form
+
+
+def _height(panel) -> float:
+    """The panel's height once laid out: it takes what it shows at Kivy's next layout, as its form does."""
+    Clock.tick()
+    return panel.height
 
 
 def _row_button(form: UserPickerForm, text: str) -> StyledButton:
@@ -34,13 +42,13 @@ def test_form_create_blocked_for_short_name():
 def test_form_existing_panel_hidden_when_no_users():
     form = _form()
     form.populate_users([])
-    assert not form._list.children and form._list.height == 0
+    assert not form._list.children and _height(form._list) == 0
 
 
 def test_form_existing_panel_shown_when_users_exist():
     form = _form()
     form.populate_users([{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}])
-    assert form._list.children and form._list.height > 0
+    assert form._list.children and _height(form._list) > 0
 
 
 def test_form_pick_existing_callback_fires():
@@ -54,7 +62,7 @@ def test_form_pick_existing_callback_fires():
 def test_show_duplicate_error_populates_inline_region():
     form = _form()
     form.show_duplicate_error(user_id=42, name="Alice")
-    assert form._prompt.children and form._prompt.height > 0
+    assert form._prompt.children and _height(form._prompt) > 0
     assert "Alice" in form._prompt.label.text
 
 
@@ -69,16 +77,16 @@ def test_use_existing_button_fires_pick_callback():
 def test_use_existing_clears_error_region():
     form = _form()
     form.show_duplicate_error(user_id=42, name="Alice")
-    assert form._prompt.children and form._prompt.height > 0
+    assert form._prompt.children and _height(form._prompt) > 0
     form._prompt.use_existing.dispatch("on_release")
-    assert not form._prompt.children and form._prompt.height == 0
+    assert not form._prompt.children and _height(form._prompt) == 0
 
 
 def test_change_name_button_clears_error_region():
     form = _form()
     form.show_duplicate_error(user_id=1, name="X")
     form._prompt.change_name.dispatch("on_release")
-    assert not form._prompt.children and form._prompt.height == 0
+    assert not form._prompt.children and _height(form._prompt) == 0
 
 
 def test_clear_resets_input_and_error():
@@ -87,7 +95,7 @@ def test_clear_resets_input_and_error():
     form.show_duplicate_error(user_id=1, name="X")
     form.clear()
     assert form._name_input.text == ""
-    assert not form._prompt.children and form._prompt.height == 0
+    assert not form._prompt.children and _height(form._prompt) == 0
 
 
 def test_typing_filters_existing_profiles_list():
@@ -103,7 +111,7 @@ def test_typing_filters_existing_profiles_list():
     form._name_input.text = "al"  # case-insensitive substring
     # Two matches: "Alice", "Alfred"
     assert "(2)" in form._list.header.text
-    assert form._list.children and form._list.height > 0
+    assert form._list.children and _height(form._list) > 0
     assert "matches" in form._list.header.text.lower()
 
 
@@ -112,7 +120,7 @@ def test_typing_unique_name_collapses_dropdown():
     form.populate_users([{"id": 1, "name": "Alice"}])
     form._name_input.text = "Bob"
     # No matches → panel hidden
-    assert not form._list.children and form._list.height == 0
+    assert not form._list.children and _height(form._list) == 0
 
 
 def test_clearing_input_restores_full_list():
@@ -122,9 +130,9 @@ def test_clearing_input_restores_full_list():
         {"id": 2, "name": "Bob"},
     ])
     form._name_input.text = "xyz"
-    assert not form._list.children and form._list.height == 0
+    assert not form._list.children and _height(form._list) == 0
     form._name_input.text = ""
-    assert form._list.children and form._list.height > 0
+    assert form._list.children and _height(form._list) > 0
     assert "(2)" in form._list.header.text
 
 

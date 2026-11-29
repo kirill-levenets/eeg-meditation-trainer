@@ -60,6 +60,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The Session screen's alerts show in full** (#129): at the larger text sizes the stale-data stop showed only "Check headset and battery.", and the recording-limit and power-line warnings, which wrap on a phone's screen, showed only their last line.
+  Settings › Device's "Found 2 MindWave devices" prompt and the "already exists" line under a long profile name are no longer cut at the larger text sizes either, and the profile picker's **Use existing** button no longer repeats the name shown above it, which a long name ran out of.
 - **A custom formula whose `avg()` window is too large a number to be one (`avg(alpha1, 1e400)`) is refused** with "window size must be 1-600": the app crashed on it.
 - **Exports leave nothing behind in the app's storage**: after a session's CSV (on Android) or a selection's ZIP was copied to Documents, its private copy stayed in the app's storage.
 - **A session's CSV that couldn't be copied to Documents says so and where it is kept**: the message pointed to a Share button the app doesn't have.

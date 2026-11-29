@@ -22,12 +22,15 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
+from app.config import APP
 from app.crash_handler import CrashDialog, _themed_makers
 from app.session.manager import LiveScore
+from app.session.session_watch import LIMIT_ALERT, LOW_BATTERY_ALERT, NOISE_ALERT, STALE_DATA_ALERT
 from app.settings.registry import Setting, SettingsStore
 from app.storage.database import DatabaseManager
 from app.ui.diary_screen import DiaryScreen
 from app.ui.graph_kinds import GraphKind
+from app.ui.headset import PICK_PROMPT
 from app.ui.history_screen import HistoryScreen
 from app.ui.hooks import wire
 from app.ui.live_session import LiveSessionScreen
@@ -383,6 +386,11 @@ def _frames(n: int = 6) -> None:
 # The widest values the stats bar shows: a slot that can't hold one runs it into the next (#113).
 WIDE_SCORE = LiveScore(value=188, target=120, streak=3599, average=187.55, segmented=True, time_above=3599,
                        longest_streak=3599)
+# Each alert the Session screen shows, at its longest (a battery is warned about below 20 %).
+ALERTS = (STALE_DATA_ALERT, LIMIT_ALERT.format(hours=APP.SESSION_MAX_SECONDS // 3600), LOW_BATTERY_ALERT.format(pct=19),
+          NOISE_ALERT.format(freq=60))
+PICK = PICK_PROMPT.format(count=2)
+LONG_NAME = "Mock profile with a long name"
 
 
 def _session_states(screen):
@@ -391,6 +399,8 @@ def _session_states(screen):
     yield " a filled stats bar", lambda: (screen.graphs.metrics.set_series_name("custom_formula", "Alpha calm, evening"),
                                           screen.set_training_series("custom_formula"), screen.stats.update(WIDE_SCORE))
     yield " its AVG side", lambda: screen.stats.set_mode("aggregate")
+    for k, alert in enumerate(ALERTS):
+        yield f" alert {k}", lambda alert=alert: screen.show_alert(alert)
     yield " saved card", lambda: screen.end_card.show(
         1, {"duration": 1500, "threshold_used": 60, "avg_shamatha": 72, "time_above_threshold": 610,
             "longest_streak": 270}, title="2026-10-10 07:30 - Mock with a name too long for one line")
@@ -417,6 +427,9 @@ def _settings_states(screen):
         screen.device.show_power_state("Android's battery optimisation is on: with the screen locked, the phone may "
                                        "close the app and end a session.", battery=True, maker="App launch"),
         screen.device._device_section.open())
+    yield " pick prompt", lambda: screen.device.focus_device_section(PICK)
+    yield " taken name", lambda: (screen.profile.picker.show_duplicate_error(2, LONG_NAME),
+                                  screen._accordion._sections[0].open())
 
 
 PROGRAM = [{"minutes": 10, "formula": "shamatha_score", "target": 60, "end_sound": "warble"},
@@ -542,6 +555,41 @@ def test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal(phone
     assert found[LARGEST] - found[1.0] == set()
 
 
+def _cut_and_shown(root, where: str) -> tuple[set, set[str]]:
+    """The texts its boxes cut, and the texts it shows at all (a box 0 tall shows none, and `_outgrown` passes it)."""
+    return _outgrown(root, where), {w.text for w in root.walk() if isinstance(w, Label) and w.width > 1 and w.height > 1}
+
+
+@pytest.mark.parametrize("scale", [1.0, LARGEST])
+def test_no_message_set_after_its_screen_is_built_is_cut(phone, scale):
+    """An alert, Settings › Device's pick prompt and a taken profile name take a box as tall as their text: the check
+    above passes a text its box already cuts at the normal size, as it did a wrapping alert (#129)."""
+    F.set_scale(scale)
+    found = _check_views(phone, _cut_and_shown)
+    cut = {text for outgrown, _shown in found for _where, text in outgrown}
+    shown = set().union(*(texts for _outgrown, texts in found))
+    assert {text for text in cut if text in {*ALERTS, PICK} or LONG_NAME in text} == set()
+    assert {*ALERTS, PICK} <= shown and any(LONG_NAME in text for text in shown)
+
+
+def test_a_message_that_goes_leaves_no_room(phone):
+    """Without its message, the Session screen's alert line, Settings › Device's banner and the profile name prompt
+    are 0 tall, as they were before it came."""
+    session, settings = LiveSessionScreen(), SettingsScreen()
+    phone.add_widget(session)
+    session.show_alert(ALERTS[0])
+    settings.device.focus_device_section(PICK)
+    settings.profile.picker.show_duplicate_error(2, LONG_NAME)
+    _frames()
+    boxes = (session._alert_label, settings.device._device_picker_banner, settings.profile.picker._prompt)
+    assert all(box.height > 0 for box in boxes)
+    session.hide_alert()
+    settings.device.clear_picker_banner()
+    settings.profile.picker.clear()
+    _frames()
+    assert [box.height for box in boxes] == [0, 0, 0]
+
+
 
 def test_the_stats_bars_titles_and_values_keep_to_their_thirds(phone):
     """On a 360 dp phone at the largest size, with its widest values: a title or value wider than its third runs into
@@ -584,7 +632,8 @@ def test_the_largest_size_also_fits_at_a_phones_pixel_density():
     checks = [f"{__file__}::{name}" for name in ("test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal",
                                                  "test_narrow_buttons_keep_their_text_on_one_line_at_the_largest_size",
                                                  "test_the_timer_pill_holds_every_timer_on_one_line",
-                                                 "test_the_stats_bars_titles_and_values_keep_to_their_thirds")]
+                                                 "test_the_stats_bars_titles_and_values_keep_to_their_thirds",
+                                                 "test_no_message_set_after_its_screen_is_built_is_cut")]
     # On this run's display (no second Xvfb to start); only the density differs.
     run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "no:xvfb", *checks],
                          env={**os.environ, "KIVY_METRICS_DENSITY": PHONE_DENSITY}, capture_output=True, text=True,

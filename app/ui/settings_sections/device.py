@@ -10,7 +10,7 @@ from app.logger import logger
 from app.ui.device_labels import MAX_DEVICE_ALIAS, device_row_text
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import checkbox_row
-from app.ui.theme import C, F, Icons, S, ThemedLabel, fit_height_to_text, text_fills_box
+from app.ui.theme import C, F, Icons, S, ThemedLabel, fit_height_to_text, message_label, text_fills_box
 from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.styled_button import StyledButton
 
@@ -50,9 +50,8 @@ class DeviceSection:
 
     def _build_status(self, section) -> None:
         """The banner that asks for a pick (empty until focus_device_section), the link's status and the mode line."""
-        self._device_picker_banner = ThemedLabel(text="", font_size=F.BODY, color=C.WARM, bold=True, size_hint_y=None,
-                                                 height=0, halign="left", valign="middle", opacity=0)
-        text_fills_box(self._device_picker_banner)
+        # The two-line prompt is 48 dp at the normal size.
+        self._device_picker_banner = message_label(dp(8), font_size=F.BODY, color=C.WARM, bold=True, halign="left")
         section.add_widget(self._device_picker_banner)
         self._device_status_label = ThemedLabel(text="Not connected", font_size=F.BODY, size_hint_y=None,
                                                 height=dp(24), color=C.DISCONNECTED, halign="left")
@@ -246,18 +245,7 @@ class DeviceSection:
 
     def clear_picker_banner(self) -> None:
         """Start's pick-one prompt is answered: a headset picked or connected, Mock Data, or another profile."""
-        self._set_device_picker_banner("")
-
-    def _set_device_picker_banner(self, message: str) -> None:
-        """Show or hide the picker banner above the device list."""
-        if message:
-            self._device_picker_banner.text = message
-            self._device_picker_banner.height = dp(48)
-            self._device_picker_banner.opacity = 1
-        else:
-            self._device_picker_banner.text = ""
-            self._device_picker_banner.height = 0
-            self._device_picker_banner.opacity = 0
+        self._device_picker_banner.text = ""
 
     def focus_device_section(self, message: str = "") -> None:
         """Open the Device accordion, scroll it into view, and surface a prompt.
@@ -268,10 +256,7 @@ class DeviceSection:
         """
         if hasattr(self, "_device_section") and self._device_section is not None:
             self._device_section.open()
-        if message:
-            self._set_device_picker_banner(message)
-        else:
-            self._set_device_picker_banner("")
+        self._device_picker_banner.text = message  # the banner over the device list; none for no message
 
         def _scroll(_dt):
             scroll = self._scroll

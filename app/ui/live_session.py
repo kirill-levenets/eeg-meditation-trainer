@@ -12,7 +12,7 @@ from app.ui.session_sections.end_card import EndCard
 from app.ui.session_sections.header import SessionHeader
 from app.ui.session_sections.live_graphs import LiveGraphs
 from app.ui.session_sections.stats_strip import StatsStrip
-from app.ui.theme import C, F, S, ThemedLabel, fill_background, text_fills_box
+from app.ui.theme import C, F, S, fill_background, message_label
 
 _GRAPH_MIN_FIXED = dp(400)  # the graph fills what the page leaves it from this height; below, the page scrolls
 _GRAPH_FLOOR = dp(240)  # never shorter
@@ -38,9 +38,7 @@ class LiveSessionScreen(Screen):
         fill_background(root, C.BG)
         self.header = SessionHeader()
         root.add_widget(self.header)
-        self._alert_label = ThemedLabel(text="", size_hint_y=None, height=dp(0), font_size=F.SMALL, color=C.WARM,
-                                        halign="center")
-        text_fills_box(self._alert_label)
+        self._alert_label = message_label(dp(2), font_size=F.SMALL, color=C.WARM, halign="center")  # a line: 18 dp
         root.add_widget(self._alert_label)
         self.graphs = LiveGraphs()
         root.add_widget(self.graphs.toggle)
@@ -89,12 +87,9 @@ class LiveSessionScreen(Screen):
         self.graphs.metrics.set_start_wall_time(epoch)
 
     def show_alert(self, text: str) -> None:
-        """Show a warning banner below the header."""
+        """Show a warning banner below the header, as tall as its text."""
         self._alert_label.text = text
-        lines = max(1, text.count("\n") + 1)
-        self._alert_label.height = dp(18) * lines
 
     def hide_alert(self) -> None:
         self._alert_label.text = ""
-        self._alert_label.height = dp(0)
 

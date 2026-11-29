@@ -88,6 +88,9 @@ With no active user the first-run popup (the user gate) is shown.
 - **Boxes that hold text follow it; text in a box that can't stops growing.** At 150 % a fixed box cuts text off or wraps it, so:
   - a multi-line label takes its text's height (`fit_height_to_text(label)`; the same test fails on a multi-line `ThemedLabel` with a fixed height);
     a label whose text is placed by its `halign`/`valign` lays it out in its whole box (`text_fills_box(label)`), and one that only wraps at its width binds that alone (`text_wraps_at_width(label)`, which `fit_height_to_text` builds on);
+    a line for a message set after it is built is `message_label(padding_y, …)` (the Session screen's alert line, Settings › Device's pick prompt, the profile name prompt): fitted the same way, its room above and below as padding;
+    without a message it is 0 tall, since Kivy sizes an empty text 0 whatever its padding, and the box around it follows its content;
+    `tests/test_text_size.py` shows each message at 100 % and 150 %, since its box check passes a text already cut at 100 %;
     a row of a wrapping label beside fixed-height controls is as tall as the label, at least its old height, with the controls centred (`fit_row_to_text(row, label, min_height)`: Settings' checkbox rows, Marker Hotkey, History's list heading);
   - a box sized for its text takes `F.box(n)` (a plain `dp(n) * F.SCALE`, up to a cap when its text is capped) and re-reads it in an `F.add_listener`:
     the band table's rows and columns, the 14-day chart's margins and label boxes, the saved card's notes field, the Session screen's status line;
@@ -120,7 +123,7 @@ With no active user the first-run popup (the user gate) is shown.
 
 - **Icons** (`app/assets/fonts/materialdesignicons-webfont.ttf`): Material Design Icons font, registered as `'Icons'`; the `ICONS_AVAILABLE` flag allows a graceful fallback if the font is missing.
 - **App icons** (`app/assets/icons/`): Generated EEG brainwave icon (512/192/128/48 PNG + ICO + ICNS), presplash for Android.
-- **Shared widgets** (`widgets/`): `UserPickerForm` (the first-run popup and Settings → User Profile): the existing profiles filtered by the name typed (`_ProfileList`), a name input, and under it what is wrong with the name (`_NamePrompt`: too short, or taken, with an inline "Use existing 'X'" / "Change name" choice; it holds the profile it offers, dropped whenever it hides).
+- **Shared widgets** (`widgets/`): `UserPickerForm` (the first-run popup and Settings → User Profile): the existing profiles filtered by the name typed (`_ProfileList`), a name input, and under it what is wrong with the name (`_NamePrompt`: too short, or taken, with an inline "Use existing" / "Change name" choice; it holds the profile it offers, dropped whenever it hides).
   Its handlers are hooks (`on_create`, `on_pick`, `on_count`, `on_delete`): unwired, a row shows no session count and no delete button.
   `ChoiceToggle` (`widgets/choice_toggle.py`) is a switch whose every position shows what it picks: one button per choice, the chosen one filled and bold, the others outlined and muted, so they read on a card as on the screen;
   every switch between views or modes uses it, each with its own button size: the Session screen's Metrics / Raw EEG and its stats bar's LIVE / AVG, History's Cal / 14d,

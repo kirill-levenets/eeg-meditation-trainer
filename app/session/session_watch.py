@@ -7,6 +7,13 @@ from app.logger import logger
 from app.session.session_events import Alert, LinkChanged
 from app.session.session_run import SessionRun
 
+# The alert each check shows on the Session screen.
+LIMIT_ALERT = "Session recording limit reached ({hours}h). Session saved. Start a new one to continue."
+STALE_DATA_ALERT = "No EEG data. Session stopped.\nCheck headset and battery."
+LOW_BATTERY_ALERT = "Low headset battery ({pct}%)."
+NOISE_ALERT = ("Warning: {freq} Hz power line noise detected. "
+               "Check notch filter setting or move away from electrical equipment.")
+
 
 class SessionWatch:
     """Tick thread: each check warns once per condition and says when the session must end, for the app to end it;
@@ -36,8 +43,7 @@ class SessionWatch:
             return None
         logger.info(f"Session reached max duration ({APP.SESSION_MAX_SECONDS}s), auto-stopping")
         self._audio.play_disconnect_alert()
-        return "user", (f"Session recording limit reached ({APP.SESSION_MAX_SECONDS // 3600}h). "
-                        "Session saved. Start a new one to continue.")
+        return "user", LIMIT_ALERT.format(hours=APP.SESSION_MAX_SECONDS // 3600)
 
     def follow_link(self, run: SessionRun) -> None:
         """The headset's link coming up and dropping during a session, shown where the headset is shown (a drop as
@@ -63,7 +69,7 @@ class SessionWatch:
             return None
         run.stale_data_warned = True
         logger.warning(f"Stale EEG data: no packets for {stale_secs:.0f}s, auto-stopping")
-        return "stale_data", "No EEG data. Session stopped.\nCheck headset and battery."
+        return "stale_data", STALE_DATA_ALERT
 
     def check_sample(self, run: SessionRun, raw_sample: dict) -> None:
         """A low headset battery and power-line noise, each warned about once."""
@@ -72,8 +78,7 @@ class SessionWatch:
         if battery != -1 and battery < 25 and not run.low_battery_warned:
             run.low_battery_warned = True
             pct = int(battery / 127 * 100)
-            bat_msg = f"Low headset battery ({pct}%)."
-            self._emit(run, Alert(bat_msg))
+            self._emit(run, Alert(LOW_BATTERY_ALERT.format(pct=pct)))
             logger.warning(f"Low headset battery: {battery}/127 ({pct}%)")
 
         # Feed raw waveform to power line noise detector
@@ -85,9 +90,5 @@ class SessionWatch:
             if detector.ready():
                 detected, freq = detector.result()
                 if detected:
-                    noise_msg = (
-                        f"Warning: {freq} Hz power line noise detected. "
-                        f"Check notch filter setting or move away from electrical equipment."
-                    )
-                    self._emit(run, Alert(noise_msg))
+                    self._emit(run, Alert(NOISE_ALERT.format(freq=freq)))
                     logger.warning(f"Power line noise detected: {freq} Hz")
