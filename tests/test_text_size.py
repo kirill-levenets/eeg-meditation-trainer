@@ -436,7 +436,7 @@ def _only_state(_widget):
 def _crash_dialog(fatal: bool):
     """The crash dialog's content, out of its popup."""
     report = "Traceback (most recent call last):\n  File \"mock.py\", line 1, in <module>\nValueError: mock"
-    content = CrashDialog._build(report, None, fatal, "", _themed_makers()).content
+    content = CrashDialog(report, None, fatal, "", _themed_makers()).popup.content
     content.parent.remove_widget(content)
     return content
 

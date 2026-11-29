@@ -14,6 +14,8 @@ import sys as _sys
 import threading as _threading
 import time as _time
 import traceback as _traceback
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from app import android_jni
@@ -196,6 +198,18 @@ def report_soft_error(
     return True
 
 
+@dataclass(frozen=True)
+class _Makers:
+    """What a dialog's widgets are made from: the app's themed ones, or stock Kivy's when those are what failed."""
+
+    label: Callable[..., Any]
+    input: Callable[..., Any]
+    action: Callable[[str], Any]  # Copy
+    danger: Callable[[str], Any]  # Dismiss & Exit
+    dismiss: Callable[[str], Any]  # Close
+    popup: Callable[..., Any]
+
+
 class CrashDialog:
     """Modal popup that auto-copies the crash report to the clipboard.
 
@@ -205,7 +219,17 @@ class CrashDialog:
     informational and Dismiss simply closes the popup without stopping the app.
     """
 
-    _popup: Any = None
+    # The open dialog: its buttons hold its methods weakly (Kivy), so this keeps it alive while it shows.
+    _shown: CrashDialog | None = None
+
+    def __init__(self, report: str, app, fatal: bool, title: str, make: _Makers) -> None:
+        self._report = report
+        self._app = app
+        self._fatal = fatal
+        self._make = make
+        self._copy_button = make.action("Copied")
+        self.popup = make.popup(title=title or ("Unexpected error" if fatal else "Diagnostic report"),
+                                content=self._content(), size_hint=(0.92, 0.92), auto_dismiss=False)
 
     @classmethod
     def show(cls, report: str, app, fatal: bool = True, title: str = "") -> None:
@@ -216,145 +240,119 @@ class CrashDialog:
         except Exception:  # noqa: BLE001
             logger.exception("Clipboard copy failed during crash dialog.")
         try:
-            cls._popup = cls._build(report, app, fatal, title, _themed_makers())
-            cls._popup.open()
+            cls._open(cls(report, app, fatal, title, _themed_makers()))
         except Exception:  # noqa: BLE001 - the crash may be in the theme layer itself
             logger.exception("Themed diagnostic dialog failed; showing the plain one.")
             try:
-                cls._popup = cls._build(report, app, fatal, title, _plain_makers())
-                cls._popup.open()
+                cls._open(cls(report, app, fatal, title, _plain_makers()))
             except Exception:  # noqa: BLE001
                 logger.exception("Diagnostic dialog failed; the report is in the log.")
                 _STATE["in_dialog"] = False  # else every later report would be dropped as re-entrant
 
     @classmethod
-    def _build(cls, report: str, app, fatal: bool, title: str, make: dict):
-        from kivy.core.clipboard import Clipboard  # noqa: PLC0415 - keeps app/session Kivy-free
+    def _open(cls, dialog: CrashDialog) -> None:
+        cls._shown = dialog
+        dialog.popup.open()
+
+    def _content(self):
+        """The banner over the report, over Copy and Dismiss."""
         from kivy.metrics import dp  # noqa: PLC0415 - keeps app/session Kivy-free
         from kivy.uix.boxlayout import BoxLayout  # noqa: PLC0415 - keeps app/session Kivy-free
-        from kivy.uix.scrollview import ScrollView  # noqa: PLC0415 - keeps app/session Kivy-free
-
-        from app.ui.theme import fit_height_to_text  # noqa: PLC0415 - keeps app/session Kivy-free
 
         root = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(12))
-        if fatal:
-            banner_text = (
-                "Paste the report below, already copied to your clipboard, into a "
-                "new GitHub issue at github.com/kirill-levenets/eeg-meditation-trainer/issues "
-                "before you close this window."
-            )
+        root.add_widget(self._banner())
+        root.add_widget(self._report_view())
+        root.add_widget(self._buttons())
+        return root
+
+    def _banner(self):
+        """Where the report is (the clipboard) and what to do with it."""
+        from app.ui.theme import fit_height_to_text  # noqa: PLC0415 - keeps app/session Kivy-free
+
+        if self._fatal:
+            text = ("Paste the report below, already copied to your clipboard, into a "
+                    "new GitHub issue at github.com/kirill-levenets/eeg-meditation-trainer/issues "
+                    "before you close this window.")
         else:
-            banner_text = (
-                "Diagnostic report — already copied to your clipboard. Paste it "
-                "into Telegram / email / GitHub if you'd like help with this issue. "
-                "You can keep using the app."
-            )
-        banner = make["label"](
-            text=banner_text,
-            size_hint_y=None,
-            halign="left",
-            valign="top",
-        )
+            text = ("Diagnostic report — already copied to your clipboard. Paste it "
+                    "into Telegram / email / GitHub if you'd like help with this issue. "
+                    "You can keep using the app.")
+        banner = self._make.label(text=text, size_hint_y=None, halign="left", valign="top")
         fit_height_to_text(banner)
-        root.add_widget(banner)
+        return banner
+
+    def _report_view(self):
+        """The whole report, read-only, scrolled from its top."""
+        from kivy.uix.scrollview import ScrollView  # noqa: PLC0415 - keeps app/session Kivy-free
 
         scroll = ScrollView(size_hint=(1, 1), do_scroll_x=False)
-        text = make["input"](
-            text=report,
-            readonly=True,
-            font_name="Roboto",
-            size_hint_y=None,
-            # Height driven by content so the whole report renders;
-            # ScrollView handles scrolling for overflow.
-        )
+        # As tall as the report, so all of it renders; the ScrollView scrolls what overflows.
+        text = self._make.input(text=self._report, readonly=True, font_name="Roboto", size_hint_y=None)
         text.bind(minimum_height=text.setter("height"))
         scroll.add_widget(text)
         text.cursor = (0, 0)  # show the top of the report, not the end
-        root.add_widget(scroll)
+        return scroll
 
-        btn_row = BoxLayout(
-            orientation="horizontal",
-            size_hint_y=None,
-            height=dp(48),
-            spacing=dp(8),
-        )
-        btn_copy = make["action"]("Copied")
-        btn_dismiss = make["danger"]("Dismiss & Exit") if fatal else make["dismiss"]("Close")
+    def _buttons(self):
+        from kivy.metrics import dp  # noqa: PLC0415 - keeps app/session Kivy-free
+        from kivy.uix.boxlayout import BoxLayout  # noqa: PLC0415 - keeps app/session Kivy-free
 
-        def _on_copy(_btn):
-            try:
-                Clipboard.copy(report)
-                btn_copy.text = "Copied"
-            except Exception:  # noqa: BLE001
-                btn_copy.text = "Copy failed"
+        dismiss = self._make.danger("Dismiss & Exit") if self._fatal else self._make.dismiss("Close")
+        self._copy_button.bind(on_release=self._on_copy)
+        dismiss.bind(on_release=self._on_dismiss)
+        row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(48), spacing=dp(8))
+        row.add_widget(self._copy_button)
+        row.add_widget(dismiss)
+        return row
 
-        def _on_dismiss(_btn):
-            try:
-                if cls._popup is not None:
-                    cls._popup.dismiss()
-            except Exception as e:  # noqa: BLE001 - the dialog's state is reset below either way
-                logger.debug(f"Crash dialog not dismissed: {e}")
-            _STATE["in_dialog"] = False
-            if not fatal:
-                return
-            try:
-                if app is not None:
-                    app.stop()
-            except Exception:  # noqa: BLE001
-                logger.exception("app.stop() failed during crash dismiss.")
+    def _on_copy(self, _button) -> None:
+        from kivy.core.clipboard import Clipboard  # noqa: PLC0415 - keeps app/session Kivy-free
 
-        btn_copy.bind(on_release=_on_copy)
-        btn_dismiss.bind(on_release=_on_dismiss)
-        btn_row.add_widget(btn_copy)
-        btn_row.add_widget(btn_dismiss)
-        root.add_widget(btn_row)
+        try:
+            Clipboard.copy(self._report)
+            self._copy_button.text = "Copied"
+        except Exception:  # noqa: BLE001
+            self._copy_button.text = "Copy failed"
 
-        if title:
-            popup_title = title
-        elif fatal:
-            popup_title = "Unexpected error"
-        else:
-            popup_title = "Diagnostic report"
-
-        return make["popup"](
-            title=popup_title,
-            content=root,
-            size_hint=(0.92, 0.92),
-            auto_dismiss=False,
-        )
+    def _on_dismiss(self, _button) -> None:
+        """Close the dialog; a fatal one stops the app too."""
+        try:
+            self.popup.dismiss()
+        except Exception as e:  # noqa: BLE001 - the dialog's state is reset below either way
+            logger.debug(f"Crash dialog not dismissed: {e}")
+        _STATE["in_dialog"] = False
+        if CrashDialog._shown is self:
+            CrashDialog._shown = None
+        if not self._fatal:
+            return
+        try:
+            if self._app is not None:
+                self._app.stop()
+        except Exception:  # noqa: BLE001
+            logger.exception("app.stop() failed during crash dismiss.")
 
 
-def _themed_makers() -> dict:
+def _themed_makers() -> _Makers:
     """The dialog in the app's modal style."""
     from app.ui.theme import C, ThemedLabel, ThemedTextInput  # noqa: PLC0415 - keeps app/session Kivy-free
     from app.ui.widgets.popups import ThemedPopup  # noqa: PLC0415 - keeps app/session Kivy-free
     from app.ui.widgets.styled_button import StyledButton, cancel_button  # noqa: PLC0415 - keeps app/session Kivy-free
 
-    return {
-        "label": lambda **kw: ThemedLabel(color=C.TEXT, **kw),
-        "input": ThemedTextInput,
-        "action": lambda text: StyledButton(text=text, bg_color=C.PRIMARY),
-        "danger": lambda text: StyledButton(text=text, bg_color=C.DANGER),
-        "dismiss": cancel_button,
-        "popup": ThemedPopup,
-    }
+    return _Makers(label=lambda **kw: ThemedLabel(color=C.TEXT, **kw), input=ThemedTextInput,
+                   action=lambda text: StyledButton(text=text, bg_color=C.PRIMARY),
+                   danger=lambda text: StyledButton(text=text, bg_color=C.DANGER), dismiss=cancel_button,
+                   popup=ThemedPopup)
 
 
-def _plain_makers() -> dict:
+def _plain_makers() -> _Makers:
     """Stock Kivy widgets, for when the app's own widgets are what failed."""
     from kivy.uix.button import Button  # noqa: PLC0415 - keeps app/session Kivy-free
     from kivy.uix.label import Label  # noqa: PLC0415 - keeps app/session Kivy-free
     from kivy.uix.popup import Popup  # noqa: PLC0415 - keeps app/session Kivy-free  # plain-ok: theme fallback
     from kivy.uix.textinput import TextInput  # noqa: PLC0415 - keeps app/session Kivy-free
 
-    return {
-        "label": Label,
-        "input": TextInput,
-        "action": lambda text: Button(text=text),
-        "danger": lambda text: Button(text=text),
-        "dismiss": lambda text: Button(text=text),
-        "popup": Popup,
-    }
+    return _Makers(label=Label, input=TextInput, action=lambda text: Button(text=text),
+                   danger=lambda text: Button(text=text), dismiss=lambda text: Button(text=text), popup=Popup)
 
 
 def _sys_hook(exc_type, exc_value, tb) -> None:

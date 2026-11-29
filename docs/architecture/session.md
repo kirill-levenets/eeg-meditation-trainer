@@ -86,16 +86,16 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the app's handler closes a "Stop session?" still open, shows the alert if a check ended it and calls `SessionControls._finish_ui`; then the session tears its players down (`AudioEngine.stop()`, on the main thread).
   `SessionControls._finish_ui` orders the screen's part: `ShownSession.reload_whole` (the graphs from the mirror and the whole session's score, before the reset), the teardown (`SessionControls._undo`, with `ShownSession.idle`), then `ShownSession.finished` (FINISHED, the saved duration, History marked dirty, the end card).
   A save that fails is reported (`session_save_failed`, past its cooldown) and the run still ends on screen, with no end card: its setup undone, the wake lock and service released.
-  A user Stop asks `_confirm_action("Stop session?", ...)`, whose OK sends `stop("user")`; the session goes on recording while the dialog is open, so Cancel loses nothing and Stop saves up to then.
+  A user Stop asks `ctx.confirm("Stop session?", ...)`, whose OK sends `stop("user")`; the session goes on recording while the dialog is open, so Cancel loses nothing and Stop saves up to then.
   There is no discard path; deleting is the end card's confirmed action.
   **A session ends once.** A check that ends it (`SessionWatch.check`: data gone stale, the recording limit; the timer) runs `_finish` on the runner at once:
   its duration ends at the detection, its ticks are saved before an unlock Android may never let happen, and with its run ended no later tick can end it again;
   the queued teardown runs only for its run, so an ending that ran first (a profile's delete) isn't followed by an end card for a deleted session (`tests/test_session_ends_once.py`).
   A Stop handled late, after another ending (e.g. the headset-off stale-data stop) has saved the session, must not lose it:
   a confirm that arrives after the session has ended writes nothing (`tests/test_session_ending.py::test_a_stop_confirmed_after_the_session_ended_another_way_keeps_it`).
-  `_confirm_action`'s `on_cancel` fires on any close that isn't OK (Cancel, tap outside, Android back), and it decides **once**:
+  The confirm's `on_cancel` fires on any close that isn't OK (Cancel, tap outside, Android back), and it decides **once**:
   Kivy keeps delivering taps to a `ModalView` during its 0.1 s fade-out, so a second OK (or OK right after Cancel) would run the action again.
-  That logic is `popups.confirm_popup`, the one confirm (OK left, Cancel right); `_confirm_action` and History's delete confirm both call it.
+  That logic is `popups.confirm_popup`, the one confirm (OK left, Cancel right): the app context's `confirm`, and what History's delete confirm calls.
   The session-end card ("Session saved") offers **Save notes** (`ShownSession.on_save_notes`; the card stays open), **OK** and a low-emphasis **Delete session** behind a confirm.
   OK is `ShownSession.close`: it saves the notes only if they changed since the last save (`flush_notes`, against the last written text), so an untouched card writes nothing and clearing saved notes clears them;
   then it stops the gong and closes.

@@ -131,7 +131,7 @@ class SegmentRow:
             btn.bind(on_release=lambda *_a, n=name, f=entry.get("formula", ""): choose({"name": n, "formula": f}))
             rows.append(btn)
         cancel = cancel_button(font_size=F.BODY, height=dp(40))
-        popup = make_scroll_popup("Choose metric / formula", rows, footer=cancel, row_h=dp(40))
+        popup = make_scroll_popup("Choose metric / formula", rows, footer=cancel)
         cancel.bind(on_release=lambda *_a: popup.dismiss())
 
         def choose(formula) -> None:

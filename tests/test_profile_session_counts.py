@@ -8,7 +8,7 @@ from tests._app import frames, start_ticked_by_hand
 
 
 def _rows(screen) -> set[str]:
-    rows = screen.profile.picker._existing_list.walk(restrict=True)
+    rows = screen.profile.picker._list.rows.walk(restrict=True)
     return {w.text for w in rows if "session" in getattr(w, "text", "")}
 
 
@@ -59,7 +59,7 @@ def test_a_failed_count_shows_the_profile_without_one_and_the_end_card_still_ope
     monkeypatch.setattr(app._db, "count_sessions", failing)
     _session_ended_on(app, "settings")
     form = app._settings_screen.profile.picker
-    assert {w.text for w in form._existing_list.walk(restrict=True) if getattr(w, "text", "") == app._profiles.current_name()}
+    assert {w.text for w in form._list.rows.walk(restrict=True) if getattr(w, "text", "") == app._profiles.current_name()}
     assert app._live_screen.end_card.session_id is not None  # the end card
 
 

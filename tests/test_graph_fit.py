@@ -573,3 +573,12 @@ def test_every_graph_has_fullscreen_and_fit_and_a_picker_only_with_lines_to_pick
     assert all(g._expand_callback is not None and g._fit_callback is not None for g in graphs)
     assert all((g._series_callback is not None) == (len(g.series_keys()) > 1) for g in graphs)
     assert any(g._series_callback is None for g in graphs)  # a one-line graph has no picker: it could only blank it
+
+
+def test_a_graph_zooms_between_two_seconds_and_all_the_points_it_keeps():
+    from app.ui.graph_kinds import METRICS
+    graph = ScrollableGraphWidget(METRICS, max_points=50)
+    graph.set_zoom_seconds(3600)
+    assert graph.zoom_points == 50
+    graph.set_zoom_seconds(0.1)
+    assert graph.zoom_points == 4  # 2 s at 2 Hz

@@ -12,9 +12,9 @@ With no active user the first-run popup (the user gate) is shown.
   The widgets built on it live in `app/ui/widgets/`:
   `StyledButton` (`styled_button.py`), the popups and in-screen modal cards (`popups.py`), folds (`folds.py`), the Settings accordion (`accordion.py`), the bottom nav (`bottom_nav.py`) and rows (`rows.py`: presets, the inline rename, `StatRows`, the stats rows the end card and the session detail share).
   `format_duration(seconds)` shows seconds under 1 min, minutes under 1 h, hours otherwise.
-  `make_scroll_popup(title, rows, footer=None, *, est_rows=None, ...)` builds every list-style select dialog (series picker, saved-formula chooser, a segment's formula, sound source picker, program picker, duration picker):
-  the `rows` scroll inside a `ScrollView` with the `footer` pinned below, sized to content but capped at 85% of the window so long lists scroll instead of overflowing;
-  `est_rows` overrides the height estimate when a row is itself a multi-row grid.
+  `make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True)` builds every list-style select dialog (series picker, saved-formula chooser, a segment's formula, sound source picker, program picker, duration picker):
+  the `rows` scroll inside a `ScrollView` with the `footer` pinned below, the popup as tall as they are, capped at `POPUP_MAX_HEIGHT` (85% of the window) so long lists scroll instead of overflowing.
+  Each row brings its height: one its layout sizes a frame later (the duration popup's preset grid) gives it before it is passed, and one with none takes 44 dp.
   `make_message_popup` is the one message modal, built on it (see **Modals**).
   Custom widgets: `StyledButton` (rounded, press feedback, MDI icons, outline mode; `vertical=True` for icon over text), `Card`, `Divider`, `ThemedAccordion`, `PresetRow`, `RevealBox`, `BottomNav`.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
@@ -120,7 +120,8 @@ With no active user the first-run popup (the user gate) is shown.
 
 - **Icons** (`app/assets/fonts/materialdesignicons-webfont.ttf`): Material Design Icons font, registered as `'Icons'`; the `ICONS_AVAILABLE` flag allows a graceful fallback if the font is missing.
 - **App icons** (`app/assets/icons/`): Generated EEG brainwave icon (512/192/128/48 PNG + ICO + ICNS), presplash for Android.
-- **Shared widgets** (`widgets/`): `UserPickerForm` (the first-run popup and Settings → User Profile): the existing profiles, a name input, and for a duplicate name an inline "Use existing 'X'" / "Change name" choice.
+- **Shared widgets** (`widgets/`): `UserPickerForm` (the first-run popup and Settings → User Profile): the existing profiles filtered by the name typed (`_ProfileList`), a name input, and under it what is wrong with the name (`_NamePrompt`: too short, or taken, with an inline "Use existing 'X'" / "Change name" choice; it holds the profile it offers, dropped whenever it hides).
+  Its handlers are hooks (`on_create`, `on_pick`, `on_count`, `on_delete`): unwired, a row shows no session count and no delete button.
   `ChoiceToggle` (`widgets/choice_toggle.py`) is a switch whose every position shows what it picks: one button per choice, the chosen one filled and bold, the others outlined and muted, so they read on a card as on the screen;
   every switch between views or modes uses it, each with its own button size: the Session screen's Metrics / Raw EEG and its stats bar's LIVE / AVG, History's Cal / 14d,
   the session detail's Metrics / Raw EEG / Frequencies and its band breakdown's Detailed / Grouped, Settings › Timer's Simple / Program, Settings › Threshold's formula Slot and Settings › Theme.
@@ -145,7 +146,7 @@ With no active user the first-run popup (the user gate) is shown.
   `tests/test_hooks.py` fails on either, inherited ones included.
   A widget that forwards to a hook of its own child wraps the call in a lambda, since reading a hook returns the handler wired at that moment.
   Not hooks: the graph's glyph setters (`set_expand_callback`, `set_series_picker_callback`, `set_fit_callback`), where setting a handler shows the glyph and None hides it;
-  and callbacks passed to a constructor (`WhatIfPanel`, `UserPickerForm`, `BandTotalsView`).
+  and callbacks passed to a constructor (`WhatIfPanel`, `BandTotalsView`).
 
 ## Modals
 
@@ -159,11 +160,12 @@ With no active user the first-run popup (the user gate) is shown.
   in two columns, 260 dp with its margin, it fits the ~314 dp a 360 dp landscape phone has above the bottom nav (`test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar`).
   The connection card attaches Retry only on failure (a hidden one leaves a blank slot).
   A toast is `C.TEXT` on `paint_panel`.
-  The diagnostic dialog (`CrashDialog`) is built from the themed widgets;
-  if that raises (the crash may be in the theme layer), from stock Kivy ones (`_plain_makers`, the one `# plain-ok:` exception to the popup-import guardrail);
+  The diagnostic dialog (`CrashDialog`) is one object per report (its text, the app, whether it is fatal), its widgets made from a `_Makers` record: the themed widgets;
+  if that raises (the crash may be in the theme layer), stock Kivy ones (`_plain_makers`, the one `# plain-ok:` exception to the popup-import guardrail).
+  The class keeps the open dialog (`_shown`): its Copy and Dismiss are its methods, which Kivy holds weakly;
   if both fail it resets `in_dialog`, so later reports aren't dropped as re-entrant.
   Every Cancel/Close is `cancel_button()` (`C.TEXT_SECONDARY` on `C.BG_CARD`).
-  A `ThemedPopup` with `size_hint=(w, None)` and no `height` is as tall as its content, capped at 85% of the window like `make_scroll_popup` (a fixed `size_hint` height leaves a half-empty panel);
+  A `ThemedPopup` with `size_hint=(w, None)` and no `height` is as tall as its content, capped at `POPUP_MAX_HEIGHT`, the cap `make_scroll_popup` takes too (a fixed `size_hint` height leaves a half-empty panel);
   list pickers go through `make_scroll_popup`, messages through `make_message_popup`.
   `ThemedTextInput` defaults to the theme's input colours.
   `ThemedFileChooser` draws its entries and column headers in the theme's text colours and tints a selected entry from `C.PRIMARY`:
@@ -173,7 +175,7 @@ With no active user the first-run popup (the user gate) is shown.
   it fails on an import from `kivy.uix.popup`/`kivy.uix.filechooser` anywhere in `app/` outside `widgets/popups.py`.
 - `popups.make_message_popup` is the one message modal, built on `make_scroll_popup`.
   It serves `_info_popup`, the profile-delete confirm, the locked-screen alert, the diary export result and `popups.confirm_popup`, the one confirm:
-  History's delete confirm and `_confirm_action(title, message, ok_text, on_ok, ok_color=None, on_cancel=None)` (program save-overwrite / load / delete, a saved formula's delete, Restore, Stop, the end card's Delete).
+  History's delete confirm and the app context's `confirm` (program save-overwrite / load / delete, a saved formula's delete, Restore, Stop, the end card's Delete).
   The message label is measured wrapped (`text_size` + `texture_update`) so the popup sizes to it, capped at 85% of the window and scrolling beyond:
   a label with `text_size` bound to a fixed-height popup makes Kivy silently drop the lines that don't fit.
   Body text is `C.TEXT` on the modal panel (see **One modal style**).

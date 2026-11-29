@@ -8,6 +8,7 @@ from kivy.base import EventLoop
 
 from app.ui.formatting import format_count
 from app.ui.history_screen import HistoryScreen
+from app.ui.hooks import wire
 from app.ui.widgets.user_picker import UserPickerForm
 
 
@@ -31,9 +32,10 @@ def test_historys_heading_counts_one_session_as_one():
 
 
 def test_a_profile_with_one_session_says_so():
-    form = UserPickerForm(on_create=lambda _name: None, on_pick_existing=lambda _uid: None, on_count=lambda _uid: 1)
+    form = UserPickerForm()
+    wire(form, on_count=lambda _uid: 1)
     form.populate_users([{"id": 1, "name": "Mock"}])
-    assert "Mock (1 session)" in [getattr(w, "text", "") for w in form._existing_list.walk()]
+    assert "Mock (1 session)" in [getattr(w, "text", "") for w in form._list.rows.walk()]
 
 
 _APP = Path(__file__).resolve().parents[1] / "app"

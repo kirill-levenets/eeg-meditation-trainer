@@ -135,7 +135,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a running session — especially a program, which force-enables the timer and seeds its countdown from the program total — OWNS it, and re-applying the Settings timer widgets on a pause/backup flush would kill or shift its auto-stop.
   A Start reads enabled, duration and the end sound into the session's config, so nothing needs an idle sync.
   Both backup workers checkpoint a running session first (`RunningSession.checkpoint_or_report` → `SessionRecorder.checkpoint`, see [session](session.md#persistence)), so a mid-session backup holds it as of the backup.
-  The restore confirm (`_confirm_action`) states it replaces the **entire DB**, with the profile and session counts from `get_record_counts()`.
+  The restore confirm (`ctx.confirm`) states it replaces the **entire DB**, with the profile and session counts from `get_record_counts()`.
   Both backup paths end in `_report_backup_saved(location)`:
   a **Backup saved** `_info_popup` carrying `BACKUP_SOUND_NOTE` ("Custom sound files are not included in a backup.", in the restore confirm too; the SAF path omits the content:// URI), a short status line, and a log line;
   the status line alone is small and sits at the bottom of a collapsed section.

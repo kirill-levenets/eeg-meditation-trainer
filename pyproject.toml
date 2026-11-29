@@ -43,7 +43,7 @@ select = [
     # Import hygiene
     "I001",    # unsorted-imports (isort)
 
-    # Complexity — relaxed thresholds for Kivy UI code
+    # Complexity
     "C901",    # function too complex (cyclomatic complexity)
     "PLR0911", # too many return statements
     "PLR0912", # too many branches
@@ -68,8 +68,8 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # An import kept inside a function in app/ says why on its line (# noqa: PLC0415 - reason), never through a file-wide ignore.
-# Tests: print, broad asserts, per-test imports
-"tests/*" = ["T201", "BLE001", "PLC0415"]
+# Tests: print, broad asserts, per-test imports; pytest passes fixtures and parameters as arguments
+"tests/*" = ["T201", "BLE001", "PLC0415", "PLR0913"]
 # Session stop: a broad except around the failure alert, which must not lose the stats (logged)
 "app/session/manager.py" = ["BLE001"]
 # BT link: broad except around each socket, JNI and serial call (logged)
@@ -101,13 +101,13 @@ ignore = [
 "app/ui/theme.py" = ["BLE001"]
 
 [tool.ruff.lint.mccabe]
-max-complexity = 30  # default 10; relaxed for parser/eval/tick loops
+max-complexity = 15  # default 10: a dispatcher with a case per event reaches 13
 
 [tool.ruff.lint.pylint]
-max-args = 12        # default 5; Kivy widgets take many kwargs
-max-returns = 8      # default 6
-max-branches = 15    # default 12
-max-statements = 80  # default 50; _build_ui methods are long but flat
+max-args = 5         # more: the reason on the function's line
+max-returns = 8      # default 6: the formula parser returns once per node type it takes
+max-branches = 15    # default 12: the Session screen's event handler takes a case per event
+max-statements = 50
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]

@@ -2,6 +2,7 @@
 create and delete. The active profile is the app's (`_current_user_id`); every pick goes through its `_activate_user`."""
 import sqlite3
 from collections.abc import Callable
+from typing import Any
 
 from kivy.clock import Clock
 from kivy.metrics import dp
@@ -11,6 +12,7 @@ from app.crash_handler import report_soft_error
 from app.logger import logger
 from app.storage.database import UserExistsError
 from app.ui.app_context import AppContext
+from app.ui.hooks import wire
 from app.ui.theme import C, F, ThemedLabel, text_fills_box
 from app.ui.widgets.popups import ThemedPopup
 from app.ui.widgets.user_picker import UserPickerForm
@@ -61,60 +63,43 @@ class ProfileGate:
             self.open(0)
 
     def _show(self, dt) -> None:
-        """Show a name-entry popup on first run (no users in DB).
-
-        After uninstall→reinstall on Android, the DB may persist with
-        existing profiles — UserPickerForm surfaces them so the user can
-        adopt instead of creating a duplicate name.
-        """
+        """The gate's popup: create a profile, or pick one the database has (after an uninstall and a reinstall,
+        Android may keep the database, and its profiles are offered rather than a duplicate made)."""
         self._gate_event = None  # the scheduled open is now firing
         if self._gate_popup is not None:
             return  # a gate popup is already open — never stack a second modal
-
-        content = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(8))
-
-        welcome = ThemedLabel(
-            text="Welcome! Create a profile or pick an existing one:",
-            font_size=F.BODY, color=C.TEXT,
-            size_hint_y=None, height=dp(48),
-            halign="center",
-        )
-        text_fills_box(welcome)
-        content.add_widget(welcome)
-
-        popup = ThemedPopup(
-            title="Select Profile",
-            content=content,
-            size_hint=(0.9, None),
-            auto_dismiss=False,
-        )
+        form = UserPickerForm()
+        wire(form, on_create=lambda name: self._leave(self.complete_first_run, name),
+             on_pick=lambda user_id: self._leave(self.pick_existing, user_id))
+        form.populate_users(self._ctx.db.get_all_users())
+        popup = self._popup(form)
         # Tracked so Navigation.on_keyboard keeps back/Esc from dismissing it with no
         # profile picked (a double press still exits the app).
         self._gate_popup = popup
         # A dismissal from ANY path clears the handle, so a stale non-None
         # _gate_popup can never block re-gating forever.
         popup.bind(on_dismiss=lambda *_a: setattr(self, "_gate_popup", None))
-
-        def _on_create(name: str) -> None:
-            self._gate_popup = None
-            popup.dismiss()
-            self.complete_first_run(name)
-            self._reopen_if_unresolved()
-
-        def _on_pick(user_id: int) -> None:
-            self._gate_popup = None
-            popup.dismiss()
-            self.pick_existing(user_id)
-            self._reopen_if_unresolved()
-
-        form = UserPickerForm(
-            on_create=_on_create,
-            on_pick_existing=_on_pick,
-        )
-        existing_users = self._ctx.db.get_all_users()
-        form.populate_users(existing_users)
-        content.add_widget(form)
         popup.open()
+
+    @staticmethod
+    def _popup(form: UserPickerForm) -> ThemedPopup:
+        """The welcome line over the picker, in a popup no tap outside closes."""
+        content = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(8))
+        welcome = ThemedLabel(text="Welcome! Create a profile or pick an existing one:", font_size=F.BODY,
+                              color=C.TEXT, size_hint_y=None, height=dp(48), halign="center")
+        text_fills_box(welcome)
+        content.add_widget(welcome)
+        content.add_widget(form)
+        return ThemedPopup(title="Select Profile", content=content, size_hint=(0.9, None), auto_dismiss=False)
+
+    def _leave(self, choose: Callable[[Any], None], choice: Any) -> None:
+        """Close the gate for what was chosen (a name to create, a profile to pick); it opens again if no profile
+        ended up active (a name too short, a profile whose row went)."""
+        popup, self._gate_popup = self._gate_popup, None
+        if popup is not None:
+            popup.dismiss()
+        choose(choice)
+        self._reopen_if_unresolved()
 
     def complete_first_run(self, user_name: str) -> None:
         """First-run popup: a typed name creates that profile, in mock mode until a headset is picked; a name that

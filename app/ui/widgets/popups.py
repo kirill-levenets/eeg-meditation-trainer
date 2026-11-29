@@ -69,6 +69,10 @@ class ModalPanel(BoxLayout):
             self.add_widget(Divider())
 
 
+POPUP_MAX_HEIGHT = 0.85  # a popup's share of the window at most: past it, its content scrolls
+_ROW_H = dp(44)  # a list popup's row that brings no height
+
+
 class ThemedPopup(ThemedMixin, Popup):
     """The app's popup: the modal panel (paint_panel) over the theme's dimmed screen, with a bold centred title."""
 
@@ -89,7 +93,7 @@ class ThemedPopup(ThemedMixin, Popup):
         self._title_label = next(w for w in frame.children if isinstance(w, Label))
         self._title_label.bold = True
         self._fitted = None  # the content whose minimum_height the height follows
-        if fit:  # size_hint=(w, None) and no height: as tall as the content, capped like make_scroll_popup
+        if fit:  # size_hint=(w, None) and no height: as tall as the content, up to POPUP_MAX_HEIGHT
             self._title_label.bind(height=self._fit_height)
             self.bind(content=self._fit_height)
             self.bind(on_open=lambda *_a: Window.bind(size=self._fit_height),
@@ -108,7 +112,7 @@ class ThemedPopup(ThemedMixin, Popup):
             return
         frame = self._container.parent
         chrome = frame.padding[1] + frame.padding[3] + self._title_label.height + dp(4)  # + the separator row
-        self.height = min(content.minimum_height + chrome, Window.height * 0.85)
+        self.height = min(content.minimum_height + chrome, Window.height * POPUP_MAX_HEIGHT)
 
 
 class ThemedFileChooser(FileChooserListView):
@@ -129,35 +133,33 @@ class ThemedFileChooser(FileChooserListView):
         super().on_entry_added(node, parent)
 
 
-def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, row_h=None,
-                      est_rows=None, max_height_hint=0.85, auto_dismiss=True):
-    """Popup with a vertically-scrolling list of fixed-height `rows` and an optional
-    pinned `footer`. Sizes to content but caps at `max_height_hint` of the window so
-    long lists scroll instead of overflowing the screen. `est_rows` overrides the
-    row-count used for the height estimate (for a row that is itself a multi-row grid).
-    Returns the Popup."""
-    row_h = row_h or dp(44)
+def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True):
+    """Popup with a vertically-scrolling list of `rows` and an optional pinned `footer`, as tall as they are, up to
+    POPUP_MAX_HEIGHT of the window: a longer list scrolls. Each row brings its height (one its layout sizes, as a grid,
+    gives it before it is passed; one with none takes _ROW_H). Returns the Popup."""
     inner = BoxLayout(orientation="vertical", spacing=S.GAP_SM, size_hint_y=None)
     inner.bind(minimum_height=inner.setter("height"))
     for w in rows:
-        w.size_hint_y = None
-        if not w.height:
-            w.height = row_h
+        _fix_height(w)
         inner.add_widget(w)
     scroll = ScrollView(size_hint=(1, 1), do_scroll_x=False)
     scroll.add_widget(inner)
     body = BoxLayout(orientation="vertical", spacing=S.GAP_SM, padding=S.GAP)
     body.add_widget(scroll)
+    parts = list(rows)
     if footer is not None:
-        footer.size_hint_y = None
-        if not footer.height:
-            footer.height = row_h
+        _fix_height(footer)
         body.add_widget(footer)
-    n = (est_rows if est_rows is not None else len(rows)) + (1 if footer is not None else 0)
-    content_h = n * (row_h + S.GAP_SM) + dp(90)  # rows + title bar + padding chrome
-    height = min(content_h, Window.height * max_height_hint)
+        parts.append(footer)
+    content_h = sum(w.height + S.GAP_SM for w in parts) + dp(90)  # + the title bar and the padding
     return ThemedPopup(title=title, content=body, size_hint=(width_hint, None),
-                       height=height, auto_dismiss=auto_dismiss)
+                       height=min(content_h, Window.height * POPUP_MAX_HEIGHT), auto_dismiss=auto_dismiss)
+
+
+def _fix_height(widget) -> None:
+    widget.size_hint_y = None
+    if not widget.height:
+        widget.height = _ROW_H
 
 
 def make_message_popup(title, message, buttons, *, width_hint=0.85, auto_dismiss=True):
@@ -172,11 +174,11 @@ def make_message_popup(title, message, buttons, *, width_hint=0.85, auto_dismiss
     btn_row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
     for btn in buttons:
         btn_row.add_widget(btn)
-    return make_scroll_popup(title, [label], footer=btn_row, width_hint=width_hint,
-                             est_rows=int(label.height // dp(44)) + 1, auto_dismiss=auto_dismiss)
+    return make_scroll_popup(title, [label], footer=btn_row, width_hint=width_hint, auto_dismiss=auto_dismiss)
 
 
-def confirm_popup(title, message, ok_text, on_ok, *, ok_color=None, on_cancel=None):
+def confirm_popup(  # noqa: PLR0913 - none follows from another
+        title, message, ok_text, on_ok, *, ok_color=None, on_cancel=None):
     """The one confirm: OK runs on_ok; every other close (Cancel, a tap outside, Android back) runs on_cancel. It decides
     once, because Kivy still delivers taps to a popup while it fades out."""
     ok_btn = StyledButton(text=ok_text, bg_color=ok_color or C.ACCENT)

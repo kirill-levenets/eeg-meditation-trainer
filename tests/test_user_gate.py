@@ -172,10 +172,21 @@ def _gate_form(app) -> UserPickerForm:
 def test_reopen_gate_when_selection_left_no_user(gated):
     # #5: a failed pick/create at the gate must not strand the app (nav disabled, no popup).
     form = _gate_form(gated)
-    form._on_create(" ")  # the gate's own handler, given a name it doesn't take
+    form.on_create(" ")  # the gate's own handler, given a name it doesn't take
     assert not gated._gate.shown()
     frames_until(gated._gate.shown)
     assert gated._gate.shown() and gated._current_user_id is None and gated._bottom_nav.disabled
+
+
+def test_a_profile_picked_in_the_gate_closes_it_on_that_profile(gated):
+    uid = gated._db.create_user("Kept")  # a database kept through a reinstall
+    form = _gate_form(gated)
+    form.populate_users(gated._db.get_all_users())
+    row = next(w for w in form._list.rows.walk(restrict=True) if getattr(w, "text", "") == "Kept")
+    row.dispatch("on_release")  # the gate shows no session count
+    frames()
+    assert gated._current_user_id == uid and not gated._gate.shown() and not gated._bottom_nav.disabled
+    assert popup_titles() == []
 
 
 def test_reopen_gate_noop_when_user_resolved(gated):
@@ -307,5 +318,5 @@ def test_a_new_profile_under_a_taken_name_is_offered_the_existing_one(fresh_app)
     app._settings_screen.profile.on_create(taken)  # the form's Create, as the section reports it
     form = app._settings_screen.profile.picker
     assert len(app._db.get_all_users()) == profiles
-    assert form._error_label.text == f"User '{taken}' already exists" and form._duplicate_user_id == app._current_user_id
-    form._hide_error()
+    assert form._prompt.label.text == f"User '{taken}' already exists" and form._prompt.offered == app._current_user_id
+    form._prompt.hide()

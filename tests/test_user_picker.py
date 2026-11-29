@@ -1,12 +1,21 @@
+from app.ui.hooks import wire
+from app.ui.widgets.styled_button import StyledButton
 from app.ui.widgets.user_picker import UserPickerForm
+
+
+def _form(**hooks) -> UserPickerForm:
+    form = UserPickerForm()
+    wire(form, **hooks)
+    return form
+
+
+def _row_button(form: UserPickerForm, text: str) -> StyledButton:
+    return next(w for w in form._list.rows.walk(restrict=True) if isinstance(w, StyledButton) and w.text == text)
 
 
 def test_form_create_callback_fires_with_typed_name():
     received = []
-    form = UserPickerForm(
-        on_create=lambda name: received.append(("create", name)),
-        on_pick_existing=lambda uid: received.append(("pick", uid)),
-    )
+    form = _form(on_create=lambda name: received.append(("create", name)), on_pick=lambda uid: received.append(("pick", uid)))
     form._name_input.text = "  Alice  "
     form._on_create_pressed()
     assert received == [("create", "Alice")]
@@ -14,142 +23,128 @@ def test_form_create_callback_fires_with_typed_name():
 
 def test_form_create_blocked_for_short_name():
     received = []
-    form = UserPickerForm(
-        on_create=lambda name: received.append(("create", name)),
-        on_pick_existing=lambda uid: received.append(("pick", uid)),
-    )
+    form = _form(on_create=lambda name: received.append(("create", name)), on_pick=lambda uid: received.append(("pick", uid)))
     form._name_input.text = "A"
     form._on_create_pressed()
     assert received == []
-    err = form._error_label.text.lower()
+    err = form._prompt.label.text.lower()
     assert "at least 2" in err or "too short" in err
 
 
 def test_form_existing_panel_hidden_when_no_users():
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: None,
-    )
+    form = _form()
     form.populate_users([])
-    assert not form._existing_panel.children and form._existing_panel.height == 0
+    assert not form._list.children and form._list.height == 0
 
 
 def test_form_existing_panel_shown_when_users_exist():
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: None,
-    )
+    form = _form()
     form.populate_users([{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}])
-    assert form._existing_panel.children and form._existing_panel.height > 0
+    assert form._list.children and form._list.height > 0
 
 
 def test_form_pick_existing_callback_fires():
     received = []
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: received.append(uid),
-    )
+    form = _form(on_pick=lambda uid: received.append(uid))
     form.populate_users([{"id": 7, "name": "Charlie"}])
-    form._on_existing_row_tap(7)
+    _row_button(form, "Charlie").dispatch("on_release")
     assert received == [7]
 
 
 def test_show_duplicate_error_populates_inline_region():
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: None,
-    )
+    form = _form()
     form.show_duplicate_error(user_id=42, name="Alice")
-    assert form._error_row.children and form._error_row.height > 0
-    assert "Alice" in form._error_label.text
+    assert form._prompt.children and form._prompt.height > 0
+    assert "Alice" in form._prompt.label.text
 
 
 def test_use_existing_button_fires_pick_callback():
     received = []
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: received.append(uid),
-    )
+    form = _form(on_pick=lambda uid: received.append(uid))
     form.show_duplicate_error(user_id=99, name="Dana")
-    form._btn_use_existing.dispatch("on_release")
+    form._prompt.use_existing.dispatch("on_release")
     assert received == [99]
 
 
 def test_use_existing_clears_error_region():
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: None,
-    )
+    form = _form()
     form.show_duplicate_error(user_id=42, name="Alice")
-    assert form._error_row.children and form._error_row.height > 0
-    form._btn_use_existing.dispatch("on_release")
-    assert not form._error_row.children and form._error_row.height == 0
+    assert form._prompt.children and form._prompt.height > 0
+    form._prompt.use_existing.dispatch("on_release")
+    assert not form._prompt.children and form._prompt.height == 0
 
 
 def test_change_name_button_clears_error_region():
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: None,
-    )
+    form = _form()
     form.show_duplicate_error(user_id=1, name="X")
-    form._btn_change_name.dispatch("on_release")
-    assert not form._error_row.children and form._error_row.height == 0
+    form._prompt.change_name.dispatch("on_release")
+    assert not form._prompt.children and form._prompt.height == 0
 
 
 def test_clear_resets_input_and_error():
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: None,
-    )
+    form = _form()
     form._name_input.text = "abc"
     form.show_duplicate_error(user_id=1, name="X")
     form.clear()
     assert form._name_input.text == ""
-    assert not form._error_row.children and form._error_row.height == 0
+    assert not form._prompt.children and form._prompt.height == 0
 
 
 def test_typing_filters_existing_profiles_list():
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: None,
-    )
+    form = _form()
     form.populate_users([
         {"id": 1, "name": "Alice"},
         {"id": 2, "name": "Bob"},
         {"id": 3, "name": "Alfred"},
     ])
     # Empty input → all 3 visible
-    assert "(3)" in form._existing_header.text
+    assert "(3)" in form._list.header.text
 
     form._name_input.text = "al"  # case-insensitive substring
     # Two matches: "Alice", "Alfred"
-    assert "(2)" in form._existing_header.text
-    assert form._existing_panel.children and form._existing_panel.height > 0
-    assert "matches" in form._existing_header.text.lower()
+    assert "(2)" in form._list.header.text
+    assert form._list.children and form._list.height > 0
+    assert "matches" in form._list.header.text.lower()
 
 
 def test_typing_unique_name_collapses_dropdown():
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: None,
-    )
+    form = _form()
     form.populate_users([{"id": 1, "name": "Alice"}])
     form._name_input.text = "Bob"
     # No matches → panel hidden
-    assert not form._existing_panel.children and form._existing_panel.height == 0
+    assert not form._list.children and form._list.height == 0
 
 
 def test_clearing_input_restores_full_list():
-    form = UserPickerForm(
-        on_create=lambda name: None,
-        on_pick_existing=lambda uid: None,
-    )
+    form = _form()
     form.populate_users([
         {"id": 1, "name": "Alice"},
         {"id": 2, "name": "Bob"},
     ])
     form._name_input.text = "xyz"
-    assert not form._existing_panel.children and form._existing_panel.height == 0
+    assert not form._list.children and form._list.height == 0
     form._name_input.text = ""
-    assert form._existing_panel.children and form._existing_panel.height > 0
-    assert "(2)" in form._existing_header.text
+    assert form._list.children and form._list.height > 0
+    assert "(2)" in form._list.header.text
+
+
+def test_rows_show_a_count_and_a_delete_only_with_those_hooks_wired():
+    form = _form()
+    form.populate_users([{"id": 3, "name": "Eve"}])
+    assert [w.text for w in form._list.rows.walk(restrict=True) if isinstance(w, StyledButton)] == ["Eve"]
+    deleted = []
+    wire(form, on_count=lambda uid: uid * 2, on_delete=deleted.append)
+    form.redraw()
+    buttons = {w.text: w for w in form._list.rows.walk(restrict=True) if isinstance(w, StyledButton)}
+    assert set(buttons) == {"Eve (6 sessions)", "X"}
+    buttons["X"].dispatch("on_release")
+    assert deleted == [3]
+
+
+def test_a_valid_name_after_a_duplicate_offer_drops_the_offer():
+    created = []
+    form = _form(on_create=created.append)
+    form.show_duplicate_error(user_id=5, name="Ann")
+    form._name_input.text = "Anna"
+    form._on_create_pressed()
+    assert created == ["Anna"] and form._prompt.offered is None and not form._prompt.children
