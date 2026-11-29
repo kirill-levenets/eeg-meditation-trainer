@@ -161,8 +161,7 @@ def test_hidden_session_end_card_leaves_no_invisible_buttons_and_start_stop_take
 
 def test_the_profile_form_hides_nothing_in_place_in_any_state():
     from app.ui.widgets.user_picker import UserPickerForm
-    form = UserPickerForm(on_create=lambda n: None, on_pick_existing=lambda u: None, size_hint=(None, None),
-                          size=(360, 400))
+    form = UserPickerForm(size_hint=(None, None), size=(360, 400))
     _mount(form)
     try:
         states = [
@@ -182,6 +181,6 @@ def test_the_profile_form_hides_nothing_in_place_in_any_state():
         form._name_input.text = "x"
         form._on_create_pressed()
         _pump()
-        assert form._btn_use_existing.parent.parent is None  # the short-name message shows no duplicate buttons
+        assert form._prompt.use_existing.parent.parent is None  # the short-name message shows no duplicate buttons
     finally:
         _unmount(form)

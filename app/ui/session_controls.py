@@ -21,7 +21,8 @@ class SessionControls:
     (`SessionSettings`) give its config, `SoundSources` its players, `Headset` its headset; this decides what a control
     or an event does with them, in which order."""
 
-    def __init__(self, ctx: AppContext, session, shown, settings, headset, sounds) -> None:
+    def __init__(  # noqa: PLR0913 - the five parts whose actions it orders
+            self, ctx: AppContext, session, shown, settings, headset, sounds) -> None:
         self._ctx = ctx
         self._session = session
         self._shown = shown

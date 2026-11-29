@@ -32,6 +32,7 @@ _DURATION_PRESETS = [
     ("2 h", 120),
     ("Free", None),
 ]
+_PRESET_H = dp(44)  # a preset's button
 
 
 class _DurationPickerButton(BoxLayout):
@@ -164,7 +165,7 @@ class DurationPicker:
         chosen = minutes == self._timer_minutes if self._timer_enabled else minutes is None
         btn = StyledButton(text=label, bg_color=C.ACCENT if chosen else C.BG_CARD,
                            text_color=None if chosen else C.TEXT_SECONDARY, bold=chosen, size_hint_y=None,
-                           height=dp(44))
+                           height=_PRESET_H)
         btn.bind(on_release=lambda _b: self._pick_preset(minutes))
         return btn
 
@@ -172,7 +173,9 @@ class DurationPicker:
         """The presets: the timed ones two to a row, Free (no timer) across under them, then Programs."""
         timed = [(lbl, v) for lbl, v in _DURATION_PRESETS if v is not None]
         free = [(lbl, v) for lbl, v in _DURATION_PRESETS if v is None]
-        grid = GridLayout(cols=2, spacing=S.GAP_SM, size_hint_y=None)
+        grid_rows = (len(timed) + 1) // 2  # its height now, for the popup's: its layout gives it a frame later
+        grid = GridLayout(cols=2, spacing=S.GAP_SM, size_hint_y=None,
+                          height=grid_rows * _PRESET_H + (grid_rows - 1) * S.GAP_SM)
         grid.bind(minimum_height=grid.setter("height"))
         for lbl, v in timed:
             grid.add_widget(self._preset_button(lbl, v))
@@ -191,10 +194,7 @@ class DurationPicker:
         programs_btn.bind(on_release=lambda *_a: self._open_program_picker())
         rows.append(programs_btn)
 
-        # The grid is one row widget but spans ceil(timed/2) visual rows — count those
-        # so the popup sizes to the real content height.
-        est = (len(timed) + 1) // 2 + len(free) + 1
-        self._popup = make_scroll_popup("Session duration", rows, est_rows=est)
+        self._popup = make_scroll_popup("Session duration", rows)
         self._popup.open()
 
     def set_programs(self, programs: list, current_name: str = "") -> None:

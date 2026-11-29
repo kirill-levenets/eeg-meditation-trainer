@@ -44,7 +44,7 @@ def _open_profile_delete(_app, _text):
 
 
 @pytest.mark.parametrize(("open_dialog", "text"), [
-    (lambda app, t: app._confirm_action("Restore database", t, "Restore", lambda: None), RESTORE_TEXT),
+    (lambda app, t: app._ctx.confirm("Restore database", t, "Restore", lambda: None), RESTORE_TEXT),
     (lambda app, t: app._info_popup("Backup saved", t), BACKUP_SAVED_TEXT),
     (_open_profile_delete, PROFILE_DELETE_TEXT),
 ])

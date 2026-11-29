@@ -87,26 +87,17 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         self._markers: list[int] = []
         self._drawing_enabled: bool = True
         self._line_width: float = 1.2
-        self._sample_rate: float = kind.sample_rate if kind.sample_rate > 0 else (1.0 / APP.UPDATE_FREQUENCY)
-        effective_max = max_points if max_points > 0 else APP.GRAPH_POINTS_MAX
-        self._viewport_points: int = int(kind.viewport_seconds * self._sample_rate)
-        self._data: dict[str, deque] = {key: deque(maxlen=effective_max) for key in kind.colors}
+        max_points = max_points if max_points > 0 else APP.GRAPH_POINTS_MAX
+        self._data: dict[str, deque] = {key: deque(maxlen=max_points) for key in kind.colors}
         self._visible: dict[str, bool] = dict.fromkeys(kind.colors, True)
         self._program_keys: frozenset[str] = frozenset()  # a program's set shown: never saved as the selection
         self._appended: dict[str, int] = dict.fromkeys(kind.colors, 0)  # samples ever added: a run's absolute position
         self._run_extremes: dict[str, RunExtremes] = {}
         self._gradient_steps: list[tuple[int, str]] = []  # (first point, series): drawn from there in LINE_COLOURS
-        self._scroll_offset: int = 0
-        self._total_points: int = 0
         self._show_value_labels: bool = True  # the line-end values and the y scale's numbers
         self._show_timestamps: bool = True
-        self._default_viewport: int = self._viewport_points
-        self._min_viewport: int = max(4, int(self._sample_rate * 2))  # min 2 seconds
-        self._max_viewport: int = effective_max  # max = full buffer
-        self._zoom_factor: float = 1.3  # each step zooms by 30%
+        self._init_viewport(kind, max_points)
         self._init_gestures()
-        # Sync group: linked graphs zoom together
-        self._sync_group: list["ScrollableGraphWidget"] = []
         self._threshold_value: float | None = None
         self._threshold_steps: list[tuple[int, float]] | None = None
         # Reference line: solid horizontal line at a fixed value, drawn
@@ -129,6 +120,19 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         LINE_COLOURS.add_listener(self._on_line_colours)
         # Bind Window scroll for zoom (bypasses ScrollView interception)
         Window.bind(on_mouse_down=self._on_window_mouse_down)
+
+    def _init_viewport(self, kind: GraphKind, max_points: int) -> None:
+        """What it shows of its data: `kind.viewport_seconds` at first, zoomed between 2 s and all `max_points`,
+        scrolled back from the newest point."""
+        self._sample_rate: float = kind.sample_rate if kind.sample_rate > 0 else (1.0 / APP.UPDATE_FREQUENCY)
+        self._viewport_points: int = int(kind.viewport_seconds * self._sample_rate)
+        self._default_viewport: int = self._viewport_points
+        self._min_viewport: int = max(4, int(self._sample_rate * 2))  # min 2 seconds
+        self._max_viewport: int = max_points  # max = full buffer
+        self._zoom_factor: float = 1.3  # each step zooms by 30%
+        self._scroll_offset: int = 0
+        self._total_points: int = 0
+        self._sync_group: list["ScrollableGraphWidget"] = []  # linked graphs zoom together
 
     def set_threshold(self, value: float | None) -> None:
         """Set a horizontal threshold line."""

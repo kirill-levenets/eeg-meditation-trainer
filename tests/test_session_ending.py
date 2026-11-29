@@ -261,8 +261,8 @@ def test_a_failed_notes_save_is_reported_not_toasted(card, monkeypatch):
 def confirm(fresh_app):
     """(popup, answers): the app's confirm, open; `answers` records "ok" and "cancel" as they run."""
     answers: list = []
-    fresh_app._confirm_action("Stop session?", "msg", "Stop", lambda: answers.append("ok"),
-                              on_cancel=lambda: answers.append("cancel"))
+    fresh_app._ctx.confirm("Stop session?", "msg", "Stop", lambda: answers.append("ok"),
+                           on_cancel=lambda: answers.append("cancel"))
     for _ in range(3):
         EventLoop.idle()
     (popup,) = [w for w in EventLoop.window.children if isinstance(w, Popup)]

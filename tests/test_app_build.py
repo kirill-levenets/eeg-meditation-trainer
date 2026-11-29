@@ -37,7 +37,7 @@ def test_the_built_app_restores_its_profile_and_the_hooks_reach_their_flows(buil
     _create(form, "other")  # Settings -> Profiles
     other = next(u["id"] for u in app._db.get_all_users() if u["name"] == "other")
     _create(form, "other")
-    assert "already exists" in form._error_label.text and len(app._db.get_all_users()) == 2
+    assert "already exists" in form._prompt.label.text and len(app._db.get_all_users()) == 2
     app._profiles.on_switch(other)
     frames()
     assert app._history_screen.chart_area._view_mode == "calendar" and not audio.alerts["sinking_alert"].active

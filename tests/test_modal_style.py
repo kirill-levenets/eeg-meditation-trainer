@@ -2,6 +2,7 @@
 the diagnostic dialog and toasts are drawn on the same panel, in the active theme, with readable text."""
 
 import ast
+import gc
 import pathlib
 from unittest.mock import MagicMock
 
@@ -280,7 +281,7 @@ def test_the_diagnostic_dialog_is_the_themed_panel_with_readable_text(theme):
     from app.crash_handler import CrashDialog
     C.set_theme(theme)
     CrashDialog.show("report body\nline 2", app=None, fatal=False, title="Diagnostic report")
-    popup = CrashDialog._popup
+    popup = CrashDialog._shown.popup
     _pump()
     try:
         assert isinstance(popup, ThemedPopup)
@@ -288,6 +289,7 @@ def test_the_diagnostic_dialog_is_the_themed_panel_with_readable_text(theme):
     finally:
         popup.dismiss()
         _pump()
+        CrashDialog._shown = None
 
 
 def _toast_app(app, monkeypatch):
@@ -388,6 +390,21 @@ def test_an_outlined_button_keeps_its_card_fill_while_pressed(theme):
     assert list(fill.rgba)[:3] == pytest.approx(list(C.BG_CARD)[:3])
     assert _contrast(btn._label.color, fill.rgba) >= 3.0
 
+
+def test_a_list_popup_is_as_tall_as_its_rows_capped():
+    from app.ui.theme import S
+    from app.ui.widgets.popups import POPUP_MAX_HEIGHT
+    rows = [ThemedLabel(text="tall", size_hint_y=None, height=dp(100)), StyledButton(text="a"),
+            StyledButton(text="b", height=dp(30)), ThemedLabel(text="none", size_hint_y=None, height=0)]
+    footer = StyledButton(text="Close")
+    popup = make_scroll_popup("List", rows, footer=footer)
+    assert rows[3].height == dp(44)  # a row that brings no height
+    assert popup.height == pytest.approx(dp(100) + rows[1].height + dp(30) + dp(44) + footer.height + 5 * S.GAP_SM
+                                         + dp(90))
+    tall = make_scroll_popup("List", [StyledButton(text=str(i)) for i in range(40)])
+    assert tall.height == pytest.approx(Window.height * POPUP_MAX_HEIGHT)  # the list scrolls
+
+
 def test_a_popup_without_a_height_is_as_tall_as_its_content_capped():
     from kivy.uix.boxlayout import BoxLayout
     content = BoxLayout(orientation="vertical", size_hint_y=None)
@@ -474,6 +491,30 @@ def test_a_selected_file_stays_readable(tmp_path):
             Window.remove_widget(chooser)
 
 
+@pytest.mark.parametrize(("fatal", "close"), [(False, "Close"), (True, "Dismiss & Exit")])
+def test_the_diagnostic_dialogs_copy_and_dismiss_work_while_only_it_holds_itself(monkeypatch, fatal, close):
+    from kivy.core.clipboard import Clipboard
+
+    from app.crash_handler import _STATE, CrashDialog
+    copied, app = [], MagicMock()
+    monkeypatch.setattr(Clipboard, "copy", copied.append)
+    _STATE["in_dialog"] = True  # as the report that opened it set it
+    CrashDialog.show("report body", app=app, fatal=fatal)
+    popup = CrashDialog._shown.popup
+    _pump()
+    buttons = {w.text: w for w in popup.content.walk() if isinstance(w, StyledButton)}
+    dismissed = []
+    popup.bind(on_dismiss=lambda *_a: dismissed.append(True))
+    gc.collect()  # the buttons hold its handlers weakly
+    buttons["Copied"].dispatch("on_release")
+    buttons[close].dispatch("on_release")
+    _pump()
+    assert copied == ["report body", "report body"]  # at the open, then by Copy
+    assert dismissed and not _STATE["in_dialog"] and CrashDialog._shown is None
+    assert app.stop.called is fatal  # only a fatal one stops the app
+    assert popup.title == ("Unexpected error" if fatal else "Diagnostic report")  # no title given
+
+
 def test_the_diagnostic_dialog_falls_back_to_plain_widgets_if_the_themed_one_fails(monkeypatch):
     import app.ui.widgets.popups as popups
     from app.crash_handler import _STATE, CrashDialog
@@ -483,7 +524,7 @@ def test_the_diagnostic_dialog_falls_back_to_plain_widgets_if_the_themed_one_fai
 
     monkeypatch.setattr(popups, "ThemedPopup", broken)
     CrashDialog.show("report body", app=None, fatal=False, title="Diagnostic report")
-    popup = CrashDialog._popup
+    popup = CrashDialog._shown.popup
     _pump()
     try:
         assert isinstance(popup, Popup) and popup.title == "Diagnostic report"
@@ -492,6 +533,7 @@ def test_the_diagnostic_dialog_falls_back_to_plain_widgets_if_the_themed_one_fai
         popup.dismiss()
         _pump()
         _STATE["in_dialog"] = False
+        CrashDialog._shown = None
 
 
 def test_the_session_end_card_scrolls_rather_than_clipping_on_a_short_screen():

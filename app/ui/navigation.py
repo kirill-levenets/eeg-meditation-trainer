@@ -32,8 +32,8 @@ class Navigation:
     _SCREEN_OF = {key: screen for _label, key, screen in TABS}
     _EXIT_WINDOW_S = 2.0  # a second back press within this exits
 
-    def __init__(self, ctx: AppContext, sm, bottom_nav, *, gate, fullscreen,
-                 screens: Mapping[str, ScreenHooks]) -> None:
+    def __init__(  # noqa: PLR0913 - its screens, tabs, the two overlays back closes first, each screen's hooks
+            self, ctx: AppContext, sm, bottom_nav, *, gate, fullscreen, screens: Mapping[str, ScreenHooks]) -> None:
         self._ctx = ctx
         self._sm = sm
         self._bottom_nav = bottom_nav

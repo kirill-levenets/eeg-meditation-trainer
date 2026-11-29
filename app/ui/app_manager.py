@@ -201,7 +201,7 @@ class EEGMeditationApp(App):
         return AppContext(db=self._db, user_id=lambda: self._current_user_id, activate_user=self._activate_user,
                           require_user=self._require_user, on_main=self._on_main,
                           switch_screen=lambda name: self._nav.switch(name),
-                          info=self._info_popup, toast=self._toast, confirm=self._confirm_action,
+                          info=self._info_popup, toast=self._toast, confirm=confirm_popup,
                           setting=lambda key: self._user_settings.value(key),
                           change_setting=lambda key, value: self._user_settings.change(key, value),
                           setting_changed=lambda key: self._user_settings.changed(key),
@@ -392,10 +392,6 @@ class EEGMeditationApp(App):
         popup = make_message_popup(title, message, [ok_btn])
         ok_btn.bind(on_release=popup.dismiss)
         popup.open()
-
-    def _confirm_action(self, title, message, ok_text, on_ok, ok_color=None, on_cancel=None):
-        """on_cancel runs on every close that isn't OK: Cancel, a tap outside, or Android back. Returns the popup."""
-        return confirm_popup(title, message, ok_text, on_ok, ok_color=ok_color, on_cancel=on_cancel)
 
     # --- Data Backup (app/ui/backup_flow.py) ---
 
