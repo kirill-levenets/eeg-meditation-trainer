@@ -53,6 +53,7 @@ class _ProfileList(BoxLayout):
             _show_only(self)
             return
         self.header.text = f"Matches ({len(matching)})" if q else f"Existing profiles ({len(matching)})"
+        # A spacing per row taller than its rows: a scroll view its content's height keeps the swipe meant for Settings.
         self.scroll.height = min(len(matching), self._MAX_ROWS) * (_ROW_H + dp(2))
         _show_only(self, self.header, self.scroll)
         for user in matching:
@@ -119,11 +120,6 @@ class UserPickerForm(BoxLayout):
     on_delete = Hook()  # (user_id): its row's X
 
     def __init__(self, **kwargs) -> None:
-        # size_hint_y=None + minimum_height is required so the form sizes
-        # correctly inside an accordion section's ScrollView (which sets
-        # _scroll.height from _content.minimum_height). Without this the
-        # section snapshots a height that excludes the existing-profiles
-        # list and the form gets clipped.
         super().__init__(orientation="vertical", spacing=S.GAP_SM, size_hint_y=None, **kwargs)
         self.bind(minimum_height=self.setter("height"))
         self._users: list[dict] = []
@@ -195,7 +191,7 @@ class UserPickerForm(BoxLayout):
 
     def on_touch_up(self, touch):
         # Touch-up router for input focus + Create button.
-        # Touch-down propagation through nested ScrollView + accordion
+        # Touch-down propagation through the Settings ScrollView
         # races with Kivy's FocusBehavior and ButtonBehavior chains: the
         # input briefly gets focus before losing it, and the Create
         # button's on_release sometimes never fires. We claim both events

@@ -136,8 +136,12 @@ With no active user the first-run popup (the user gate) is shown.
 - All legends are one wrapping `LegendBar` (`app/ui/widgets/legend.py`, a `StackLayout` flow):
   `set_items([(text, rgba)])` sizes each label to its text and wraps to extra rows, so many series (7 metrics, 3 custom formulas, 3 program lines) stay readable instead of overlapping in one row.
   Used by the live metrics/band legends, the diary legend, and the fullscreen legend.
-- `_AccordionSection` (`app/ui/widgets/accordion.py`) binds `_content.minimum_height` to `_update_height`, so its `_scroll.height` follows content added after the section opened (`populate_bt_devices` in an open Device section);
-  without it such a list is clipped to the height the content had when the section opened.
+- `_AccordionSection` (`app/ui/widgets/accordion.py`) is its header over its content at full height, with no scroll view of its own: the Settings scroll view is the only one, so a swipe, a mouse drag or the wheel anywhere in Settings scrolls it.
+  Kivy gives a touch to the innermost scroll view first, and one exactly as tall as its content keeps the swipe without moving (its `scroll_y` is only updated when the heights differ), so a fold that scrolled by itself stopped Settings from scrolling.
+  The section's height follows its children (`minimum_height`), rows added after it opened included (`populate_bt_devices`); folded, its content is detached, not hidden.
+  After a tap on a header, `ThemedAccordion.keep_in_view` keeps the header where it was, since Kivy keeps the scroll as a fraction of the page and a long fold opening or closing threw the header off screen;
+  an opened fold moves up only as far as its content needs, never its header past the top, once the layout has settled, and the position goes through `effect_y.reset`, as the effect's spring-back would undo a `scroll_y` set beside it.
+  The profile picker's list, which scrolls past five rows, is a row's spacing taller than its rows for the same reason.
 - `theme.CenteredTextInput`: a `ThemedTextInput` with `halign="center"` (native Kivy 2.3) and vertical centring by padding (`_recenter` sets `padding[1]`/`padding[3]` to `(height - line_height) / 2` on each resize, since Kivy has no `valign`).
   All single-line inputs use it; the two multi-line fields (diary notes, the end card's quick notes) are plain `ThemedTextInput`s.
 - **Hooks** (`app/ui/hooks.py`): a handler the app plugs into a widget is a `Hook` declared on the widget's class (`on_test_audio = Hook()`; a query takes a default: `device_state = Hook(default=(None, None))`), and the widget calls it directly:

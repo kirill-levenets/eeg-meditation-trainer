@@ -3,6 +3,7 @@ from unittest import mock
 
 from kivy.clock import Clock
 from kivy.metrics import dp
+from kivy.uix.widget import Widget
 
 import app.ui.settings_sections.common as common
 import app.ui.settings_sections.device as device_section
@@ -15,6 +16,7 @@ from app.ui.raw_eeg_screen import ScrollableGraphWidget
 from app.ui.settings_sections.device import DeviceSection
 from app.ui.settings_sections.formulas import FormulaSection
 from app.ui.settings_sections.timer import TimerSound
+from app.ui.theme import S
 from app.ui.widgets.accordion import ThemedAccordion
 from tests._graph import bare
 from tests._settings_section import settings_section
@@ -477,41 +479,30 @@ class TestSettingsFormulaSlots(unittest.TestCase):
         self.assertEqual(tuple(self.formulas.slots[1]._status.color), tuple(C.ACCENT))
 
 
-class TestAccordionGrandchildGrowth(unittest.TestCase):
-    """Regression: when content height grows AFTER the section was first
-    opened (e.g. populate_bt_devices appending rows after the user opened
-    the Device accordion), _scroll.height must track the new minimum_height.
-    Without the bind, _scroll.height stayed at the initial snapshot and the
-    ScrollView clipped all but the first row on Android."""
+class TestAccordionSection(unittest.TestCase):
+    """A fold is its header over all its content, laid out at full height in the page's scroll view; folded, its
+    content is detached."""
 
-    def test_scroll_tracks_content_minimum_height_after_open(self):
-        acc = ThemedAccordion()
-        section = acc.add_section("Device", collapsed=False)
+    @staticmethod
+    def _laid_out(section, *heights):
+        """The section's height once rows of these heights are added and laid out (a layout follows on the clock)."""
+        for height in heights:
+            section.add_widget(Widget(size_hint_y=None, height=height))
+        for _ in range(3):
+            Clock.tick()
+        return section.height
 
-        # Simulate the snapshot taken when the section was opened with a
-        # near-empty content (e.g. only a Scan button, ~36dp).
-        section._content.minimum_height = dp(40)
-        baseline = section._scroll.height
+    def test_an_open_section_takes_the_height_of_its_header_and_all_its_content(self):
+        # Rows added after it opened (populate_bt_devices in an open Device section), taller than any screen.
+        section = ThemedAccordion().add_section("Device", collapsed=False)
+        empty = self._laid_out(section)
+        self.assertEqual(empty, section._header.height + 2 * S.GAP_SM)  # the content's padding above and below
+        self.assertEqual(self._laid_out(section, dp(40)), empty + dp(40))
+        self.assertEqual(self._laid_out(section, dp(900)), empty + dp(40) + S.GAP + dp(900))
 
-        # Now grandchildren get appended — _content.minimum_height grows.
-        # The fix binds this directly to _update_height so _scroll.height
-        # follows. Without the fix, _scroll.height stays at `baseline`.
-        section._content.minimum_height = dp(220)
-
-        self.assertGreater(
-            section._scroll.height, baseline,
-            "section _scroll.height did not track _content.minimum_height "
-            "growth — accordion will clip newly added rows.",
-        )
-        self.assertEqual(section._scroll.height, dp(220))
-
-    def test_collapsed_section_keeps_scroll_at_zero(self):
-        # Collapsed sections must stay at 0 height regardless of content
-        # changes (otherwise collapsed sections would expand silently).
-        acc = ThemedAccordion()
-        section = acc.add_section("Device", collapsed=True)
-        section._content.minimum_height = dp(220)
-        self.assertEqual(section._scroll.height, 0)
+    def test_a_folded_section_is_its_header_whatever_its_content(self):
+        section = ThemedAccordion().add_section("Device", collapsed=True)
+        self.assertEqual(self._laid_out(section, dp(220)), section._header.height)
 
     def test_open_method_expands_section(self):
         acc = ThemedAccordion()
@@ -523,20 +514,18 @@ class TestAccordionGrandchildGrowth(unittest.TestCase):
         self.assertTrue(s1._collapsed)
 
     def test_collapsed_section_detaches_content_from_touch_layer(self):
-        # A collapsed section must remove its content from the ScrollView so the
-        # display-clipped content can't overlap sections below it in the touch
-        # layer and steal taps. Regression: the collapsed User Profile picker
-        # intercepted clicks aimed at the Threshold header (nested-ScrollView
-        # simulated click landed inside a hidden row's rect -> grabbed the tap).
-        from kivy.uix.label import Label
+        # Folded, its content is out of the tree, not hidden: a hidden row would take the taps aimed at the headers
+        # beneath it (the folded User Profile picker took the Threshold header's).
         acc = ThemedAccordion()
         section = acc.add_section("A", collapsed=False)
-        section.add_widget(Label())
-        self.assertIs(section._content.parent, section._scroll)
+        section.add_widget(Widget())
+        self.assertIs(section._content.parent, section)
         section._set_collapsed(True)
-        self.assertIsNone(section._content.parent)            # detached when collapsed
+        self.assertIsNone(section._content.parent)
+        self.assertEqual(section.children, [section._header])
         section._set_collapsed(False)
-        self.assertIs(section._content.parent, section._scroll)  # re-attached on expand
+        self.assertIs(section._content.parent, section)
+        self.assertEqual(section.children, [section._content, section._header])  # under its header
 
     def test_section_collapsed_at_construction_detaches_content(self):
         acc = ThemedAccordion()
