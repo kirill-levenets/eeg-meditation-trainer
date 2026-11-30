@@ -14,6 +14,9 @@ from app.settings.registry import BOOL, Setting, held
 from app.ui.app_context import AppContext
 from app.ui.device_labels import MAX_DEVICE_ALIAS, MOCK_LABEL, device_label
 
+# Settings › Device's banner when a Start's scan finds several MindWaves and none is the profile's.
+PICK_PROMPT = "Found {count} MindWave devices.\nPick the one you want to use, then press Start again."
+
 
 def filter_mindwave(devices: list) -> list:
     """Subset of `devices` whose name looks like a NeuroSky MindWave."""
@@ -183,8 +186,7 @@ class Headset:
     def ask_to_pick(self, mindwaves: list[dict]) -> None:
         """A Start's scan found several MindWaves and none is the profile's: Settings › Device asks which."""
         self._ctx.switch_screen("settings")
-        self._device_section.focus_device_section(
-            f"Found {len(mindwaves)} MindWave devices.\nPick the one you want to use, then press Start again.")
+        self._device_section.focus_device_section(PICK_PROMPT.format(count=len(mindwaves)))
 
     def adopt(self, devices: list[dict]) -> list[dict]:
         """A scan's paired devices: a single MindWave becomes the profile's headset unless it has one, and Settings →

@@ -555,6 +555,7 @@ class TestSettingsDevicePicker(unittest.TestCase):
         # and set the banner text + non-zero height.
         self.assertTrue(self.device._device_section._collapsed)
         self.device.focus_device_section("Pick one of 3 devices")
+        Clock.tick()  # the banner takes its text's height once its text is laid out
         self.assertFalse(self.device._device_section._collapsed)
         self.assertEqual(
             self.device._device_picker_banner.text, "Pick one of 3 devices",
@@ -563,9 +564,11 @@ class TestSettingsDevicePicker(unittest.TestCase):
 
     def test_update_device_status_connected_clears_banner(self):
         self.device.focus_device_section("Pick one")
+        Clock.tick()
         self.assertGreater(self.device._device_picker_banner.height, 0)
         # Once a device is connected, the prompt must disappear.
         self.device.update_device_status(True, name="MindWave A")
+        Clock.tick()
         self.assertEqual(self.device._device_picker_banner.text, "")
         self.assertEqual(self.device._device_picker_banner.height, 0)
 

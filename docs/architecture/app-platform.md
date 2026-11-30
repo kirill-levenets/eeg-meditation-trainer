@@ -35,7 +35,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the running session owns its loaded timer/threshold/sound settings and saves under the profile it started with.
 - `DatabaseManager.create_user` raises `UserExistsError(user_id, name)` on a duplicate.
   The first-run popup and Settings → User Profile use the shared `UserPickerForm` widget (`app/ui/widgets/user_picker.py`);
-  its "Use existing 'X'" button goes through `ProfileGate.pick_existing(user_id)` at the gate, and in Settings switches profile through `Profiles.on_switch`.
+  its "Use existing" button goes through `ProfileGate.pick_existing(user_id)` at the gate, and in Settings switches profile through `Profiles.on_switch`.
   The gate's create and pick both close it through `ProfileGate._leave`, which opens it again when no profile ended up active (a name it doesn't take, a profile whose row went).
   A profile's delete (`Profiles.on_delete`) leaves its session to the app (`_on_profile_deleted`) and, with no active profile left, clears it (`_deactivate_user`) and opens the gate.
   The picked profile is activated by id as it is (`_activate_user`: its own headset and mock/real mode); typing an existing name at the gate picks it the same way, so first run never overwrites a profile's settings.

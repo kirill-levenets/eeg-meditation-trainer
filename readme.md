@@ -57,7 +57,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **First run** — create a profile or pick an existing one, so a restored database doesn't lose history;
   a single paired MindWave is then selected automatically, with several Start opens Settings → Device to pick one, and with none the app runs on simulated EEG (demo mode).
 - **Existing-user picker** — the first-run popup and Settings → User Profile share one form: pick an existing profile or type a new name;
-  a duplicate name offers "Use existing 'X'" or "Change name" inline (the DB enforces unique names).
+  a duplicate name offers "Use existing" or "Change name" inline (the DB enforces unique names).
 - **Session end summary** — an end card with the stats and a notes field, which can also delete the session after a confirmation.
 - **History view** — a calendar heatmap (GitHub-style, by average shamatha) or a 14-day bar chart (each profile keeps its choice);
   arrows or a sideways swipe page it back in time, as far as the first session, and a tap on the dates returns to today;

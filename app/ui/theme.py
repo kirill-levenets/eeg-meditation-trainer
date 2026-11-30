@@ -501,6 +501,14 @@ class ThemedLabel(ThemedMixin, Label):
         super().__init__(**kwargs)
 
 
+def message_label(padding_y: float, **kwargs) -> ThemedLabel:
+    """A line for a message set after it is built: as tall as its text with `padding_y` above and below, and 0 tall
+    without one, since Kivy sizes an empty text 0 whatever its padding."""
+    label = ThemedLabel(text="", size_hint_y=None, height=0, padding=(0, padding_y), **kwargs)
+    fit_height_to_text(label)
+    return label
+
+
 class ThemedTextInput(ThemedMixin, TextInput):
     """The app's TextInput: the theme's input colours by default, following theme switches."""
 

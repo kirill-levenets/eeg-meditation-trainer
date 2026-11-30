@@ -248,7 +248,7 @@ a `Hook` on its class, plugged in with `wire()` (never a new `set_*_callback`)
 · screen background `fill_background`
 · fold button `folds.FoldChevron`
 · a switch between views `widgets.choice_toggle.ChoiceToggle`
-· label height `fit_height_to_text`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
+· label height `fit_height_to_text`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
 · label width `fit_width_to_text`
 · row height `fit_row_to_text`
 · text width `theme.text_width`

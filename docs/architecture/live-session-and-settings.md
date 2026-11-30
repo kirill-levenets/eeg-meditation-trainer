@@ -5,7 +5,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Session screen
 
-- **Session screen** (`live_session.py`): its parts in `session_sections/`, built by the screen and reached as its attributes, and the alert line under the header:
+- **Session screen** (`live_session.py`): its parts in `session_sections/`, built by the screen and reached as its attributes, and the alert line under the header (as tall as its alert, 0 without one):
   `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill),
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or Raw EEG, the waveform, the band power and its legend, behind their switch, inline, no separate screen; the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
   `stats` (`StatsStrip`), `controls` (`ControlBar`: Start with `duration`, the `DurationPicker` beside it, Pause, Stop, Mark; `show_running` / `show_paused` / `show_idle`, and a hook per tap),

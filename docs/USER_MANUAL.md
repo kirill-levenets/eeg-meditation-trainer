@@ -246,7 +246,7 @@ Settings is a list of sections: tap a section's header to open or close it.
 - The current profile shows at the top.
 - **Existing profiles** are listed above the name field: tap one to switch to it.
 - Type a new name and tap **Create** to add a profile.
-- If the name already exists, two buttons offer **Use existing 'X'** (switch to that profile) or **Change name** (back to the field).
+- If the name already exists, two buttons offer **Use existing** (switch to that profile) or **Change name** (back to the field).
   Names are unique and case-sensitive.
 - Each profile has its own sessions, settings, programs and formulas.
   The **X** on a row deletes that profile, with all its sessions and settings, after a confirmation that says how many sessions go.

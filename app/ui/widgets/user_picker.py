@@ -10,17 +10,17 @@ from kivy.uix.scrollview import ScrollView
 from app.logger import logger
 from app.ui.formatting import format_count
 from app.ui.hooks import Hook, is_wired, wire
-from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, text_wraps_at_width
+from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, message_label, text_wraps_at_width
 from app.ui.widgets.styled_button import StyledButton
 
 
-def _show_only(panel, *widgets, height: float = 0) -> None:
-    """Show exactly `widgets` in `panel` at `height`, the rest detached: never hidden in place, which eats taps."""
+def _show_only(panel, *widgets) -> None:
+    """Show exactly `widgets` in `panel` (as tall as they are), the rest detached: never hidden in place, which eats
+    taps."""
     if list(reversed(panel.children)) != list(widgets):  # it runs per keystroke: attach only on a change
         panel.clear_widgets()
         for w in widgets:
             panel.add_widget(w)
-    panel.height = height
 
 
 _ROW_H = dp(40)  # a profile's row
@@ -34,6 +34,7 @@ class _ProfileList(BoxLayout):
 
     def __init__(self, make_row: Callable[[dict], BoxLayout]) -> None:
         super().__init__(orientation="vertical", size_hint_y=None, height=0, spacing=dp(2))
+        self.bind(minimum_height=self.setter("height"))
         self._make_row = make_row
         self.header = ThemedLabel(text="Existing profiles (0)", font_size=F.SMALL, color=C.TEXT_SECONDARY,
                                   size_hint_y=None, height=dp(22), halign="left", valign="middle")
@@ -53,7 +54,7 @@ class _ProfileList(BoxLayout):
             return
         self.header.text = f"Matches ({len(matching)})" if q else f"Existing profiles ({len(matching)})"
         self.scroll.height = min(len(matching), self._MAX_ROWS) * (_ROW_H + dp(2))
-        _show_only(self, self.header, self.scroll, height=dp(22) + self.scroll.height + dp(4))
+        _show_only(self, self.header, self.scroll)
         for user in matching:
             self.rows.add_widget(self._make_row(user))
 
@@ -67,10 +68,10 @@ class _NamePrompt(BoxLayout):
 
     def __init__(self) -> None:
         super().__init__(orientation="vertical", size_hint_y=None, height=0, spacing=dp(4))
+        self.bind(minimum_height=self.setter("height"))
         self.offered: int | None = None  # the profile the name belongs to, while it is offered
-        self.label = ThemedLabel(text="", font_size=F.SMALL, color=C.DANGER, size_hint_y=None, height=dp(22),
-                                 halign="left", valign="middle")
-        text_wraps_at_width(self.label)
+        self.label = message_label(dp(4.5), font_size=F.SMALL, color=C.DANGER, halign="left")  # a line: 22 dp
+        # The name is in the line above: in the button, a long one would be cut at a larger text size.
         self.use_existing = StyledButton(text="Use existing", bg_color=C.PRIMARY, font_size=F.SMALL)
         self.change_name = StyledButton(text="Change name", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
                                         font_size=F.SMALL, bold=False)
@@ -84,14 +85,13 @@ class _NamePrompt(BoxLayout):
         self.offered = None
         self.label.color = C.DANGER
         self.label.text = "Name must be at least 2 characters"
-        _show_only(self, self.label, height=dp(22))
+        _show_only(self, self.label)
 
     def offer(self, user_id: int, name: str) -> None:
         """The name is profile `user_id`'s: use it, or type another."""
         self.offered = user_id
         self.label.text = f"User '{name}' already exists"
-        self.use_existing.text = f"Use existing '{name}'"
-        _show_only(self, self.label, self._buttons, height=dp(22) + dp(38) + dp(4))
+        _show_only(self, self.label, self._buttons)
 
     def hide(self) -> None:
         self.offered = None
