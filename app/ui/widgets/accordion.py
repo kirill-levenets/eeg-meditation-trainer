@@ -1,5 +1,8 @@
-"""The Settings screen's accordion: one section open at a time, each a header over its scrolling content."""
+"""The Settings screen's accordion: one section open at a time, each a header over its content."""
 
+from functools import partial
+
+from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
@@ -37,14 +40,38 @@ class ThemedAccordion(BoxLayout):
             if sec is not opened_section and not sec._collapsed:
                 sec._set_collapsed(True, notify=False)
 
+    def scroll_view(self) -> ScrollView | None:
+        """The scroll view the accordion is laid out in, as Settings' is."""
+        return self.parent if isinstance(self.parent, ScrollView) else None
+
+    def below_top(self, section) -> float:
+        """How far the section's top, its header's, is below the top of the scroll view, in px."""
+        view = self.scroll_view()
+        return self.top - section.top - (1 - view.scroll_y) * (self.height - view.height)
+
+    def keep_in_view(self, section, before: float, _dt=None, frames_left: int = 10) -> None:
+        """Once laid out after a tap: the header `before` px below the top, an opened section moved up as its content needs."""
+        # Heights settle a frame or more before places do; up to 10 frames (an arbitrary cap).
+        if frames_left and any(w._trigger_layout.is_triggered for w in (self, *self._sections, section._content)):
+            Clock.schedule_once(partial(self.keep_in_view, section, before, frames_left=frames_left - 1), 0)
+            return
+        view = self.scroll_view()
+        scrollable = self.height - view.height if view is not None else 0
+        if scrollable <= 0:
+            return
+        target = before if section._collapsed else min(before, max(0.0, view.height - section.height))
+        to = min(1.0, max(0.0, 1 - (self.top - section.top - target) / scrollable))
+        view.effect_y.reset(-to * scrollable)  # through the effect: its spring-back would undo a scroll_y set beside it
+
 
 class _AccordionSection(BoxLayout):
-    """Single section in ThemedAccordion — styled header + collapsible content."""
+    """One fold of ThemedAccordion: its header over its content, laid out at full height in the page's scroll view."""
 
     def __init__(self, title="", collapsed=True, icon="", accordion=None, **kwargs):
         kwargs.setdefault("orientation", "vertical")
         kwargs.setdefault("size_hint_y", None)
         super().__init__(**kwargs)
+        self.bind(minimum_height=self.setter("height"))
         self._collapsed = collapsed
         self._accordion = accordion
 
@@ -63,7 +90,7 @@ class _AccordionSection(BoxLayout):
         self._header_icon_text = icon  # user icon (empty = use chevron)
         super().add_widget(self._header)
 
-        # Content area (inside ScrollView for long sections)
+        # No scroll view of its own: Kivy gives the innermost one the swipe, and one its content's height keeps it.
         self._content = BoxLayout(
             orientation="vertical",
             size_hint_y=None,
@@ -71,38 +98,27 @@ class _AccordionSection(BoxLayout):
             padding=[S.GAP_SM, S.GAP_SM],
         )
         self._content.bind(minimum_height=self._content.setter("height"))
-        # Also re-fire _update_height when grandchild widgets resize the
-        # content (e.g. populate_bt_devices appending rows after the section
-        # was already opened). Without this, _scroll.height keeps the value
-        # snapshotted on the original add_widget call and the ScrollView
-        # clips later additions to a single visible row.
-        self._content.bind(minimum_height=lambda *_: self._update_height())
-        self._scroll = ScrollView(size_hint_y=None, height=0)
-        self._scroll.add_widget(self._content)
-        super().add_widget(self._scroll)
-
-        if collapsed:
-            self._scroll.height = 0
-            self._scroll.opacity = 0
-            self._scroll.remove_widget(self._content)
-
-        self._scroll.bind(height=self._recalc_height)
-        self._recalc_height()
+        if not collapsed:
+            super().add_widget(self._content)
 
     def add_widget(self, widget, *args, **kwargs):
         if hasattr(self, "_content"):
             self._content.add_widget(widget, *args, **kwargs)
-            self._update_height()
         else:
             super().add_widget(widget, *args, **kwargs)
 
     def _toggle(self, *args):
+        acc = self._accordion
+        view = acc.scroll_view() if acc else None
+        before = min(max(acc.below_top(self), 0.0), view.height) if view is not None else 0.0
         if self._collapsed:
-            if self._accordion:
-                self._accordion._on_section_open(self)
+            if acc:
+                acc._on_section_open(self)
             self._set_collapsed(False)
         else:
             self._set_collapsed(True)
+        if view is not None:  # Kivy keeps the scroll fraction, which threw the header off a page that grew or shrank
+            Clock.schedule_once(partial(acc.keep_in_view, self, before), 0)
 
     def open(self):
         """Programmatically expand this section and collapse siblings."""
@@ -114,31 +130,13 @@ class _AccordionSection(BoxLayout):
     def _set_collapsed(self, collapsed, notify=True):
         self._collapsed = collapsed
         if collapsed:
-            # Detach the content so a collapsed section has no geometry below its
-            # header. Otherwise its display-clipped widgets still overlap the
-            # sections beneath in the touch layer and, via the nested-ScrollView
-            # simulated click, steal taps aimed at those section headers.
-            if self._content.parent is self._scroll:
-                self._scroll.remove_widget(self._content)
-            self._scroll.height = 0
-            self._scroll.opacity = 0
+            # Detached, not hidden: a hidden widget still takes the taps aimed at the sections beneath.
+            if self._content.parent is self:
+                self.remove_widget(self._content)
             if not self._header_icon_text:
                 self._header.set_icon(Icons.CHEVRON_RIGHT)
         else:
-            if self._content.parent is not self._scroll:
-                self._scroll.add_widget(self._content)
-            self._scroll.opacity = 1
-            self._update_height()
+            if self._content.parent is not self:
+                super().add_widget(self._content)
             if not self._header_icon_text:
                 self._header.set_icon(Icons.CHEVRON_DOWN)
-
-    def _recalc_height(self, *args):
-        """Set section height = header + scroll content height."""
-        self.height = dp(38) + self._scroll.height
-
-    def _update_height(self):
-        if self._collapsed:
-            self._scroll.height = 0
-        else:
-            content_h = self._content.minimum_height
-            self._scroll.height = min(content_h, dp(500))

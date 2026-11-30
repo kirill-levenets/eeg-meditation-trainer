@@ -60,6 +60,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A swipe anywhere in Settings scrolls Settings** (#124): one that started inside an open section moved nothing, so with a long section open, on a phone held sideways, Settings couldn't be scrolled at all.
+  A long section now makes Settings longer instead of scrolling inside itself; the mouse wheel and a mouse drag on the desktop scroll Settings the same way.
+  A section you open or close stays where you tapped it, and one too long for the room below moves up to show its content, its header at the top: opening Help at the bottom of Settings landed at the end of its text.
 - **The Session screen's alerts show in full** (#129): at the larger text sizes the stale-data stop showed only "Check headset and battery.", and the recording-limit and power-line warnings, which wrap on a phone's screen, showed only their last line.
   Settings › Device's "Found 2 MindWave devices" prompt and the "already exists" line under a long profile name are no longer cut at the larger text sizes either, and the profile picker's **Use existing** button no longer repeats the name shown above it, which a long name ran out of.
 - **A custom formula whose `avg()` window is too large a number to be one (`avg(alpha1, 1e400)`) is refused** with "window size must be 1-600": the app crashed on it.
