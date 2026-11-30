@@ -194,9 +194,11 @@ class SessionControls:
     # ---- the threshold ----
 
     def on_threshold_slider(self, value: int) -> None:
-        """The Settings threshold slider moved: an ended session's line leaves the screen (it is not the threshold the
-        next one runs on), the value goes in force once the drag settles, not once per step, and the profile keeps it."""
-        if self._shown.mirror.metrics and not self._session.live():
+        """The Settings threshold slider moved: an ended session leaves the screen if the next Start's threshold moved
+        with it (idle, the one in force; its stepped line would outrank the new one), the value goes in force once the
+        drag settles, not once per step, and the profile keeps it."""
+        if (self._shown.mirror.metrics and not self._session.live()
+                and self._settings.next_threshold() != self._session.manager.threshold):
             self._shown.clear()
         self._ctx.after_settle("apply_threshold", lambda: self.apply_threshold(value))
         self._ctx.setting_changed("threshold")
@@ -207,9 +209,17 @@ class SessionControls:
         self._shown.show_threshold(value)
 
     def apply_threshold(self, value: int) -> None:
-        """Put the Settings threshold in force, unless a running program owns it (a profile reload, a late settle)."""
-        if not (self._session.program_run.active and self._session.live()):  # a program's segments own its targets
+        """The Settings threshold, moved or loaded: in force for a running simple session, never over a running program's
+        targets (a profile reload, a late settle); idle, the next Start's threshold, which it is only in Simple mode."""
+        if not self._session.live():
+            self.show_next_threshold()
+        elif not self._session.program_run.active:  # a program's segments own its targets
             self.put_threshold_in_force(value)
+
+    def show_next_threshold(self) -> None:
+        """While no session runs or connects: what the next Start scores against, in force and drawn as the line."""
+        if not self._session.live():
+            self.put_threshold_in_force(self._settings.next_threshold())
 
     def refuse_program_threshold(self) -> bool:
         """A touch on the threshold controls a program locked: True, after saying why, until the session ends."""

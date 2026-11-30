@@ -60,6 +60,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The Session screen's dashed line, with no session running, is the threshold the next session starts with** (#153): in Program mode it showed the Settings threshold, which a program ignores, until Start moved it to the first segment's target;
+  after a program session, once that session left the screen (deleted from its end card), it still showed the program's target in Simple mode, until a new threshold or another profile reset it.
+  It now follows a mode switch, a program you load or edit, and every session's end; in Program mode the Threshold slider no longer moves it, nor clears the last session from the screen.
+  A finished session still on the screen keeps the line it ran with.
 - **A swipe anywhere in Settings scrolls Settings** (#124): one that started inside an open section moved nothing, so with a long section open, on a phone held sideways, Settings couldn't be scrolled at all.
   A long section now makes Settings longer instead of scrolling inside itself; the mouse wheel and a mouse drag on the desktop scroll Settings the same way.
   A section you open or close stays where you tapped it, and one too long for the room below moves up to show its content, its header at the top: opening Help at the bottom of Settings landed at the end of its text.

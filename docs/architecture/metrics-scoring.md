@@ -95,8 +95,13 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the sound reads the tick's target (`AudioEngine.update(score, threshold)` with `score["score_target"]`: a segment's, else the base), so a segment crossing moves the sound through the tick it is scored on and `ProgramRun` writes only `start_segment`.
   `SessionControls.put_threshold_in_force(value)` is the one place the Settings threshold takes effect: `SessionManager.set_threshold` and the graph's scalar line.
   `SessionControls._start` calls it directly, with a program's first target (a runner still finishing the last session must not block it).
-  The slider's settle and the registry's profile load go through `SessionControls.apply_threshold(value)`, which does nothing while a program runs (`program_run.active and RunningSession.live()`);
+  The slider's settle and the registry's profile load go through `SessionControls.apply_threshold(value)`, which puts the value in force for a running simple session and does nothing while a program runs (`program_run.active`);
   a running program's segments own its targets, and re-picking the active profile mid-program reloads its settings, which must not put the slider's value over a segment's target.
+  With no session running or connecting, the threshold in force is the one the next Start scores against (`SessionControls.show_next_threshold`; its rule is `SessionSettings.next_threshold`, which the Start's config reads too):
+  the program's first segment target in Program mode with a program, else the Settings value, so an idle slider change moves it only in Simple mode.
+  It is derived again wherever the program's idle series is (`ProgramSettings.refresh_live_series`: a mode switch, a program loaded or edited, every session's end, a profile load, entering the Session screen) and on an idle slider change;
+  the first segment's target only, not the program's steps: on an empty graph a step at 1:00 would land at the 60-second window's edge.
+  A finished session still on the Session screen keeps its own stepped line, which outranks the scalar one, until it leaves the screen (a Start, a profile switch, its delete, an idle slider change).
   During a running program the threshold controls are locked:
   `SessionControls._start` locks them through `SessionSettings.started(config, SessionControls.refuse_program_threshold)` (a program's start only) after the session's setup (so a start that fails in it leaves the controls as they were),
   and every ending frees them (`SessionControls._undo` → `SessionSettings.teardown`).
@@ -110,9 +115,10 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   so a drag is one change at the value it settles on, not a target per slider step on every tick it spans.
   One still pending at a Start fires after it: it puts the slider's value in force again, the one the start read (harmless), and a running program refuses it (`SessionControls.apply_threshold`).
   A profile load that moves the slider schedules one too, which applies the same value again (harmless).
-  With no session pipeline live, a slider change (`SessionControls.on_threshold_slider`, which Kivy calls only when the value changes, a profile switch to another stored threshold included) clears a finished session off the Session screen;
+  With no session pipeline live, a slider change (`SessionControls.on_threshold_slider`, which Kivy calls only when the value changes, a profile switch to another stored threshold included) that moves the next Start's threshold clears a finished session off the Session screen;
   `ShownSession.clear` does it (graphs, mirrors, threshold steps and readout; also run at Start and on a change of profile), since the finished session's stepped line would otherwise outrank the new scalar line.
-  Re-applying an unchanged Settings value clears nothing: after a program the threshold in force is a segment's target, so comparing against it would wipe the graphs on a mere profile reload.
+  It compares the next Start's threshold with the one in force, which while idle is the next Start's as of the last derivation (every ending derives it again), so in Program mode, where the slider moves neither, the finished session stays;
+  re-applying an unchanged Settings value (a profile reload) calls nothing.
   `add_metric` returns what the tick was scored on (`{score_key, score_value, score_target}`, `{}` when not RUNNING);
   it keeps the `(first tick, target)` steps with `scoring.extend_steps`, whose values are the stats' `score_targets` (JSON; `''` with no scored tick).
   `SessionRecorder.record` merges that into the tick's row; a tick the session paused or stopped under (`{}`) is not part of it: no row, mirror point or graph point, and a pending marker goes on the next recorded tick.
