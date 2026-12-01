@@ -1,5 +1,6 @@
 """A long list's jump to its top or its end: round arrow buttons centred over the bottom of its scroll view."""
 
+from kivy.animation import Animation
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
@@ -10,6 +11,7 @@ from app.ui.widgets.styled_button import StyledButton
 
 SIDE = dp(44)  # a circle's diameter: chrome, not text, so it keeps its size at any text size (as its glyph, F.glyph)
 GAP = S.GAP  # under the circles and between them
+GLIDE_S = 0.4  # a jump's length, whatever the distance (arbitrary: quick, still read as a move)
 
 
 class ScrollJump(FloatLayout):
@@ -41,11 +43,26 @@ class ScrollJump(FloatLayout):
         return button
 
     def to_top(self, *_args) -> None:
-        # Through the effect: a fling still in flight overwrites a scroll_y set beside it.
-        self._view.effect_y.reset(self._view.effect_y.max)
+        self._glide(self._view.effect_y.max)
 
     def to_end(self, *_args) -> None:
-        self._view.effect_y.reset(self._view.effect_y.min)
+        self._glide(self._view.effect_y.min)
+
+    def _glide(self, target: float) -> None:
+        """Eased through the scroll effect (a scroll_y set beside it is overwritten), stopped first so a fling can't fight it."""
+        effect = self._view.effect_y
+        self.stop()
+        effect.reset(effect.value)
+        Animation(value=target, d=GLIDE_S, t="out_cubic").start(effect)
+
+    def stop(self) -> None:
+        """A glide in progress ends where it is: a finger on the list, or the list moved in code, takes over."""
+        Animation.cancel_all(self._view.effect_y, "value")
+
+    def on_touch_down(self, touch):
+        if self.collide_point(*touch.pos):
+            self.stop()
+        return super().on_touch_down(touch)
 
     def _place(self, *_args) -> None:
         self._row.pos = (self.center_x - self._row.width / 2, self.y + GAP)

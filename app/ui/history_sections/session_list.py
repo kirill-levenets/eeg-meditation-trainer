@@ -174,7 +174,8 @@ class SessionList(BoxLayout):
                                         size_hint_y=None, height=dp(40))
         self._rv = _SessionRecycleView(self)
         self._rv.layout_manager.bind(on_touch_down=self._list_touch_down)
-        self.add_widget(ScrollJump(self._rv, self._rv.layout_manager))
+        self._jump = ScrollJump(self._rv, self._rv.layout_manager)
+        self.add_widget(self._jump)
 
     # ── The sessions shown ──
 
@@ -185,7 +186,8 @@ class SessionList(BoxLayout):
     def show(self, sessions: list[dict]) -> None:
         """A new list, from the top: one data item per session, rows built only for what fits on screen."""
         # A new list starts at the top, at rest: reset the effect itself (pixels, velocity, overscroll) —
-        # setting scroll_y alone was overwritten by a fling still in flight.
+        # setting scroll_y alone was overwritten by a fling still in flight, as it would be by a jump's glide.
+        self._jump.stop()
         self._rv.effect_y.reset(self._rv.effect_y.max)
         self._rv.scroll_y = 1
         self.close_rename()
