@@ -87,7 +87,7 @@ Read it before changing that subsystem.
   `app/ui/navigation.py` `Navigation` — which screen shows (a tab, `ctx.switch_screen`) and the back key's way back. → [app-platform](docs/architecture/app-platform.md#android-back-button)
   `app/ui/audio_metric.py` `AudioMetric` — the profile's choice of the metric that drives the sound, its Settings controls, their lock while a session is scored on it. → [metrics-scoring](docs/architecture/metrics-scoring.md#scoring)
 - `app/ui/theme.py` — palette `C`/`F`/`S`, the themed label and text input, text fitting, contrast;
-  `app/ui/widgets/` — the widgets built on it: `styled_button.py`, `popups.py` (popups, file chooser, in-screen modal card), `folds.py`, `accordion.py`, `bottom_nav.py`, `rows.py`, legends, overlays;
+  `app/ui/widgets/` — the widgets built on it: `styled_button.py`, `popups.py` (popups, file chooser, in-screen modal card), `folds.py`, `accordion.py`, `scroll_jump.py`, `bottom_nav.py`, `rows.py`, legends, overlays;
   `app/ui/formatting.py` — durations and counts as text.
   `app/ui/hooks.py` — `Hook`/`wire()`: the handlers the app plugs into a widget. → [ui-theme](docs/architecture/ui-theme.md)
 - `app/ui/raw_eeg_screen.py` — `ScrollableGraphWidget`, the one time-series graph class, built from a `GraphKind` (`graph_kinds.py`: the app's three); `graph_set.py` `GraphSet` (the app's six graphs: zoom groups, line width, corner buttons);
@@ -249,6 +249,7 @@ a `Hook` on its class, plugged in with `wire()` (never a new `set_*_callback`)
 · screen background `fill_background`
 · fold button `folds.FoldChevron`
 · a switch between views `widgets.choice_toggle.ChoiceToggle`
+· a long list's jump to its top or end `widgets.scroll_jump.ScrollJump`
 · label height `fit_height_to_text`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
 · label width `fit_width_to_text`
 · row height `fit_row_to_text`

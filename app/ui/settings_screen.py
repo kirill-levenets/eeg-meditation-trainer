@@ -18,6 +18,7 @@ from app.ui.settings_sections.threshold import MetricPicker, ThresholdSlider
 from app.ui.settings_sections.timer import TimerSection, TimerSound
 from app.ui.theme import C, fill_background
 from app.ui.widgets.accordion import ThemedAccordion
+from app.ui.widgets.scroll_jump import ScrollJump
 
 
 class SettingsScreen(Screen):
@@ -48,7 +49,7 @@ class SettingsScreen(Screen):
         DeveloperSection(fold("Developer Tools"))
         HelpSection(fold("Help & Troubleshooting"))
         self._settings_scroll.add_widget(self._accordion)
-        root.add_widget(self._settings_scroll)
+        root.add_widget(ScrollJump(self._settings_scroll, self._accordion))
         self.add_widget(root)
 
     def on_pre_enter(self, *args) -> None:

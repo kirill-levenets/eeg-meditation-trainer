@@ -120,3 +120,4 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `chart_h` is the chart row, the chart's height plus, upright, the period row's (`_PERIOD_H`, 28 dp): the bars' fixed 132 dp, the calendar's width-derived (~150 dp upright).
   `chart_w` is the calendar's width: Kivy's default 100, or 0, while the 14-day bars are shown, since the calendar is then detached.
   Kivy's scroll effect rounds a resting position to a whole pixel, so with a list of fractional height its top is within a pixel of `effect_y.max`, not on it.
+- The list sits in a `ScrollJump` ([ui-theme](ui-theme.md)): round arrow buttons over its bottom centre jump to its top or its end, and its `RecycleBoxLayout` gets room at the end so the last row scrolls out from under them.

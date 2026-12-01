@@ -10,13 +10,13 @@ With no active user the first-run popup (the user gate) is shown.
 
 - **Theme system** (`theme.py`): the `C` colour accessor (4 palettes: Dark Blue, Dark Green, Light Cream, Light Green), `F` font sizes, `S` spacing.
   The widgets built on it live in `app/ui/widgets/`:
-  `StyledButton` (`styled_button.py`), the popups and in-screen modal cards (`popups.py`), folds (`folds.py`), the Settings accordion (`accordion.py`), the bottom nav (`bottom_nav.py`) and rows (`rows.py`: presets, the inline rename, `StatRows`, the stats rows the end card and the session detail share).
+  `StyledButton` (`styled_button.py`), the popups and in-screen modal cards (`popups.py`), folds (`folds.py`), the Settings accordion (`accordion.py`), a long list's jump circles (`scroll_jump.py`), the bottom nav (`bottom_nav.py`) and rows (`rows.py`: presets, the inline rename, `StatRows`, the stats rows the end card and the session detail share).
   `format_duration(seconds)` shows seconds under 1 min, minutes under 1 h, hours otherwise.
   `make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True)` builds every list-style select dialog (series picker, saved-formula chooser, a segment's formula, sound source picker, program picker, duration picker):
   the `rows` scroll inside a `ScrollView` with the `footer` pinned below, the popup as tall as they are, capped at `POPUP_MAX_HEIGHT` (85% of the window) so long lists scroll instead of overflowing.
   Each row brings its height: one its layout sizes a frame later (the duration popup's preset grid) gives it before it is passed, and one with none takes 44 dp.
   `make_message_popup` is the one message modal, built on it (see **Modals**).
-  Custom widgets: `StyledButton` (rounded, press feedback, MDI icons, outline mode; `vertical=True` for icon over text), `Card`, `Divider`, `ThemedAccordion`, `PresetRow`, `RevealBox`, `BottomNav`.
+  Custom widgets: `StyledButton` (rounded, press feedback, MDI icons, outline mode; `vertical=True` for icon over text, `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow`, `RevealBox`, `BottomNav`.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
   `StyledButton` resolves its text/icon colour by **role**, re-applied on a bg or theme change:
   no `text_color` (or `text_color = None`, which returns to it) is **AUTO**, `readable_fg(bg_color)`, the light or dark glyph with the higher WCAG contrast against *that button's* background;
@@ -142,6 +142,12 @@ With no active user the first-run popup (the user gate) is shown.
   After a tap on a header, `ThemedAccordion.keep_in_view` keeps the header where it was, since Kivy keeps the scroll as a fraction of the page and a long fold opening or closing threw the header off screen;
   an opened fold moves up only as far as its content needs, never its header past the top, once the layout has settled, and the position goes through `effect_y.reset`, as the effect's spring-back would undo a `scroll_y` set beside it.
   The profile picker's list, which scrolls past five rows, is a row's spacing taller than its rows for the same reason.
+- `ScrollJump` (`app/ui/widgets/scroll_jump.py`) holds a long list's scroll view, Settings' and History's session list, and centres round arrow buttons over its bottom (`StyledButton(circle=True)`):
+  up while the view is more than a screen below its top, down while more than a screen above its end, neither for a list that fits; a hidden one is detached.
+  It is a `FloatLayout`, which moves no coordinates, so the view's touches arrive as before, and it gives the view's laid-out child room at its end, a circle and two gaps tall, so the last row scrolls out from under the circles.
+  A jump glides: it stops the scroll effect where it is (`effect_y.reset`, so a fling still in flight neither fights it nor carries on after it), then eases the effect's `value` to `max` (the top) or `min` (the end) over `GLIDE_S` (0.6 s, `in_out_sine`: eased at both ends) with a Kivy `Animation`;
+  it moves through the effect, which a `scroll_y` set beside it would overwrite, and `ScrollJump.stop` ends it where it is: on a touch anywhere on the list, and in `SessionList.show`, whose new list starts from the top.
+  The circles are chrome, a fixed 44 dp with an `F.glyph` arrow (`Icons.ARROW_UP` / `ARROW_DOWN`; Roboto has no arrows), so they keep their size at any text size.
 - `theme.CenteredTextInput`: a `ThemedTextInput` with `halign="center"` (native Kivy 2.3) and vertical centring by padding (`_recenter` sets `padding[1]`/`padding[3]` to `(height - line_height) / 2` on each resize, since Kivy has no `valign`).
   All single-line inputs use it; the two multi-line fields (diary notes, the end card's quick notes) are plain `ThemedTextInput`s.
 - **Hooks** (`app/ui/hooks.py`): a handler the app plugs into a widget is a `Hook` declared on the widget's class (`on_test_audio = Hook()`; a query takes a default: `device_state = Hook(default=(None, None))`), and the widget calls it directly:

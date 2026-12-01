@@ -152,6 +152,8 @@ A day is picked when your finger lifts, so a swipe that starts on a day doesn't 
 The chevron right after the **History** title folds the chart and the totals away, so the session list takes the whole screen (handy with the phone held sideways); tap it again to bring them back.
 A tapped day stays selected while folded, and each profile remembers whether it was folded.
 
+In a long session list, round arrow buttons at the bottom jump to the top or the end: the down arrow near the top, the up arrow near the end, both in between.
+
 ### Totals
 
 Under the chart (beside it with the phone held sideways), a table sums your sessions for the **day**, its **week** (Monday to Sunday, as in the calendar) and its **month**, for today or the day you tapped, and for **All time**:
@@ -240,6 +242,7 @@ Each row also says what it was scored on: `score_key` (the metric), `score_value
 ## Settings
 
 Settings is a list of sections: tap a section's header to open or close it.
+When the list runs longer than a screen, round arrow buttons at the bottom jump to its top or its end, as in History.
 
 ### User Profile
 
