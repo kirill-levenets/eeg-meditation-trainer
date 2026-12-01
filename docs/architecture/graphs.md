@@ -76,7 +76,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The session detail colours by its stored ticks' `score_key` (`scoring.scored_steps`), else the metric the session was scored on (`recorded_score`);
   a key that is no series of the graph (a program session's "program" from before per-tick keys, a session from before #51) colours none.
   A program session's detail shows exactly the program's lines, its formula lines too, as the live graph did ([session-detail](session-detail.md)), so every segment's line is drawn and coloured there as it was live.
-  Settings → Display shows Mono and the six gradients as `PresetRow`s of three, the last one short, each gradient with a `GradientStrip` of itself as the graphs draw it on the current theme; the choice is the per-profile `line_colours` setting.
+  Settings → Display shows Mono and the six gradients in a grid of three (`PresetRow(cells=3)`), Mirrored in the middle cell of the third row, each gradient with a `GradientStrip` of itself as the graphs draw it on the current theme; the choice is the per-profile `line_colours` setting.
 - `ScrollableGraphWidget.set_threshold_steps(steps)` draws the dashed threshold line piecewise, along a list of `(start_tick, target)` steps;
   steps take precedence over `set_threshold(value)`'s single line, and `set_threshold_steps(None)` reverts to it.
   The live metrics graph and the session detail's step it from the ticks' targets (#83), simple and program sessions alike.

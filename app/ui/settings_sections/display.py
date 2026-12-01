@@ -64,9 +64,9 @@ class DisplaySection:
     def _build_line_colours(self, section) -> None:
         """Scored line colours (#94): the trained series in its own colour or a gradient by value, on every graph."""
         self._heading(section, "Scored line colours:")
-        per_row = 3  # the last row short
+        per_row = 3  # a grid: the last row's buttons in its middle cells
         self._line_colour_rows = [PresetRow(items=[(label, name) for name, label in LINE_OPTIONS[i:i + per_row]],
-                                            callback=self._on_line_colours_pressed, height=dp(34))
+                                            callback=self._on_line_colours_pressed, height=dp(34), cells=per_row)
                                   for i in range(0, len(LINE_OPTIONS), per_row)]
         for row in self._line_colour_rows:
             for name, btn in row.buttons().items():

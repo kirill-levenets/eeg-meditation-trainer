@@ -5,6 +5,7 @@ each profile keeps its choice and a change reaches every graph at once."""
 import json
 
 import pytest
+from kivy.core.window import Window
 from kivy.graphics import Color, Line, Mesh
 
 from app.metrics.formula_slots import session_formulas
@@ -31,6 +32,7 @@ from app.ui.settings_screen import SettingsScreen
 from app.ui.startup import line_colours_setting
 from app.ui.theme import THEMES, C, _contrast
 from tests._graph import bare
+from tests.test_settings_scroll import _fold, _frames, _shown
 
 GRADIENTS = [name for name, _label in OPTIONS if name != MONO]
 RAMP = [240.0 * i / 299 for i in range(300)]
@@ -98,11 +100,19 @@ def test_the_drawn_gradient_has_a_texel_at_100_where_mirrored_is_red():
     assert tuple(c / 255 for c in middle) == pytest.approx(gradient_colour("mirrored", 0.5, bg[:3]), abs=1 / 255)
 
 
-def test_the_options_sit_in_rows_of_three_mirrored_alone_in_the_last():
-    rows = SettingsScreen().display._line_colour_rows
-    assert [list(row.buttons()) for row in rows] == [["mono", "blue_red", "viridis"], ["plasma", "turbo", "red_green"],
-                                                    ["mirrored"]]
-    assert rows[2].buttons()["mirrored"].text == "Mirrored"
+def test_the_options_sit_in_a_grid_of_three_mirrored_in_the_middle_cell_of_the_last_row():
+    holder, screen = _shown(360, 640)
+    try:
+        _fold(screen, "Display").open()
+        _frames()
+        rows = screen.display._line_colour_rows
+        assert [list(row.buttons()) for row in rows] == [["mono", "blue_red", "viridis"],
+                                                        ["plasma", "turbo", "red_green"], ["mirrored"]]
+        mirrored, turbo = rows[2].buttons()["mirrored"], rows[1].buttons()["turbo"]
+        assert mirrored.text == "Mirrored" and mirrored.width == pytest.approx(turbo.width)
+        assert mirrored.to_window(*mirrored.center)[0] == pytest.approx(turbo.to_window(*turbo.center)[0])
+    finally:
+        Window.remove_widget(holder)
 
 
 def test_every_gradient_colour_reads_at_least_3_to_1_on_every_theme():
@@ -283,10 +293,10 @@ def test_picking_line_colours_applies_them_at_once():
     screen = SettingsScreen()
     picked = []
     wire(screen.display, on_line_colours=picked.append)
-    plasma = next(btn for row in screen.display._line_colour_rows for btn in row.children if btn._preset_value == "plasma")
+    plasma = next(row.buttons()["plasma"] for row in screen.display._line_colour_rows if "plasma" in row.buttons())
     plasma.dispatch("on_release")
     assert picked == ["plasma"] and LINE_COLOURS.name == "plasma"
-    selected = [btn._preset_value for row in screen.display._line_colour_rows for btn in row.children if btn.bold]
+    selected = [name for row in screen.display._line_colour_rows for name, btn in row.buttons().items() if btn.bold]
     assert selected == ["plasma"]  # one choice across the rows
 
 
