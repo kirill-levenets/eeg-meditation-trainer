@@ -315,7 +315,7 @@ Loading a program switches to Program mode.
 - The timer runs for the program's total length; at its end the session stops with the timer end sound.
 - The metrics graph shows the program's lines: each segment's metric or formula.
   Other lines are hidden while it runs (switch any back on in the series list; that isn't saved) and come back as they were when it stops.
-  In Program mode the Session screen shows the program's lines before Start too.
+  In Program mode the Session screen shows the program's lines before Start too, and its dashed line is the first segment's target.
 - A formula with an error (one saved before Save checked it) can't run: its segments use Shamatha, and a message at the start names it.
 - At each boundary the ending segment's end cue plays, and the target, the scored metric and the feedback sound switch to the next segment's.
   Time above target counts against each segment's own target.
@@ -345,6 +345,7 @@ Loading a program switches to Program mode.
   The feedback sound, Time Above Threshold, Longest Streak and the **SHAMATHA** badge follow it, and the graph's dashed line steps at the change, live and later in History.
   The session keeps each threshold it ran with.
 - With no session running, a new threshold clears the last session from the Session screen (its graphs, numbers, timer and state; it stays in History) and shows the new line.
+  In Program mode the program sets the targets, so moving it changes neither: the line stays at the program's first target, which the next session starts with.
 - During a program session the segments set the targets, so the threshold is locked until it stops: the slider, −/+ and presets are dimmed and don't move, and touching them shows **Session in progress** with the reason.
 - **Time above threshold** and **Longest streak** are measured on the **Audio control metric** below, the one that drives the feedback sound; the live graph's legend marks it with **»** when its line is shown.
   Each session records the metric it was scored on; sessions recorded before the app did that were measured on Meditation.

@@ -161,7 +161,8 @@ class EEGMeditationApp(App):
         self._audio_metric = AudioMetric(self._ctx, self._session.program_run, self._settings_screen.metric)
         self._program_settings = ProgramSettings(
             self._ctx, self._settings_screen.timer, self._live_screen,
-            show_saved_series=lambda uid: self._graph_series.apply_saved(self._live_screen.graphs.metrics, uid))
+            show_saved_series=lambda uid: self._graph_series.apply_saved(self._live_screen.graphs.metrics, uid),
+            show_next_threshold=lambda: self._controls.show_next_threshold())
         self._session_settings = SessionSettings(self._ctx, self._settings_screen, self._program_settings, self._formulas)
         self._formula_settings = FormulaSettings(self._ctx, self._settings_screen.formulas, self._live_screen.graphs.metrics,
                                                  self._formulas, scoring_locked=self._audio_metric.formula_scoring_locked)

@@ -49,6 +49,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Idle preview (`ProgramSettings.refresh_live_series`, run by `sync_picker` on a mode change, a program edit, entering the Session screen, a profile load and every session ending;
   not while a session runs or connects): in program mode with a runnable program (`governs_live_series`, the program the next Start runs) it shows the program's set via `show_program_series` before Start;
   otherwise `GraphSeries.apply_saved` restores the user's saved selection.
+  Either way it then puts the next Start's threshold in force, drawn as the idle line (`SessionControls.show_next_threshold`): the program's first segment target, else the Settings value ([metrics-scoring](metrics-scoring.md#scoring)).
   A graph marked with a program's lines (`program_keys`: a running program's, the idle preview's) skips `persist`, so a program's visible set never overwrites the saved manual selection:
   Settings → Timer can go back to simple during a program session while the graph still shows the program's set.
   The detail's metrics graph skips `persist` the same way while it shows a program session's lines.

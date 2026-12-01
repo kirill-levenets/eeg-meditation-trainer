@@ -34,8 +34,12 @@ class SessionSettings:
         return SessionConfig(metric=self._ctx.setting("audio_metric"), formulas=tuple(self._formulas.active()),
                              timer_minutes=minutes, gong=self._ctx.setting("timer_sound") if minutes else "",
                              mock=mock, device=device, shown=lines(),
-                             threshold=segment_target(program.segments[0]) if program else self._settings_screen.threshold.value,
-                             program=program, program_name=self._program_settings.name)
+                             threshold=self.next_threshold(), program=program, program_name=self._program_settings.name)
+
+    def next_threshold(self) -> int:
+        """What the next Start scores against: the program's first segment target, else the Settings threshold."""
+        program = self._program_settings.for_session()
+        return segment_target(program.segments[0]) if program else self._settings_screen.threshold.value
 
     def started(self, config: SessionConfig, refuse: Callable[[], bool]) -> None:
         """A program's segments own its targets: its threshold controls refuse a touch (`refuse`) until the session ends."""

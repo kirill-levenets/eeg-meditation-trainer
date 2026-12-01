@@ -15,13 +15,14 @@ class ProgramSettings:
     (ProgramRun), so an edit made during a session waits for the next one."""
 
     def __init__(self, ctx: AppContext, timer_section, live_screen, *,
-                 show_saved_series: Callable[[int], None]) -> None:
+                 show_saved_series: Callable[[int], None], show_next_threshold: Callable[[], None]) -> None:
         self._ctx = ctx
         self._timer_section = timer_section
         self._editor = timer_section.editor
         self._live_screen = live_screen
         self._names = SavedNames("program", "the current segments", saved_program_label, ctx.confirm)
         self._show_saved_series = show_saved_series
+        self._show_next_threshold = show_next_threshold
         self.mode = "simple"
         self.segments: list[dict] = []
         self.name = ""  # the loaded or saved program's name
@@ -65,9 +66,9 @@ class ProgramSettings:
         return self.for_session() is not None
 
     def refresh_live_series(self) -> None:
-        """Idle preview: in program mode with a loaded program, show the program's metric
-        set on the live graph (legend + lines) before Start; otherwise restore the user's
-        saved selection. No-op while a session runs or connects (the session owns the graph then)."""
+        """Idle preview of the next Start on the live graph: in program mode with a loaded program its metric set (legend
+        + lines), otherwise the user's saved selection, and the threshold the Start scores against. No-op while a
+        session runs or connects (the session owns the graph then)."""
         if self._ctx.session.live():
             return
         uid = self._ctx.user_id()
@@ -78,6 +79,7 @@ class ProgramSettings:
             self._live_screen.set_training_series(None)  # no active segment in idle
         else:
             self._show_saved_series(uid)
+        self._show_next_threshold()
 
     def sync_picker(self) -> None:
         """Refresh the live duration picker: a large 'P' in program mode, else the duration."""

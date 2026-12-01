@@ -107,12 +107,14 @@ def test_a_new_threshold_never_reaches_a_running_program(fresh_app, monkeypatch)
     assert _next_target(fresh_app) == 60 and fresh_app._session.manager.threshold == 60  # the segment's stays in force
 
 
-def test_after_a_program_session_the_slider_applies_again(fresh_app, monkeypatch):
+def test_after_a_program_session_the_slider_applies_again_in_simple_mode(fresh_app, monkeypatch):
     app_ = fresh_app
     _program(app_, monkeypatch).tick()
     app_._controls.stop_and_save()
     frames()
-    app_._controls.apply_threshold(85)
+    app_._program_settings.on_mode_change("simple")
+    app_._settings_screen.threshold.value = 85
+    _settled(app_)
     assert app_._session.manager.threshold == 85
 
 
@@ -472,7 +474,8 @@ def test_reapplying_the_settings_threshold_keeps_the_graphs(fresh_app, monkeypat
     assert app_._session.manager.threshold == 60
     app_._activate_user(app_._current_user_id)
     _settled(app_)
-    assert app_._live_screen.graphs.metrics.total_points == 3 and app_._session.manager.threshold == 70
+    assert app_._live_screen.graphs.metrics.total_points == 3
+    assert app_._session.manager.threshold == 60  # still Program mode: the next Start's is the first segment's target
 
 
 def test_nothing_to_clear_before_any_session(fresh_app, monkeypatch):
@@ -489,3 +492,104 @@ def test_moving_the_slider_during_a_simple_session_keeps_its_graphs(fresh_app, m
     steps = app_._live_screen.graphs.metrics._threshold_steps
     app_._settings_screen.threshold.value = 85
     assert app_._live_screen.graphs.metrics.total_points == 3 and app_._live_screen.graphs.metrics._threshold_steps == steps
+
+
+# ---- while idle, the threshold in force is the one the next Start scores against ----
+
+
+def _idle_line(app_) -> tuple[float, int]:
+    """The graph's scalar line and the session manager's threshold."""
+    return app_._live_screen.graphs.metrics._threshold_value, app_._session.manager.threshold
+
+
+@pytest.mark.parametrize("mode, expected", [("simple", 70), ("program", 60)])
+def test_a_profile_load_shows_the_next_starts_threshold(mode, expected, fresh_app):
+    reload_with(fresh_app, {"session_program": SEGMENTS}, threshold="70", timer_mode=mode)
+    assert _idle_line(fresh_app) == (expected, expected)
+
+
+def test_a_mode_switch_shows_the_next_starts_threshold_both_ways(fresh_app):
+    app_ = fresh_app
+    reload_with(app_, threshold="70")
+    program_mode(app_, SEGMENTS)
+    assert _idle_line(app_) == (60, 60)
+    app_._program_settings.on_mode_change("simple")
+    assert _idle_line(app_) == (70, 70)
+    app_._program_settings.on_duration_preset(None)  # the Session screen's picker: a length leaves Program mode
+    assert _idle_line(app_) == (70, 70)
+
+
+def test_a_program_loaded_edited_or_emptied_shows_the_next_starts_threshold(fresh_app):
+    app_ = fresh_app
+    reload_with(app_, threshold="70")
+    app_._db.add_saved_program(app_._current_user_id, "Calm", SEGMENTS)
+    app_._program_settings.on_load(0)  # loading switches to Program mode
+    assert app_._program_settings.mode == "program" and _idle_line(app_) == (60, 60)
+    app_._program_settings.on_changed([{**SEGMENTS[0], "target": 55}, SEGMENTS[1]])
+    assert _idle_line(app_) == (55, 55)
+    app_._program_settings.on_changed([{**SEGMENTS[0], "minutes": 7}, SEGMENTS[1]])  # the first target stays 60
+    assert _idle_line(app_) == (60, 60)
+    app_._program_settings.on_changed([])  # no program: a Start runs a simple session
+    assert _idle_line(app_) == (70, 70)
+
+
+@pytest.mark.parametrize("fed_session, switch_to, expected", [(_program, "simple", 70), (_simple, "program", 60)])
+def test_a_sessions_end_shows_the_next_starts_threshold(fed_session, switch_to, expected, fresh_app, monkeypatch):
+    # Settings › Timer's mode can change during a session; the next Start uses it, so its threshold is in force after.
+    app_ = fresh_app
+    reload_with(app_, {"session_program": SEGMENTS})  # the program the switch to Program mode runs
+    fed = fed_session(app_, monkeypatch)
+    fed.tick()
+    app_._program_settings.on_mode_change(switch_to)
+    assert app_._session.manager.threshold == (60 if fed_session is _program else 70)  # the running session's
+    app_._controls.stop_and_save()
+    frames()
+    assert _idle_line(app_) == (expected, expected)
+
+
+def test_a_finished_session_keeps_its_own_line_and_the_next_starts_shows_once_it_goes(fresh_app, monkeypatch):
+    # After a program, Simple mode: the finished session's stepped line stays its record; deleting it from its end card
+    # empties the graph, which showed the program's target then, not the next simple Start's.
+    app_ = fresh_app
+    fed = _program(app_, monkeypatch)
+    for _ in range(3):
+        fed.tick()
+    app_._controls.stop_and_save()
+    frames()
+    graph = app_._live_screen.graphs.metrics
+    steps = graph._threshold_steps
+    app_._program_settings.on_mode_change("simple")
+    assert graph.total_points == 3 and graph._threshold_steps == steps == [(0, 60)]
+    assert _idle_line(app_) == (70, 70)
+    sid = app_._live_screen.end_card.session_id
+    app_._history.delete_sessions([sid])
+    frames_until(lambda: app_._db.get_session(sid) is None and graph.total_points == 0)
+    assert graph._threshold_steps is None and _idle_line(app_) == (70, 70)
+
+
+def test_a_slider_change_while_idle_moves_the_line_only_in_simple_mode(fresh_app):
+    app_ = fresh_app
+    reload_with(app_, threshold="70")
+    program_mode(app_, SEGMENTS)
+    app_._settings_screen.threshold.value = 85
+    _settled(app_)
+    assert _idle_line(app_) == (60, 60)  # a program ignores the Settings threshold
+    app_._program_settings.on_mode_change("simple")
+    assert _idle_line(app_) == (85, 85)
+
+
+def test_the_next_starts_threshold_never_reaches_a_running_session(fresh_app, monkeypatch):
+    # A session runs on its config: a mode switch during it waits for the next Start.
+    _simple(fresh_app, monkeypatch).tick()
+    program_mode(fresh_app, SEGMENTS)  # the next Start's would be 60
+    fresh_app._controls.show_next_threshold()
+    assert fresh_app._session.manager.threshold == 70 and _next_target(fresh_app) == 70
+
+
+def test_in_program_mode_moving_the_slider_keeps_the_last_sessions_graphs(fresh_app, monkeypatch):
+    # The slider moves neither the next Start's threshold nor its line there: the finished session has no reason to go.
+    app_ = fresh_app
+    _ended(app_, monkeypatch, _program)
+    app_._settings_screen.threshold.value = 85
+    _settled(app_)
+    assert app_._live_screen.graphs.metrics.total_points == 3 and _idle_line(app_) == (60, 60)
