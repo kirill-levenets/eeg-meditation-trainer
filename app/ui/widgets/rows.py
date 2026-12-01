@@ -5,6 +5,7 @@ from collections.abc import Callable, Sequence
 from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.widget import Widget
 
 from app.ui.theme import C, CenteredTextInput, F, Icons, S, ThemedLabel
 from app.ui.widgets.styled_button import StyledButton
@@ -62,9 +63,12 @@ class PresetRow(BoxLayout):
     Optional selection highlight:
         presets.set_selected(5)      # highlights the "5 min" button
         presets.set_selected(None)   # highlights "Free" if present, else clears all
+
+    `cells` divides the row into that many equal cells, fewer buttons sitting in the middle ones between empty cells,
+    so a short last row of a grid keeps the grid's button width.
     """
 
-    def __init__(self, values=None, items=None, callback=None, fmt="{}", **kwargs):
+    def __init__(self, values=None, items=None, callback=None, fmt="{}", cells: int | None = None, **kwargs):
         kwargs.setdefault("size_hint_y", None)
         kwargs.setdefault("height", dp(28))
         kwargs.setdefault("spacing", S.GAP_SM)
@@ -81,6 +85,9 @@ class PresetRow(BoxLayout):
         self._selected_bg = C.ACCENT
         self._selected_text = None  # AUTO on the accent fill
 
+        empty = max((cells or len(items)) - len(items), 0)
+        for _ in range(empty // 2):
+            self.add_widget(Widget())
         for label, value in items:
             btn = StyledButton(
                 text=label,
@@ -95,6 +102,8 @@ class PresetRow(BoxLayout):
                 btn.bind(on_release=lambda b, cb=callback, val=value: cb(val))
             self._buttons[value] = btn
             self.add_widget(btn)
+        for _ in range(empty - empty // 2):
+            self.add_widget(Widget())
 
     def buttons(self) -> dict:
         """Each button by the value it picks."""

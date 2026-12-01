@@ -16,7 +16,7 @@ With no active user the first-run popup (the user gate) is shown.
   the `rows` scroll inside a `ScrollView` with the `footer` pinned below, the popup as tall as they are, capped at `POPUP_MAX_HEIGHT` (85% of the window) so long lists scroll instead of overflowing.
   Each row brings its height: one its layout sizes a frame later (the duration popup's preset grid) gives it before it is passed, and one with none takes 44 dp.
   `make_message_popup` is the one message modal, built on it (see **Modals**).
-  Custom widgets: `StyledButton` (rounded, press feedback, MDI icons, outline mode; `vertical=True` for icon over text, `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow`, `RevealBox`, `BottomNav`.
+  Custom widgets: `StyledButton` (rounded, press feedback, MDI icons, outline mode; `vertical=True` for icon over text, `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow` (`cells=n` centres a short row between empty cells, a grid's last row keeping its button width), `RevealBox`, `BottomNav`.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
   `StyledButton` resolves its text/icon colour by **role**, re-applied on a bg or theme change:
   no `text_color` (or `text_color = None`, which returns to it) is **AUTO**, `readable_fg(bg_color)`, the light or dark glyph with the higher WCAG contrast against *that button's* background;

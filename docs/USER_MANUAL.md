@@ -385,7 +385,7 @@ Loading a program switches to Program mode.
 
 - **Text size**: **Normal**, **Large** (125 %) or **Larger** (150 %), for every text in the app; it applies at once.
 - **Scored line colours**: how the line of the metric you train on is coloured on the graphs (the Session screen's, and a session's in History).
-  **Mono** gives it its own colour; a gradient colours it by its value from 0 to 200: **Blue › Red** (the default), **Viridis**, **Plasma**, **Turbo** or **Red › Green**.
+  **Mono** gives it its own colour; a gradient colours it by its value from 0 to 200: **Blue › Red** (the default), **Viridis**, **Plasma**, **Turbo**, **Red › Green** or **Mirrored** (the rainbow from violet at 0 to red at 100 and back to violet at 200, so the colour shows how far a value is from 100).
   A gradient keeps every part of the line readable on the current theme.
   In a program each part of the graph colours the line its segment trained, and a new segment leaves what is already drawn as it was.
   It applies at once.

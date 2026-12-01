@@ -1,7 +1,8 @@
 """The scored line's colours (#94): the series' own colour, or a gradient by value that reads on the graph's background.
 
 The gradients are sampled from matplotlib's viridis, plasma and turbo and ColorBrewer's RdYlGn (colour stops from low to
-high, joined in straight lines); blue › red is the app's own, HSV hue 240° › 0°."""
+high, joined in straight lines); blue › red is the app's own, HSV hue 240° › 0°, and mirrored the rainbow there and back,
+270° › 0° › 270°: violet at both ends, red at 100, so a colour says how far from 100 and the height which side."""
 
 import colorsys
 from functools import lru_cache
@@ -16,7 +17,8 @@ GRADIENT_TOP = 200.0  # the value at the gradient's top: the metrics graph's axi
 MONO = "mono"
 DEFAULT = "blue_red"
 OPTIONS: tuple[tuple[str, str], ...] = ((MONO, "Mono"), ("blue_red", "Blue › Red"), ("viridis", "Viridis"),
-                                        ("plasma", "Plasma"), ("turbo", "Turbo"), ("red_green", "Red › Green"))
+                                        ("plasma", "Plasma"), ("turbo", "Turbo"), ("red_green", "Red › Green"),
+                                        ("mirrored", "Mirrored"))
 _STOPS: dict[str, tuple[str, ...]] = {
     "viridis": ("440154", "3B528B", "21908C", "5DC863", "FDE725"),
     "plasma": ("0D0887", "7E03A8", "CC4678", "F89441", "F0F921"),
@@ -24,7 +26,7 @@ _STOPS: dict[str, tuple[str, ...]] = {
     "red_green": ("A50026", "D73027", "F46D43", "FDAE61", "FEE08B", "FFFFBF", "D9EF8B", "A6D96A", "66BD63", "1A9850",
                   "006837"),
 }
-_TEXELS = 64
+_TEXELS = 65  # odd: a texel at the middle, so value 100 is Mirrored's exact red
 _SIDEWAYS = (0.5, 0.0, 0.5, 1.0, 0.5, 1.0, 0.5, 0.0)  # a gradient texture's height, laid left to right
 
 
@@ -37,6 +39,8 @@ def gradient_rgb(name: str, t: float) -> tuple[float, float, float]:
     t = max(0.0, min(t, 1.0))
     if name == "blue_red":
         return colorsys.hsv_to_rgb((1.0 - t) * (240.0 / 360.0), 0.9, 0.95)
+    if name == "mirrored":
+        return colorsys.hsv_to_rgb(abs(1.0 - 2.0 * t) * (270.0 / 360.0), 0.9, 0.95)
     stops = _STOPS[name]
     x = t * (len(stops) - 1)
     i = min(int(x), len(stops) - 2)
@@ -71,7 +75,7 @@ LINE_COLOURS = _LineColours()
 
 @lru_cache(maxsize=None)
 def gradient_texture(name: str, bg: tuple) -> Texture:
-    """1×64 `name` on `bg`, bottom to top, clamped past either end; refilled after a GL context loss (Android pause)."""
+    """1×_TEXELS `name` on `bg`, bottom to top, clamped past either end; refilled after a GL context loss (Android pause)."""
     def fill(texture) -> None:
         texture.wrap = "clamp_to_edge"
         rgba = [(*gradient_colour(name, i / (_TEXELS - 1), bg), 1.0) for i in range(_TEXELS)]
