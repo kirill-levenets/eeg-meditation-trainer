@@ -27,6 +27,7 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
     bold = BooleanProperty(True)
     icon = StringProperty("")  # optional left-side icon text
     outline = BooleanProperty(False)  # draw border instead of fill
+    circle = BooleanProperty(False)  # corners of half its height: an icon-only button floating over content
     _ring_alpha = NumericProperty(0.0)  # press-ring opacity: snaps on at press, fades on release
 
     _RING_MAX = 0.9
@@ -65,6 +66,7 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
             pos=self._redraw,
             disabled=self._on_disabled,
             _ring_alpha=self._redraw,
+            circle=self._redraw,
             font_size=self._follow_font_size,
         )
         if self._fits_padding:
@@ -218,6 +220,9 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
             return [c * 0.7 for c in self.bg_color[:3]] + [self.bg_color[3]]
         return self.bg_color
 
+    def _radius(self) -> float:
+        return min(self.width, self.height) / 2 if self.circle else S.RADIUS
+
     def _redraw(self, *args):
         self.canvas.before.clear()
         bg = self._get_bg()
@@ -226,23 +231,23 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
                 # Pressed, the fill stays the card (the text is often the border's colour) and the border thickens.
                 down = self.state == "down"
                 Color(*C.BG_CARD)
-                RoundedRectangle(pos=self.pos, size=self.size, radius=[S.RADIUS])
+                RoundedRectangle(pos=self.pos, size=self.size, radius=[self._radius()])
                 Color(*(self.bg_color if down else bg)[:3], 1.0 if down else 0.8)
                 Line(
                     rounded_rectangle=[
-                        self.x, self.y, self.width, self.height, S.RADIUS,
+                        self.x, self.y, self.width, self.height, self._radius(),
                     ],
                     width=2.0 if down else 1.2,
                 )
             else:
                 Color(*bg)
-                RoundedRectangle(pos=self.pos, size=self.size, radius=[S.RADIUS])
+                RoundedRectangle(pos=self.pos, size=self.size, radius=[self._radius()])
             # Press ring (issue #33): edge-visible cue that lingers on release. Colour
             # contrasts with the surrounding surface, not the fill (see _ring_rgb).
             if self._ring_alpha > 0 and not self.disabled:
                 Color(*self._ring_rgb(), self._ring_alpha)
                 Line(
-                    rounded_rectangle=[self.x, self.y, self.width, self.height, S.RADIUS],
+                    rounded_rectangle=[self.x, self.y, self.width, self.height, self._radius()],
                     width=dp(2),
                 )
         self._paint_glyphs()

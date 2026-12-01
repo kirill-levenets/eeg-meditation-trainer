@@ -185,6 +185,10 @@ The chevron next to the History title folds
 the chart and the table away, so the list gets
 the whole screen; tap it again to unfold.
 
+In a long list, round arrow buttons at the
+bottom jump to its top or its end; Settings
+has them too.
+
 The |<->| button in a graph's bottom-right
 corner shows the whole session on it and the
 graphs beside it (Raw EEG: its last minute);

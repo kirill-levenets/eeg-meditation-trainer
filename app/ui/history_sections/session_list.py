@@ -17,6 +17,7 @@ from app.ui.hooks import Hook
 from app.ui.session_labels import session_label, session_notes_line, session_stats_line, session_title
 from app.ui.theme import ICONS_AVAILABLE, C, Card, F, Icons, S, ThemedLabel, text_fills_box
 from app.ui.widgets.rows import RenameRow
+from app.ui.widgets.scroll_jump import ScrollJump
 from app.ui.widgets.styled_button import StyledButton
 
 
@@ -173,7 +174,7 @@ class SessionList(BoxLayout):
                                         size_hint_y=None, height=dp(40))
         self._rv = _SessionRecycleView(self)
         self._rv.layout_manager.bind(on_touch_down=self._list_touch_down)
-        self.add_widget(self._rv)
+        self.add_widget(ScrollJump(self._rv, self._rv.layout_manager))
 
     # ── The sessions shown ──
 

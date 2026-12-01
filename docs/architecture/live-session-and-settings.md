@@ -62,6 +62,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the Threshold fold holds two, `.threshold` `ThresholdSlider` (the slider, its steps and presets, its lock while a program runs) and `.metric` `MetricPicker` (the sound's metric), because two owners use them: the threshold the session's controls and Start, the metric `AudioMetric`;
   so does the Timer fold, `.timer` `TimerSection` (the mode, the simple timer and the program editor, `ProgramSettings`') and `.timer_sound` `TimerSound` (the end sound and its Test, `SoundSources`').
   The screen keeps only the fold order and its on-enter refresh; each part of the app is given the section it owns (`Profiles` the profile section, `BackupFlow` the backup one, `AudioMetric` the picker), as `Headset` is given the device one.
+  Its scroll view sits in a `ScrollJump` ([ui-theme](ui-theme.md)): round arrow buttons over its bottom centre jump to its top or its end, with room at the accordion's end for them.
   The metric picker keeps no copy of the choice: it reads its radios and slot buttons, and the profile's setting is the one owner.
   Audio's feedback and reward pickers are one `SourcePicker` each (a `SourceSpec`: label, title, choices, default), and its alert toggles are a table by setting key with one hook (`on_alert_toggle(key, on)`).
   What more than one section builds with is in `settings_sections/common.py`.
