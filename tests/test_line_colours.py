@@ -69,14 +69,40 @@ def _meshes(g: ScrollableGraphWidget) -> list:
     return [c for c in g._gfx.children if isinstance(c, Mesh)]
 
 
-def test_mono_and_five_gradients_with_todays_blue_to_red_as_the_default():
-    assert [name for name, _label in OPTIONS] == ["mono", "blue_red", "viridis", "plasma", "turbo", "red_green"]
+def test_mono_and_six_gradients_with_todays_blue_to_red_as_the_default():
+    assert [name for name, _label in OPTIONS] == ["mono", "blue_red", "viridis", "plasma", "turbo", "red_green", "mirrored"]
     assert DEFAULT == "blue_red" and LINE_COLOURS.name == DEFAULT
 
 
 def test_blue_to_red_runs_from_blue_to_red():
     low, high = gradient_rgb("blue_red", 0.0), gradient_rgb("blue_red", 1.0)
     assert low[2] > 0.9 and low[0] < 0.2 and high[0] > 0.9 and high[2] < 0.2
+
+
+def test_mirrored_is_violet_at_both_ends_red_at_100_and_the_same_either_side_of_it():
+    violet, red = gradient_rgb("mirrored", 0.0), gradient_rgb("mirrored", 0.5)
+    assert violet == pytest.approx(gradient_rgb("mirrored", 1.0))
+    assert violet[2] > 0.9 and violet[0] > violet[1] and red[0] > 0.9 and red[1] < 0.2 and red[2] < 0.2
+    for x in (0.1, 0.25, 0.4):
+        assert gradient_rgb("mirrored", 0.5 - x) == pytest.approx(gradient_rgb("mirrored", 0.5 + x))
+    assert gradient_rgb("mirrored", 0.25) != pytest.approx(red)  # it moves through the rainbow on the way
+
+
+def test_the_drawn_gradient_has_a_texel_at_100_where_mirrored_is_red():
+    # The graphs and the swatch sample a texture; with an even texel count none sat at 100 and red came out orange.
+    bg = tuple(THEMES["Dark Blue"]["GRAPH_BG"])
+    pixels = gradient_texture("mirrored", bg).pixels
+    texels = len(pixels) // 4
+    middle = pixels[(texels // 2) * 4:(texels // 2) * 4 + 3]
+    assert texels % 2 == 1
+    assert tuple(c / 255 for c in middle) == pytest.approx(gradient_colour("mirrored", 0.5, bg[:3]), abs=1 / 255)
+
+
+def test_the_options_sit_in_rows_of_three_mirrored_alone_in_the_last():
+    rows = SettingsScreen().display._line_colour_rows
+    assert [list(row.buttons()) for row in rows] == [["mono", "blue_red", "viridis"], ["plasma", "turbo", "red_green"],
+                                                    ["mirrored"]]
+    assert rows[2].buttons()["mirrored"].text == "Mirrored"
 
 
 def test_every_gradient_colour_reads_at_least_3_to_1_on_every_theme():
@@ -261,7 +287,7 @@ def test_picking_line_colours_applies_them_at_once():
     plasma.dispatch("on_release")
     assert picked == ["plasma"] and LINE_COLOURS.name == "plasma"
     selected = [btn._preset_value for row in screen.display._line_colour_rows for btn in row.children if btn.bold]
-    assert selected == ["plasma"]  # one choice across both rows
+    assert selected == ["plasma"]  # one choice across the rows
 
 
 def test_the_line_colours_are_saved_per_profile(db):

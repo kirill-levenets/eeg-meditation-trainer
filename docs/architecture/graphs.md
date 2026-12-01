@@ -61,7 +61,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The formula slots' validity gate (`FormulaSlots.for_key(key).is_valid`) applies only to the live metrics graph: the detail's formula lines are recorded data and toggle freely.
 - **Scored line colours** (#94, `app/ui/line_colours.py`):
   the series a point was scored on is drawn there coloured by its value instead of its own colour, in the profile's `LINE_COLOURS`:
-  Mono (its own colour after all), Blue › Red (the default, HSV hue 240° › 0°), Viridis, Plasma, Turbo or Red › Green, the last four sampled from matplotlib's and ColorBrewer's palettes as colour stops (no matplotlib on Android).
+  Mono (its own colour after all), Blue › Red (the default, HSV hue 240° › 0°), Viridis, Plasma, Turbo, Red › Green or Mirrored (the rainbow there and back, HSV hue 270° › 0° › 270°: violet at 0 and 200, red at 100, the same colour at 100 − x and 100 + x);
+  Viridis, Plasma, Turbo and Red › Green are sampled from matplotlib's and ColorBrewer's palettes as colour stops (no matplotlib on Android).
   The gradient spans 0 → `GRADIENT_TOP` = 200, the metrics graph's axis.
   Every colour is drawn with `theme.with_contrast(rgb, graph background)`:
   as published where it reads 3:1 (WCAG's minimum for graphics), otherwise the nearest lightness of the same hue that does, so a gradient's dark or pale end can't vanish on any of the four themes (Blue › Red's yellow reads 1.1:1 on the light ones).
@@ -75,7 +76,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The session detail colours by its stored ticks' `score_key` (`scoring.scored_steps`), else the metric the session was scored on (`recorded_score`);
   a key that is no series of the graph (a program session's "program" from before per-tick keys, a session from before #51) colours none.
   A program session's detail shows exactly the program's lines, its formula lines too, as the live graph did ([session-detail](session-detail.md)), so every segment's line is drawn and coloured there as it was live.
-  Settings → Display shows the six as two `PresetRow`s, each gradient with a `GradientStrip` of itself as the graphs draw it on the current theme; the choice is the per-profile `line_colours` setting.
+  Settings → Display shows Mono and the six gradients as `PresetRow`s of three, the last one short, each gradient with a `GradientStrip` of itself as the graphs draw it on the current theme; the choice is the per-profile `line_colours` setting.
 - `ScrollableGraphWidget.set_threshold_steps(steps)` draws the dashed threshold line piecewise, along a list of `(start_tick, target)` steps;
   steps take precedence over `set_threshold(value)`'s single line, and `set_threshold_steps(None)` reverts to it.
   The live metrics graph and the session detail's step it from the ticks' targets (#83), simple and program sessions alike.
@@ -97,7 +98,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Each label is `elapsed_clock` (`app/session/manager.py`, the Session timer's too): `MM:SS` under an hour, `H:MM:SS` from one (`75:00` would read as minutes).
   (3) A gradient run (the scored line, over its steps) is one `Mesh`, one draw call per frame:
   a quad per segment plus a square patch per vertex (Kivy's `Line.width` is the half-thickness, so the patch half-size is `dp(line_width)`);
-  each vertex's texture v is its value over `GRADIENT_TOP` (200) in the 1×64 `gradient_texture(name, graph background)` (clamp-to-edge, refilled by a reload observer).
+  each vertex's texture v is its value over `GRADIENT_TOP` (200) in the 1×65 (odd, so value 100 has a texel) `gradient_texture(name, graph background)` (clamp-to-edge, refilled by a reload observer).
   It is split at `_MESH_MAX_QUADS` = 65535 // 6 = 10922 quads, because Kivy caps a Mesh at 65535 *indices* (GLES2, enforced on Android; 6 per quad);
   the fold (5) doesn't make the split moot for a thin line on a wide fullscreen graph.
   A stencil mask over a gradient doesn't work instead: Kivy counts overlapping mask fragments (wide-line joints), so `equal` leaves holes and `lequal` leaks outside an enclosing ScrollView's stencil;

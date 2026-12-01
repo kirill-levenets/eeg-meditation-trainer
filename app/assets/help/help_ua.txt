@@ -174,7 +174,8 @@ Settings > Display > Scored line colours
 задає, як на графіках забарвлено лінію, яку ви
 тренуєте: Mono (її власний колір) або градієнт
 за значенням від 0 до 200 (Blue › Red, Viridis,
-Plasma, Turbo, Red › Green). Кожен профіль має
+Plasma, Turbo, Red › Green, Mirrored: фіолетовий
+на 0 і 200, червоний на 100). Кожен профіль має
 свій. Діє одразу.
 
 ## Історія

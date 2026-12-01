@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **A mirrored rainbow for the line you train on** (#159): Settings → Display → Scored line colours → **Mirrored**, the rainbow from violet at 0 to red at 100 and back to violet at 200, so the colour shows how far a value is from 100 and the line's height which side.
 - **Jump to the top or the end of a long list** (#125): round arrow buttons at the bottom of Settings and of History's session list, the down arrow near the top, the up arrow near the end, both in between, neither when the list fits on the screen.
   The list glides there in about half a second, easing in and out, and a finger on it stops the glide; each list has room at its end, so its last row scrolls out from under them.
 - **A marker before the headset's name on the Session screen** (#147): a grey ring when the headset isn't connected, an amber ring while it connects, a green dot while it is connected (between sessions and while paused too), a red dot while a session records.

@@ -159,8 +159,9 @@ Settings > Display > Scored line colours sets
 how the line you train on is coloured on the
 graphs: Mono (its own colour) or a gradient by
 its value from 0 to 200 (Blue › Red, Viridis,
-Plasma, Turbo, Red › Green). Each profile keeps
-its own. Takes effect immediately.
+Plasma, Turbo, Red › Green, Mirrored: violet at
+0 and 200, red at 100). Each profile keeps its
+own. Takes effect immediately.
 
 ## History
 
