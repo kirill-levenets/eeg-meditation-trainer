@@ -11,7 +11,7 @@ from app.ui.widgets.styled_button import StyledButton
 
 SIDE = dp(44)  # a circle's diameter: chrome, not text, so it keeps its size at any text size (as its glyph, F.glyph)
 GAP = S.GAP  # under the circles and between them
-GLIDE_S = 0.4  # a jump's length, whatever the distance (arbitrary: quick, still read as a move)
+GLIDE_S = 0.6  # a jump's length, whatever the distance (arbitrary: unhurried, still quick)
 
 
 class ScrollJump(FloatLayout):
@@ -53,7 +53,7 @@ class ScrollJump(FloatLayout):
         effect = self._view.effect_y
         self.stop()
         effect.reset(effect.value)
-        Animation(value=target, d=GLIDE_S, t="out_cubic").start(effect)
+        Animation(value=target, d=GLIDE_S, t="in_out_sine").start(effect)  # eased at both ends: no jolt at the start
 
     def stop(self) -> None:
         """A glide in progress ends where it is: a finger on the list, or the list moved in code, takes over."""

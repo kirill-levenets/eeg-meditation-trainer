@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **Jump to the top or the end of a long list** (#125): round arrow buttons at the bottom of Settings and of History's session list, the down arrow near the top, the up arrow near the end, both in between, neither when the list fits on the screen.
-  The list glides there in under half a second, and a finger on it stops the glide; each list has room at its end, so its last row scrolls out from under them.
+  The list glides there in about half a second, easing in and out, and a finger on it stops the glide; each list has room at its end, so its last row scrolls out from under them.
 - **A marker before the headset's name on the Session screen** (#147): a grey ring when the headset isn't connected, an amber ring while it connects, a green dot while it is connected (between sessions and while paused too), a red dot while a session records.
   It replaces the `*` and `...` after the name; ring or dot tells the connection apart without its colour.
 - **Locked-screen sessions: what the phone needs to allow them** (#104): some phones close apps in the background even with the session's notification showing, as Huawei's power manager does.
