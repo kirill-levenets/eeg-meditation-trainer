@@ -137,7 +137,7 @@ def open_detail(app, sid: int) -> None:
     app._detail.on_session_select(sid)
     detail = app._diary_screen
     frames_until(lambda: detail._session_id == sid and detail.graphs._ready >= {"metrics", "raw", "freq"}
-                 and detail.bands._filled and not detail.what_if.loading)
+                 and not detail.bands.loading and not detail.levels.loading and not detail.what_if.loading)
 
 
 def raw_sample(seed: float = 1.0, with_waveform: bool = True) -> dict:

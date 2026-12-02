@@ -334,6 +334,18 @@ one there, as it did live.
 The chevron after the title folds the section
 away; it stays folded for your profile.
 
+## Time at Levels (session detail)
+
+Under Band Power, Time at levels shows how
+long the score the session was scored on
+stayed in each 10-point band (under 80, 80–89,
+90–99 and so on up to 200 and over), with each
+band's share of the session. The times add up
+to the session's recorded time, give or take
+rounding; bands above its highest score are
+left out. Its chevron folds it away for your
+profile.
+
 ## Custom Formulas
 
 Settings > Custom Formula has three named slots.

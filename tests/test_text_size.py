@@ -24,6 +24,7 @@ from kivy.uix.widget import Widget
 
 from app.config import APP
 from app.crash_handler import CrashDialog, _themed_makers
+from app.session.level_bands import band_times
 from app.session.manager import LiveScore
 from app.session.session_watch import LIMIT_ALERT, LOW_BATTERY_ALERT, NOISE_ALERT, STALE_DATA_ALERT
 from app.settings.registry import Setting, SettingsStore
@@ -440,6 +441,8 @@ def _detail_states(screen):
     yield "", lambda: screen.bands.show_totals(
         {"delta": 4e6, "theta": 2e6, "alpha1": 8e5, "alpha2": 6e5, "beta1": 4e5, "beta2": 3e5, "gamma1": 1e5,
          "gamma2": 6e4})
+    # Its widest cells: an hour in one band ("59m 59s", "100%") and every band up to "200 and over".
+    yield " time at levels", lambda: screen.levels.show(band_times([50.0] * 7198 + [250.0] * 2))
 
 
 def _only_state(_widget):
