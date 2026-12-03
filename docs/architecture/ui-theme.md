@@ -14,7 +14,7 @@ With no active user the first-run popup (the user gate) is shown.
   `format_duration(seconds)` shows seconds under 1 min, minutes under 1 h, hours otherwise.
   `make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True)` builds every list-style select dialog (series picker, saved-formula chooser, a segment's formula, sound source picker, program picker, duration picker):
   the `rows` scroll inside a `ScrollView` with the `footer` pinned below, the popup as tall as they are, capped at `POPUP_MAX_HEIGHT` (85% of the window) so long lists scroll instead of overflowing.
-  Each row brings its height: one its layout sizes a frame later (the duration popup's preset grid) gives it before it is passed, and one with none takes 44 dp.
+  The popup follows its rows' and footer's heights, so a row its layout sizes a frame later (the label list's rows) or one that changes while it is open is shown whole; one with no height takes 44 dp.
   `make_message_popup` is the one message modal, built on it (see **Modals**).
   Custom widgets: `StyledButton` (rounded, press feedback, MDI icons, outline mode; `vertical=True` for icon over text, `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow` (`cells=n` centres a short row between empty cells, a grid's last row keeping its button width), `RevealBox`, `BottomNav`.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).

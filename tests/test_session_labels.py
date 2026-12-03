@@ -182,3 +182,27 @@ def test_a_long_labels_chip_and_button_are_cut_to_their_room(labelled):
     screen = labelled._history_screen
     screen.set_label_filter(labelled.morning, long)
     assert screen._btn_label.width <= dp(150) and screen._btn_label.text.endswith("…")
+
+
+
+def _every_row_shown(app_) -> bool:
+    rows = app_._labels._picker._rows
+    return rows.parent.parent.height >= rows.parent.height - 1  # the scroll view takes the rows' whole height
+
+
+def test_the_list_opens_with_all_its_rows(labelled):
+    """Its rows size themselves after the popup is built: the popup takes their height, not the box's default."""
+    for name in ("Late", "Walk", "Rain", "Noon"):
+        labelled._db.labels.create(labelled._current_user_id, name)
+    labelled._history_screen._btn_label.dispatch("on_release")
+    frames()
+    assert len(labelled._labels._picker._rows.children) == 8 and _every_row_shown(labelled)
+
+
+def test_the_list_grows_with_the_labels_added_while_it_is_open(labelled):
+    labelled._labels.label_sessions(labelled.ids)
+    for name in ("Late", "Walk", "Rain"):
+        labelled._labels._picker.new_input.text = name
+        labelled._labels._picker._add()
+    frames()
+    assert _every_row_shown(labelled)
