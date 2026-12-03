@@ -75,12 +75,13 @@ def test_the_stats_rows_reuse_their_labels_and_size_the_grid():
     assert stats.container.height == 2 * dp(20) + dp(4) + 2 * dp(4)  # two rows, the spacing between, the padding
 
 
-def test_a_failed_load_tells_the_what_if_too():
+def test_a_failed_load_tells_the_what_if_and_the_levels_too():
     detail = DiaryScreen()
     detail.show_session({"id": 1, "date_time": "2026-10-10T07:30:00", "duration": 600})
-    assert detail.what_if.loading
+    assert detail.what_if.loading and detail.levels.loading
     detail.show_load_failed()
     assert not detail.what_if.loading and detail.what_if._message.text.startswith("Couldn't load")
+    assert not detail.levels.loading and detail.levels._placeholder.text.startswith("Couldn't load")
 
 
 def _dialog(monkeypatch, *, on_android: bool):

@@ -7,6 +7,7 @@ from kivy.clock import Clock
 from app.crash_handler import report_soft_error
 from app.logger import logger, timed
 from app.metrics.formula_slots import session_formulas
+from app.session.level_bands import band_times
 from app.session.session_program import recorded_plan
 from app.session.what_if import scored_ticks
 from app.ui.app_context import AppContext
@@ -86,13 +87,14 @@ class SessionDetailFlow:
 
         try:
             ticks = scored_ticks(session, rows, series)
-            what_if = lambda: d.set_what_if(ticks, session)
+            bands = band_times(ticks.values) if ticks is not None else None  # here: a 3 h session is 21,600 ticks
+            scored = [lambda: d.set_what_if(ticks, session), lambda: d.levels.show(bands)]
         except Exception:  # noqa: BLE001 - a row it can't score must not take the graphs down with it
-            logger.exception(f"What-if scoring failed for session {session_id}")
-            what_if = d.what_if.show_load_failed
+            logger.exception(f"Scoring the ticks failed for session {session_id}")
+            scored = [d.what_if.show_load_failed, d.levels.show_failed]
 
         self._ctx.on_main(lambda: self._fill_detail(token, [*(lambda s=s: fill(s) for s in d.graphs.fill_order()),
-                                                            what_if]))
+                                                            *scored]))
 
     def _fill_detail(self, token: int, steps: list) -> None:
         """Run one step per frame, so no frame holds them all, while this open is the detail on screen: after Back,

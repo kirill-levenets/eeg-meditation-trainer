@@ -45,7 +45,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   a formula library per profile; any slot can drive the audio; all 3 share one Y-axis (scale 200);
   the graph's series picker has a "Choose…" button per slot to assign a library formula without opening Settings.
 - **Session detail** — notes, tags and mood (saved with Save Notes, or when you leave the session) and CSV export;
-  a whole-session band power table and tabbed graphs (Metrics / Raw EEG / Frequencies) with markers and the threshold line;
+  a whole-session band power table, the time the score spent in each 10-point band, and tabbed graphs (Metrics / Raw EEG / Frequencies) with markers and the threshold line;
   a Try another threshold slider (one per segment for a program) recalculates time above threshold and the longest streak, view only.
   A session is named after its start time and headset; rename and delete are in the History list.
 - **Full signal storage** — raw bands, computed metrics, native NeuroSky values and markers, per tick, in SQLite with automatic schema migration; a running session is saved every minute.

@@ -9,6 +9,7 @@ from app.session.scoring import recorded_score
 from app.ui.detail_sections.bands import BandSection
 from app.ui.detail_sections.export import open_export_dialog, show_export_result
 from app.ui.detail_sections.graphs import DetailGraphs
+from app.ui.detail_sections.levels import LevelsSection
 from app.ui.detail_sections.notes import SessionNotes
 from app.ui.detail_sections.stats import stats_rows
 from app.ui.formatting import format_duration
@@ -17,7 +18,7 @@ from app.ui.hooks import Hook, is_wired, wire
 from app.ui.session_labels import session_score_rows, session_title
 from app.ui.theme import C, F, Icons, S, ThemedLabel, fill_background, text_fills_box
 from app.ui.widgets.styled_button import StyledButton
-from app.ui.widgets.what_if import WhatIfPanel
+from app.ui.widgets.what_if import NOT_REPLAYABLE, WhatIfPanel
 
 
 class DiaryScreen(Screen):
@@ -50,6 +51,7 @@ class DiaryScreen(Screen):
         self._recorded_steps = None  # the metrics graph's line as recorded, which Reset puts back
         page.add_widget(self.what_if)
         self.bands = BandSection(page)
+        self.levels = LevelsSection(page)
         self.notes = SessionNotes(page)
         wire(self.notes, on_save=self._save_notes)
         buttons = BoxLayout(size_hint_y=None, height=dp(38), spacing=S.GAP)
@@ -65,7 +67,7 @@ class DiaryScreen(Screen):
         self.add_widget(root)
 
     def show_session(self, session: dict) -> None:
-        """A session just opened: its title, stats and notes at once; the what-if, band power and graphs load."""
+        """A session just opened: its title, stats and notes at once; the what-if, band power, levels and graphs load."""
         self._session_id = session.get("id")
         self._title.text = session_title(session)
         score = recorded_score(session)
@@ -84,11 +86,13 @@ class DiaryScreen(Screen):
         self.notes.show(session)
         self.what_if.show_loading()
         self.bands.show_loading()
+        self.levels.show_loading()
         self.graphs.show_loading(score[0] if score is not None else None)  # a program's "program" is no series
 
     def show_load_failed(self) -> None:
         """The parts still waiting for data say they won't get it; the stats and notes keep working."""
         self.bands.show_failed()
+        self.levels.show_failed()
         self.graphs.show_failed()
         self.what_if.show_load_failed()
 
@@ -104,7 +108,7 @@ class DiaryScreen(Screen):
             recorded = dict(session_score_rows(session))
             note = f"Recorded at {recorded.get('Threshold') or recorded.get('Threshold Used', '')} · nothing is saved"
             titles = None
-        self.what_if.set_session(ticks, note, titles, "This session can't be replayed.")
+        self.what_if.set_session(ticks, note, titles, NOT_REPLAYABLE)
 
     def _on_what_if_threshold(self, steps: list[tuple[int, float]] | None) -> None:
         """The metrics graph's dashed line follows the what-if, and goes back to the recorded one on Reset."""

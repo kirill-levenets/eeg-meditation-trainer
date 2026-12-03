@@ -102,7 +102,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a **sortable table** of band-colored share bars + Power and % columns, with a **Detailed (8 sub-bands) / Grouped (5)** toggle.
   Each row's name has its frequency range in a smaller muted line under it (`range_text`, from `app/eeg/band_spec.py`, the one table of band keys, names and ranges), so the 58 dp name column needs no widening.
   The `FoldChevron` right after its title folds it:
-  `BandSection.set_collapsed` detaches its holder (the table or its placeholder, which keeps updating while detached) and puts it back under the header;
+  `BandSection.set_collapsed` (from `FoldSection`, `app/ui/detail_sections/fold_section.py`, which Time at levels shares) detaches its holder (the table or its placeholder, which keeps updating while detached) and puts it back under the header;
   saved per profile as `band_power_collapsed` in the settings registry, like `what_if_collapsed`.
   Computed **on read**: `DatabaseManager.get_session_band_totals(session_id)` runs one `SELECT SUM(<band>_raw)` over the per-tick band powers already recorded, so nothing is stored for it and the live tick path is untouched.
   Grouping and sorting are pure view transforms: `grouped_totals(totals)` (alpha1+alpha2→alpha, etc.) and `band_rows(totals, mode, sort_by, descending)` build the ordered rows; `band_shares`/`format_power` are unit-tested too.
@@ -111,3 +111,14 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   View state (`mode`/`sort`/`desc`) persists per user as the JSON setting `band_breakdown_view`: the widget's `on_change` → `BandSection.on_view_change` (a hook) → `SessionDetailFlow.persist_band_view`;
   restored when the detail opens (`on_session_select` → `BandSection.set_view_state`), before the totals arrive from the detail's worker, its first step (`_load_session_detail` → `BandSection.show_totals`).
   The live end-summary deliberately does **not** show it (fixed, full layout).
+
+## Time at levels
+
+- **Time at levels** (#160, `app/ui/detail_sections/levels.py` `LevelsSection`, under Band Power): how long the value each tick was scored on spent in each 10-point band, under 80, 80–89 … 190–199, 200 and over, with each band's share of the session.
+  The bands come from `app/session/level_bands.py` `band_times(values)`, a Kivy-free function over the ticks' values, `TICK_SECONDS` each;
+  the rows run from under 80 to the band the highest value is in, the empty ones between included, so they add up to the session's ticks.
+  The values are `what_if.scored_ticks(session, rows, series).values`, scored once in the detail's worker for the what-if and the levels alike (`_load_session_detail`), so an older session uses its saved metric and a program each segment's.
+  A session `scored_ticks` can't replay (None: a formula the replay can't rebuild) shows `NOT_REPLAYABLE`, the what-if's own message; a scoring error shows `LOAD_FAILED` in both.
+  The table (`LevelTable`) is Level, Time and Share per row, a `Divider` between rows, its fixed columns `F.box`-sized and laid out again at a text size change, as the band table is.
+  It is a `FoldSection`, as `BandSection` is: the title with its `FoldChevron`, the body or its placeholder (Loading…, or why there is none), and a fold saved per profile as `levels_collapsed`.
+  A failure replaces only a section still waiting, so Band Power's totals, which arrive before the rows whose load may fail, stay.

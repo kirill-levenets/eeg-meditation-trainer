@@ -197,10 +197,10 @@ Deleting the session the Session screen still shows clears it from there too.
 
 ### Session Detail
 
-Tapping a session opens it at once: its stats and notes are there straight away, and the band power and graphs show "Loading…" until their data is in.
+Tapping a session opens it at once: its stats and notes are there straight away, and the band power, the time at levels and the graphs show "Loading…" until their data is in.
 Titled like its row, it shows Duration, **Metric**, **Average** and **Threshold** as the Session saved card does, then Time Above Threshold, Longest Streak and Mood Rating.
 Sessions recorded before the app saved their scored metric show **Avg Shamatha** and **Threshold Used** in place of Metric, Average and Threshold.
-Under the stats come **Try another threshold**, **Band Power (whole session)**, the notes, tags and mood, and three graph tabs (the Metrics legend marks the scored series with **»**):
+Under the stats come **Try another threshold**, **Band Power (whole session)**, **Time at levels**, the notes, tags and mood, and three graph tabs (the Metrics legend marks the scored series with **»**):
 - **Metrics**: all computed metrics; the dashed threshold line steps where the threshold changed (a moved slider, a program's segments)
 - **Raw EEG**: a waveform synthesized from the stored band powers
 - **Frequencies**: the band powers over time
@@ -232,6 +232,12 @@ A grouped band shows the span of its two (Alpha 7.5–11.75, Beta 13–29.75, Ga
 Tap a column header to sort by it (tap again to reverse).
 Each profile remembers the view and the sort.
 The chevron right after the **Band Power** title folds the table away (tap it again to bring it back); each profile remembers whether it was folded.
+
+**Time at levels** is how long the score the session was scored on (the one Time Above Threshold measures) stayed in each 10-point band: **under 80**, **80–89**, **90–99** and so on up to **200 and over**, with each band's share of the session.
+The times add up to the session's recorded time and the shares to 100%, give or take rounding; bands above its highest score are left out.
+In a program whose segments train different metrics, each tick counts with the metric it was scored on.
+A session whose custom formula can't be rebuilt says it can't be replayed, as Try another threshold does.
+Its chevron folds it away like Band Power's; each profile remembers whether it was folded.
 
 **Export CSV** saves the session's data under a file name you can change (`session_<id>.csv`): on Android into `Documents/EEGMeditation/`, on desktop into a folder you pick.
 On Android a name already there gets a number (`session_<id> (1).csv`), and the message names the file written.

@@ -33,6 +33,7 @@ def _secondary(text: str = "") -> ThemedLabel:
 # What a session detail's part shows while its data loads, and once it won't come.
 LOADING = "Loading\u2026"
 LOAD_FAILED = "Couldn't load this session's data."
+NOT_REPLAYABLE = "This session can't be replayed."  # a formula the replay can't rebuild
 
 
 class _SegmentControl(BoxLayout):
