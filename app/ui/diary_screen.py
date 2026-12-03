@@ -9,6 +9,7 @@ from app.session.scoring import recorded_score
 from app.ui.detail_sections.bands import BandSection
 from app.ui.detail_sections.export import open_export_dialog, show_export_result
 from app.ui.detail_sections.graphs import DetailGraphs
+from app.ui.detail_sections.label_chips import LabelChips
 from app.ui.detail_sections.levels import LevelsSection
 from app.ui.detail_sections.notes import SessionNotes
 from app.ui.detail_sections.stats import stats_rows
@@ -52,7 +53,8 @@ class DiaryScreen(Screen):
         page.add_widget(self.what_if)
         self.bands = BandSection(page)
         self.levels = LevelsSection(page)
-        self.notes = SessionNotes(page)
+        self.labels = LabelChips()
+        self.notes = SessionNotes(page, self.labels)
         wire(self.notes, on_save=self._save_notes)
         buttons = BoxLayout(size_hint_y=None, height=dp(38), spacing=S.GAP)
         export = StyledButton(text="Export CSV", bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, height=dp(38))
@@ -84,6 +86,7 @@ class DiaryScreen(Screen):
             ("Mood Rating", str(session.get("mood_rating", "-"))),
         ])
         self.notes.show(session)
+        self.labels.show(session.get("labels") or [])
         self.what_if.show_loading()
         self.bands.show_loading()
         self.levels.show_loading()
@@ -113,6 +116,11 @@ class DiaryScreen(Screen):
     def _on_what_if_threshold(self, steps: list[tuple[int, float]] | None) -> None:
         """The metrics graph's dashed line follows the what-if, and goes back to the recorded one on Reset."""
         self.graphs.metrics.set_threshold_steps(steps if steps is not None else self._recorded_steps)
+
+    @property
+    def session_id(self) -> int | None:
+        """The session shown."""
+        return self._session_id
 
     def _save_notes(self, **fields) -> bool:
         return self._session_id is not None and bool(self.on_save_notes(self._session_id, **fields))

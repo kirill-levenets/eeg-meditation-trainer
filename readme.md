@@ -44,7 +44,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   an expression is Python-style over band powers, combined, normalized and sqrt-relative bands, computed metrics, math functions and windowed `avg(expr, N)`, AST-parsed against a whitelist;
   a formula library per profile; any slot can drive the audio; all 3 share one Y-axis (scale 200);
   the graph's series picker has a "Choose…" button per slot to assign a library formula without opening Settings.
-- **Session detail** — notes, tags and mood (saved with Save Notes, or when you leave the session) and CSV export;
+- **Session detail** — notes, labels and mood (notes and mood saved with Save Notes, or when you leave the session) and CSV export;
   a whole-session band power table, the time the score spent in each 10-point band, and tabbed graphs (Metrics / Raw EEG / Frequencies) with markers and the threshold line;
   a Try another threshold slider (one per segment for a program) recalculates time above threshold and the longest streak, view only.
   A session is named after its start time and headset; rename and delete are in the History list.
@@ -62,6 +62,8 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **History view** — a calendar heatmap (GitHub-style, by average shamatha) or a 14-day bar chart (each profile keeps its choice);
   arrows or a sideways swipe page it back in time, as far as the first session, and a tap on the dates returns to today;
   tap a day in either to filter the session list.
+- **Session labels** — each profile's own labels, several per session, set from a session's detail or on many sessions at once in Select mode;
+  History filters its list, chart and totals by one label (or sessions with none), and a label is renamed or deleted from the one label list.
   A totals table under the chart sums the day, week and month around today or the tapped day, and all time: total time, time on target and best streak.
   A chevron folds the chart and the totals away so the list gets the screen.
   Each session row shows its date and start time, the metric it was scored on with its average, the duration, the longest streak and the first line of its notes.

@@ -14,7 +14,7 @@ With no active user the first-run popup (the user gate) is shown.
   `format_duration(seconds)` shows seconds under 1 min, minutes under 1 h, hours otherwise.
   `make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True)` builds every list-style select dialog (series picker, saved-formula chooser, a segment's formula, sound source picker, program picker, duration picker):
   the `rows` scroll inside a `ScrollView` with the `footer` pinned below, the popup as tall as they are, capped at `POPUP_MAX_HEIGHT` (85% of the window) so long lists scroll instead of overflowing.
-  Each row brings its height: one its layout sizes a frame later (the duration popup's preset grid) gives it before it is passed, and one with none takes 44 dp.
+  The popup follows its rows' and footer's heights, so a row its layout sizes a frame later (the label list's rows) or one that changes while it is open is shown whole; one with no height takes 44 dp.
   `make_message_popup` is the one message modal, built on it (see **Modals**).
   Custom widgets: `StyledButton` (rounded, press feedback, MDI icons, outline mode; `vertical=True` for icon over text, `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow` (`cells=n` centres a short row between empty cells, a grid's last row keeping its button width), `RevealBox`, `BottomNav`.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
@@ -148,6 +148,9 @@ With no active user the first-run popup (the user gate) is shown.
   A jump glides: it stops the scroll effect where it is (`effect_y.reset`, so a fling still in flight neither fights it nor carries on after it), then eases the effect's `value` to `max` (the top) or `min` (the end) over `GLIDE_S` (0.6 s, `in_out_sine`: eased at both ends) with a Kivy `Animation`;
   it moves through the effect, which a `scroll_y` set beside it would overwrite, and `ScrollJump.stop` ends it where it is: on a touch anywhere on the list, and in `SessionList.show`, whose new list starts from the top.
   The circles are chrome, a fixed 44 dp with an `F.glyph` arrow (`Icons.ARROW_UP` / `ARROW_DOWN`; Roboto has no arrows), so they keep their size at any text size.
+- `LabelPicker` (`widgets/label_picker.py`) is the label list in a scroll popup (`make_scroll_popup`): a row per `PickerRow`, its mark a glyph (`Icons.CHECK` for all, `Icons.MINUS` for some), a label's row with a pencil (an inline `rows.RenameRow` under it) and a bin;
+  optionally a new-label input with Add, and Done or Close (`cancel_button`). What a tap, rename, delete or new name does is its caller's, through its hooks; `show(rows)` refreshes it in place after a change.
+  `theme.fit_to_width(text, size, width)` cuts a text that doesn't fit to the width with an ellipsis (a label's chip, History's Label button).
 - `theme.CenteredTextInput`: a `ThemedTextInput` with `halign="center"` (native Kivy 2.3) and vertical centring by padding (`_recenter` sets `padding[1]`/`padding[3]` to `(height - line_height) / 2` on each resize, since Kivy has no `valign`).
   All single-line inputs use it; the two multi-line fields (diary notes, the end card's quick notes) are plain `ThemedTextInput`s.
 - **Hooks** (`app/ui/hooks.py`): a handler the app plugs into a widget is a `Hook` declared on the widget's class (`on_test_audio = Hook()`; a query takes a default: `device_state = Hook(default=(None, None))`), and the widget calls it directly:

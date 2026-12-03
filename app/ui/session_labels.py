@@ -58,6 +58,11 @@ def session_stats_line(session: dict) -> str:
     return " · ".join(parts)
 
 
+def session_labels_line(session: dict) -> str:
+    """The session's labels, by name, or '' when it has none."""
+    return " · ".join(session.get("labels") or [])
+
+
 def session_notes_line(session: dict) -> str:
     """The notes' first line with text, or '' when there are none."""
     return next((line.strip() for line in (session.get("notes") or "").splitlines() if line.strip()), "")

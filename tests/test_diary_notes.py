@@ -10,7 +10,7 @@ from app.ui.hooks import wire
 from tests._app import open_detail, open_history, saved_session
 
 SESSION = {"id": 7, "date_time": "2026-09-20T10:00:00", "duration": 600, "avg_shamatha": 55,
-           "notes": "calm start", "tags": "morning", "mood_rating": 4}
+           "notes": "calm start", "mood_rating": 4}
 
 
 def _detail(session: dict = SESSION, saved: bool = True):
@@ -21,8 +21,8 @@ def _detail(session: dict = SESSION, saved: bool = True):
     sm.add_widget(diary)
     saves = []
 
-    def save(sid, notes=None, tags=None, mood=None):
-        saves.append((sid, notes, tags, mood))
+    def save(sid, notes=None, mood=None):
+        saves.append((sid, notes, mood))
         return saved
 
     wire(diary, on_save_notes=save)
@@ -38,7 +38,7 @@ def test_leaving_the_detail_saves_an_edit():
     sm, diary, saves = _detail()
     diary.notes.notes_input.text = "calm start, then drowsy"
     sm.current = "history"  # Back, a bottom-nav tab and Android back all leave the screen this way
-    assert saves == [(7, "calm start, then drowsy", None, None)]  # only what changed
+    assert saves == [(7, "calm start, then drowsy", None)]  # only what changed
 
 
 @pytest.mark.parametrize("mood_rating", [4, 0])  # 0: unrated, shown as the slider's middle (3)
@@ -48,15 +48,11 @@ def test_leaving_without_an_edit_writes_nothing(mood_rating):
     assert saves == []
 
 
-@pytest.mark.parametrize("edit, sent", [("tags", (7, None, "evening", None)), ("mood", (7, None, None, 2))])
-def test_a_tag_or_mood_edit_alone_is_saved_on_leave(edit, sent):
+def test_a_mood_edit_alone_is_saved_on_leave():
     sm, diary, saves = _detail()
-    if edit == "tags":
-        diary.notes.tags_input.text = "evening"
-    else:
-        diary.notes.mood_slider.value = 2
+    diary.notes.mood_slider.value = 2
     sm.current = "history"
-    assert saves == [sent]
+    assert saves == [(7, None, 2)]
 
 
 def test_save_then_leave_writes_once():
@@ -64,7 +60,7 @@ def test_save_then_leave_writes_once():
     diary.notes.notes_input.text = "edited"
     diary.notes.save_button.dispatch("on_release")
     sm.current = "history"
-    assert saves == [(7, "edited", "morning", 4)]  # Save sends what the screen shows
+    assert saves == [(7, "edited", 4)]  # Save sends what the screen shows
 
 
 def test_a_failed_save_stays_pending_and_is_tried_again_on_leave():
@@ -95,15 +91,15 @@ def app(fresh_app, monkeypatch):
 
 
 def _noted_session(app, mood: int = 4) -> int:
-    """A saved session with notes, tags and a mood (0: unrated, the slider shows 3)."""
+    """A saved session with notes and a mood (0: unrated, the slider shows 3)."""
     sid = saved_session(app)
-    app._db.update_session_notes(sid, notes="calm start", tags="morning", mood_rating=mood)
+    app._db.update_session_notes(sid, notes="calm start", mood_rating=mood)
     return sid
 
 
 def _stored(app, sid: int) -> tuple:
     row = app._db.get_session(sid)
-    return row["notes"], row["tags"], row["mood_rating"]
+    return row["notes"], row["mood_rating"]
 
 
 def test_an_unrated_session_stays_unrated_when_only_its_notes_change(app):
@@ -111,14 +107,14 @@ def test_an_unrated_session_stays_unrated_when_only_its_notes_change(app):
     open_detail(app, sid)
     app._diary_screen.notes.notes_input.text = "notes only"
     app._diary_screen.notes.flush()
-    assert _stored(app, sid) == ("notes only", "morning", 0)
+    assert _stored(app, sid) == ("notes only", 0)
 
 
 def test_save_rates_an_unrated_session_as_shown(app):
     sid = _noted_session(app, mood=0)
     open_detail(app, sid)
     app._diary_screen.notes.save_button.dispatch("on_release")
-    assert _stored(app, sid) == ("calm start", "morning", 3)
+    assert _stored(app, sid) == ("calm start", 3)
     assert app.toasts == ["Notes saved"]
 
 
@@ -141,30 +137,30 @@ def test_app_pause_on_the_detail_saves_an_edit_and_acknowledges_it(app):
     open_detail(app, sid)
     app._diary_screen.notes.notes_input.text = "typed before the phone locked"
     assert app.on_pause() is True
-    assert _stored(app, sid) == ("typed before the phone locked", "morning", 4)
+    assert _stored(app, sid) == ("typed before the phone locked", 4)
     assert app.toasts == ["Notes saved"]
 
 
 def _listed(app, sid: int) -> tuple:
     row = app._history_screen.session_list.session_by_id(sid)
-    return row["notes"], row["tags"], row["mood_rating"]
+    return row["notes"], row["mood_rating"]
 
 
 def test_a_notes_save_updates_history_in_place_without_a_reload(app):
     first, second = _noted_session(app), _noted_session(app)
     open_history(app, second)
     assert app._history._history_dirty is False
-    assert app._history.save_notes(first, notes="new notes", tags="t", mood=2) is True
+    assert app._history.save_notes(first, notes="new notes", mood=2) is True
     assert app._history._history_dirty is False  # a reload would start the list from the top
-    assert _listed(app, first) == ("new notes", "t", 2)
-    assert _listed(app, second) == ("calm start", "morning", 4)
+    assert _listed(app, first) == ("new notes", 2)
+    assert _listed(app, second) == ("calm start", 4)
 
 
-def test_a_notes_only_save_keeps_the_sessions_tags_and_mood_in_history(app):
+def test_a_notes_only_save_keeps_the_sessions_mood_in_history(app):
     sid = _noted_session(app)
     open_history(app, sid)
     assert app._history.save_notes(sid, notes="from the session-end card") is True
-    assert _listed(app, sid) == ("from the session-end card", "morning", 4)
+    assert _listed(app, sid) == ("from the session-end card", 4)
 
 
 def test_a_notes_save_for_a_session_history_has_not_loaded_is_harmless(app):

@@ -135,8 +135,8 @@ class ThemedFileChooser(FileChooserListView):
 
 def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True):
     """Popup with a vertically-scrolling list of `rows` and an optional pinned `footer`, as tall as they are, up to
-    POPUP_MAX_HEIGHT of the window: a longer list scrolls. Each row brings its height (one its layout sizes, as a grid,
-    gives it before it is passed; one with none takes _ROW_H). Returns the Popup."""
+    POPUP_MAX_HEIGHT of the window: a longer list scrolls. It follows their heights, so a row its layout sizes later,
+    or one that changes while it is open, is shown whole (one with no height takes _ROW_H). Returns the Popup."""
     inner = BoxLayout(orientation="vertical", spacing=S.GAP_SM, size_hint_y=None)
     inner.bind(minimum_height=inner.setter("height"))
     for w in rows:
@@ -151,9 +151,17 @@ def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss
         _fix_height(footer)
         body.add_widget(footer)
         parts.append(footer)
-    content_h = sum(w.height + S.GAP_SM for w in parts) + dp(90)  # + the title bar and the padding
-    return ThemedPopup(title=title, content=body, size_hint=(width_hint, None),
-                       height=min(content_h, Window.height * POPUP_MAX_HEIGHT), auto_dismiss=auto_dismiss)
+    # A height given: ThemedPopup's own fit follows its content's minimum_height, which leaves the scroll view out.
+    popup = ThemedPopup(title=title, content=body, size_hint=(width_hint, None), height=0, auto_dismiss=auto_dismiss)
+
+    def fit(*_a) -> None:
+        content_h = sum(w.height + S.GAP_SM for w in parts) + dp(90)  # + the title bar and the padding
+        popup.height = min(content_h, Window.height * POPUP_MAX_HEIGHT)
+
+    for w in parts:
+        w.bind(height=fit)
+    fit()
+    return popup
 
 
 def _fix_height(widget) -> None:

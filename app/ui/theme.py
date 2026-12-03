@@ -62,6 +62,7 @@ class Icons:
     CHEVRON_UP = "\U000F0143"
     ARROW_UP = "\U000F005D"
     ARROW_DOWN = "\U000F0045"
+    MINUS = "\U000F0374"
     MENU_DOWN = "\U000F035D"
     MENU_UP = "\U000F0360"
     COG = "\U000F0493"
@@ -462,6 +463,20 @@ def text_width(text: str, font_size: float, bold: bool = False, font_name: str =
     core = CoreLabel(text=text, font_size=font_size, bold=bold, font_name=font_name)
     core.refresh()
     return core.texture.size[0]
+
+
+def fit_to_width(text: str, font_size: float, width: float, bold: bool = False) -> str:
+    """`text`, or as much of it as fits `width` with an ellipsis: a name in a box that can't grow with it."""
+    if text_width(text, font_size, bold) <= width:
+        return text
+    lo, hi = 0, len(text)  # the longest start that fits with its ellipsis, by halving: each try renders a texture
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if text_width(text[:mid].rstrip() + "\u2026", font_size, bold) <= width:
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo].rstrip() + "\u2026"
 
 
 def text_fills_box(label) -> None:

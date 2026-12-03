@@ -101,7 +101,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   then it stops the gong and closes.
   Delete is `ShownSession.on_delete` → `HistoryFlow.delete_sessions`, which closes the card once the session is gone; a failed delete leaves the card and its typed notes.
   `on_pause` and `on_stop` both flush the card's notes with the settings through `_flush_on_leave`, skipped while `_restoring`.
-  Notes go through the one `HistoryFlow.save_notes(sid, notes=, tags=, mood=)` (also the diary's Save and its leave-flush):
+  Notes go through the one `HistoryFlow.save_notes(sid, notes=, mood=)` (also the diary's Save and its leave-flush):
   `DatabaseManager.update_session_notes` writes only the fields given and returns whether a row changed; a failure goes to `report_soft_error`.
   Success shows `_toast("Notes saved")` and calls `HistoryScreen.update_session(sid, ...)`, which updates the History model's session in place (a reload would start the list from the top);
   `SessionList.update` re-derives that row's item, so its notes line appears, changes or goes (and the row's height with it) at once.

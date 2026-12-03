@@ -12,6 +12,7 @@ from app.eeg.band_spec import BAND_KEYS, group_powers
 from app.logger import logger
 from app.metrics.custom_formula import CustomFormulaEvaluator, compile_formula
 from app.metrics.engine import MetricsEngine
+from app.storage.labels import LABELS_SCHEMA, LabelStore
 
 
 class _NullCursor:
@@ -165,6 +166,7 @@ class DatabaseManager:
         self._reconnect_lock = threading.Lock()
         # One transaction at a time: the tick and UI threads share this connection.
         self._write_lock = threading.RLock()
+        self.labels = LabelStore(self._write, lambda: self._conn)
         self._init_db()
 
     @property
@@ -214,7 +216,7 @@ class DatabaseManager:
         logger.info(f"Database initialized at {self._db_path}")
 
     def _create_tables(self) -> None:
-        self._conn.executescript(_SCHEMA)
+        self._conn.executescript(_SCHEMA + LABELS_SCHEMA)
         self._conn.commit()
 
     def _migrate(self) -> None:
@@ -226,6 +228,7 @@ class DatabaseManager:
                     self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sql}")
                     logger.info(f"Migrated: added column {table}.{name}")
         self._conn.executescript(_INDEXES)
+        LabelStore.import_tags(self._conn)  # after the columns: an older database's sessions get theirs first
         self._conn.commit()
 
     @staticmethod
@@ -283,12 +286,9 @@ class DatabaseManager:
             return dict.fromkeys(bands, 0.0)
         return {b: float(row[i] or 0.0) for i, b in enumerate(bands)}
 
-    def update_session_notes(
-        self, session_id: int, notes: str | None = None, tags: str | None = None,
-        mood_rating: int | None = None,
-    ) -> bool:
+    def update_session_notes(self, session_id: int, notes: str | None = None, mood_rating: int | None = None) -> bool:
         """Update only the diary fields given (others keep their value); True if the session row was updated."""
-        fields = {"notes": notes, "tags": tags, "mood_rating": mood_rating}
+        fields = {"notes": notes, "mood_rating": mood_rating}
         given = {k: v for k, v in fields.items() if v is not None}
         if not given:
             return False
@@ -308,6 +308,7 @@ class DatabaseManager:
             return 0
         with self._write() as c:
             c.executemany("DELETE FROM metrics WHERE session_id = ?", rows)
+            LabelStore.forget_sessions(c, rows)
             deleted = c.executemany("DELETE FROM sessions WHERE id = ?", rows).rowcount
         # One big transaction parks every deleted page in the WAL, which keeps that size until a clean close.
         try:
@@ -368,6 +369,7 @@ class DatabaseManager:
                 "DELETE FROM metrics WHERE session_id IN "
                 "(SELECT id FROM sessions WHERE user_id = ?)", (user_id,)
             )
+            LabelStore.forget_user(c, user_id)
             c.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
             # GLOB, not LIKE: '_' is a LIKE wildcard, and user_1_* must not match user_11's keys.
             c.execute("DELETE FROM app_settings WHERE key GLOB ?", (f"user_{user_id}_*",))

@@ -15,30 +15,13 @@ from app.ui.theme import (
     S,
     ThemedLabel,
     ThemedTextInput,
+    fit_to_width,
     fit_width_to_text,
     text_fills_box,
-    text_width,
 )
 from app.ui.widgets.popups import ModalPanel, ModalScrim
 from app.ui.widgets.rows import StatRows
 from app.ui.widgets.styled_button import StyledButton
-
-
-def _cut_to_width(text: str, label) -> str:
-    """`text`, or its longest start plus an ellipsis, no wider than `label` at its font."""
-    def width(s: str) -> float:
-        return text_width(s, label.font_size, label.bold)
-
-    if width(text) <= label.width:
-        return text
-    lo, hi = 0, len(text)
-    while lo < hi:
-        mid = (lo + hi + 1) // 2
-        if width(text[:mid].rstrip() + "…") <= label.width:
-            lo = mid
-        else:
-            hi = mid - 1
-    return text[:lo].rstrip() + "…"
 
 
 class EndCard(ModalScrim):
@@ -127,9 +110,9 @@ class EndCard(ModalScrim):
         if not name:
             title.text = "Session saved"
         elif self._in_two_columns(title.width):  # the title spans the card's inside, as the columns do
-            title.text = _cut_to_width(f"Session saved · {name}", title)
+            title.text = fit_to_width(f"Session saved · {name}", title.font_size, title.width, title.bold)
         else:
-            title.text = "Session saved\n" + _cut_to_width(name, title)
+            title.text = "Session saved\n" + fit_to_width(name, title.font_size, title.width, title.bold)
 
     @staticmethod
     def _make_row() -> tuple[tuple[BoxLayout], ThemedLabel, ThemedLabel]:
