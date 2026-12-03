@@ -81,6 +81,11 @@ from app.ui.widgets.popups import confirm_popup, make_message_popup
 from app.ui.widgets.styled_button import StyledButton
 
 
+def _soft_keyboard_follows(window, rotation: int) -> None:
+    """Rotated: '', since Kivy places the focused field on the unrotated screen and Android would slide the wrong way."""
+    window.softinput_mode = "below_target" if rotation == 0 else ""
+
+
 class EEGMeditationApp(App):
     """Main Kivy application for EEG Meditation Trainer."""
 
@@ -107,6 +112,8 @@ class EEGMeditationApp(App):
         self._theme_seed = theme_seed(self._db)
         C.set_theme(startup_theme(self._db))
         F.set_scale(startup_text_size(self._db))
+        Window.bind(rotation=_soft_keyboard_follows)
+        _soft_keyboard_follows(Window, Window.rotation)
 
         # Apply --serial override if provided
         if self.serial_device_override:

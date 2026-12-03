@@ -57,6 +57,21 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   While the app is leaving (`_leaving`), `_toast` shows the native `android_toast` (`app/ui/toast.py`: `run_on_ui_thread` + pyjnius `Toast`) instead.
   Esc on desktop follows the same chain.
 
+## On-screen keyboard (Android)
+
+- The window's `softinput_mode` follows its rotation (`_soft_keyboard_follows` in `app_manager.py`, bound to `Window.rotation` in `build()`, #167):
+  `"below_target"` at 0°, so Android slides the window up and the text field being typed in stays above the keyboard, and `''` at any other Rotate Screen angle.
+  Kivy's SDL2 window passes the mode to its `show_keyboard`, which gives SDL the focused field's rectangle (`SDL_SetTextInputRect`) only for `below_target` and `pan`;
+  `pan` always slides by the whole keyboard's height, pushing a field near the top off the screen, and Kivy documents `resize` as not working with SDL2 on Android.
+  SDL's Java side places its hidden input view there, and Android pans the window to keep that view in sight.
+  With `''` the window stays put and the keyboard draws over any field in its lower part, such as the label list's New label field.
+  Kivy's own shift for the mode reads `Window.keyboard_height`, which is 0 under SDL2 on Android and on the desktops, so it moves nothing: the pan is Android's.
+- A rotated window keeps `''`: `show_keyboard` takes the field's place from the rotated window but subtracts it from the unrotated screen's height.
+  At 180° a field at the bottom of the picture, which sits at the top of the screen, would be placed at its bottom, and Android would slide it off; at 90° and 270° the axes cross.
+- The place is sent each time a field takes the keyboard: a focus change releases the keyboard first, so the next field's place goes out (read in Kivy's code, not checked on a phone).
+  It is not sent again while a field keeps the keyboard, so a field that moves while the user types, such as one in a list that filters as they type, can slide under the keyboard.
+- `tests/test_soft_keyboard.py` checks the mode on the built app and that Rotate Screen switches it; the pan itself shows only on a phone.
+
 ## Android access
 
 - **The app reaches Android only through `app/android_jni.py`**: `on_android()` is the one Android check and `activity()` the one lookup of the app's Activity (`content_resolver()` is its resolver).
