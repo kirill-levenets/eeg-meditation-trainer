@@ -25,6 +25,12 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   FKs are declared but not enforced (no `PRAGMA foreign_keys`/cascade), and its sessions, metrics and settings rows would otherwise stay orphaned.
   The settings go by GLOB, not LIKE, so the literal `_` in the key prefix isn't a wildcard.
   The confirm (`ProfileSection._confirm_delete`) states the profile's session count and that they are deleted with it.
+- **Labels** (#161, `app/storage/labels.py`, the database's `labels`, a `LabelStore`): `labels(id, user_id, name)` and `session_labels(session_id, label_id)`, created with the other tables (`CREATE TABLE IF NOT EXISTS` at every open, so an older database gets them).
+  Names are matched without case in Python (`casefold`), as SQLite's NOCASE folds only ASCII: `create` returns the profile's label of that name in any case, and `rename` refuses a name another label has.
+  Every write goes through `_write()`; `delete_sessions` and `delete_user` drop the links and labels in their own transaction (`forget_sessions`, `forget_user`), as FKs aren't enforced.
+  The free-text `tags` column, which the app no longer writes, became labels once per database (`import_tags`, the last migration step, on the opening connection like the others): split at commas, trimmed, each name once whatever its case;
+  a session of no profile keeps its tags, since no list shows it and a label belongs to a profile;
+  the `labels_from_tags` app setting marks it done, so a label deleted later doesn't come back from the tags it was made from, and a restored older backup gets its own import on its first open.
 - The DB opens with `check_same_thread=False` so the session's runner can write metric batches — and that shared connection is why **every runtime write goes through `DatabaseManager._write()`**:
   one transaction at a time under `_write_lock` (RLock), commit on success, rollback on error.
   Without it the UI thread's commit could end the runner's checkpoint transaction mid-batch, raise "cannot commit - no transaction is active" into a UI callback, or drop a batch.

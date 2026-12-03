@@ -49,6 +49,7 @@ from app.ui.headset import Headset
 from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
 from app.ui.hooks import wire
+from app.ui.labels_flow import LabelsFlow
 from app.ui.live_session import LiveSessionScreen
 from app.ui.navigation import Navigation, ScreenHooks
 from app.ui.power_exemption import PowerExemption
@@ -175,6 +176,7 @@ class EEGMeditationApp(App):
         self._shown = ShownSession(self._ctx, self._live_screen, self._audio, self._history, self._session)
         self._controls = SessionControls(self._ctx, self._session, self._shown, self._session_settings, self._headset,
                                          self._sounds)
+        self._labels = LabelsFlow(self._ctx, self._history_screen, self._diary_screen)
         self._detail = SessionDetailFlow(self._ctx, self._diary_screen, self._history_screen, self._sm,
                                          self._graph_series)
         self._gate = ProfileGate(
@@ -302,7 +304,10 @@ class EEGMeditationApp(App):
             on_delete_sessions=self._history.delete_sessions,
             on_export_sessions=self._history.on_export_sessions_csv,
             on_chart_collapse=lambda _collapsed: self._user_settings.changed("history_chart_collapsed"),
+            on_label_filter=self._labels.pick_filter,
+            on_label_sessions=self._labels.label_sessions,
         )
+        wire(self._diary_screen.labels, on_edit=lambda: self._labels.label_session(self._diary_screen.session_id))
         wire(self._history_screen.session_list, on_open=self._detail.on_session_select,
              on_rename=self._history.on_rename_session)
         wire(self._history_screen.chart_area, on_view_mode_change=self._history.on_view_mode_change)

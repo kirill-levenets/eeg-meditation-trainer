@@ -14,7 +14,13 @@ from kivy.uix.widget import Widget
 
 from app.ui.history_sections.common import score_colour
 from app.ui.hooks import Hook
-from app.ui.session_labels import session_label, session_notes_line, session_stats_line, session_title
+from app.ui.session_labels import (
+    session_label,
+    session_labels_line,
+    session_notes_line,
+    session_stats_line,
+    session_title,
+)
 from app.ui.theme import ICONS_AVAILABLE, C, Card, F, Icons, S, ThemedLabel, text_fills_box
 from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.scroll_jump import ScrollJump
@@ -41,7 +47,7 @@ class _StableScrollView(ScrollView):
 
 
 _ROW_H = dp(56)
-_ROW_H_NOTES = dp(76)  # a row with a notes line
+_LINE_H = dp(20)  # a labels or notes line under the stats
 _RENAME_H = dp(40)  # the inline editor under a row being renamed
 
 
@@ -72,9 +78,11 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
                                        size_hint_y=0.55, shorten=True, shorten_from="right")
         self._stats_label = ThemedLabel(font_size=F.TINY, color=C.TEXT_MUTED, halign="left", valign="middle",
                                         size_hint_y=0.45, shorten=True, shorten_from="right")
+        self._labels_label = ThemedLabel(font_size=F.TINY, color=C.PRIMARY, halign="left", valign="middle",
+                                         size_hint_y=0.45, shorten=True, shorten_from="right")
         self._notes_label = ThemedLabel(font_size=F.TINY, color=C.TEXT_MUTED, halign="left", valign="middle",
                                         size_hint_y=0.45, shorten=True, shorten_from="right")
-        for label in (self._name_label, self._stats_label, self._notes_label):
+        for label in (self._name_label, self._stats_label, self._labels_label, self._notes_label):
             text_fills_box(label)
         info.add_widget(self._name_label)
         info.add_widget(self._stats_label)
@@ -108,12 +116,14 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         self.sid = data["sid"]
         self._name_label.text = data["name"]
         self._stats_label.text = data["stats"]
+        self._labels_label.text = data["labels"]
         self._notes_label.text = data["notes"]
-        if bool(data["notes"]) != (self._notes_label.parent is not None):
-            if data["notes"]:
-                self._info.add_widget(self._notes_label, index=0)
-            else:
-                self._info.remove_widget(self._notes_label)
+        lines = [self._name_label, self._stats_label, *(label for label in (self._labels_label, self._notes_label)
+                                                         if label.text)]
+        if list(reversed(self._info.children)) != lines:
+            self._info.clear_widgets()
+            for line in lines:
+                self._info.add_widget(line)
         self._card.height = data["card_h"]
         self._score_color.rgba = data["color"]
         self.sync(rv.owner)
@@ -215,12 +225,13 @@ class SessionList(BoxLayout):
 
     def _item(self, session: dict) -> dict:
         sid = session.get("id", 0)
-        notes = session_notes_line(session)
-        card_h = _ROW_H_NOTES if notes else _ROW_H
+        labels, notes = session_labels_line(session), session_notes_line(session)
+        card_h = _ROW_H + _LINE_H * (bool(labels) + bool(notes))
         return {
             "sid": sid,
             "name": session_title(session),
             "stats": session_stats_line(session),
+            "labels": labels,
             "notes": notes,
             "color": score_colour(session.get("avg_shamatha", 0) or 0),
             "card_h": card_h,

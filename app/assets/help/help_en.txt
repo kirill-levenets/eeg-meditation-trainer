@@ -190,6 +190,17 @@ In a long list, round arrow buttons at the
 bottom jump to its top or its end; Settings
 has them too.
 
+Labels group sessions (Morning, After coffee,
+...): a session can carry several. Label, at
+the right of the History title, shows only the
+sessions with one label (or No label); tap it
+again for all. In Select mode, Label N puts a
+label on the chosen sessions or takes it off.
+A session's detail shows its labels as chips:
+tap one, or + Label, to change them. In the
+label list a label's pencil renames it and its
+bin deletes it (its sessions stay).
+
 The |<->| button in a graph's bottom-right
 corner shows the whole session on it and the
 graphs beside it (Raw EEG: its last minute);

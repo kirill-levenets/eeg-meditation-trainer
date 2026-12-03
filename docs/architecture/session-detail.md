@@ -5,10 +5,13 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Detail screen
 
-- **Diary detail** (`diary_screen.py`): session stats, notes/tags/mood, graph tabs (metrics/raw/freq).
+- **Diary detail** (`diary_screen.py`): session stats, notes, labels and mood, graph tabs (metrics/raw/freq).
   Its parts are sections in `app/ui/detail_sections/`, each built into the detail's page by the screen and reached as its attribute:
   `.stats` (the stats grid's `rows.StatRows`), `.bands` `BandSection`, `.notes` `SessionNotes`, `.graphs` `DetailGraphs` (with `detail_graph_data`), and the CSV export dialog (`export.py`); the what-if panel is `.what_if`.
   Each part keeps its own loading state; the screen keeps the order, the title, Back and the what-if's wiring, and `SessionDetailFlow` fills the parts.
+  **Labels** (#161) are `.labels`, a `LabelChips` (`detail_sections/label_chips.py`, a `StackLayout` that wraps) placed by `SessionNotes` between the notes and the mood:
+  a chip per label the session carries, from the row History gave it (`session["labels"]`), then an outlined "+ Label"; each chip is cut to the row's width (`fit_to_width`) and they are laid out again at a width or text size change.
+  Any chip fires `on_edit`, which the app wires to `LabelsFlow.label_session(session_id)`: the label list for that one session, where a change is written at once, so the labels are not part of the notes' snapshot or Save Notes.
   Opened only from History (`show_session(session)`), with a back button, titled by `session_title` like its row (one line, cut with an ellipsis).
   Its stats grid (`StatRows.show`, as the end card's) is Duration, the `session_score_rows` rows, Time Above Threshold, Longest Streak and Mood Rating;
   the one average it shows is the scored metric's (Avg Shamatha for a session that saved no metric).

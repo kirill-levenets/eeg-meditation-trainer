@@ -1,10 +1,11 @@
-"""The session detail's notes: the notes, tags and mood a user keeps for a session, and their Save."""
+"""The session detail's notes: the notes and mood a user keeps for a session, with its labels between them, and their
+Save."""
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.slider import Slider
 
 from app.ui.hooks import Hook
-from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, ThemedTextInput, fit_height_to_text
+from app.ui.theme import C, F, S, ThemedLabel, ThemedTextInput, fit_height_to_text
 from app.ui.widgets.styled_button import StyledButton
 
 
@@ -16,23 +17,21 @@ def _field_label(text: str) -> ThemedLabel:
 
 
 class SessionNotes:
-    """Builds the fields into `layout` and `save_button` for its owner to place; a save, Save's or a leave's, reports
-    the fields through `on_save`, which returns True once they are saved. Only what differs from what was shown or
-    last saved is saved on a leave."""
+    """Builds the fields into `layout`, the session's `labels` (its own widget, which applies a change at once) after
+    the notes, and `save_button` for its owner to place; a save, Save's or a leave's, reports the fields through
+    `on_save`, which returns True once they are saved. Only what differs from what was shown or last saved is saved on
+    a leave."""
 
-    on_save = Hook(default=False)  # (**fields: notes, tags, mood) -> saved
+    on_save = Hook(default=False)  # (**fields: notes, mood) -> saved
 
-    def __init__(self, layout) -> None:
+    def __init__(self, layout, labels) -> None:
         layout.add_widget(_field_label("Notes:"))
         self.notes_input = ThemedTextInput(hint_text="Enter session notes...", multiline=True, size_hint_y=None,
                                            height=dp(80), font_size=F.BODY, foreground_color=C.TEXT,
                                            background_color=C.BG_INPUT, cursor_color=C.PRIMARY)
         layout.add_widget(self.notes_input)
-        layout.add_widget(_field_label("Tags (comma-separated):"))
-        self.tags_input = CenteredTextInput(hint_text="morning, calm, focused...", multiline=False, size_hint_y=None,
-                                            height=dp(34), font_size=F.BODY, foreground_color=C.TEXT,
-                                            background_color=C.BG_INPUT, cursor_color=C.PRIMARY)
-        layout.add_widget(self.tags_input)
+        layout.add_widget(_field_label("Labels:"))
+        layout.add_widget(labels)
         mood_row = BoxLayout(size_hint_y=None, height=dp(34), spacing=S.GAP)
         mood_row.add_widget(ThemedLabel(text="Mood:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=0.2))
         self.mood_slider = Slider(min=1, max=5, value=3, step=1, size_hint_x=0.6)
@@ -47,13 +46,12 @@ class SessionNotes:
 
     def show(self, session: dict) -> None:
         self.notes_input.text = session.get("notes", "")
-        self.tags_input.text = session.get("tags", "")
         self.mood_slider.value = session.get("mood_rating", 3) or 3
         # Compared with what the fields show, not the row: an unrated session shows mood 3 and isn't an edit.
         self._saved = self._fields()
 
     def _fields(self) -> dict:
-        return {"notes": self.notes_input.text, "tags": self.tags_input.text, "mood": int(self.mood_slider.value)}
+        return {"notes": self.notes_input.text, "mood": int(self.mood_slider.value)}
 
     def flush(self) -> None:
         """Save the fields that changed since they were shown or last saved: leaving can't rate an unrated session."""

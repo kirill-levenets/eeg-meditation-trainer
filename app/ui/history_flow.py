@@ -17,8 +17,14 @@ from app.ui.formatting import format_count
 
 
 def sessions_for_view(db, current_uid: int | None) -> list:
-    """The active profile's sessions; none while no profile is active."""
-    return db.get_all_sessions(user_id=current_uid) if current_uid else []
+    """The active profile's sessions, each with its label names (`labels`); none while no profile is active."""
+    if not current_uid:
+        return []
+    sessions = db.get_all_sessions(user_id=current_uid)
+    labels = db.labels.by_session(current_uid)
+    for session in sessions:
+        session["labels"] = labels.get(session["id"], [])
+    return sessions
 
 
 def _view_mode(stored: str) -> str:
@@ -76,11 +82,10 @@ class HistoryFlow:
 
     # ---- a session's row ----
 
-    def save_notes(self, session_id: int, notes: str | None = None,
-                   tags: str | None = None, mood: int | None = None) -> bool:
+    def save_notes(self, session_id: int, notes: str | None = None, mood: int | None = None) -> bool:
         """The one notes-save path (session-end card, diary): writes only the given fields; failures are reported."""
         try:
-            saved = self._ctx.db.update_session_notes(session_id, notes=notes, tags=tags, mood_rating=mood)
+            saved = self._ctx.db.update_session_notes(session_id, notes=notes, mood_rating=mood)
         except sqlite3.Error as exc:
             report_soft_error("notes_save_failed", f"Notes for session {session_id} were not saved: {exc}")
             return False
@@ -88,7 +93,7 @@ class HistoryFlow:
             report_soft_error("notes_save_failed", f"Notes for session {session_id} were not saved: no such session")
             return False
         # In place: a reload would start the History list from the top.
-        self._history_screen.update_session(session_id, notes=notes, tags=tags, mood_rating=mood)
+        self._history_screen.update_session(session_id, notes=notes, mood_rating=mood)
         self._ctx.toast("Notes saved")
         logger.info(f"Notes saved for session {session_id}")
         return True

@@ -315,10 +315,10 @@ def test_notes_update_keeps_the_fields_it_is_not_given():
         uid = db.create_user("t")
         sid = db.checkpoint_session(None, {"duration": 60, "avg_meditation": 50, "avg_shamatha": 50, "user_id": uid},
                                     [])
-        assert db.update_session_notes(sid, notes="n1", tags="calm", mood_rating=4) is True
+        assert db.update_session_notes(sid, notes="n1", mood_rating=4) is True
         assert db.update_session_notes(sid, notes="n2") is True
         row = db.get_session(sid)
-        assert (row["notes"], row["tags"], row["mood_rating"]) == ("n2", "calm", 4)
+        assert (row["notes"], row["mood_rating"]) == ("n2", 4)
         assert db.update_session_notes(sid + 999, notes="x") is False
         assert db.update_session_notes(sid) is False
     finally:

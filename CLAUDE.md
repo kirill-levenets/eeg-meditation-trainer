@@ -76,7 +76,7 @@ Read it before changing that subsystem.
 - `app/audio_feedback/noise.py` — `AudioEngine`: below and reward feedback channels, bell/chime/warble, timer gong; `MediaPlayer` on Android;
   `players.py` (the platform's players, audio focus), `one_shot.py` `OneShot` (a one-shot's player slot), `sounds.py` (the built-in sounds, kept on file).
   `app/ui/sound_sources.py` `SoundSources` — which sounds a session and Settings' Tests play, a missing file warned about. → [audio](docs/architecture/audio.md)
-- `app/storage/` — `database.py` (SQLite, migrations, write lock), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py`, `csv_export.py`.
+- `app/storage/` — `database.py` (SQLite, migrations, write lock), `labels.py` `LabelStore` (session labels), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py`, `csv_export.py`.
   `app/settings/registry.py` — per-user scalar settings; `app/ui/user_settings.py` `UserSettings` — their one change path, a continuous input's settle, load and save.
   `app/ui/backup_flow.py` `BackupFlow` — Settings → Data Backup. → [storage](docs/architecture/storage.md)
 - `app/ui/app_manager.py` — `EEGMeditationApp`: the composition root (screens, flows, their wiring), the active profile (`_activate_user`), settings load/save, the app's lifecycle.
@@ -87,7 +87,7 @@ Read it before changing that subsystem.
   `app/ui/navigation.py` `Navigation` — which screen shows (a tab, `ctx.switch_screen`) and the back key's way back. → [app-platform](docs/architecture/app-platform.md#android-back-button)
   `app/ui/audio_metric.py` `AudioMetric` — the profile's choice of the metric that drives the sound, its Settings controls, their lock while a session is scored on it. → [metrics-scoring](docs/architecture/metrics-scoring.md#scoring)
 - `app/ui/theme.py` — palette `C`/`F`/`S`, the themed label and text input, text fitting, contrast;
-  `app/ui/widgets/` — the widgets built on it: `styled_button.py`, `popups.py` (popups, file chooser, in-screen modal card), `folds.py`, `accordion.py`, `scroll_jump.py`, `bottom_nav.py`, `rows.py`, legends, overlays;
+  `app/ui/widgets/` — the widgets built on it: `styled_button.py`, `popups.py` (popups, file chooser, in-screen modal card), `folds.py`, `accordion.py`, `label_picker.py`, `scroll_jump.py`, `bottom_nav.py`, `rows.py`, legends, overlays;
   `app/ui/formatting.py` — durations and counts as text.
   `app/ui/hooks.py` — `Hook`/`wire()`: the handlers the app plugs into a widget. → [ui-theme](docs/architecture/ui-theme.md)
 - `app/ui/raw_eeg_screen.py` — `ScrollableGraphWidget`, the one time-series graph class, built from a `GraphKind` (`graph_kinds.py`: the app's three); `graph_set.py` `GraphSet` (the app's six graphs: zoom groups, line width, corner buttons);
@@ -101,8 +101,8 @@ Read it before changing that subsystem.
   · `app/ui/live_session.py` (its parts in `session_sections/`: header, live graphs, stats strip, control bar with the duration picker, end card, connection overlay),
   `shown_session.py` `ShownSession` (the session the screen shows: its graphs' mirror, its end card, the screen's part of every session event and of a resume),
   `settings_screen.py` (its folds, each a section in `settings_sections/`), `device_labels.py` → [live-session-and-settings](docs/architecture/live-session-and-settings.md);
-  `history_screen.py` (its parts in `history_sections/`: charts, chart area, session list), `period_totals.py`, `history_flow.py` `HistoryFlow` (what the app does with History's rows) → [history](docs/architecture/history.md);
-  `diary_screen.py` (session detail; its parts in `detail_sections/`: stats, band power, time at levels, notes, graphs, the export dialog), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it) → [session-detail](docs/architecture/session-detail.md);
+  `history_screen.py` (its parts in `history_sections/`: charts, chart area, session list), `period_totals.py`, `history_flow.py` `HistoryFlow` (what the app does with History's rows), `labels_flow.py` `LabelsFlow` (the label filter and list) → [history](docs/architecture/history.md);
+  `diary_screen.py` (session detail; its parts in `detail_sections/`: stats, band power, time at levels, notes, labels, graphs, the export dialog), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it) → [session-detail](docs/architecture/session-detail.md);
   `session_labels.py` → [session](docs/architecture/session.md)
 - `app/crash_handler.py`, `app/logger.py`, `app/android_jni.py`, `app/ui/kivy_providers.py` (the Kivy providers the app picks itself),
   `app/keep_awake.py` `KeepAwake` (a session's wake lock, screen-on flag and foreground service) → [app-platform](docs/architecture/app-platform.md)
@@ -232,7 +232,7 @@ A widget's handler from the app:
 a `Hook` on its class, plugged in with `wire()` (never a new `set_*_callback`)
 · a flow's access to the app `AppContext` (never one callable per service)
 · Session delete `HistoryFlow.delete_sessions(ids)`
-· notes `HistoryFlow.save_notes`
+· notes `HistoryFlow.save_notes`, labels `LabelsFlow` / `db.labels`
 · confirm `popups.confirm_popup` (`ctx.confirm`)
 · save under a unique name, and delete a saved formula or program `settings_sections.common.SavedNames`
 · whether a formula can run `custom_formula.compile_formula`
@@ -251,7 +251,7 @@ a `Hook` on its class, plugged in with `wire()` (never a new `set_*_callback`)
 · a switch between views `widgets.choice_toggle.ChoiceToggle`
 · a long list's jump to its top or end `widgets.scroll_jump.ScrollJump`
 · label height `fit_height_to_text`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
-· label width `fit_width_to_text`
+· label width `fit_width_to_text`, text cut to a width `theme.fit_to_width`
 · row height `fit_row_to_text`
 · text width `theme.text_width`
 · count with its noun `formatting.format_count`

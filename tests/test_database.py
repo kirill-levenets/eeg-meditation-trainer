@@ -59,10 +59,9 @@ class TestStorageIntegration(unittest.TestCase):
 
     def test_update_notes(self):
         sid = self.db.checkpoint_session(None, {"duration": 60, "threshold_used": 50}, [])
-        self.db.update_session_notes(sid, "Test note", "tag1,tag2", 4)
+        self.db.update_session_notes(sid, notes="Test note", mood_rating=4)
         session = self.db.get_session(sid)
         self.assertEqual(session["notes"], "Test note")
-        self.assertEqual(session["tags"], "tag1,tag2")
         self.assertEqual(session["mood_rating"], 4)
 
     def test_delete_session(self):

@@ -52,6 +52,7 @@ from app.ui.theme import (
 from app.ui.widgets.band_totals import _BAND_ROW_H, _W_NAME, BandTotalsView
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.folds import FoldChevron
+from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
 from app.ui.widgets.popups import ThemedPopup
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
@@ -414,6 +415,8 @@ def _history_states(screen):
          for i in (1, 2, 3)])
     yield " a day picked", lambda: screen._on_day_tap("2026-10-03")
     yield " 14 days", lambda: screen.chart_area.set_view_mode("bars")
+    yield " a long label filtering it", lambda: screen.set_label_filter(1, "After a long walk by the river")
+    yield " select mode", lambda: (screen.set_select_mode(True), screen._update_selection_buttons(12))
 
 
 def _settings_states(screen):
@@ -443,6 +446,7 @@ def _detail_states(screen):
          "gamma2": 6e4})
     # Its widest cells: an hour in one band ("59m 59s", "100%") and every band up to "200 and over".
     yield " time at levels", lambda: screen.levels.show(band_times([50.0] * 7198 + [250.0] * 2))
+    yield " labels", lambda: screen.labels.show(["Morning", "After coffee", "A label far too long to fit on one chip line"])
 
 
 def _only_state(_widget):
@@ -457,6 +461,15 @@ def _crash_dialog(fatal: bool):
     return content
 
 
+def _label_list():
+    """The label list's content, out of its popup: marks, a long name, the new label's entry."""
+    rows = [PickerRow(1, "Morning", "Morning", ALL), PickerRow(2, "After coffee", "After coffee", SOME),
+            PickerRow(3, "A label with rather a long name", "A label with rather a long name")]
+    content = LabelPicker("Label 12 sessions", rows, new_entry=True).popup.content
+    content.parent.remove_widget(content)
+    return content
+
+
 # (where, build, states): each screen, and the states it is checked in, one after another on the same build.
 VIEWS = [
     ("session", LiveSessionScreen, _session_states),
@@ -466,6 +479,7 @@ VIEWS = [
     ("bottom nav", lambda: BottomNav(tabs=[("Session", "session"), ("History", "history"), ("Settings", "settings")],
                                      callback=lambda *_a: None), _only_state),
     ("crash dialog", lambda: _crash_dialog(True), _only_state),
+    ("label list", _label_list, _only_state),
     ("diagnostic dialog", lambda: _crash_dialog(False), _only_state),
 ]
 

@@ -76,6 +76,22 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
     anything between does nothing, so a swipe that starts on a day picks none.
     A tap only reports the day (`on_day_tap`); the outline is the day filter's (`ChartArea.pick_day` → each chart's `select`).
     The day filter doesn't follow the period: a picked day stays picked on any page, named by the date label over the list.
+- **Labels** (#161).
+  The screen holds the profile's sessions (`_all`, `all_sessions`) and the label filter (`_label`: a label's id or `NO_LABEL`, and its name), and `_sessions` is what the filter lets through (`_show_labelled`):
+  the chart's days, the totals and the list (a picked day's) all take it, so the three always show the same sessions.
+  A session matches by its label names (`session["labels"]`, attached by `history_flow.sessions_for_view` from `db.labels.by_session`), compared with `casefold`; `NO_LABEL` matches a session with none.
+  The filter's button sits at the right of the title row, not the day row, whose heading would wrap beside it at the largest text size:
+  "Label" with a menu glyph opens the app's list (`on_label_filter`); a picked label shows its name on the accent with a close glyph, cut to `_LABEL_BUTTON_MAX` (150 dp, `fit_to_width`), and a tap on it goes back to all sessions.
+  The heading names the label before the day ("Morning · Fri 9 Oct (2 sessions)").
+  A selection keeps only the sessions the filter shows, as for another profile: Export N, Label N and Delete N act on what is listed.
+  Another profile starts with no label filter (`load_sessions(keep_filter=False)`).
+  `set_labels(labels_by_session)` takes each session's labels after a change: rows whose labels changed are re-derived in place (`SessionList.update`), so the list keeps its scroll position;
+  while a label filters it, the filtered set is rebuilt, since a session may have gained or lost the label.
+  Select mode's **Label N** (between Export and Delete) sends the sorted selection through `on_label_sessions`.
+  `LabelsFlow` (`app/ui/labels_flow.py`, the app's `_labels`) is the app's side: one `LabelPicker` at a time, for the filter (`pick_filter`: All sessions, each label with its count, No label) or for some sessions (`label_sessions`, a detail's `label_session`).
+  For sessions a label's row is marked by how many of them carry it (a tick: all, a dash: some), and a tap puts it on all of them, or takes it off when all carry it; a typed name adds a label (or reuses the one of that name in any case) and puts it on them.
+  A rename to a name another label has (in any case) is refused with a message; a delete asks first and its sessions stay; a rename or delete of the filtering label renames or ends the filter.
+  After every change `_changed` shows the labels as stored in History's rows, the open detail's chips and the list.
 - **The app's side** is `HistoryFlow` (`app/ui/history_flow.py`, the app's `_history`), whose methods are the hooks of the screen and its parts:
   the list's reload (`refresh`, only when marked dirty unless forced; entering History runs it), a session's notes (`save_notes`), rename, the one delete (`delete_sessions`) and the CSV exports.
   It tells the app only what the app owns: a delete reports its ids through `on_sessions_deleted`, so the Session screen drops a session it shows.
@@ -83,7 +99,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Session list
 
 - **The History list is a RecycleView** (#42):
-  `SessionList`'s `_SessionRecycleView` (`_StableScrollView` + `RecycleView`) holds one data item per shown session (`_item(session)`: sid, the `session_labels` title, stats line and notes line, score colour, `card_h`, `height`);
+  `SessionList`'s `_SessionRecycleView` (`_StableScrollView` + `RecycleView`) holds one data item per shown session (`_item(session)`: sid, the `session_labels` title, stats line, labels line (`session_labels_line`, in `C.PRIMARY`) and notes line, score colour, `card_h`, `height`);
+  a row grows a line (`_LINE_H`) for its labels and one for its notes, each only when the session has them;
   it builds `_SessionRow` widgets only for the rows on screen, reused while scrolling.
   So a load, a day filter, Show all or Select/Cancel costs the rows on screen, not a widget tree per session (16 widgets each, seconds on the phone with a few hundred sessions); a load shows no spinner.
   State a row shows but the session doesn't own (`_select_mode`, `_selected_ids`, `_renaming_sid`) lives on the `SessionList`, and `_SessionRow.sync(owner)` applies it from `refresh_view_attrs` **and** `on_parent`:

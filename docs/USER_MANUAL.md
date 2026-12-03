@@ -154,6 +154,15 @@ A tapped day stays selected while folded, and each profile remembers whether it 
 
 In a long session list, round arrow buttons at the bottom jump to the top or the end: the down arrow near the top, the up arrow near the end, both in between.
 
+### Labels
+
+Labels group sessions however you like, such as Morning, Evening or After coffee: a session can carry several, and each profile keeps its own.
+Each row shows its session's labels in a blue line under its stats.
+**Label**, at the right of the **History** title, filters the page by a label: the list, the chart and the totals show only the sessions that carry it (or, with **No label**, those that carry none), and the button then shows the label's name; tap it to see all sessions again.
+The list it opens shows how many sessions carry each label; a label's pencil renames it, and its bin deletes it after a confirmation (its sessions stay).
+In selection mode, **Label N** puts a label on every chosen session, or takes it off when they all carry it: a tick marks a label all of them carry, a dash one some of them carry, and a name typed at the bottom adds a new label to them all.
+A session's detail shows its labels too (see Session detail).
+
 ### Totals
 
 Under the chart (beside it with the phone held sideways), a table sums your sessions for the **day**, its **week** (Monday to Sunday, as in the calendar) and its **month**, for today or the day you tapped, and for **All time**:
@@ -200,7 +209,7 @@ Deleting the session the Session screen still shows clears it from there too.
 Tapping a session opens it at once: its stats and notes are there straight away, and the band power, the time at levels and the graphs show "Loading…" until their data is in.
 Titled like its row, it shows Duration, **Metric**, **Average** and **Threshold** as the Session saved card does, then Time Above Threshold, Longest Streak and Mood Rating.
 Sessions recorded before the app saved their scored metric show **Avg Shamatha** and **Threshold Used** in place of Metric, Average and Threshold.
-Under the stats come **Try another threshold**, **Band Power (whole session)**, **Time at levels**, the notes, tags and mood, and three graph tabs (the Metrics legend marks the scored series with **»**):
+Under the stats come **Try another threshold**, **Band Power (whole session)**, **Time at levels**, the notes, labels and mood, and three graph tabs (the Metrics legend marks the scored series with **»**):
 - **Metrics**: all computed metrics; the dashed threshold line steps where the threshold changed (a moved slider, a program's segments)
 - **Raw EEG**: a waveform synthesized from the stored band powers
 - **Frequencies**: the band powers over time
@@ -221,7 +230,9 @@ Moving a segment's slider changes only that segment (and the totals) and only it
 It's only a view: nothing about the session changes, and reopening it starts as recorded again.
 The chevron right after its title folds it away (Reset stays beside it); each profile remembers that.
 
-**Save Notes** saves the notes, tags and mood as the screen shows them ("Notes saved").
+**Labels** shows the session's labels as chips; tap one, or **+ Label**, to open the label list, where a tap puts a label on the session or takes it off, at once.
+Tags typed into earlier versions' Tags field became labels, split at the commas.
+**Save Notes** saves the notes and mood as the screen shows them ("Notes saved").
 Leaving the session (**Back**, another tab, the app going to the background) saves what you changed, and only that, with the same "Notes saved": leaving without a change writes nothing, and it never rates a session you haven't rated.
 
 **Band Power (whole session)** is a sortable table of each band's total power over the session: coloured bars scaled by each band's share of the total, plus Power and % columns, a quick read of where your brainwave energy was concentrated.
