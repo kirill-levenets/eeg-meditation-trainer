@@ -16,7 +16,9 @@ from app.ui.detail_sections.graphs import detail_graph_data
 from app.ui.graph_kinds import GraphKind
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
 from app.ui.settings_screen import SettingsScreen
+from app.ui.user_settings import UserSettings
 from tests._app import (
+    KIVY_CLOCK,
     FedSession,
     calls_of,
     frames,
@@ -34,7 +36,6 @@ from tests.test_session_detail_open import (  # noqa: F401  (fixture)
     app,
 )
 
-SETTLE_S = 0.5  # the settle window (UserSettings.SETTLE_S)
 SEGMENTS = [{"minutes": 5, "formula": "shamatha_score", "target": 60},
             {"minutes": 5, "formula": "meditation_score", "target": 80}]
 
@@ -56,9 +57,9 @@ def _next_target(app_) -> float:
     return app_._session.manager.add_metric({"shamatha_score": 60.0})["score_target"]
 
 
-def _settled(app_) -> None:
-    """Until the slider's settle window has passed."""
-    frames_until(lambda: False, SETTLE_S + 0.2)
+def _settled() -> None:
+    """The slider's settle window has passed."""
+    KIVY_CLOCK.advance(UserSettings.SETTLE_S)
 
 
 def test_the_shamatha_pill_crosses_at_the_base_in_force(fresh_app, monkeypatch):
@@ -114,7 +115,7 @@ def test_after_a_program_session_the_slider_applies_again_in_simple_mode(fresh_a
     frames()
     app_._program_settings.on_mode_change("simple")
     app_._settings_screen.threshold.value = 85
-    _settled(app_)
+    _settled()
     assert app_._session.manager.threshold == 85
 
 
@@ -125,7 +126,7 @@ def test_a_slider_drag_is_one_change_at_the_value_it_settles_on(fresh_app, monke
     for v in range(71, 86):
         app_._settings_screen.threshold.value = v
         assert _next_target(app_) == 70  # still the value in force while the slider moves
-    _settled(app_)
+    _settled()
     assert _next_target(app_) == 85
     assert app_._session.manager.compute_statistics()["score_targets"] == "[70, 85]"
     assert app_._db.get_user_setting(app_._current_user_id, "threshold") == "85"  # written once it settled too
@@ -323,7 +324,7 @@ def test_a_settle_runs_the_latest_function_given_for_its_input(fresh_app):
     fresh_app._user_settings.after_settle("x", lambda: ran.append(1))
     fresh_app._user_settings.after_settle("x", lambda: ran.append(2))
     assert ran == []
-    _settled(fresh_app)
+    _settled()
     assert ran == [2]
 
 
@@ -406,7 +407,7 @@ def test_a_slider_move_just_before_starting_a_program_is_not_applied_during_it(f
     program_mode(app_, SEGMENTS)
     app_._settings_screen.threshold.value = 80  # its apply is still pending
     FedSession(app_, monkeypatch)
-    _settled(app_)
+    _settled()
     assert app_._session.manager.threshold == 60 and popups() == []  # the slider's pending apply, cancelled by Start
 
 
@@ -462,7 +463,7 @@ def test_moving_the_slider_while_idle_clears_the_last_sessions_graphs(fresh_app,
     mirror = app_._shown.mirror
     assert _live_points(app_) == [0, 0, 0] and app_._live_screen.graphs.metrics._threshold_steps is None
     assert not mirror.metrics and not mirror.bands and not mirror.waveform
-    _settled(app_)  # the settled value
+    _settled()  # the settled value
     assert app_._live_screen.graphs.metrics._threshold_value == 85.0 and app_._session.manager.threshold == 85
 
 
@@ -473,7 +474,7 @@ def test_reapplying_the_settings_threshold_keeps_the_graphs(fresh_app, monkeypat
     _ended(app_, monkeypatch, _program)
     assert app_._session.manager.threshold == 60
     app_._activate_user(app_._current_user_id)
-    _settled(app_)
+    _settled()
     assert app_._live_screen.graphs.metrics.total_points == 3
     assert app_._session.manager.threshold == 60  # still Program mode: the next Start's is the first segment's target
 
@@ -572,7 +573,7 @@ def test_a_slider_change_while_idle_moves_the_line_only_in_simple_mode(fresh_app
     reload_with(app_, threshold="70")
     program_mode(app_, SEGMENTS)
     app_._settings_screen.threshold.value = 85
-    _settled(app_)
+    _settled()
     assert _idle_line(app_) == (60, 60)  # a program ignores the Settings threshold
     app_._program_settings.on_mode_change("simple")
     assert _idle_line(app_) == (85, 85)
@@ -591,5 +592,5 @@ def test_in_program_mode_moving_the_slider_keeps_the_last_sessions_graphs(fresh_
     app_ = fresh_app
     _ended(app_, monkeypatch, _program)
     app_._settings_screen.threshold.value = 85
-    _settled(app_)
+    _settled()
     assert app_._live_screen.graphs.metrics.total_points == 3 and _idle_line(app_) == (60, 60)

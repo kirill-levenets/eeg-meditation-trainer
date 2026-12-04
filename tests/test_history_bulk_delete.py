@@ -3,12 +3,10 @@
 import os
 import sqlite3
 import tempfile
-import time
 from unittest.mock import MagicMock
 
 import pytest
 from kivy.base import EventLoop
-from kivy.clock import Clock
 from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 
@@ -21,6 +19,7 @@ from app.ui.hooks import wire
 from app.ui.shown_session import ShownSession
 from app.ui.widgets.loading_overlay import LoadingOverlay
 from app.ui.widgets.styled_button import StyledButton
+from tests._app import KIVY_CLOCK
 from tests._context import stub_context
 
 
@@ -166,9 +165,7 @@ class _Touch:
     pos = (10, 10)
 
 
-def _wait(seconds: float) -> None:
-    time.sleep(seconds)
-    Clock.tick()
+REVEAL_S = 0.15  # the delete overlay's delay before it paints (HistoryFlow.delete_sessions)
 
 
 def test_the_screen_is_modal_while_deleting_and_a_quick_delete_never_paints_the_overlay(db, monkeypatch):
@@ -178,10 +175,11 @@ def test_the_screen_is_modal_while_deleting_and_a_quick_delete_never_paints_the_
     sid = _session(db, me)
     overlay = LoadingOverlay()  # the app's own
     flows = _Flows(db, monkeypatch, overlay=overlay)
-    flows.delete([sid])
-    assert overlay.on_touch_down(_Touch()) and not overlay.is_visible  # modal at once, nothing painted yet
-    flows.deferred.run()  # finishes before the overlay's delay
-    _wait(0.25)
+    with KIVY_CLOCK.held():
+        flows.delete([sid])
+        assert overlay.on_touch_down(_Touch()) and not overlay.is_visible  # modal at once, nothing painted yet
+        flows.deferred.run()  # finishes before the overlay's delay
+        KIVY_CLOCK.advance(REVEAL_S)
     assert not overlay.is_visible and not overlay.on_touch_down(_Touch())
     assert flows.done == [True]
 
@@ -191,8 +189,9 @@ def test_a_slow_delete_shows_the_overlay_until_it_ends(db, monkeypatch):
     sid = _session(db, me)
     overlay = LoadingOverlay()
     flows = _Flows(db, monkeypatch, overlay=overlay)
-    flows.delete([sid])
-    _wait(0.25)
+    with KIVY_CLOCK.held():
+        flows.delete([sid])
+        KIVY_CLOCK.advance(REVEAL_S)
     assert overlay.is_visible and overlay._status.text.startswith("Deleting 1 session")
     flows.deferred.run()
     assert not overlay.is_visible and not overlay.on_touch_down(_Touch())

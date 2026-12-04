@@ -2,10 +2,13 @@
 fixture hands the app-level tests. A flow on its own is built by its constructor with tests/_context.stub_context."""
 import gc
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 import pytest
 from kivy.app import App
 from kivy.base import EventLoop
+from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.label import Label
@@ -38,6 +41,47 @@ def frames_until(done, seconds: float = 3.0) -> None:
     while not done() and time.monotonic() < end:
         EventLoop.idle()
         time.sleep(0.002)  # what is waited for is mostly another thread's work: spinning frames takes its CPU
+
+
+class KivyClock:
+    """The time Kivy's Clock reads in tests, from this module's import to the run's end: real time plus how far tests
+    moved it on. A test moves it with `advance` instead of waiting for a Clock timer: no real time passes, and no slow
+    frame makes the timer late."""
+
+    def __init__(self) -> None:
+        if Clock._max_fps:  # a held Clock never reaches the next frame's time: every frame would sleep forever
+            raise RuntimeError("KIVY_CLOCK needs KCFG_GRAPHICS_MAXFPS=0 before Kivy loads, as conftest.py sets it")
+        self._real = Clock.time  # the real one: read before this clock replaces it
+        self._ahead = 0.0  # how far tests moved the Clock past real time
+        self._held: float | None = None  # the Clock's time while `held`
+        Clock.time = self.time
+
+    def time(self) -> float:
+        return self._real() + self._ahead if self._held is None else self._held
+
+    def advance(self, seconds: float) -> None:
+        """As if `seconds` passed: the Clock's events due by then run, in one frame."""
+        if self._held is None:
+            self._ahead += seconds
+        else:
+            self._held += seconds
+        EventLoop.idle()
+
+    @contextmanager
+    def held(self) -> Iterator[None]:
+        """Real time stops counting for the Clock and only `advance` moves it: a timer not yet due stays so."""
+        if self._held is not None:
+            raise RuntimeError("KIVY_CLOCK.held() does not nest: the inner one's end would let real time count again")
+        self._held = self.time()
+        try:
+            EventLoop.idle()  # the Clock's last tick is now: a timer armed next counts from here
+            yield
+        finally:
+            self._ahead = self._held - self._real()  # the Clock goes on from where it was held, never back
+            self._held = None
+
+
+KIVY_CLOCK = KivyClock()
 
 
 def tap(parent, label: str) -> None:

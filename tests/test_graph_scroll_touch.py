@@ -14,6 +14,7 @@ from app.ui.graph_kinds import GraphKind
 from app.ui.graph_scroll import GraphAwareScrollView
 from app.ui.hooks import wire
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
+from tests._app import KIVY_CLOCK
 
 
 def _frames(n: int = 6) -> None:
@@ -304,7 +305,6 @@ def test_a_vertical_swipe_on_a_page_that_cannot_scroll_stays_with_the_graph():
 
 @pytest.mark.parametrize("body_at", [1.0], indirect=True)
 def test_a_handed_off_swipe_keeps_scrolling_after_a_pause(body_at):
-    import time
     sv, graph = body_at
     x, y = graph.to_window(graph.center_x, graph.center_y)
     t = UnitTestTouch(x, y)
@@ -313,7 +313,7 @@ def test_a_handed_off_swipe_keeps_scrolling_after_a_pause(body_at):
         t.touch_move(x, y + 10 * i)
         _frames(1)
     assert _held_by(t) == ["GraphAwareScrollView"]  # handed to the page
-    time.sleep(0.35)  # longer than ScrollView.scroll_timeout
+    KIVY_CLOCK.advance(0.35)  # longer than ScrollView.scroll_timeout
     _frames(5)
     before = sv.scroll_y
     for i in range(5, 10):
