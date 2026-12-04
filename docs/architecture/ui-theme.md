@@ -14,7 +14,8 @@ With no active user the first-run popup (the user gate) is shown.
   `format_duration(seconds)` shows seconds under 1 min, minutes under 1 h, hours otherwise.
   `make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True)` builds every list-style select dialog (series picker, saved-formula chooser, a segment's formula, sound source picker, program picker, duration picker):
   the `rows` scroll inside a `ScrollView` with the `footer` pinned below, the popup as tall as they are, capped at `POPUP_MAX_HEIGHT` (85% of the window) so long lists scroll instead of overflowing.
-  The popup follows its rows' and footer's heights, so a row its layout sizes a frame later (the label list's rows) or one that changes while it is open is shown whole; one with no height takes 44 dp.
+  The popup follows its rows' and footer's heights, so a row its layout sizes a frame later (the label list's rows) or one that changes while it is open is shown whole;
+  a row widget with no height takes 44 dp, but a layout (one with `minimum_height`) keeps its own, so an empty one stays empty.
   `make_message_popup` is the one message modal, built on it (see **Modals**).
   Custom widgets: `StyledButton` (rounded, press feedback, MDI icons, outline mode; `vertical=True` for icon over text, `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow` (`cells=n` centres a short row between empty cells, a grid's last row keeping its button width), `RevealBox`, `BottomNav`.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
@@ -98,6 +99,7 @@ With no active user the first-run popup (the user gate) is shown.
   - a `StyledButton` fits its sides to its text (`_fit_padding`):
     `S.BTN_PAD` (12 dp) when its text (or icon) fits on one line, narrower down to `S.BTN_PAD_NARROW` (2 dp) when the button is too narrow for it, leaving 2 dp spare;
     it is measured (`text_width`, also the saved card title's cut) once per text, icon, size and weight, and `set_icon` swaps the glyph before `icon` changes, so the sides fit the glyph shown.
+    A button whose text wraps (`grows=True`: as tall as its text, at least its `height`) keeps 12 dp sides, since narrower sides only keep a text on one line.
     Fixed 12 dp sides would leave a 40 dp button 16 dp: History's Cal / 14d, the duration presets and a segment's End cue / Feedback would wrap, an icon-only `FoldChevron` would crop its glyph.
     A text measured with nothing spare wraps on the phone, whose whole pixels round differently.
     `padding=` fixes the sides instead;
@@ -149,10 +151,12 @@ With no active user the first-run popup (the user gate) is shown.
   it moves through the effect, which a `scroll_y` set beside it would overwrite, and `ScrollJump.stop` ends it where it is: on a touch anywhere on the list, and in `SessionList.show`, whose new list starts from the top.
   The circles are chrome, a fixed 44 dp with an `F.glyph` arrow (`Icons.ARROW_UP` / `ARROW_DOWN`; Roboto has no arrows), so they keep their size at any text size.
 - `LabelPicker` (`widgets/label_picker.py`) is the label list in a scroll popup (`make_scroll_popup`): a row per `PickerRow`, its mark a glyph (`Icons.CHECK` for all, `Icons.MINUS` for some), a label's row with a pencil (an inline `rows.RenameRow` under it) and a bin;
-  optionally a new-label input with Add, and Done or Close (`cancel_button`). What a tap, rename, delete or new name does is its caller's, through its hooks; `show(rows)` refreshes it in place after a change.
+  optionally a new-label input with Add, and Done (`cancel_button`). What a tap, rename, delete, new name or closing does is its caller's, through its hooks; `show(rows)` updates the rows in place while their labels are the same, and rebuilds them otherwise.
+  A row's name is a `StyledButton` with `halign="left"`, `icon_slot=True` (the icon's 26 dp kept while it shows no glyph, so a mark that comes and goes moves no text) and `grows=True`.
   `theme.fit_to_width(text, size, width)` cuts a text that doesn't fit to the width with an ellipsis (a label's chip, History's Label button).
 - `theme.CenteredTextInput`: a `ThemedTextInput` with `halign="center"` (native Kivy 2.3) and vertical centring by padding (`_recenter` sets `padding[1]`/`padding[3]` to `(height - line_height) / 2` on each resize, since Kivy has no `valign`).
   All single-line inputs use it; the two multi-line fields (diary notes, the end card's quick notes) are plain `ThemedTextInput`s.
+  `max_length=n` stops it at n characters while typing or pasting (`input_filter`), as in `rows.RenameRow` and the label list's New label.
 - **Hooks** (`app/ui/hooks.py`): a handler the app plugs into a widget is a `Hook` declared on the widget's class (`on_test_audio = Hook()`; a query takes a default: `device_state = Hook(default=(None, None))`), and the widget calls it directly:
   unset, or set to None, it does nothing and returns its default, so no call needs a None guard.
   The app plugs handlers in with `wire(widget, on_x=handler, …)`, one call per widget, which raises at once on a name that isn't a hook: a misspelt wiring fails at `build()` instead of never firing.
@@ -161,6 +165,8 @@ With no active user the first-run popup (the user gate) is shown.
   A hook named `on_<property>` on a Kivy widget would be called by Kivy on every change of that property, and one named after a registered event (`on_touch_down`) on every dispatch of it;
   `tests/test_hooks.py` fails on either, inherited ones included.
   A widget that forwards to a hook of its own child wraps the call in a lambda, since reading a hook returns the handler wired at that moment.
+  So a hook is called when it fires, never read as a value while its widget is built, before `wire()` (the label list's bin kept the no-op so);
+  `tests/test_hooks.py` fails on such a read in `app/`, unless `is_wired` guards it: through `self`, a class's hooks, inherited ones too; through another object, a hook name that is no method or plain attribute anywhere, since an AST can't tell an object's type.
   Not hooks: the graph's glyph setters (`set_expand_callback`, `set_series_picker_callback`, `set_fit_callback`), where setting a handler shows the glyph and None hides it;
   and callbacks passed to a constructor (`WhatIfPanel`, `BandTotalsView`).
 
@@ -175,7 +181,7 @@ With no active user the first-run popup (the user gate) is shown.
   The end card is as tall as its content when that fits and otherwise the space there is, scrolling the rest (centred, a taller card would push OK off screen);
   in two columns, 260 dp with its margin, it fits the ~314 dp a 360 dp landscape phone has above the bottom nav (`test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar`).
   The connection card attaches Retry only on failure (a hidden one leaves a blank slot).
-  A toast is `C.TEXT` on `paint_panel`.
+  A toast is `C.TEXT` on `paint_panel`, centred; one wider than the window less its `S.PAGE_PAD` margins wraps within them.
   The diagnostic dialog (`CrashDialog`) is one object per report (its text, the app, whether it is fatal), its widgets made from a `_Makers` record: the themed widgets;
   if that raises (the crash may be in the theme layer), stock Kivy ones (`_plain_makers`, the one `# plain-ok:` exception to the popup-import guardrail).
   The class keeps the open dialog (`_shown`): its Copy and Dismiss are its methods, which Kivy holds weakly;

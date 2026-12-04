@@ -549,7 +549,8 @@ class ThemedColor(Color):
 
 
 class CenteredTextInput(ThemedTextInput):
-    """Single-line input with text centered horizontally and vertically.
+    """Single-line input with text centered horizontally and vertically; `max_length` stops the text there, typed or
+    pasted.
 
     Kivy's TextInput supports `halign` but has no `valign`, so the vertical
     centering is done by padding the single line to the field's height.
@@ -557,7 +558,10 @@ class CenteredTextInput(ThemedTextInput):
 
     def __init__(self, **kwargs):
         kwargs.setdefault("halign", "center")
+        max_length = kwargs.pop("max_length", 0)
         super().__init__(**kwargs)
+        if max_length:
+            self.input_filter = lambda text, _undo: text[:max(0, max_length - len(self.text))]
         self.bind(height=self._recenter, line_height=self._recenter,
                   font_size=self._recenter)
         self._recenter()

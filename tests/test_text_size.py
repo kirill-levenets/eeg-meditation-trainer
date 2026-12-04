@@ -34,6 +34,7 @@ from app.ui.graph_kinds import GraphKind
 from app.ui.headset import PICK_PROMPT
 from app.ui.history_screen import HistoryScreen
 from app.ui.hooks import wire
+from app.ui.labels_flow import exists_message
 from app.ui.live_session import LiveSessionScreen
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
 from app.ui.settings_screen import SettingsScreen
@@ -49,6 +50,7 @@ from app.ui.theme import (
     fit_row_to_text,
     text_width,
 )
+from app.ui.toast import show_toast
 from app.ui.widgets.band_totals import _BAND_ROW_H, _W_NAME, BandTotalsView
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.folds import FoldChevron
@@ -245,9 +247,33 @@ def test_a_row_keeps_its_label_centred_beside_its_controls_and_grows_when_it_wra
     assert long_check.center_y == pytest.approx(long_row.center_y, abs=1)
 
 
-def test_the_history_heading_takes_the_rows_room_up_to_select(phone):
-    """Without a day picked there is no Show All beside it: "All sessions (242 sessions)" fits one line at the largest
-    size on a 392 dp phone."""
+def test_a_long_toast_wraps_within_the_window_at_the_largest_size():
+    """A label's name at its 40-character cap in the 'already exists' toast, on a 392 dp phone: whole, inside the page
+    margins; a short toast stays one line, as wide as its text."""
+    EventLoop.ensure_window()
+    old = Window.size
+    Window.size = (dp(392), dp(820))
+    F.set_scale(LARGEST)
+    _frames()
+    shown = []
+    try:
+        for text in (exists_message("M" * 40, 1, 2), "Notes saved"):
+            show_toast(text)
+            shown.append(next(w for w in Window.children if getattr(w, "text", None) == text))
+        long_toast, short_toast = shown
+        assert S.PAGE_PAD - 1 <= long_toast.x and long_toast.right <= Window.width - S.PAGE_PAD + 1
+        assert long_toast.texture_size[1] > 2 * long_toast.font_size  # wrapped, so nothing is cut at the sides
+        assert short_toast.texture_size[1] < 2 * short_toast.font_size + dp(20) and short_toast.width < Window.width / 2
+    finally:
+        for toast in shown:
+            Window.remove_widget(toast)
+        Window.size = old
+        _frames()
+
+
+def test_the_history_heading_takes_the_rows_room_up_to_the_label_filter(phone):
+    """Without a day picked there is no Show All beside it. At the largest size on a 392 dp phone "All sessions
+    (242 sessions)" wraps beside Label and Select, whole, and the row grows with it, both buttons centred on it."""
     F.set_scale(LARGEST)
     phone.width = dp(392)
     history = HistoryScreen()
@@ -255,12 +281,14 @@ def test_the_history_heading_takes_the_rows_room_up_to_select(phone):
     history.load_sessions([{"id": i, "date_time": "2026-10-03T07:30:00", "duration": 600, "avg_shamatha": 60,
                             "session_name": f"Mock {i}"} for i in range(242)])
     _frames()
-    label, select = history._date_label, history._btn_select
+    label, row = history._date_label, history._date_row
     assert label.text == "All sessions (242 sessions)"
-    assert label.right == pytest.approx(select.x - history._date_row.spacing, abs=1)
+    assert label.right == pytest.approx(history._btn_label.x - row.spacing, abs=1)
     one_line = CoreLabel(text="Ag", font_size=label.font_size)
     one_line.refresh()
-    assert label.height == pytest.approx(one_line.texture.size[1], abs=2)
+    assert label.height == pytest.approx(2 * one_line.texture.size[1], abs=4) == pytest.approx(row.height, abs=1)
+    for button in (history._btn_label, history._btn_select):
+        assert button.center_y == pytest.approx(label.center_y, abs=1)
 
 
 def test_applying_the_size_in_use_redoes_nothing():
@@ -415,7 +443,7 @@ def _history_states(screen):
          for i in (1, 2, 3)])
     yield " a day picked", lambda: screen._on_day_tap("2026-10-03")
     yield " 14 days", lambda: screen.chart_area.set_view_mode("bars")
-    yield " a long label filtering it", lambda: screen.set_label_filter(1, "After a long walk by the river")
+    yield " a long label filtering it", lambda: screen.set_label_filter({1: "After a long walk by the river"})
     yield " select mode", lambda: (screen.set_select_mode(True), screen._update_selection_buttons(12))
 
 

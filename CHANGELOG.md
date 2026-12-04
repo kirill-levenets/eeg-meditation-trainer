@@ -9,9 +9,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **Session labels** (#161): sort sessions into groups such as Morning or After coffee, several per session, each profile with its own.
-  History's rows show them; **Label**, at the right of the History title, filters the list, the chart and the totals by one label (or sessions with none);
+  History's rows show them; **Label**, beside Select above the list, filters the list, the chart and the totals by several labels at once, showing a session with any of them (or with none);
   in selection mode **Label N** puts a label on the chosen sessions or takes it off; a session's detail shows its labels as chips, which change them.
-  The label list renames and deletes labels (the sessions stay); the detail's free-text Tags field is gone, and the tags typed into it became labels, split at the commas.
+  The label list renames and deletes labels (the sessions stay), and says so when a typed name already exists; a name stops at 40 characters (#169).
+  The detail's free-text Tags field is gone, and the tags typed into it became labels, split at the commas.
 - **Time at levels in a session's detail** (#160): under Band Power, how long the score the session was scored on stayed in each 10-point band, under 80, 80–89 and so on up to 200 and over, with each band's share of the session; the times add up to its recorded time, give or take rounding.
   It works for every session already saved (one whose custom formula can't be rebuilt says it can't be replayed), and its chevron folds it away for the profile, like Band Power's.
 - **A mirrored rainbow for the line you train on** (#159): Settings → Display → Scored line colours → **Mirrored**, the rainbow from violet at 0 to red at 100 and back to violet at 200, so the colour shows how far a value is from 100 and the line's height which side.

@@ -229,7 +229,7 @@ The linked file explains the mechanism.
 ### Shared paths — reuse, don't add a second
 
 A widget's handler from the app:
-a `Hook` on its class, plugged in with `wire()` (never a new `set_*_callback`)
+a `Hook` on its class, plugged in with `wire()` and called when used, never read as a value before it is wired (`tests/test_hooks.py`; never a new `set_*_callback`)
 · a flow's access to the app `AppContext` (never one callable per service)
 · Session delete `HistoryFlow.delete_sessions(ids)`
 · notes `HistoryFlow.save_notes`, labels `LabelsFlow` / `db.labels`

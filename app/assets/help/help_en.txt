@@ -191,15 +191,19 @@ bottom jump to its top or its end; Settings
 has them too.
 
 Labels group sessions (Morning, After coffee,
-...): a session can carry several. Label, at
-the right of the History title, shows only the
-sessions with one label (or No label); tap it
-again for all. In Select mode, Label N puts a
-label on the chosen sessions or takes it off.
-A session's detail shows its labels as chips:
-tap one, or + Label, to change them. In the
-label list a label's pencil renames it and its
-bin deletes it (its sessions stay).
+...): a session can carry several. Label,
+beside Select above the list, opens the label
+list: tick one or more labels (or No label)
+and tap Done to show only the sessions with
+any of them; All sessions clears the ticks.
+In Select mode, Label N puts a label on the
+chosen sessions or takes it off. A session's
+detail shows its labels as chips: tap one, or
++ Label, to change them. In the label list a
+label's pencil renames it and its bin deletes
+it (its sessions stay). A name typed there
+that a label already has puts that label on,
+and says so; a name stops at 40 characters.
 
 The |<->| button in a graph's bottom-right
 corner shows the whole session on it and the

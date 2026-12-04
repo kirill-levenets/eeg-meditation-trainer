@@ -63,7 +63,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   arrows or a sideways swipe page it back in time, as far as the first session, and a tap on the dates returns to today;
   tap a day in either to filter the session list.
 - **Session labels** — each profile's own labels, several per session, set from a session's detail or on many sessions at once in Select mode;
-  History filters its list, chart and totals by one label (or sessions with none), and a label is renamed or deleted from the one label list.
+  History filters its list, chart and totals by any of several labels (or sessions with none), and a label is renamed or deleted from the one label list.
   A totals table under the chart sums the day, week and month around today or the tapped day, and all time: total time, time on target and best streak.
   A chevron folds the chart and the totals away so the list gets the screen.
   Each session row shows its date and start time, the metric it was scored on with its average, the duration, the longest streak and the first line of its notes.

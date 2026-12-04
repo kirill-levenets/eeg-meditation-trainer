@@ -22,9 +22,8 @@ class RenameRow(BoxLayout):
         kwargs.setdefault("padding", [0, dp(2)])
         super().__init__(**kwargs)
         self.input = CenteredTextInput(font_size=F.BODY, foreground_color=C.TEXT, background_color=C.BG_INPUT,
-                                       cursor_color=C.PRIMARY, multiline=False, write_tab=False, size_hint_x=1)
-        if max_length:
-            self.input.input_filter = lambda text, _undo: text[:max(0, max_length - len(self.input.text))]
+                                       cursor_color=C.PRIMARY, multiline=False, write_tab=False, size_hint_x=1,
+                                       max_length=max_length)
         # 84 dp: the button's 2 x 12 dp padding and 26 dp icon leave 34 dp, room for "Save" on one line.
         save = StyledButton(text="Save", icon=Icons.CHECK, bg_color=C.ACCENT, font_size=F.SMALL,
                             size_hint_x=None, width=dp(84), size_hint_y=1)
