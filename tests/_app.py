@@ -302,7 +302,8 @@ def built_apps(tmp_path, monkeypatch):
     """Yields build(seed): the app built on a DB that `seed(db)` prepared; what each app left process-wide is undone
     after the test."""
     installed = _environment(monkeypatch, tmp_path / "meditation.db")
-    theme, scale, colours, rotation = C.theme_name, F.SCALE, LINE_COLOURS.name, Window.rotation
+    theme, scale, colours, rotation, keyboard = (C.theme_name, F.SCALE, LINE_COLOURS.name, Window.rotation,
+                                                 Window.softinput_mode)
     running = App.get_running_app()  # Kivy's one running app is the last one constructed: the shared app's again after
     apps = []
 
@@ -320,6 +321,7 @@ def built_apps(tmp_path, monkeypatch):
         F.set_scale(scale)
         LINE_COLOURS.set(colours)
         Window.rotation = rotation
+        Window.softinput_mode = keyboard
 
 
 def drop_settle_triggers(app) -> None:
@@ -384,7 +386,8 @@ def shared_apps(db_dir):
     exception its widgets' teardown catches), and every collection after that walks them."""
     with pytest.MonkeyPatch.context() as monkeypatch:
         installed = _environment(monkeypatch, db_dir / "meditation.db")
-        theme, scale, colours, rotation = C.theme_name, F.SCALE, LINE_COLOURS.name, Window.rotation
+        theme, scale, colours, rotation, keyboard = (C.theme_name, F.SCALE, LINE_COLOURS.name, Window.rotation,
+                                                     Window.softinput_mode)
         shared = SharedApp(_build(last_used("me0"), installed))
         try:
             yield shared
@@ -395,3 +398,4 @@ def shared_apps(db_dir):
             F.set_scale(scale)
             LINE_COLOURS.set(colours)
             Window.rotation = rotation
+            Window.softinput_mode = keyboard
