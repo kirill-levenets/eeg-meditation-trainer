@@ -392,7 +392,7 @@ def test_an_empty_list_shows_the_message_and_no_rows(history):
     history.load_sessions([])
     _frames()
     assert history.session_list._rv.data == [] and _views(history) == {}
-    assert history.session_list._empty_label.parent is not None
+    assert history.session_list._empty_label.parent is not None and history.session_list._empty_label.text == "No sessions yet"
     history.load_sessions(_sessions(3))
     _frames()
     assert history.session_list._empty_label.parent is None and len(_views(history)) == 3

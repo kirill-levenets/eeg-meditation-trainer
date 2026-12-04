@@ -136,7 +136,8 @@ class ThemedFileChooser(FileChooserListView):
 def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True):
     """Popup with a vertically-scrolling list of `rows` and an optional pinned `footer`, as tall as they are, up to
     POPUP_MAX_HEIGHT of the window: a longer list scrolls. It follows their heights, so a row its layout sizes later,
-    or one that changes while it is open, is shown whole (one with no height takes _ROW_H). Returns the Popup."""
+    or one that changes while it is open, is shown whole (a widget with no height that isn't a layout, which sizes
+    itself, takes _ROW_H). Returns the Popup."""
     inner = BoxLayout(orientation="vertical", spacing=S.GAP_SM, size_hint_y=None)
     inner.bind(minimum_height=inner.setter("height"))
     for w in rows:
@@ -166,7 +167,7 @@ def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss
 
 def _fix_height(widget) -> None:
     widget.size_hint_y = None
-    if not widget.height:
+    if not widget.height and "minimum_height" not in widget.properties():  # an empty layout stays empty
         widget.height = _ROW_H
 
 

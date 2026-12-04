@@ -76,21 +76,31 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
     anything between does nothing, so a swipe that starts on a day picks none.
     A tap only reports the day (`on_day_tap`); the outline is the day filter's (`ChartArea.pick_day` → each chart's `select`).
     The day filter doesn't follow the period: a picked day stays picked on any page, named by the date label over the list.
-- **Labels** (#161).
-  The screen holds the profile's sessions (`_all`, `all_sessions`) and the label filter (`_label`: a label's id or `NO_LABEL`, and its name), and `_sessions` is what the filter lets through (`_show_labelled`):
+- **Labels** (#161, #169).
+  The screen holds the profile's sessions (`_all`, `all_sessions`) and the label filter (`_label_filter`: each picked label's id, or `NO_LABEL`, to its name), and `_sessions` is what the filter lets through (`_show_labelled`):
   the chart's days, the totals and the list (a picked day's) all take it, so the three always show the same sessions.
-  A session matches by its label names (`session["labels"]`, attached by `history_flow.sessions_for_view` from `db.labels.by_session`), compared with `casefold`; `NO_LABEL` matches a session with none.
-  The filter's button sits at the right of the title row, not the day row, whose heading would wrap beside it at the largest text size:
-  "Label" with a menu glyph opens the app's list (`on_label_filter`); a picked label shows its name on the accent with a close glyph, cut to `_LABEL_BUTTON_MAX` (150 dp, `fit_to_width`), and a tap on it goes back to all sessions.
-  The heading names the label before the day ("Morning · Fri 9 Oct (2 sessions)").
+  A session shows when it carries any of the picked labels, matched by name (`session["labels"]`, attached by `history_flow.sessions_for_view` from `db.labels.by_session`) with `casefold`, or has none while `NO_LABEL` is picked; no pick shows every session.
+  The filter's button sits in the list's heading row, between Show All and Select, next to the list it filters whether the charts are unfolded or not:
+  at the largest text size the heading wraps to two lines beside it, the row grows with it (`fit_row_to_text`) and the buttons stay centred on it.
+  The button always opens the app's list (`on_label_filter`): "Label" with a menu glyph while nothing filters; one label's name, or "2 labels", on the accent while something does, cut to `_LABEL_BUTTON_MAX` (150 dp, `fit_to_width`).
+  The heading names the picked labels before the day ("Morning or No label · Fri 9 Oct (2 sessions)"; three: "Morning, Evening or No label").
   A selection keeps only the sessions the filter shows, as for another profile: Export N, Label N and Delete N act on what is listed.
   Another profile starts with no label filter (`load_sessions(keep_filter=False)`).
   `set_labels(labels_by_session)` takes each session's labels after a change: rows whose labels changed are re-derived in place (`SessionList.update`), so the list keeps its scroll position;
-  while a label filters it, the filtered set is rebuilt, since a session may have gained or lost the label.
+  while labels filter it, the filtered set is rebuilt, since a session may have gained or lost one.
+  A `label_filter` passed with them replaces the filter in that same rebuild: after a rename the sessions already carry the new name the filter looks for, so the selection keeps them.
   Select mode's **Label N** (between Export and Delete) sends the sorted selection through `on_label_sessions`.
   `LabelsFlow` (`app/ui/labels_flow.py`, the app's `_labels`) is the app's side: one `LabelPicker` at a time, for the filter (`pick_filter`: All sessions, each label with its count, No label) or for some sessions (`label_sessions`, a detail's `label_session`).
-  For sessions a label's row is marked by how many of them carry it (a tick: all, a dash: some), and a tap puts it on all of them, or takes it off when all carry it; a typed name adds a label (or reuses the one of that name in any case) and puts it on them.
-  A rename to a name another label has (in any case) is refused with a message; a delete asks first and its sessions stay; a rename or delete of the filtering label renames or ends the filter.
+  The filter list opens with the filter's ticks (All sessions ticked while none is); a tap ticks or unticks a row, All sessions unticks every label, and the ticks become History's filter when the list closes, by Done or a tap outside (`on_close`).
+  For sessions a label's row is marked by how many of them carry it (a tick: all, a dash: some), and a tap puts it on all of them, or takes it off when all carry it.
+  A typed name adds a label and puts it on them; a name a label already has, in any case, puts that label on them and a toast says so (`exists_message`: "'Morning' already exists: both sessions have it now").
+  A rename to a name another label has (in any case) is refused with a message; a delete asks first and its sessions stay; a rename or delete of a filtering label renames it in the filter and the list's ticks, or takes it out of both (`_filters_follow`, which hands History's new filter to `_changed` to apply with the labels).
+  A name stops at `MAX_NAME` (40 characters, arbitrary: on a 392 dp phone about 30 fill one line of a row at Larger text and about 45 at Normal, so 40 stays within two) while it is typed or pasted, in the New label field and the rename; a longer name from the old free-text tags stays as it is.
+  No count is capped: a label is one row and each pairing one row, the detail's chips wrap onto more lines, and a History row shows what fits on its line and then an ellipsis.
+  `LabelPicker` (`app/ui/widgets/label_picker.py`) builds its rows once per set of labels: a tap that changes only marks and counts (`show` with the same keys and names) updates each row's text and glyph in place, so a tap's cost doesn't grow with the list; an add, a rename or a delete rebuilds them.
+  Every row keeps the mark's slot whether marked or not (`StyledButton`'s `icon_slot`), its name left-aligned in one weight, so a tap moves no name; a row grows with a name that wraps (`grows`).
+  Its bin and pencil call the flow's handler when tapped (`_delete`, `_start_rename`), never a hook read while the list is built, before the flow wired it ([ui-theme](ui-theme.md), **Hooks**).
+  The rows box starts with no height, so a profile without labels shows no band above New label.
   After every change `_changed` shows the labels as stored in History's rows, the open detail's chips and the list.
 - **The app's side** is `HistoryFlow` (`app/ui/history_flow.py`, the app's `_history`), whose methods are the hooks of the screen and its parts:
   the list's reload (`refresh`, only when marked dirty unless forced; entering History runs it), a session's notes (`save_notes`), rename, the one delete (`delete_sessions`) and the CSV exports.
@@ -133,6 +143,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `_sync_date_row` lays out the list heading's row: Show All attached only while a day is picked, Select only outside select mode, each detached otherwise;
   a button hidden in place would keep its room beside the heading, which then wraps, and its taps.
   `SessionList.show` sets `_shown` even for an empty list (then `_empty_label` shows): a stale `_shown` would let Select show and export the previous profile's sessions.
+  The empty list's message comes from History (`empty_list_text`): what filters it, the day, the label filter or both, or "No sessions yet"; it wraps at a larger text size.
   `_log_list_state` logs the session count, the row widgets, list and viewport height, `scroll_y`, the scroll effect's value, bounds and velocity, `chart_h`, `chart_w` and `page_h`, 1 s after a new list (`settled`, cancelled by the next list).
   `chart_h` is the chart row, the chart's height plus, upright, the period row's (`_PERIOD_H`, 28 dp): the bars' fixed 132 dp, the calendar's width-derived (~150 dp upright).
   `chart_w` is the calendar's width: Kivy's default 100, or 0, while the 14-day bars are shown, since the calendar is then detached.

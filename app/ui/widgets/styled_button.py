@@ -9,7 +9,18 @@ from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 
-from app.ui.theme import ICONS_AVAILABLE, C, F, S, ThemedMixin, dimmed_fg, readable_fg, text_fills_box, text_width
+from app.ui.theme import (
+    ICONS_AVAILABLE,
+    C,
+    F,
+    S,
+    ThemedMixin,
+    dimmed_fg,
+    readable_fg,
+    text_fills_box,
+    text_width,
+    text_wraps_at_width,
+)
 
 
 class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
@@ -40,6 +51,9 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
         kwargs.setdefault("font_size", F.BODY)
         vertical = kwargs.pop("vertical", False)
         padding = kwargs.pop("padding", None)  # fixed sides; by default they fit the text (_fit_padding)
+        self._halign = kwargs.pop("halign", "center")
+        self._icon_slot = kwargs.pop("icon_slot", False)  # the icon's room kept without one: a glyph that comes and goes
+        self._grows = kwargs.pop("grows", False)  # the text wraps and the button is as tall as it, at least `height`
         # AUTO while text_color is None (the default; assign None to return to it): the light or dark glyph with the
         # higher contrast against THIS button's bg, re-picked whenever the bg changes. A palette text_color (C.X)
         # follows the theme through ThemedMixin; any other is fixed. A selected state is an accent fill + AUTO.
@@ -48,7 +62,7 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
         self._apply_role_text()
         self.orientation = "vertical" if vertical else "horizontal"
         self.padding = padding if padding is not None else ([dp(2), dp(2)] if vertical else [S.BTN_PAD, 0])
-        self._fits_padding = padding is None and not vertical
+        self._fits_padding = padding is None and not vertical and not self._grows  # a wrapping text needs no narrower sides
         self._fit_measure: tuple = ((), 0.0)  # (what was measured, its one-line width)
         self._vertical = vertical
         self._build_children()
@@ -78,10 +92,15 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
     def _build_children(self) -> None:
         """The text label, with the icon beside it, above it (vertical) or instead of it (no text)."""
         self._label = Label(text=self.text, color=self.text_color, font_size=self._text_font(), bold=self.bold,
-                            halign="center", valign="middle")
-        text_fills_box(self._label)
+                            halign=self._halign, valign="middle")
+        if self._grows:
+            self._least_height = self.height
+            text_wraps_at_width(self._label)
+            self._label.bind(texture_size=self._grow)
+        else:
+            text_fills_box(self._label)
         self._icon_label, self._icon_extra = None, 0.0  # the icon's size over the button's font
-        if self.icon and ICONS_AVAILABLE:
+        if (self.icon or (self._icon_slot and self.text)) and ICONS_AVAILABLE:
             if not self.text:
                 self._icon_extra, layout = dp(6), {"centred": True}
             elif self._vertical:  # icon on top, text under it: the mobile tab-bar convention
@@ -93,6 +112,9 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
             self.add_widget(self._icon_label)
         if self._icon_label is None or self.text:  # an icon-only button shows no text label
             self.add_widget(self._label)
+
+    def _grow(self, _label, texture_size) -> None:
+        self.height = max(self._least_height, texture_size[1] + 2 * S.GAP_SM)
 
     def _make_icon_label(self, centred: bool, **layout) -> Label:
         """The icon glyph _icon_extra above the button's font; a centred one fills its box."""

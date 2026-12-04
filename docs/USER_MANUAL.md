@@ -158,9 +158,12 @@ In a long session list, round arrow buttons at the bottom jump to the top or the
 
 Labels group sessions however you like, such as Morning, Evening or After coffee: a session can carry several, and each profile keeps its own.
 Each row shows its session's labels in a blue line under its stats.
-**Label**, at the right of the **History** title, filters the page by a label: the list, the chart and the totals show only the sessions that carry it (or, with **No label**, those that carry none), and the button then shows the label's name; tap it to see all sessions again.
-The list it opens shows how many sessions carry each label; a label's pencil renames it, and its bin deletes it after a confirmation (its sessions stay).
+**Label**, beside **Select** above the list, filters the page by labels: tick one or more labels in the list it opens (or **No label**, for sessions with none) and close it with **Done**;
+the list, the chart and the totals then show only the sessions that carry any of them.
+The button then shows the label's name, or how many are ticked, and the heading over the list names them ("Morning or No label"); open the list again to change the ticks, or tap **All sessions** to clear them.
+The list shows how many sessions carry each label; a label's pencil renames it, and its bin deletes it after a confirmation (its sessions stay).
 In selection mode, **Label N** puts a label on every chosen session, or takes it off when they all carry it: a tick marks a label all of them carry, a dash one some of them carry, and a name typed at the bottom adds a new label to them all.
+A name a label already has (in any letter case) puts that label on them instead, and a short message says so; a name stops at 40 characters.
 A session's detail shows its labels too (see Session detail).
 
 ### Totals

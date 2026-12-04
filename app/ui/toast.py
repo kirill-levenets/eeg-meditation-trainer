@@ -7,14 +7,20 @@ from kivy.metrics import dp
 
 from app import android_jni
 from app.logger import logger
-from app.ui.theme import C, F, ThemedLabel
+from app.ui.theme import C, F, S, ThemedLabel
 from app.ui.widgets.popups import paint_panel
 
 
 def show_toast(message: str) -> None:
-    """The message on the theme's modal panel, above any popup, gone after a moment."""
-    lbl = ThemedLabel(text=message, font_size=F.BODY, color=C.TEXT, size_hint=(None, None), padding=(dp(16), dp(10)))
+    """The message on the theme's modal panel, above any popup, gone after a moment; a long one wraps within the
+    window's page margins."""
+    lbl = ThemedLabel(text=message, font_size=F.BODY, color=C.TEXT, size_hint=(None, None), padding=(dp(16), dp(10)),
+                      halign="center")
     lbl.texture_update()
+    widest = Window.width - 2 * S.PAGE_PAD
+    if lbl.texture_size[0] > widest:
+        lbl.text_size = (widest, None)
+        lbl.texture_update()
     lbl.size = lbl.texture_size
     lbl.pos = ((Window.width - lbl.width) / 2, Window.height * 0.12)
     paint_panel(lbl)

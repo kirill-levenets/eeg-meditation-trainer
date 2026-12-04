@@ -1,5 +1,7 @@
 """A widget's hooks: unset ones do nothing, wire() plugs handlers in by name and refuses a name that isn't a hook."""
+import ast
 import importlib
+import pathlib
 import pkgutil
 
 import pytest
@@ -99,3 +101,95 @@ def test_no_widget_hook_shadows_a_kivy_property_handler():
 def test_a_mutable_default_is_refused():
     with pytest.raises(TypeError, match="immutable"):
         Hook(default=[])
+
+
+def _class_hooks(cls: ast.ClassDef) -> set[str]:
+    """The names the class declares as hooks (`on_x = Hook()`)."""
+    return {target.id for stmt in cls.body if isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Call)
+            and getattr(stmt.value.func, "id", "") == "Hook" for target in stmt.targets if isinstance(target, ast.Name)}
+
+
+def _other_meanings(tree: ast.Module) -> set[str]:
+    """Names that are something else too: a method, or a plain attribute a class sets on itself."""
+    names = {node.name for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    for cls in (node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)):
+        own = _class_hooks(cls)
+        names |= {node.attr for node in ast.walk(cls) if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store)
+                  and isinstance(node.value, ast.Name) and node.value.id == "self" and node.attr not in own}
+    return names
+
+
+def _guarded_by_is_wired(node: ast.Attribute, parent: ast.AST) -> bool:
+    """`x.on_y if is_wired(x, "on_y") else ...`: the app's handler, read only once it is plugged in."""
+    test = getattr(parent, "test", None)
+    return (isinstance(parent, ast.IfExp) and parent.body is node and isinstance(test, ast.Call)
+            and getattr(test.func, "id", "") == "is_wired" and len(test.args) == 2
+            and isinstance(test.args[1], ast.Constant) and test.args[1].value == node.attr)
+
+
+def _inherited_hooks(trees) -> dict[str, set[str]]:
+    """Each class name's hooks, its own and its bases' (by name, across the trees)."""
+    classes = {cls.name: cls for tree in trees for cls in ast.walk(tree) if isinstance(cls, ast.ClassDef)}
+
+    def hooks(name: str, seen: frozenset = frozenset()) -> set[str]:
+        cls = classes.get(name)
+        if cls is None or name in seen:
+            return set()
+        bases = [base.id if isinstance(base, ast.Name) else getattr(base, "attr", "") for base in cls.bases]
+        return _class_hooks(cls).union(*(hooks(base, seen | {name}) for base in bases))
+
+    return {name: hooks(name) for name in classes}
+
+
+def _hook_reads_not_called(tree: ast.Module, unambiguous: set[str], inherited: dict[str, set[str]]) -> list[int]:
+    """Lines that read a hook as a value instead of calling it, unless `is_wired` guards it: through `self`, one of its
+    class's hooks, inherited ones too; through another object, a hook name that means nothing else (an AST can't tell
+    its type)."""
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    own = {}
+    for cls in (node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)):
+        for node in ast.walk(cls):
+            own[node] = inherited.get(cls.name, set())  # an inner class's walk comes later and wins
+    lines = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load)):
+            continue
+        through_self = isinstance(node.value, ast.Name) and node.value.id == "self"
+        if node.attr not in (own.get(node, set()) if through_self else unambiguous):
+            continue
+        parent = parents[node]
+        if not (isinstance(parent, ast.Call) and parent.func is node) and not _guarded_by_is_wired(node, parent):
+            lines.append(node.lineno)
+    return lines
+
+
+def _unambiguous_hooks(trees) -> set[str]:
+    hooks = {name for tree in trees for cls in ast.walk(tree) if isinstance(cls, ast.ClassDef) for name in _class_hooks(cls)}
+    return hooks - set().union(*(_other_meanings(tree) for tree in trees))
+
+
+def test_no_widget_reads_its_hook_as_a_value():
+    """A hook read before wire() is the unset no-op for good (#169: the label list's bin, bound while the list was
+    built, did nothing): a hook is called at the time it fires, by its widget or anyone else."""
+    trees = {path: ast.parse(path.read_text(encoding="utf-8"))
+             for path in sorted(pathlib.Path(ui.__file__).resolve().parent.parent.rglob("*.py"))}
+    unambiguous, inherited = _unambiguous_hooks(trees.values()), _inherited_hooks(trees.values())
+    assert len(unambiguous) > 20  # most hooks are checked through any object too
+    found = {path.name: lines for path, tree in trees.items()
+             if (lines := _hook_reads_not_called(tree, unambiguous, inherited))}
+    assert found == {}
+
+
+def test_the_hook_read_check_finds_a_hook_bound_as_a_value():
+    tree = ast.parse("class Picker:\n    on_delete = Hook()\n    def build(self):\n        act = self.on_delete\n"
+                     "        self.on_delete(1)\n")
+    assert _hook_reads_not_called(tree, set(), _inherited_hooks([tree])) == [4]
+    sub = ast.parse("class Base:\n    on_pick = Hook()\n\nclass Row(Base):\n    def build(self):\n        act = self.on_pick\n")
+    assert _hook_reads_not_called(sub, set(), _inherited_hooks([sub])) == [6]  # a base class's hook, read in a subclass
+    other = ast.parse("class Graph:\n    on_series = Hook()\n\ndef plug(graph):\n    keep = graph.on_series\n"
+                      "    ok = graph.on_series if is_wired(graph, 'on_series') else None\n"
+                      "    graph.on_series(1)\n")
+    assert _hook_reads_not_called(other, _unambiguous_hooks([other]), {}) == [5]  # through another object; guarded passes
+    flow = ast.parse("class Row:\n    on_load = Hook()\n\nclass Flow:\n    def on_load(self):\n        pass\n"
+                     "\ndef plug(row, flow):\n    wire(row, on_load=flow.on_load)\n")
+    assert _hook_reads_not_called(flow, _unambiguous_hooks([flow]), _inherited_hooks([flow])) == []  # a method of that name is no hook read

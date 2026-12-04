@@ -6,7 +6,6 @@ from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.screenmanager import Screen
-from kivy.uix.widget import Widget
 
 from app.logger import logger
 from app.ui.formatting import format_count
@@ -34,7 +33,14 @@ from app.ui.widgets.popups import confirm_popup
 from app.ui.widgets.styled_button import StyledButton
 
 NO_LABEL = "no label"  # the label filter's key for the sessions that carry none
-_LABEL_BUTTON_MAX = dp(150)  # a long label's name is cut in the button: the heading keeps its room
+_LABEL_BUTTON_MAX = dp(150)  # a long label's name is cut in the button: the heading beside it keeps its room
+
+
+def empty_list_text(day_picked: bool, labels_picked: bool) -> str:
+    """Why the list is empty, in the words of what filters it."""
+    if labels_picked:
+        return "No sessions on this day match the label filter" if day_picked else "No sessions match the label filter"
+    return "No sessions on this day" if day_picked else "No sessions yet"
 
 
 class HistoryScreen(Screen):
@@ -44,7 +50,7 @@ class HistoryScreen(Screen):
     on_delete_sessions = Hook()  # (ids, done) -> done(True) once deleted
     on_export_sessions = Hook()
     on_chart_collapse = Hook()  # the user folded the chart (True) or opened it
-    on_label_filter = Hook()  # the Label button tapped while no label filters the list
+    on_label_filter = Hook()  # the Label button tapped: the labels to filter by
     on_label_sessions = Hook()  # (ids): Select mode's Label N
 
     def __init__(self, **kwargs):
@@ -52,7 +58,7 @@ class HistoryScreen(Screen):
         self.name = "history"
         self._all: list[dict] = []  # the profile's sessions
         self._sessions: list[dict] = []  # those the label filter lets through: the chart's, the totals' and the list's
-        self._label: tuple[object, str] | None = None  # the label filter: (a label's id or NO_LABEL, its name)
+        self._label_filter: dict[object, str] = {}  # a label's id (or NO_LABEL) to its name: a session with any shows
         self._filtered_date: str | None = None
         self._settled_log_ev = None
         self._current_header: str = "All sessions"
@@ -83,18 +89,13 @@ class HistoryScreen(Screen):
         self._chart_fold = Fold(self._btn_collapse,
                                 lambda folded: fold_away(self._root, self.chart_area, self._title_row, folded))
         wire(self._chart_fold, on_change=lambda folded: self.on_chart_collapse(folded))
-        self._btn_label = StyledButton(text="Label", icon=Icons.MENU_DOWN, bg_color=C.BG_CARD,
-                                       text_color=C.TEXT_SECONDARY, font_size=F.SMALL, size_hint_x=None, height=dp(28),
-                                       size_hint_y=None, pos_hint={"center_y": 0.5}, bold=False)
-        self._btn_label.bind(on_release=lambda *a: self._on_label_button())
-        F.add_listener(self._fit_label_button)
-        self._fit_label_button()
-        for w in (self._title, self._btn_collapse, Widget(), self._btn_label):  # the filter at the right: it is the page's
-            self._title_row.add_widget(w)
+        self._title_row.add_widget(self._title)
+        self._title_row.add_widget(self._btn_collapse)
         self._root.add_widget(self._title_row)
 
     def _build_date_row(self) -> None:
-        """The list heading, then Show All while a day is picked and Select outside select mode (_sync_date_row)."""
+        """The list heading, then Show All while a day is picked, the label filter, and Select outside select mode
+        (_sync_date_row)."""
         self._date_row = BoxLayout(size_hint_y=None, height=dp(28), spacing=S.GAP)
         self._date_label = ThemedLabel(text="Tap a day to see sessions", font_size=F.BODY, color=C.TEXT_SECONDARY,
                                        halign="left", valign="middle")
@@ -105,9 +106,15 @@ class HistoryScreen(Screen):
         self._btn_select = StyledButton(text="Select", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
                                         font_size=F.SMALL, size_hint_x=None, width=dp(72), height=dp(28), bold=False)
         self._btn_select.bind(on_release=lambda *a: self.set_select_mode(True))
-        self._date_row.add_widget(self._btn_show_all)
-        self._date_row.add_widget(self._btn_select)
-        fit_row_to_text(self._date_row, self._date_label, dp(28))  # centres both buttons, attached or not
+        self._btn_label = StyledButton(text="Label", icon=Icons.MENU_DOWN, bg_color=C.BG_CARD,
+                                       text_color=C.TEXT_SECONDARY, font_size=F.SMALL, size_hint_x=None, height=dp(28),
+                                       bold=False)
+        self._btn_label.bind(on_release=lambda *a: self.on_label_filter())
+        F.add_listener(self._fit_label_button)
+        self._fit_label_button()
+        for btn in (self._btn_show_all, self._btn_label, self._btn_select):
+            self._date_row.add_widget(btn)
+        fit_row_to_text(self._date_row, self._date_label, dp(28))  # centres the buttons, attached or not
         self._sync_date_row()
         self._root.add_widget(self._date_row)
 
@@ -197,7 +204,7 @@ class HistoryScreen(Screen):
         self._all = sessions
         if not keep_filter:  # another profile: its own history and labels, from today
             self._set_filter(None)
-            self._label = None
+            self._label_filter = {}
             self._fit_label_button()
             self.chart_area.to_today()
         self._show_labelled()
@@ -239,58 +246,54 @@ class HistoryScreen(Screen):
         """The profile's sessions, whatever filters the list."""
         return self._all
 
-    def set_labels(self, labels_by_session: dict[int, list[str]]) -> None:
+    def set_labels(self, labels_by_session: dict[int, list[str]], label_filter: dict[object, str] | None = None) -> None:
         """Each session's labels as they are now: rows changed in place, so the list keeps its place, unless a label
-        filters it, whose sessions may have changed."""
+        filters it, whose sessions may have changed. A `label_filter` given replaces the filter in the same pass: a
+        renamed label's sessions match its new name, so the selection keeps them."""
         changed = []
         for session in self._all:
             labels = labels_by_session.get(session.get("id"), [])
             if (session.get("labels") or []) != labels:
                 session["labels"] = labels
                 changed.append(session.get("id"))
-        if self._label is not None:
+        if label_filter is not None:
+            self._label_filter = dict(label_filter)
+            self._fit_label_button()
+        if self._label_filter or label_filter is not None:
             self._show_labelled()
             return
         for sid in changed:
             self.session_list.update(sid)
 
     @property
-    def label_filter(self) -> object:
-        """The label filtering the list: a label's id, NO_LABEL, or None for all sessions."""
-        return self._label[0] if self._label else None
+    def label_filter(self) -> dict[object, str]:
+        """The labels filtering the list, each id (or NO_LABEL) with its name; empty for all sessions."""
+        return dict(self._label_filter)
 
-    def set_label_filter(self, key: object, name: str = "") -> None:
-        """Filter to the sessions carrying the label called `name` (NO_LABEL: carrying none), or to all (None)."""
-        self._label = (key, name) if key is not None else None
+    def set_label_filter(self, picked: dict[object, str]) -> None:
+        """Filter to the sessions carrying any of the labels, by name (NO_LABEL: carrying none); empty: all sessions."""
+        self._label_filter = dict(picked)
         self._fit_label_button()
         self._show_labelled()
 
     def _labelled(self, session: dict) -> bool:
-        if self._label is None:
+        if not self._label_filter:
             return True
-        key, name = self._label
         labels = session.get("labels") or []
-        return not labels if key == NO_LABEL else any(found.casefold() == name.casefold() for found in labels)
-
-    def _on_label_button(self) -> None:
-        """Label picks one, through the app's list; the picked label's button, its ✕ shown, goes back to all."""
-        if self._label is None:
-            self.on_label_filter()
-        else:
-            self.set_label_filter(None)
+        names = {name.casefold() for key, name in self._label_filter.items() if key != NO_LABEL}
+        return (NO_LABEL in self._label_filter and not labels) or any(found.casefold() in names for found in labels)
 
     def _fit_label_button(self, *_a) -> None:
-        """Label with its menu glyph, or the picked label's name with a close glyph on the accent; as wide as its text,
-        up to _LABEL_BUTTON_MAX, at the text size in use."""
+        """Label, or on the accent the filtering label's name (or how many labels filter); as wide as its text, up to
+        _LABEL_BUTTON_MAX, at the text size in use. Either opens the list, its ticks the filter's."""
         btn = self._btn_label
-        if self._label is None:
+        if not self._label_filter:
             btn.text, btn.bg_color, btn.text_color = "Label", C.BG_CARD, C.TEXT_SECONDARY
-            btn.set_icon(Icons.MENU_DOWN)
         else:
-            name = self._label[1] if self._label[0] != NO_LABEL else "No label"
+            names = list(self._label_filter.values())
+            name = names[0] if len(names) == 1 else format_count(len(names), "label")
             btn.text = fit_to_width(name, btn.font_size, _LABEL_BUTTON_MAX - self._label_button_chrome())
             btn.bg_color, btn.text_color = C.PRIMARY, None  # None: the glyph readable on the fill
-            btn.set_icon(Icons.CLOSE)
         btn.width = min(text_width(btn.text, btn.font_size) + self._label_button_chrome(), _LABEL_BUTTON_MAX)
 
     def _label_button_chrome(self) -> float:
@@ -298,11 +301,13 @@ class HistoryScreen(Screen):
         return self._btn_label.font_size + dp(8) + 2 * S.BTN_PAD
 
     def _heading(self, header: str) -> str:
-        """The list's heading: the day's or All sessions, after the filtering label's name."""
-        if self._label is None:
+        """The list's heading: the day's or All sessions, after the filtering labels' names, the last after "or"
+        since a session shows with any of them."""
+        if not self._label_filter:
             return header
-        name = self._label[1] if self._label[0] != NO_LABEL else "No label"
-        return name if header == "All sessions" else f"{name} · {header}"
+        *rest, last = self._label_filter.values()
+        names = f"{', '.join(rest)} or {last}" if rest else last
+        return names if header == "All sessions" else f"{names} · {header}"
 
     # ── The day filter ──
 
@@ -321,9 +326,10 @@ class HistoryScreen(Screen):
         self._sync_date_row()
 
     def _sync_date_row(self) -> None:
-        """Show All while a day is picked, Select outside select mode, each detached otherwise: hidden in place, a button
-        kept its room beside the heading (which wrapped) and its taps."""
-        shown = [(self._btn_show_all, self._filtered_date is not None), (self._btn_select, not self.session_list.select_mode)]
+        """Show All while a day is picked, the label filter, Select outside select mode, each detached otherwise: hidden
+        in place, a button kept its room beside the heading (which wrapped) and its taps."""
+        shown = [(self._btn_show_all, self._filtered_date is not None), (self._btn_label, True),
+                 (self._btn_select, not self.session_list.select_mode)]
         for btn, _show in shown:
             if btn.parent is not None:
                 self._date_row.remove_widget(btn)
@@ -351,7 +357,7 @@ class HistoryScreen(Screen):
             self._settled_log_ev = None
         self._current_header = header
         self._date_label.text = f"{self._heading(header)} ({format_count(len(sessions), 'session')})"
-        self.session_list.show(sessions)
+        self.session_list.show(sessions, empty_list_text(self._filtered_date is not None, bool(self._label_filter)))
         self._settled_log_ev = Clock.schedule_once(self._log_settled, 1.0)  # a method: Clock holds it weakly
 
     def _log_settled(self, _dt) -> None:
