@@ -71,6 +71,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - **History's empty list says why it is empty** (#169): the day picked, the label filter, both, or no sessions yet; it said "No sessions on this day" even with no day picked.
+- **The on-screen keyboard no longer covers the field you type in** (#167): on Android the screen slides up so the field stays above the keyboard, in popups too, such as the label list's field for a new label.
+  With Settings › Display › Rotate Screen at any angle but 0° the keyboard still covers it: the app then leaves the screen where it is.
 - **The Session screen's dashed line, with no session running, is the threshold the next session starts with** (#153): in Program mode it showed the Settings threshold, which a program ignores, until Start moved it to the first segment's target;
   after a program session, once that session left the screen (deleted from its end card), it still showed the program's target in Simple mode, until a new threshold or another profile reset it.
   It now follows a mode switch, a program you load or edit, and every session's end; in Program mode the Threshold slider no longer moves it, nor clears the last session from the screen.
