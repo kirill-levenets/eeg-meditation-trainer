@@ -34,6 +34,18 @@ def frames(n: int = 10) -> None:
         EventLoop.idle()
 
 
+SETTLE_FRAMES = 30  # arbitrary: ten times the most a text-size view's change took (3)
+
+
+def settle() -> None:
+    """Frames until no layout, texture or redraw is left due: as many as the change takes, not a fixed count."""
+    for _ in range(SETTLE_FRAMES):
+        EventLoop.idle()
+        if not any(not event.loop and event.timeout <= 0 for event in Clock.get_events()):  # before-frame ones too
+            return
+    raise AssertionError(f"still laying out after {SETTLE_FRAMES} frames")
+
+
 def drop_dead_widgets() -> None:
     """What earlier tests left: their pending Clock events run (one holds a TextInput, and through its parents a whole
     screen, strongly), then the garbage is collected, so a theme switch repaints no dead widget."""

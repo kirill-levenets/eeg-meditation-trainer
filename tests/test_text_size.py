@@ -58,10 +58,21 @@ from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
 from app.ui.widgets.popups import ThemedPopup
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
+from tests._app import drop_dead_widgets, settle
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"  # the source tree, from wherever pytest runs
 ROLES = {"DISPLAY": 48, "H1": 22, "H2": 16, "H3": 14, "BODY": 13, "SMALL": 11, "TINY": 9}
 LARGEST = max(scale for scale, _name in TEXT_SIZES)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def young_heap():
+    """What was alive before this file, left out of the collector's walks until its end: each test's collection then
+    walks what this file made, not every traceback Kivy leaks (conftest.py)."""
+    drop_dead_widgets()  # first: a frozen dead widget would stay registered, re-sized by every scale change
+    gc.freeze()
+    yield
+    gc.unfreeze()
 
 
 @pytest.fixture(autouse=True)
@@ -239,7 +250,7 @@ def test_a_row_keeps_its_label_centred_beside_its_controls_and_grows_when_it_wra
     for row, _check, _label in rows:
         stack.add_widget(row)
     phone.add_widget(stack)
-    _frames()
+    settle()
     (short, short_check, short_label), (long_row, long_check, long_label) = rows
     assert short.height == dp(36)
     assert short_label.center_y == pytest.approx(short.center_y, abs=1)  # level with its checkbox
@@ -254,7 +265,7 @@ def test_a_long_toast_wraps_within_the_window_at_the_largest_size():
     old = Window.size
     Window.size = (dp(392), dp(820))
     F.set_scale(LARGEST)
-    _frames()
+    settle()
     shown = []
     try:
         for text in (exists_message("M" * 40, 1, 2), "Notes saved"):
@@ -268,7 +279,7 @@ def test_a_long_toast_wraps_within_the_window_at_the_largest_size():
         for toast in shown:
             Window.remove_widget(toast)
         Window.size = old
-        _frames()
+        settle()
 
 
 def test_the_empty_lists_longest_message_wraps_whole_at_the_largest_size(phone):
@@ -280,7 +291,7 @@ def test_the_empty_lists_longest_message_wraps_whole_at_the_largest_size(phone):
     history.load_sessions([{"id": 1, "date_time": "2026-10-03T07:30:00", "duration": 600, "avg_shamatha": 60,
                             "session_name": "Mock", "labels": []}], keep_filter=True)
     history._on_day_tap("2026-10-03")
-    _frames()
+    settle()
     message = history.session_list._empty_label
     assert message.text == "No sessions on this day match the label filter"
     assert message.texture_size[0] <= message.width and message.height >= message.texture_size[1]
@@ -295,7 +306,7 @@ def test_the_history_heading_takes_the_rows_room_up_to_the_label_filter(phone):
     phone.add_widget(history)
     history.load_sessions([{"id": i, "date_time": "2026-10-03T07:30:00", "duration": 600, "avg_shamatha": 60,
                             "session_name": f"Mock {i}"} for i in range(242)])
-    _frames()
+    settle()
     label, row = history._date_label, history._date_row
     assert label.text == "All sessions (242 sessions)"
     assert label.right == pytest.approx(history._btn_label.x - row.spacing, abs=1)
@@ -423,11 +434,6 @@ def test_the_band_table_takes_the_new_size():
 
 
 
-def _frames(n: int = 6) -> None:
-    for _ in range(n):
-        EventLoop.idle()
-
-
 # The widest values the stats bar shows: a slot that can't hold one runs it into the next (#113).
 WIDE_SCORE = LiveScore(value=188, target=120, streak=3599, average=187.55, segmented=True, time_above=3599,
                        longest_streak=3599)
@@ -546,21 +552,21 @@ def _check_views(holder, check, switch: str = "", to: float = 1.0) -> list:
         widget = build()
         holder.clear_widgets()
         holder.add_widget(widget)
-        _frames()
+        settle()
         if switch == "before":
             F.set_scale(to)
-            _frames()
+            settle()
         for name, action in states(widget):
             if action:
                 action()
-                _frames()
+                settle()
             if switch == "after":
                 F.set_scale(to)
-                _frames()
+                settle()
             found.append(check(widget, where + name))
             if switch == "after":
                 F.set_scale(start)
-                _frames()
+                settle()
         F.set_scale(start)
     return found
 
@@ -640,13 +646,13 @@ def test_a_message_that_goes_leaves_no_room(phone):
     session.show_alert(ALERTS[0])
     settings.device.focus_device_section(PICK)
     settings.profile.picker.show_duplicate_error(2, LONG_NAME)
-    _frames()
+    settle()
     boxes = (session._alert_label, settings.device._device_picker_banner, settings.profile.picker._prompt)
     assert all(box.height > 0 for box in boxes)
     session.hide_alert()
     settings.device.clear_picker_banner()
     settings.profile.picker.clear()
-    _frames()
+    settle()
     assert [box.height for box in boxes] == [0, 0, 0]
 
 
@@ -661,7 +667,7 @@ def test_the_stats_bars_titles_and_values_keep_to_their_thirds(phone):
     screen.stats.update(WIDE_SCORE)
     for mode in ("live", "aggregate"):
         screen.stats.set_mode(mode)
-        _frames()
+        settle()
         for label in screen.stats._titles[1:] + screen.stats._values:
             assert _text_size_needed(label)[0] <= label.width + 1.5, (mode, label.text, label.width)
 
