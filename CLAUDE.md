@@ -269,7 +269,7 @@ a `Hook` on its class, plugged in with `wire()` and called when used, never read
 · legends `LegendBar`
 · file copy `copy_file_atomic`, a file the app writes `write_file_atomic`, a file exported to Documents `android_share.move_to_documents`
 · temp removal `discard_file`
-· in tests, the app `fresh_app` (the run's one built app, on a new profile) or `build_app(seed)` (a private one), a flow alone on `stub_context()`, a session by `tests/_app.py`'s helpers:
+· in tests, a Kivy timer's wait `KIVY_CLOCK.advance`, the app `fresh_app` (the run's one built app, on a new profile) or `build_app(seed)` (a private one), a flow alone on `stub_context()`, a session by `tests/_app.py`'s helpers:
   never `__new__` → [app-platform](docs/architecture/app-platform.md#tests).
 
 ## Documentation Rules

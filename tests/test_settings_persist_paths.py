@@ -5,29 +5,24 @@ import pytest
 
 import app.ui.app_manager as am
 import app.ui.user_settings as us
-from tests._app import drop_settle_triggers, frames, frames_until, setting_writes
-
-SETTLE_S = 0.05
+from tests._app import KIVY_CLOCK, frames, setting_writes
 
 
 @pytest.fixture
 def app(fresh_app, monkeypatch):
-    """The shared app with a short settle window; `app.writes` records its settings writes, `app.reports` its soft
-    errors."""
-    monkeypatch.setattr(us.UserSettings, "SETTLE_S", SETTLE_S)
-    drop_settle_triggers(fresh_app)  # made at the app's window, the profile's load's included (it applied its value)
+    """The shared app; `app.writes` records its settings writes, `app.reports` its soft errors."""
     app = fresh_app
     app.writes = setting_writes(app, monkeypatch)
     app.reports = []
     for module in (am, us):  # the batch save's, a single setting's
         monkeypatch.setattr(module, "report_soft_error", lambda label, detail="", **_: app.reports.append((label, detail)))
-    return app  # the shared app's rest drops this test's triggers: the next test's are made at the app's window
+    return app
 
 
 def _settled(app, key: str) -> list[str]:
-    """The values written for `key` once the settle window has passed."""
-    frames_until(lambda: any(k == key for k, _ in app.writes), 1.0)
-    frames_until(lambda: False, 2 * SETTLE_S)  # a second write would come by now
+    """The values written for `key` once the settle window has passed, and passed again: a second write would show."""
+    KIVY_CLOCK.advance(us.UserSettings.SETTLE_S)
+    KIVY_CLOCK.advance(us.UserSettings.SETTLE_S)
     return [v for k, v in app.writes if k == key]
 
 
@@ -76,7 +71,7 @@ def test_no_write_is_scheduled_while_settings_load(app):
     app._db.set_user_setting(app._current_user_id, "threshold", "90")
     app.writes.clear()
     app._activate_user(app._current_user_id)  # the load applies the value itself; nothing saves it back
-    frames_until(lambda: False, 4 * SETTLE_S)
+    KIVY_CLOCK.advance(us.UserSettings.SETTLE_S)
     assert app._settings_screen.threshold.value == 90 and app.writes == []
 
 
