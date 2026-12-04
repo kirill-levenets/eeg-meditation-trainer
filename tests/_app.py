@@ -2,7 +2,7 @@
 fixture hands the app-level tests. A flow on its own is built by its constructor with tests/_context.stub_context."""
 import gc
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 import pytest
@@ -10,7 +10,12 @@ from kivy.app import App
 from kivy.base import EventLoop
 from kivy.clock import Clock
 from kivy.core.window import Window
+from kivy.effects import kinetic
+from kivy.effects import scroll as scroll_effect
+from kivy.input import motionevent
+from kivy.input.postproc import doubletap, tripletap
 from kivy.uix.behaviors import ButtonBehavior
+from kivy.uix.behaviors import button as button_behavior
 from kivy.uix.label import Label
 from kivy.uix.modalview import ModalView
 from kivy.uix.popup import Popup
@@ -43,10 +48,13 @@ def frames_until(done, seconds: float = 3.0) -> None:
         time.sleep(0.002)  # what is waited for is mostly another thread's work: spinning frames takes its CPU
 
 
+FRAME_S = 1 / 60  # Kivy's frame: its default cap, and the frame its fling physics are tuned to (std_dt)
+
+
 class KivyClock:
-    """The time Kivy's Clock reads in tests, from this module's import to the run's end: real time plus how far tests
-    moved it on. A test moves it with `advance` instead of waiting for a Clock timer: no real time passes, and no slow
-    frame makes the timer late."""
+    """The time Kivy reads in tests, from this module's import to the run's end: real time plus how far tests moved it
+    on. A test moves it with `advance` or `run` instead of waiting for a Clock timer or a glide: no real time passes,
+    and no slow frame makes the timer late."""
 
     def __init__(self) -> None:
         if Clock._max_fps:  # a held Clock never reaches the next frame's time: every frame would sleep forever
@@ -55,6 +63,9 @@ class KivyClock:
         self._ahead = 0.0  # how far tests moved the Clock past real time
         self._held: float | None = None  # the Clock's time while `held`
         Clock.time = self.time
+        # They read Python's clock: a touch's times, a double or triple tap's, a flick's speed, a press's least show.
+        for module in (motionevent, doubletap, tripletap, kinetic, scroll_effect, button_behavior):
+            module.time = self.time
 
     def time(self) -> float:
         return self._real() + self._ahead if self._held is None else self._held
@@ -66,6 +77,15 @@ class KivyClock:
         else:
             self._held += seconds
         EventLoop.idle()
+
+    def run(self, seconds: float, until: Callable[[], bool] = lambda: False) -> None:
+        """Frames FRAME_S apart for `seconds`, or until `until()`: a glide or a flick moves as in the app, at once.
+        The last frame ends at `seconds` exactly: a gesture's touches stay as far apart as the test spaced them."""
+        done = 0.0
+        while not until() and done < seconds:
+            step = min(FRAME_S, seconds - done)
+            done += step
+            self.advance(step)
 
     @contextmanager
     def held(self) -> Iterator[None]:

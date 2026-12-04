@@ -1,7 +1,5 @@
 """A swipe, a mouse drag or the mouse wheel anywhere in Settings scrolls Settings, inside an open fold too, and a tap
 there still lands: Settings is the one scroll view, a fold lays its content out at full height in it (#124)."""
-import time
-
 import pytest
 from kivy.base import EventLoop
 from kivy.core.window import Window
@@ -10,6 +8,7 @@ from kivy.tests.common import UnitTestTouch
 from kivy.uix.floatlayout import FloatLayout
 
 from app.ui.settings_screen import SettingsScreen
+from tests._app import KIVY_CLOCK
 
 PROFILES = [{"id": i, "name": f"Mock profile {i}"} for i in range(1, 4)]
 
@@ -17,14 +16,6 @@ PROFILES = [{"id": i, "name": f"Mock profile {i}"} for i in range(1, 4)]
 def _frames(n: int = 6) -> None:
     for _ in range(n):
         EventLoop.idle()
-
-
-def _wait(seconds: float) -> None:
-    """Frames for this long: a scroll view decides between a tap and a drag, and a flick settles, on the clock."""
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        EventLoop.idle()
-        time.sleep(0.01)
 
 
 def _shown(width, height):
@@ -39,18 +30,21 @@ def _shown(width, height):
 
 @pytest.fixture
 def settings():
-    """Settings on a phone held sideways (740 x 360 dp): an open Threshold fold is taller than the screen."""
-    holder, screen = _shown(740, 360)
-    yield screen
-    Window.remove_widget(holder)
+    """Settings on a phone held sideways (740 x 360 dp): an open Threshold fold is taller than the screen. The Clock
+    moves only by the test's frames: a scroll view decides between a tap and a drag, and a flick settles, on it."""
+    with KIVY_CLOCK.held():
+        holder, screen = _shown(740, 360)
+        yield screen
+        Window.remove_widget(holder)
 
 
 @pytest.fixture
 def tall_settings():
     """Settings on a phone held upright (360 x 600 dp): with every fold closed the page is shorter than the screen."""
-    holder, screen = _shown(360, 600)
-    yield screen
-    Window.remove_widget(holder)
+    with KIVY_CLOCK.held():
+        holder, screen = _shown(360, 600)
+        yield screen
+        Window.remove_widget(holder)
 
 
 def _fold(screen, title):
@@ -83,10 +77,10 @@ def _drag(x, y, dy):
     touch = UnitTestTouch(x, y)
     touch.touch_down()
     for k in range(1, 13):
-        _wait(0.01)
+        KIVY_CLOCK.run(0.01)
         touch.touch_move(x, y + dy * k / 12)
     touch.touch_up()
-    _wait(0.6)
+    KIVY_CLOCK.run(0.6)
 
 
 def _wheel(x, y, button):
@@ -95,15 +89,15 @@ def _wheel(x, y, button):
     touch.button = button
     touch.touch_down()
     touch.touch_up()
-    _wait(0.6)
+    KIVY_CLOCK.run(0.6)
 
 
 def _tap(x, y, after: float = 0.5):
     touch = UnitTestTouch(x, y)
     touch.touch_down()
-    _wait(0.03)
+    KIVY_CLOCK.run(0.03)
     touch.touch_up()
-    _wait(after)
+    KIVY_CLOCK.run(after)
 
 
 @pytest.mark.parametrize(("dy", "way"), [(dp(80), "down the page"), (-dp(80), "up the page")])

@@ -1,8 +1,6 @@
 """A long list's jump circles (#125): centred over the bottom of Settings and of History's session list, up while more
 than a screen below the top, down while more than a screen above the end, neither for a list that fits; a tap jumps,
 and the list's end has room to scroll its last row out from under them."""
-import time
-
 import pytest
 from kivy.base import EventLoop
 from kivy.core.window import Window
@@ -12,7 +10,8 @@ from kivy.uix.floatlayout import FloatLayout
 
 from app.ui.history_screen import HistoryScreen
 from app.ui.widgets.scroll_jump import GAP, GLIDE_S, SIDE, ScrollJump
-from tests.test_settings_scroll import _fold, _frames, _shown, _tap, _wait
+from tests._app import KIVY_CLOCK
+from tests.test_settings_scroll import _fold, _frames, _shown, _tap
 
 
 def _jump(widget) -> ScrollJump:
@@ -29,28 +28,31 @@ def _shown_circles(jump: ScrollJump) -> list[str]:
 
 @pytest.fixture
 def settings():
-    """Settings on a phone held upright (360 x 600 dp) with Help & Troubleshooting open: several screens long."""
-    holder, screen = _shown(360, 600)
-    _fold(screen, "Help & Troubleshooting").open()
-    _frames()
-    yield screen
-    Window.remove_widget(holder)
+    """Settings on a phone held upright (360 x 600 dp) with Help & Troubleshooting open: several screens long. The
+    Clock moves only by the test's frames: a glide and a fling move on it."""
+    with KIVY_CLOCK.held():
+        holder, screen = _shown(360, 600)
+        _fold(screen, "Help & Troubleshooting").open()
+        _frames()
+        yield screen
+        Window.remove_widget(holder)
 
 
 @pytest.fixture
 def history():
     """History's session list, 40 sessions long, on a phone held upright."""
     EventLoop.ensure_window()
-    holder = FloatLayout(size_hint=(None, None), size=(dp(360), dp(640)))
-    screen = HistoryScreen()
-    holder.add_widget(screen)
-    Window.add_widget(holder)
-    screen.session_list.show([{"id": i, "date_time": f"2026-11-{28 - i // 2:02d} {'07:12' if i % 2 else '21:40'}:00",
-                               "duration": 1200, "avg_shamatha": 60.0, "time_above_threshold": 300,
-                               "longest_streak": 60, "session_name": ""} for i in range(40)], "No sessions yet")
-    _frames()
-    yield screen
-    Window.remove_widget(holder)
+    with KIVY_CLOCK.held():
+        holder = FloatLayout(size_hint=(None, None), size=(dp(360), dp(640)))
+        screen = HistoryScreen()
+        holder.add_widget(screen)
+        Window.add_widget(holder)
+        screen.session_list.show([{"id": i, "date_time": f"2026-11-{28 - i // 2:02d} {'07:12' if i % 2 else '21:40'}:00",
+                                   "duration": 1200, "avg_shamatha": 60.0, "time_above_threshold": 300,
+                                   "longest_streak": 60, "session_name": ""} for i in range(40)], "No sessions yet")
+        _frames()
+        yield screen
+        Window.remove_widget(holder)
 
 
 @pytest.mark.parametrize(("scroll_y", "circles"), [(1, ["down"]), (0.5, ["up", "down"]), (0, ["up"])])
@@ -112,7 +114,7 @@ def test_at_the_end_the_last_row_clears_the_circles(request, where):
     screen = request.getfixturevalue(where)
     jump = _jump(screen)
     jump._view.scroll_y = 0
-    _wait(0.3)
+    KIVY_CLOCK.run(0.3)
     if where == "settings":
         last = _lowest([screen._accordion.children[0]])  # Help & Troubleshooting, open
     else:
@@ -129,20 +131,13 @@ def test_a_jump_tapped_while_the_list_still_flings_lands_at_the_top(settings):
     touch = UnitTestTouch(x, y)
     touch.touch_down()
     for k in range(1, 7):  # a quick flick up the page
-        _wait(0.01)
+        KIVY_CLOCK.run(0.01)
         touch.touch_move(x, y + dp(240) * k / 6)
     touch.touch_up()
-    _wait(0.05)
+    KIVY_CLOCK.run(0.05)
     assert abs(view.effect_y.velocity) > 100  # still flinging
     _tap_circle(jump.up)
     assert view.scroll_y == pytest.approx(1, abs=0.01)
-
-
-def _until(done, seconds: float = 1.5) -> None:
-    """Frames until `done()`, at most `seconds`: a condition, not a fixed time, so a slow frame can't skip past it."""
-    end = time.monotonic() + seconds
-    while not done() and time.monotonic() < end:
-        _frames(1)
 
 
 def test_a_jump_glides_rather_than_snaps(settings):
@@ -151,7 +146,7 @@ def test_a_jump_glides_rather_than_snaps(settings):
     _frames()
     seen = []
     _tap(*jump.down.to_window(*jump.down.center), after=0)
-    _until(lambda: seen.append(view.scroll_y) or view.scroll_y < 0.01)
+    KIVY_CLOCK.run(1.5, until=lambda: seen.append(view.scroll_y) or view.scroll_y < 0.01)
     assert any(0.02 < y < 0.98 for y in seen), f"no frame between the top and the end: {seen[:5]}"
     assert view.scroll_y == pytest.approx(0, abs=0.01)
 
@@ -161,20 +156,20 @@ def test_a_finger_on_the_list_stops_a_glide(settings):
     view.scroll_y = 1
     _frames()
     _tap(*jump.down.to_window(*jump.down.center), after=0)
-    _until(lambda: view.scroll_y < 0.9)  # on its way
+    KIVY_CLOCK.run(1.5, until=lambda: view.scroll_y < 0.9)  # on its way
     touch = UnitTestTouch(*view.to_window(view.center_x, view.center_y))
     touch.touch_down()
     caught = view.scroll_y
-    _wait(GLIDE_S)
+    KIVY_CLOCK.run(GLIDE_S)
     touch.touch_up()
-    _wait(0.3)
+    KIVY_CLOCK.run(0.3)
     assert caught > 0.02 and view.scroll_y == pytest.approx(caught, abs=0.02)
 
 
 def test_a_new_history_list_during_a_glide_starts_at_the_top(history):
     jump, rv = _jump(history), history.session_list._rv
     _tap(*jump.down.to_window(*jump.down.center), after=0)
-    _until(lambda: rv.scroll_y < 0.9)
+    KIVY_CLOCK.run(1.5, until=lambda: rv.scroll_y < 0.9)
     history.session_list.show(list(history.session_list.shown), "No sessions yet")  # a reload: a session saved or deleted meanwhile
-    _wait(GLIDE_S + 0.2)
+    KIVY_CLOCK.run(GLIDE_S + 0.2)
     assert rv.scroll_y == pytest.approx(1, abs=0.01)
