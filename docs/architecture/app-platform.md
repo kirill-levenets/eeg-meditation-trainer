@@ -131,13 +131,15 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `tests/test_real_constructors.py` fails on any `__new__(` call in a test.
   A tick run with the main thread held shows what a locked phone does; `frames()` is the unlock.
   `tests/test_app_build.py` and `tests/test_session_runner.py` run mock sessions on their real runner.
-- A test moves Kivy's Clock past a timer (a settle window, a delayed reveal, a scroll view's timeout) instead of waiting for it:
-  `KIVY_CLOCK` (`tests/_app.py`) is the time the Clock reads, and `KIVY_CLOCK.advance(seconds)` runs what is due by then in one frame.
+- A test moves Kivy's time past a timer (a settle window, a delayed reveal, a scroll view's timeout) or a glide instead of waiting for it:
+  `KIVY_CLOCK` (`tests/_app.py`) is the time the Clock reads, and so are the touches' times, a double or triple tap's, a flick's speed and a pressed button's minimum show, which Kivy reads from Python's clock.
+  `KIVY_CLOCK.advance(seconds)` runs what is due by then in one frame;
+  `KIVY_CLOCK.run(seconds, until=...)` runs frames 1/60 s apart (Kivy's default frame, the one its fling physics are tuned to), so a glide, a fling or a gesture's touches move as in the app, with no real wait.
   A fixed real-time wait costs its length on every run and races the frames: one slow frame on a loaded full suite lands the timer after the wait has ended.
   `KIVY_CLOCK.held()` stops real time from counting, for a test that checks a timer is not yet due.
-  `KIVY_CLOCK` replaces the Clock's time from the import of `tests/_app.py` to the run's end, and an advance outside `held()` keeps the Clock that far ahead of real time: a timer armed before it and still pending comes due that much sooner.
+  `KIVY_CLOCK` replaces Kivy's time (the Clock's and those readers') from the import of `tests/_app.py` to the run's end, and an advance outside `held()` keeps the Clock that far ahead of real time: a timer armed before it and still pending comes due that much sooner.
   It needs `KCFG_GRAPHICS_MAXFPS=0`: with a frame cap, a held Clock never reaches the next frame's time.
-  The scroll tests (`test_settings_scroll.py`, `test_scroll_jump.py`) still wait in real time: Kivy's touches and a flick's speed read Python's clock, not Kivy's.
+  The scroll tests (`test_settings_scroll.py`, `test_scroll_jump.py`) run held from their fixture on: a gesture is the same frames on every run.
 - `tests/test_silent_failure_guardrail.py` is an AST guardrail run on every `pytest` (issue #29 invariant): it scans `app/` and fails on
   a **silent user-gate return** (`if not self._current_user_id: return/pass`, or through a local alias of it, with no user-feedback call)
   or a **discarded bool-returning DB write** (the result of a public `DatabaseManager` method annotated to return a bool, e.g. `add_saved_program`, ignored).
