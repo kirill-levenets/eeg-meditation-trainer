@@ -47,7 +47,7 @@ def history():
     Window.add_widget(holder)
     screen.session_list.show([{"id": i, "date_time": f"2026-11-{28 - i // 2:02d} {'07:12' if i % 2 else '21:40'}:00",
                                "duration": 1200, "avg_shamatha": 60.0, "time_above_threshold": 300,
-                               "longest_streak": 60, "session_name": ""} for i in range(40)])
+                               "longest_streak": 60, "session_name": ""} for i in range(40)], "No sessions yet")
     _frames()
     yield screen
     Window.remove_widget(holder)
@@ -175,6 +175,6 @@ def test_a_new_history_list_during_a_glide_starts_at_the_top(history):
     jump, rv = _jump(history), history.session_list._rv
     _tap(*jump.down.to_window(*jump.down.center), after=0)
     _until(lambda: rv.scroll_y < 0.9)
-    history.session_list.show(list(history.session_list.shown))  # a reload: a session saved or deleted meanwhile
+    history.session_list.show(list(history.session_list.shown), "No sessions yet")  # a reload: a session saved or deleted meanwhile
     _wait(GLIDE_S + 0.2)
     assert rv.scroll_y == pytest.approx(1, abs=0.01)

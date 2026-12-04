@@ -271,6 +271,21 @@ def test_a_long_toast_wraps_within_the_window_at_the_largest_size():
         _frames()
 
 
+def test_the_empty_lists_longest_message_wraps_whole_at_the_largest_size(phone):
+    F.set_scale(LARGEST)
+    phone.width = dp(360)
+    history = HistoryScreen()
+    phone.add_widget(history)
+    history.set_label_filter({1: "Spare"})
+    history.load_sessions([{"id": 1, "date_time": "2026-10-03T07:30:00", "duration": 600, "avg_shamatha": 60,
+                            "session_name": "Mock", "labels": []}], keep_filter=True)
+    history._on_day_tap("2026-10-03")
+    _frames()
+    message = history.session_list._empty_label
+    assert message.text == "No sessions on this day match the label filter"
+    assert message.texture_size[0] <= message.width and message.height >= message.texture_size[1]
+
+
 def test_the_history_heading_takes_the_rows_room_up_to_the_label_filter(phone):
     """Without a day picked there is no Show All beside it. At the largest size on a 392 dp phone "All sessions
     (242 sessions)" wraps beside Label and Select, whole, and the row grows with it, both buttons centred on it."""

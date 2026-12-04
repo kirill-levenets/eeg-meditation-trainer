@@ -36,6 +36,13 @@ NO_LABEL = "no label"  # the label filter's key for the sessions that carry none
 _LABEL_BUTTON_MAX = dp(150)  # a long label's name is cut in the button: the heading beside it keeps its room
 
 
+def empty_list_text(day_picked: bool, labels_picked: bool) -> str:
+    """Why the list is empty, in the words of what filters it."""
+    if labels_picked:
+        return "No sessions on this day match the label filter" if day_picked else "No sessions match the label filter"
+    return "No sessions on this day" if day_picked else "No sessions yet"
+
+
 class HistoryScreen(Screen):
     """The sessions History holds (`load_sessions`, kept current in place), the label and the day the list is filtered
     to: the one owner of all three, which the chart area and the session list show."""
@@ -350,7 +357,7 @@ class HistoryScreen(Screen):
             self._settled_log_ev = None
         self._current_header = header
         self._date_label.text = f"{self._heading(header)} ({format_count(len(sessions), 'session')})"
-        self.session_list.show(sessions)
+        self.session_list.show(sessions, empty_list_text(self._filtered_date is not None, bool(self._label_filter)))
         self._settled_log_ev = Clock.schedule_once(self._log_settled, 1.0)  # a method: Clock holds it weakly
 
     def _log_settled(self, _dt) -> None:

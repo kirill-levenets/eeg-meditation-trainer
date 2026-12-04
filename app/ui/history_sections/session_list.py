@@ -21,7 +21,7 @@ from app.ui.session_labels import (
     session_stats_line,
     session_title,
 )
-from app.ui.theme import ICONS_AVAILABLE, C, Card, F, Icons, S, ThemedLabel, text_fills_box
+from app.ui.theme import ICONS_AVAILABLE, C, Card, F, Icons, S, ThemedLabel, fit_height_to_text, text_fills_box
 from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.scroll_jump import ScrollJump
 from app.ui.widgets.styled_button import StyledButton
@@ -180,8 +180,8 @@ class SessionList(BoxLayout):
         self._selected_ids: set[int] = set()
         self._renaming_sid: int | None = None
         self._build_rename_row()
-        self._empty_label = ThemedLabel(text="No sessions on this day", font_size=F.BODY, color=C.TEXT_MUTED,
-                                        size_hint_y=None, height=dp(40))
+        self._empty_label = ThemedLabel(font_size=F.BODY, color=C.TEXT_MUTED, size_hint_y=None, halign="center")
+        fit_height_to_text(self._empty_label, extra=dp(16))
         self._rv = _SessionRecycleView(self)
         self._rv.layout_manager.bind(on_touch_down=self._list_touch_down)
         self._jump = ScrollJump(self._rv, self._rv.layout_manager)
@@ -193,8 +193,10 @@ class SessionList(BoxLayout):
     def shown(self) -> list[dict]:
         return self._shown
 
-    def show(self, sessions: list[dict]) -> None:
-        """A new list, from the top: one data item per session, rows built only for what fits on screen."""
+    def show(self, sessions: list[dict], empty_text: str) -> None:
+        """A new list, from the top: one data item per session, rows built only for what fits on screen; with none,
+        `empty_text` says why."""
+        self._empty_label.text = empty_text
         # A new list starts at the top, at rest: reset the effect itself (pixels, velocity, overscroll) —
         # setting scroll_y alone was overwritten by a fling still in flight, as it would be by a jump's glide.
         self._jump.stop()

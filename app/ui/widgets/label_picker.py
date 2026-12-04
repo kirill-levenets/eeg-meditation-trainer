@@ -12,7 +12,7 @@ from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.styled_button import StyledButton, cancel_button
 
 ALL, SOME = "all", "some"  # a row's mark: every session it labels carries it (or the filter has it), or some do
-MAX_NAME = 40  # arbitrary; ~30 characters fill a row's line on a 392 dp phone at normal text size, so a name takes 2
+MAX_NAME = 40  # arbitrary; on a 392 dp phone ~30 characters fill a row's line at Larger text, ~45 at Normal: 2 lines
 _MARKS = {ALL: Icons.CHECK, SOME: Icons.MINUS}
 _ROW_H = dp(40)  # a row's least height: it grows with a name that wraps, at any text size
 

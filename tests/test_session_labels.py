@@ -254,6 +254,26 @@ def _line(app_, key):
     return next(line for line in _lines(app_) if line.picker_key == key)
 
 
+def test_an_empty_list_says_what_filters_it(labelled):
+    screen = labelled._history_screen
+    message = screen.session_list._empty_label
+    spare = labelled._db.labels.create(labelled._current_user_id, "Spare")
+    labelled._labels._changed()
+    screen.set_label_filter({spare: "Spare"})
+    frames()
+    assert _listed(labelled) == [] and message.parent is not None and message.text == "No sessions match the label filter"
+    day = screen.all_sessions[0]["date_time"][:10]
+    screen._on_day_tap(day)
+    assert message.text == "No sessions on this day match the label filter"
+    screen.set_label_filter({})
+    assert _listed(labelled) and message.parent is None
+    screen._on_day_tap("2020-01-01")
+    assert message.parent is not None and message.text == "No sessions on this day"
+    screen._reset_filter()
+    screen.load_sessions([])  # a profile with none; the next test's fixture reloads the profile's own
+    assert message.parent is not None and message.text == "No sessions yet"
+
+
 def test_the_label_filter_sits_beside_select(labelled):
     screen = labelled._history_screen
     screen._reset_filter()

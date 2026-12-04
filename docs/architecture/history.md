@@ -95,7 +95,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   For sessions a label's row is marked by how many of them carry it (a tick: all, a dash: some), and a tap puts it on all of them, or takes it off when all carry it.
   A typed name adds a label and puts it on them; a name a label already has, in any case, puts that label on them and a toast says so (`exists_message`: "'Morning' already exists: both sessions have it now").
   A rename to a name another label has (in any case) is refused with a message; a delete asks first and its sessions stay; a rename or delete of a filtering label renames it in the filter and the list's ticks, or takes it out of both (`_filters_follow`, which hands History's new filter to `_changed` to apply with the labels).
-  A name stops at `MAX_NAME` (40 characters, arbitrary: about 30 fill one line of a row on a 392 dp phone, so 40 stays within two) while it is typed or pasted, in the New label field and the rename; a longer name from the old free-text tags stays as it is.
+  A name stops at `MAX_NAME` (40 characters, arbitrary: on a 392 dp phone about 30 fill one line of a row at Larger text and about 45 at Normal, so 40 stays within two) while it is typed or pasted, in the New label field and the rename; a longer name from the old free-text tags stays as it is.
   No count is capped: a label is one row and each pairing one row, the detail's chips wrap onto more lines, and a History row shows what fits on its line and then an ellipsis.
   `LabelPicker` (`app/ui/widgets/label_picker.py`) builds its rows once per set of labels: a tap that changes only marks and counts (`show` with the same keys and names) updates each row's text and glyph in place, so a tap's cost doesn't grow with the list; an add, a rename or a delete rebuilds them.
   Every row keeps the mark's slot whether marked or not (`StyledButton`'s `icon_slot`), its name left-aligned in one weight, so a tap moves no name; a row grows with a name that wraps (`grows`).
@@ -143,6 +143,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `_sync_date_row` lays out the list heading's row: Show All attached only while a day is picked, Select only outside select mode, each detached otherwise;
   a button hidden in place would keep its room beside the heading, which then wraps, and its taps.
   `SessionList.show` sets `_shown` even for an empty list (then `_empty_label` shows): a stale `_shown` would let Select show and export the previous profile's sessions.
+  The empty list's message comes from History (`empty_list_text`): what filters it, the day, the label filter or both, or "No sessions yet"; it wraps at a larger text size.
   `_log_list_state` logs the session count, the row widgets, list and viewport height, `scroll_y`, the scroll effect's value, bounds and velocity, `chart_h`, `chart_w` and `page_h`, 1 s after a new list (`settled`, cancelled by the next list).
   `chart_h` is the chart row, the chart's height plus, upright, the period row's (`_PERIOD_H`, 28 dp): the bars' fixed 132 dp, the calendar's width-derived (~150 dp upright).
   `chart_w` is the calendar's width: Kivy's default 100, or 0, while the 14-day bars are shown, since the calendar is then detached.

@@ -70,6 +70,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **History's empty list says why it is empty** (#169): the day picked, the label filter, both, or no sessions yet; it said "No sessions on this day" even with no day picked.
 - **The Session screen's dashed line, with no session running, is the threshold the next session starts with** (#153): in Program mode it showed the Settings threshold, which a program ignores, until Start moved it to the first segment's target;
   after a program session, once that session left the screen (deleted from its end card), it still showed the program's target in Simple mode, until a new threshold or another profile reset it.
   It now follows a mode switch, a program you load or edit, and every session's end; in Program mode the Threshold slider no longer moves it, nor clears the last session from the screen.
