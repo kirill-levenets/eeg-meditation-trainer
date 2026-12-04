@@ -140,6 +140,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `KIVY_CLOCK` replaces Kivy's time (the Clock's and those readers') from the import of `tests/_app.py` to the run's end, and an advance outside `held()` keeps the Clock that far ahead of real time: a timer armed before it and still pending comes due that much sooner.
   It needs `KCFG_GRAPHICS_MAXFPS=0`: with a frame cap, a held Clock never reaches the next frame's time.
   The scroll tests (`test_settings_scroll.py`, `test_scroll_jump.py`) run held from their fixture on: a gesture is the same frames on every run.
+- A test that reads a layout waits for it with `settle()` (`tests/_app.py`): frames until no one-shot Clock event (a layout, a texture, a redraw) is due, failing after 30.
+  A fixed count of frames pays for every frame on every change, and a text-size view's change settles in one to three.
+  A timed event (a scroll bar's fade, a toast's dismissal) is not waited for: a test that needs it moves the Clock past it.
+- `test_text_size.py` collects the garbage before each test, because a scale change re-sizes every themed widget not yet collected, dead ones included.
+  It freezes what was alive before the file (`gc.freeze()` after `drop_dead_widgets()`, undone at its end), so each collection walks only what the file made, not every traceback Kivy has leaked by then.
 - `tests/test_silent_failure_guardrail.py` is an AST guardrail run on every `pytest` (issue #29 invariant): it scans `app/` and fails on
   a **silent user-gate return** (`if not self._current_user_id: return/pass`, or through a local alias of it, with no user-feedback call)
   or a **discarded bool-returning DB write** (the result of a public `DatabaseManager` method annotated to return a bool, e.g. `add_saved_program`, ignored).
