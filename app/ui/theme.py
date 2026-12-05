@@ -14,6 +14,7 @@ from kivy.properties import ListProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
+from kivy.uix.widget import Widget
 
 from app.logger import logger
 from app.ui.kivy_providers import clipboard_without_commands
@@ -220,8 +221,75 @@ class ThemeColor(tuple):
         return color
 
 
+def _top(widget):
+    """The window, for a widget on it; otherwise the top of the detached tree the widget is in."""
+    while widget.parent is not None and widget.parent is not widget:  # the window is its own parent
+        widget = widget.parent
+    return widget
+
+
+def _run(callback, change: str) -> None:
+    try:
+        callback()
+    except Exception:
+        logger.exception("%s listener %r failed", change, callback)
+
+
+class _OffWindow:
+    """A change for widgets off the window (another screen, a folded section, a closed popup) waits until their tree is
+    next attached to it, and is applied then, before that frame is drawn: re-rendering the text of every screen at once
+    froze a phone for a second. A widget moved out of a detached tree straight onto the window waits for that tree."""
+
+    def __init__(self) -> None:
+        self._due = weakref.WeakKeyDictionary()  # widget -> its listeners due, in order (a dict used as an ordered set)
+        self._waiting = weakref.WeakKeyDictionary()  # a detached tree's top -> its widgets due a change
+
+    def defer(self, widget, listener=None) -> bool:
+        """Whether `widget` is off the window; if it is, its roles, sizes and `listener` (a Listeners entry) wait."""
+        due = self._due.get(widget)
+        if due is None:
+            top = _top(widget)
+            if top.get_root_window() is not None:
+                return False
+            due = self._due[widget] = {}
+            self._wait(top, widget)
+        if listener is not None:
+            due[listener] = None
+        return True
+
+    def _wait(self, top, widget) -> None:
+        group = self._waiting.get(top)
+        if group is None:
+            group = self._waiting[top] = weakref.WeakSet()
+            top.fbind("parent", self._attached)
+        group.add(widget)
+
+    def _attached(self, top, _parent) -> None:
+        """`top` was added to a parent: what of its tree is now on the window takes the change; the rest waits on."""
+        top.funbind("parent", self._attached)
+        shown = []
+        for widget in list(self._waiting.pop(top, ())):
+            top_now = _top(widget)
+            if top_now.get_root_window() is None:
+                self._wait(top_now, widget)
+            else:
+                shown.append((widget, self._due.pop(widget, {})))
+        for widget, _listeners in shown:
+            C._apply(widget)
+            F._apply(widget)
+        for _widget, listeners in shown:  # after every role and size, as on a change
+            for get in listeners:
+                callback = get()
+                if callback is not None:
+                    _run(callback, "Waiting")
+
+
+_OFF_WINDOW = _OffWindow()
+
+
 class Listeners(dict):
-    """Callbacks run after a change, once each; a bound method is held weakly so it never keeps its widget alive."""
+    """Callbacks run after a change, once each; a bound method is held weakly so it never keeps its widget alive, and a
+    widget's waits until the widget is on the window (_OffWindow)."""
 
     def add(self, callback) -> None:
         if isinstance(callback, types.MethodType):
@@ -238,17 +306,18 @@ class Listeners(dict):
             callback = get()
             if callback is None:
                 continue
-            try:
-                callback()
-            except Exception:
-                logger.exception("%s listener %r failed", change, callback)
+            owner = getattr(callback, "__self__", None)
+            if isinstance(owner, Widget) and _OFF_WINDOW.defer(owner, get):
+                continue
+            _run(callback, change)
 
 
 class _ColorAccessor:
     """The active palette as attributes (C.PRIMARY, C.BG, ...), swappable at runtime.
 
     A colour read from it carries its role. A theme switch re-applies every role a themed widget property
-    (ThemedMixin) or a ThemedColor was given, then calls the listeners for bespoke repaints.
+    (ThemedMixin) on the window or a ThemedColor was given, then calls the listeners for bespoke repaints; a widget off
+    the window takes it as it is attached (_OffWindow).
     """
 
     def __init__(self):
@@ -270,16 +339,13 @@ class _ColorAccessor:
             raise AttributeError(f"No color '{name}' in theme")
 
     def set_theme(self, name: str) -> None:
-        """Switch the active palette, re-apply every themed colour, then notify listeners."""
+        """Switch the active palette, re-apply the themed colours (on the window: _OffWindow), then notify listeners."""
         if name not in THEMES or name == self._name:
             return
         self._use(name)
-        for widget, roles in list(self._roles.items()):
-            try:
-                for prop, role in list(roles.items()):
-                    setattr(widget, prop, self._palette[role])
-            except Exception:
-                logger.exception("Theme repaint of %r failed", widget)
+        for widget in list(self._roles.keys()):
+            if not _OFF_WINDOW.defer(widget):
+                self._apply(widget)
         for instr in list(self._canvas_colors):
             instr.rgba = self._rgba(instr.role, instr.pinned_alpha)
         self._listeners.notify("Theme")
@@ -287,6 +353,14 @@ class _ColorAccessor:
     def add_listener(self, callback) -> None:
         """Call back after every theme switch (Listeners)."""
         self._listeners.add(callback)
+
+    def _apply(self, widget) -> None:
+        """`widget`'s colour properties in the palette in use."""
+        try:
+            for prop, role in list(self._roles.get(widget, {}).items()):
+                setattr(widget, prop, self._palette[role])
+        except Exception:
+            logger.exception("Theme repaint of %r failed", widget)
 
     def resolve(self, color):
         """A colour to draw now: a palette colour in the current palette (even one read before a switch, e.g. a
@@ -331,7 +405,8 @@ class FontSize(float):
 
 
 class F:
-    """Font sizes at the text size in use; a change re-applies them to themed widgets, then runs the listeners."""
+    """Font sizes at the text size in use; a change re-applies them to themed widgets (on the window: _OffWindow), then
+    runs the listeners."""
     _BASE = {
         "DISPLAY": 48,  # timer countdown
         "H1": 22,       # screen title
@@ -373,13 +448,19 @@ class F:
             return
         cls.SCALE = scale
         cls._set_roles()
-        for widget, sized in list(cls._sized.items()):
-            try:
-                for prop, (base, cap) in list(sized.items()):
-                    setattr(widget, prop, FontSize(base, cap))
-            except Exception:
-                logger.exception("Text size change of %r failed", widget)
+        for widget in list(cls._sized.keys()):
+            if not _OFF_WINDOW.defer(widget):
+                cls._apply(widget)
         cls._listeners.notify("Text size")
+
+    @classmethod
+    def _apply(cls, widget) -> None:
+        """`widget`'s font sizes at the text size in use."""
+        try:
+            for prop, (base, cap) in list(cls._sized.get(widget, {}).items()):
+                setattr(widget, prop, FontSize(base, cap))
+        except Exception:
+            logger.exception("Text size change of %r failed", widget)
 
     @classmethod
     def _set_roles(cls) -> None:

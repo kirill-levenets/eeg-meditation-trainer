@@ -107,3 +107,25 @@ def test_a_resize_leaves_one_set_of_cells_and_labels(mounted):
     assert len(labels) == len(set(labels)) == 4 + 4  # M, W, F, S and Jul to Oct
     cells = [i for i in chart.canvas.children if isinstance(i, RoundedRectangle)]
     assert len(cells) == len(chart._cell_positions) == 124  # 8 Jun to today, one cell each
+
+
+@pytest.mark.parametrize("chart_class", [CalendarHeatmap, Last14DaysBars])
+def test_a_move_draws_again_with_the_same_labels(mounted, chart_class):
+    """A new label renders its text anew, and a chart draws again at each size, position, data, theme and text size
+    change: a draw gives its labels their texts and places instead."""
+    chart = mounted(chart_class)
+    before = {id(lb): lb.x for lb in _labels(chart)}
+    chart.x += dp(10)
+    after = {id(lb): lb.x for lb in _labels(chart)}
+    assert after.keys() == before.keys()
+    assert all(after[k] == pytest.approx(x + dp(10)) for k, x in before.items())
+
+
+def test_a_draw_with_fewer_texts_detaches_the_labels_it_no_longer_needs(mounted):
+    chart = mounted(Last14DaysBars)
+    before = _labels(chart)
+    chart.set_data({"2026-10-07": 55.0})  # two scores fewer
+    after = _labels(chart)
+    assert len(after) == len(before) - 2 and {id(lb) for lb in after} <= {id(lb) for lb in before}
+    texts = {lb.text for lb in after}
+    assert "55" in texts and not texts & {"62", "81", "40"}

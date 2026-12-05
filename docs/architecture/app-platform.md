@@ -147,8 +147,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - A test that reads a layout waits for it with `settle()` (`tests/_app.py`): frames until no one-shot Clock event (a layout, a texture, a redraw) is due, failing after 30.
   A fixed count of frames pays for every frame on every change, and a text-size view's change settles in one to three.
   A timed event (a scroll bar's fade, a toast's dismissal) is not waited for: a test that needs it moves the Clock past it.
-- `test_text_size.py` collects the garbage before each test, because a scale change re-sizes every themed widget not yet collected, dead ones included.
+- `test_text_size.py` collects the garbage before each test, because a scale change looks at every themed widget not yet collected, dead ones included.
   It freezes what was alive before the file (`gc.freeze()` after `drop_dead_widgets()`, undone at its end), so each collection walks only what the file made, not every traceback Kivy has leaked by then.
+- A test that checks a widget follows a theme switch or a text size change puts it on the window first, `on_window(*widgets)` (`tests/_app.py`) or a holder there:
+  a change reaches a widget off the window only as it is next attached ([ui-theme](ui-theme.md)), and the app's root is off it in tests, built by `build()` with no `App.run` (`on_window(app._float_root)` puts it there).
+  It takes them off at the block's end and puts them back at the size and place they had: the window lays them out at its own size, and a later test on the shared app reads its layout.
 - `tests/test_silent_failure_guardrail.py` is an AST guardrail run on every `pytest` (issue #29 invariant): it scans `app/` and fails on
   a **silent user-gate return** (`if not self._current_user_id: return/pass`, or through a local alias of it, with no user-feedback call)
   or a **discarded bool-returning DB write** (the result of a public `DatabaseManager` method annotated to return a bool, e.g. `add_saved_program`, ignored).

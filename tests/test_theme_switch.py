@@ -1,20 +1,36 @@
-"""A runtime theme switch repaints everything: no widget or canvas keeps a colour from the old palette (#38)."""
+"""A runtime theme switch repaints everything, what is on the window at once and the rest as it is next shown: no widget
+or canvas keeps a colour from the old palette (#38)."""
 
 import ast
 import gc
 import pathlib
 import weakref
+from contextlib import ExitStack
 
 import pytest
 from kivy.base import EventLoop
 from kivy.graphics import Canvas, Color, InstructionGroup, RoundedRectangle
+from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
 
 from app.ui.detail_sections.graphs import detail_graph_data
-from app.ui.theme import THEMES, C, Card, CenteredTextInput, Divider, ThemedColor, ThemedLabel, ThemedTextInput
+from app.ui.theme import (
+    THEMES,
+    C,
+    Card,
+    CenteredTextInput,
+    Divider,
+    F,
+    FontSize,
+    ThemedColor,
+    ThemedLabel,
+    ThemedTextInput,
+)
+from app.ui.widgets.band_totals import BandTotalsView
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
+from tests import _app
 from tests._app import drop_dead_widgets
 from tests._shared_screens import SharedScreens, sections
 
@@ -90,16 +106,17 @@ def _assert_repainted(root: Widget, old: str, new: str, state: str) -> None:
     assert not found, f"{old} -> {new}, {state}: {len(found)} stale: " + "; ".join(sorted(set(found))[:25])
 
 
-def _mount(widget: Widget) -> None:
-    from kivy.core.window import Window
-    EventLoop.ensure_window()
-    Window.add_widget(widget)
-    _pump()
+@pytest.fixture
+def on_window():
+    """put(widget): the widget on the window (`tests._app.on_window`), no frame run, until the test ends. A switch
+    repaints what is on the window at once; a widget off it waits until it is attached."""
+    with ExitStack() as stack:
 
+        def put(widget: Widget) -> Widget:
+            stack.enter_context(_app.on_window(widget))
+            return widget
 
-def _unmount(widget: Widget) -> None:
-    from kivy.core.window import Window
-    Window.remove_widget(widget)
+        yield put
 
 
 @pytest.fixture(scope="module")
@@ -135,18 +152,18 @@ def test_a_palette_colour_carries_its_role_and_list_makes_a_fixed_copy():
     (lambda: StyledButton(text="b"), "bg_color", "PRIMARY"),
     (lambda: StyledButton(text="b", bg_color=C.BG_CARD, text_color=C.TEXT_MUTED), "text_color", "TEXT_MUTED"),
 ])
-def test_a_widget_given_a_palette_colour_follows_the_switch(make, prop, role):
+def test_a_widget_given_a_palette_colour_follows_the_switch(make, prop, role, on_window):
     C.set_theme("Light Cream")
-    w = make()
+    w = on_window(make())
     assert _rgb(getattr(w, prop)) == _rgb(THEMES["Light Cream"][role])
     C.set_theme("Dark Blue")
     assert _rgb(getattr(w, prop)) == _rgb(THEMES["Dark Blue"][role])
 
 
-def test_a_literal_colour_stays_and_replacing_a_role_with_a_literal_drops_the_role():
+def test_a_literal_colour_stays_and_replacing_a_role_with_a_literal_drops_the_role(on_window):
     C.set_theme("Light Cream")
-    fixed = ThemedLabel(text="x", color=(0.9, 0.1, 0.1, 1))
-    later = ThemedLabel(text="y", color=C.TEXT)
+    fixed = on_window(ThemedLabel(text="x", color=(0.9, 0.1, 0.1, 1)))
+    later = on_window(ThemedLabel(text="y", color=C.TEXT))
     later.color = (0.2, 0.7, 0.2, 1)
     C.set_theme("Dark Blue")
     assert list(fixed.color) == [0.9, 0.1, 0.1, 1]
@@ -161,9 +178,9 @@ def test_a_palette_colour_kept_from_before_a_switch_paints_the_current_palette()
     assert _rgb(w.bg_color) == _rgb(THEMES["Dark Blue"]["ACCENT"])
 
 
-def test_preset_row_buttons_follow_the_switch_selected_or_not():
+def test_preset_row_buttons_follow_the_switch_selected_or_not(on_window):
     C.set_theme("Light Cream")
-    row = PresetRow(values=[1, 2])
+    row = on_window(PresetRow(values=[1, 2]))
     row.set_selected(1)
     C.set_theme("Dark Blue")
     row.set_selected(2)
@@ -172,27 +189,27 @@ def test_preset_row_buttons_follow_the_switch_selected_or_not():
     assert _rgb(row._buttons[1].text_color) == _rgb(THEMES["Dark Blue"]["TEXT_MUTED"])
 
 
-def test_a_button_still_follows_the_switch_after_its_saved_flash():
+def test_a_button_still_follows_the_switch_after_its_saved_flash(on_window):
     C.set_theme("Light Cream")
-    btn = StyledButton(text="Save", bg_color=C.ACCENT)
+    btn = on_window(StyledButton(text="Save", bg_color=C.ACCENT))
     btn.flash_confirm("Saved", confirm_color=C.SHAMATHA)
     btn._end_confirm()
     C.set_theme("Dark Blue")
     assert _rgb(btn.bg_color) == _rgb(THEMES["Dark Blue"]["ACCENT"])
 
 
-def test_an_auto_button_given_a_palette_text_colour_keeps_it_across_a_switch():
+def test_an_auto_button_given_a_palette_text_colour_keeps_it_across_a_switch(on_window):
     C.set_theme("Dark Blue")
-    btn = StyledButton(text="Metrics", bg_color=C.BG_CARD)  # AUTO glyph colour
+    btn = on_window(StyledButton(text="Metrics", bg_color=C.BG_CARD))  # AUTO glyph colour
     btn.text_color = C.TEXT_SECONDARY  # e.g. the inactive view toggle
     C.set_theme("Light Cream")
     assert _rgb(btn.text_color) == _rgb(THEMES["Light Cream"]["TEXT_SECONDARY"])
     assert _rgb(btn._label.color) == _rgb(THEMES["Light Cream"]["TEXT_SECONDARY"])
 
 
-def test_a_button_with_a_fixed_fill_still_repaints_its_disabled_fill():
+def test_a_button_with_a_fixed_fill_still_repaints_its_disabled_fill(on_window):
     C.set_theme("Light Cream")
-    btn = StyledButton(text="x", bg_color=(0.5, 0.5, 0.5, 1), disabled=True)  # disabled fill is C.BG_CARD
+    btn = on_window(StyledButton(text="x", bg_color=(0.5, 0.5, 0.5, 1), disabled=True))  # disabled fill is C.BG_CARD
     C.set_theme("Dark Blue")
     assert not stale_colours(btn, "Light Cream", "Dark Blue")
 
@@ -279,14 +296,14 @@ def test_dropped_widgets_leave_no_listeners_behind():
     assert len(C._listeners) <= before + 1
 
 
-def test_a_widget_whose_repaint_raises_is_logged_and_the_rest_still_repaint(caplog):
+def test_a_widget_whose_repaint_raises_is_logged_and_the_rest_still_repaint(caplog, on_window):
     def boom(*_a):
         raise RuntimeError("binding broke")
 
     C.set_theme("Light Cream")
-    broken = ThemedLabel(text="broken", color=C.TEXT)
+    broken = on_window(ThemedLabel(text="broken", color=C.TEXT))
     broken.bind(color=boom)
-    fine = Card()
+    fine = on_window(Card())
     try:
         C.set_theme("Dark Blue")
     finally:
@@ -317,6 +334,118 @@ def test_a_failing_listener_is_logged_and_the_rest_still_run(caplog):
             C._listeners.pop(key)
     assert calls == ["Light Green"]
     assert "listener broke" in caplog.text
+
+
+# ---- off the window ----
+
+
+class _Redrawn(Widget):
+    """A widget that redraws itself on a theme switch and on a text size change, as the band table does."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.calls = []
+        C.add_listener(self.redraw)
+        F.add_listener(self.redraw)
+
+    def redraw(self):
+        self.calls.append((C.theme_name, F.SCALE))
+
+
+def test_a_widget_off_the_window_takes_the_switch_as_its_tree_is_attached(on_window):
+    """Another screen, a folded section or a closed popup is repainted as it is next shown, before that frame."""
+    C.set_theme("Light Cream")
+    label = ThemedLabel(text="off", color=C.TEXT)
+    C.set_theme("Dark Blue")
+    assert _rgb(label.color) == _rgb(THEMES["Light Cream"]["TEXT"])
+    box = BoxLayout()
+    box.add_widget(label)  # into a tree still off the window
+    assert _rgb(label.color) == _rgb(THEMES["Light Cream"]["TEXT"])
+    on_window(box)
+    assert _rgb(label.color) == _rgb(THEMES["Dark Blue"]["TEXT"])
+
+
+def test_a_switch_renders_no_text_off_the_window(on_window):
+    C.set_theme("Light Cream")
+    on, off = on_window(ThemedLabel(text="on", color=C.TEXT)), ThemedLabel(text="off", color=C.TEXT)
+    _pump()
+    renders = []
+    for label in (on, off):
+        label.bind(texture=lambda w, _t: renders.append(w.text))
+    C.set_theme("Dark Blue")
+    _pump()
+    assert set(renders) == {"on"}
+    renders.clear()
+    on_window(off)
+    _pump()
+    assert set(renders) == {"off"}
+
+
+def test_a_widgets_redraw_waits_until_it_is_on_the_window_and_runs_once_for_a_switch_and_a_size_change(on_window):
+    C.set_theme("Light Cream")
+    widget = _Redrawn()
+    try:
+        C.set_theme("Dark Blue")
+        F.set_scale(1.25)
+        assert widget.calls == []
+        on_window(widget)
+        assert widget.calls == [("Dark Blue", 1.25)]
+        C.set_theme("Light Green")  # on the window: at once
+        assert widget.calls[-1] == ("Light Green", 1.25)
+    finally:
+        F.set_scale(1.0)
+
+
+def test_a_widget_taken_out_of_its_tree_before_the_tree_is_shown_waits_until_it_is_shown_itself(on_window):
+    C.set_theme("Light Cream")
+    box = BoxLayout()
+    row = ThemedLabel(text="row", color=C.TEXT)
+    box.add_widget(row)
+    C.set_theme("Dark Blue")
+    box.remove_widget(row)  # e.g. a list's row put back in its cache
+    on_window(box)
+    assert _rgb(row.color) == _rgb(THEMES["Light Cream"]["TEXT"])
+    box.add_widget(row)
+    assert _rgb(row.color) == _rgb(THEMES["Dark Blue"]["TEXT"])
+
+
+def test_the_band_table_follows_a_switch_without_being_built_again(on_window):
+    C.set_theme("Light Cream")
+    view = on_window(BandTotalsView())
+    rows = dict(view._range_labels)
+    C.set_theme("Dark Blue")
+    assert all(view._range_labels[key] is label for key, label in rows.items())
+    assert not stale_colours(view, "Light Cream", "Dark Blue")
+
+
+def _shown_stale(app, old: str, new: str) -> list[str]:
+    """What the window shows in the old theme's colours or not at the text size in use."""
+    _app.settle()
+    sizes = [f"{_describe(w)}.{prop}" for w in app._float_root.walk() for prop, (base, cap) in F._sized.get(w, {}).items()
+             if getattr(w, prop) != pytest.approx(float(FontSize(base, cap)))]
+    return stale_colours(app._float_root, old, new) + sizes
+
+
+def test_a_profile_pick_with_another_theme_and_text_size_reaches_each_screen_as_it_is_opened(fresh_app):
+    app, me = fresh_app, fresh_app._current_user_id
+    first, second = C.theme_name, next(name for name in THEMES if name != C.theme_name)
+    other = app._db.create_user("other")
+    for key, value in {"use_mock": "True", "theme": second, "text_size": "1.5"}.items():
+        app._db.set_user_setting(other, key, value)
+    sid = app._db.checkpoint_session(None, {"duration": 2, "threshold_used": 70, "user_id": other,
+                                            "session_name": "a sit"}, [{"timestamp": 0.0, "shamatha_score": 60.0}])
+    with _app.on_window(app._float_root):
+        _app.settle()  # every screen drawn in the first profile's theme and size
+        for uid, old, new in ((other, first, second), (me, second, first)):
+            app._profiles.on_switch(uid)
+            assert (C.theme_name, F.SCALE) == (new, 1.5 if uid == other else 1.0)
+            for screen in ("settings", "history", "live_session"):
+                app._nav.switch(screen)
+                assert not _shown_stale(app, old, new), f"{screen} after the pick of {new}"
+        app._profiles.on_switch(other)
+        _app.open_detail(app, sid)  # its screen drawn in the first theme and size when built, never shown since
+        assert app._diary_screen.get_root_window() is not None and app._diary_screen._session_id == sid
+        assert not _shown_stale(app, first, second), "the session detail"
 
 
 # The modules that build themed widgets out of Kivy's plain Label: the rest of the app takes them from these.
@@ -356,8 +485,8 @@ def test_live_session_screen_repaints(old, new, screens):
     from app.ui.live_session import LiveSessionScreen
     C.set_theme(old)
     screen = screens(LiveSessionScreen)
-    _mount(screen)
-    try:
+    with _app.on_window(screen):
+        _pump()
         C.set_theme(new)
         _assert_repainted(screen, old, new, "idle")
         screen.stats.set_mode("aggregate")
@@ -370,8 +499,6 @@ def test_live_session_screen_repaints(old, new, screens):
         screen.end_card.hide()
         screen.graphs.show_view("raw")
         _assert_repainted(screen, old, new, "raw view")
-    finally:
-        _unmount(screen)
 
 
 @pytest.mark.parametrize("old, new", PAIRS)
@@ -379,8 +506,8 @@ def test_history_screen_repaints_in_both_views_and_select_mode(old, new, screens
     from app.ui.history_screen import HistoryScreen
     C.set_theme(old)
     h = screens(HistoryScreen)
-    _mount(h)
-    try:
+    with _app.on_window(h):
+        _pump()
         h.load_sessions(_history_sessions(8))
         _drain_history(h)
         C.set_theme(new)
@@ -390,8 +517,6 @@ def test_history_screen_repaints_in_both_views_and_select_mode(old, new, screens
         h.set_select_mode(True)
         _drain_history(h)
         _assert_repainted(h, old, new, "select mode")
-    finally:
-        _unmount(h)
 
 
 @pytest.mark.parametrize("old, new", PAIRS)
@@ -399,8 +524,8 @@ def test_session_detail_repaints(old, new, screens):
     from app.ui.diary_screen import DiaryScreen
     C.set_theme(old)
     screen = screens(DiaryScreen)
-    _mount(screen)
-    try:
+    with _app.on_window(screen):
+        _pump()
         screen.show_session({"id": 1, "date_time": "2026-09-20T10:00:00", "duration": 600,
                                     "avg_shamatha": 55, "avg_meditation": 45, "session_name": "Morning",
                                     "notes": "calm"})
@@ -420,8 +545,6 @@ def test_session_detail_repaints(old, new, screens):
         for tab in ("raw", "freq"):
             screen.graphs.show_tab(tab)
             _assert_repainted(screen, old, new, f"{tab} tab")
-    finally:
-        _unmount(screen)
 
 
 @pytest.mark.parametrize("old, new", PAIRS)
@@ -429,13 +552,13 @@ def test_settings_screen_repaints_every_section(old, new, screens):
     from app.ui.settings_screen import SettingsScreen
     C.set_theme(old)
     s = screens(SettingsScreen)
-    _mount(s)
-    segments = [{"minutes": 10, "target": 50, "formula": "shamatha_score"},
-                {"minutes": 5, "target": 60, "formula": "meditation_score"}]
-    s.timer.editor.show(segments, "Ramp")
-    s.timer.editor.show_saved([{"name": "Ramp", "segments": segments}])
-    s.timer.show_mode("simple")  # the program editor is built, then detached
-    try:
+    with _app.on_window(s):
+        _pump()
+        segments = [{"minutes": 10, "target": 50, "formula": "shamatha_score"},
+                    {"minutes": 5, "target": 60, "formula": "meditation_score"}]
+        s.timer.editor.show(segments, "Ramp")
+        s.timer.editor.show_saved([{"name": "Ramp", "segments": segments}])
+        s.timer.show_mode("simple")  # the program editor is built, then detached
         C.set_theme(new)
         _assert_repainted(s, old, new, "sections as built")
         secs = sections(s)
@@ -447,28 +570,23 @@ def test_settings_screen_repaints_every_section(old, new, screens):
         timer.open()
         s.timer.show_mode("program")
         _assert_repainted(s, old, new, "Timer in Program mode, built before the switch")
-    finally:
-        _unmount(s)
 
 
 @pytest.mark.parametrize("old, new", PAIRS)
 def test_bottom_nav_repaint(old, new):
     C.set_theme(old)
     nav = BottomNav(tabs=[("Session", "session"), ("History", "history"), ("Settings", "settings")])
-    _mount(nav)
-    try:
+    with _app.on_window(nav):
+        _pump()
         C.set_theme(new)
         _assert_repainted(nav, old, new, "bottom nav")
         nav.active_tab = "history"
         _assert_repainted(nav, old, new, "bottom nav, another tab")
-    finally:
-        _unmount(nav)
 
 
 def test_only_the_active_tab_draws_its_marker_and_the_marker_follows_its_tab():
     nav = BottomNav(tabs=[("Session", "session"), ("History", "history"), ("Settings", "settings")],
                     size_hint_x=None, width=600)  # tabs 200 wide
-    _mount(nav)
 
     def marker(key: str) -> list:
         return [i for i in nav._tab_widgets[key]._indicator.canvas.before.children if isinstance(i, RoundedRectangle)]
@@ -477,7 +595,8 @@ def test_only_the_active_tab_draws_its_marker_and_the_marker_follows_its_tab():
         [bar], indicator = marker(key), nav._tab_widgets[key]._indicator
         return [*bar.pos, *bar.size] == pytest.approx([*indicator.pos, *indicator.size])  # the canvas keeps float32
 
-    try:
+    with _app.on_window(nav):
+        _pump()
         nav.active_tab = "history"
         _pump()
         assert marker("session") == [] and marker("settings") == [] and on_its_tab("history")
@@ -487,8 +606,6 @@ def test_only_the_active_tab_draws_its_marker_and_the_marker_follows_its_tab():
         nav.active_tab = "session"
         _pump()
         assert marker("history") == [] and on_its_tab("session")
-    finally:
-        _unmount(nav)
 
 
 def test_the_theme_selector_shows_the_active_theme_however_it_was_applied():

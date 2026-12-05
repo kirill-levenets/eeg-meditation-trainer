@@ -67,7 +67,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The gradient spans 0 → `GRADIENT_TOP` = 200, the metrics graph's axis.
   Every colour is drawn with `theme.with_contrast(rgb, graph background)`:
   as published where it reads 3:1 (WCAG's minimum for graphics), otherwise the nearest lightness of the same hue that does, so a gradient's dark or pale end can't vanish on any of the four themes (Blue › Red's yellow reads 1.1:1 on the light ones).
-  Each gradient and background has one cached texture (`gradient_texture`); a theme switch redraws every graph, a new choice (`LINE_COLOURS.add_listener`) every graph with a gradient series.
+  Each gradient and background has one cached texture (`gradient_texture`); a theme switch redraws every graph (one off the window as it is next shown), a new choice (`LINE_COLOURS.add_listener`) every graph with a gradient series.
   The graph keeps `(first point, series)` steps (`set_gradient_steps`; `set_gradient_series(key)` is one step at 0), and `_split_at_spans` draws each series in runs, the gradient only over its own steps:
   a program's next segment colours its series from the boundary on and recolours nothing drawn before it (#113).
   The scored runs are drawn after every other series' line, so no series hides the scored line, Mono included:

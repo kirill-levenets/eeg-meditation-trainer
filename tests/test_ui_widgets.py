@@ -632,15 +632,17 @@ class TestStyledButtonThemeText(unittest.TestCase):
     def test_explicit_theme_role_tracks(self):
         from app.ui.theme import C
         from app.ui.widgets.styled_button import StyledButton
+        from tests._app import on_window
         C.set_theme("Dark Blue")
         b = StyledButton(text="Z", text_color=C.TEXT)            # explicit theme role
-        self.assertGreater(b.text_color[0], 0.5)                 # light on dark
-        C.set_theme("Light Cream")
-        self.assertLess(b.text_color[0], 0.5)                    # tracks -> dark on light
         sec = StyledButton(text="S", text_color=C.TEXT_SECONDARY)
-        sec_dark = list(sec.text_color)
-        C.set_theme("Dark Blue")
-        self.assertNotEqual(list(sec.text_color), sec_dark)      # secondary role tracks too
+        with on_window(b, sec):
+            self.assertGreater(b.text_color[0], 0.5)             # light on dark
+            C.set_theme("Light Cream")
+            self.assertLess(b.text_color[0], 0.5)                # tracks -> dark on light
+            sec_light = list(sec.text_color)
+            C.set_theme("Dark Blue")
+            self.assertNotEqual(list(sec.text_color), sec_light)  # secondary role tracks too
 
     def test_disabled_dims_but_stays_legible(self):
         # Kivy's Label draws `disabled_color` (default white@.3 -> invisible on light cards),

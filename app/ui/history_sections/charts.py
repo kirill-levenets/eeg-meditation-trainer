@@ -19,7 +19,7 @@ _TAP_SLOP = dp(20)  # a fingertip's drift: a press that moves less is still a ta
 class DayChart(Widget):
     """Days, one period at a time: a tap reports a day on the lift (so a swipe that starts on a day reports none) and a
     sideways swipe pages. Subclasses `_draw` `window(end)` for the period end their owner gives, each day through
-    `_draw_cell`; a chart off screen doesn't draw until it is back."""
+    `_draw_cell` and its texts through `_add_label`; a chart off screen doesn't draw until it is back."""
 
     on_day_tap = Hook()
     on_swipe = Hook()
@@ -31,6 +31,8 @@ class DayChart(Widget):
         self._day_values: dict[str, float] = {}  # "YYYY-MM-DD" -> avg_shamatha
         self._cell_positions: dict[str, tuple] = {}  # each shown day's rect, in date order, as last drawn
         self._selected_date: str | None = None
+        self._labels: list[ThemedLabel] = []  # its texts, kept from draw to draw: a new label renders its text anew
+        self._labels_used = 0
         self.bind(size=self.redraw, pos=self.redraw)
         C.add_listener(self.redraw)
         F.add_listener(self.redraw)
@@ -88,16 +90,18 @@ class DayChart(Widget):
         """Draw now; a chart off screen draws when it is back."""
         if self.parent is not None:
             self._draw()
+            for label in self._labels[self._labels_used:]:  # what this draw had no text for
+                if label.parent is not None:
+                    self.remove_widget(label)
 
     def _draw(self) -> None:
         raise NotImplementedError
 
     def _clear(self) -> None:
-        """Before a draw: no cells, no labels."""
+        """Before a draw: no cells, and its labels to be given their texts again."""
         self.canvas.clear()
         self._cell_positions = {}
-        for child in list(self.children):
-            self.remove_widget(child)
+        self._labels_used = 0
 
     def _draw_cell(self, day: str, rect: tuple, colour) -> None:
         """A day's cell, outlined when it is the selected day; its rect is where a tap picks it (call in the canvas)."""
@@ -113,10 +117,15 @@ class DayChart(Widget):
         """A small text over the chart (a canvas draws no text) in `rect` (x, y, w, h): a day's initial, a month, a
         score, an axis value."""
         x, y, w, h = rect
-        label = ThemedLabel(text=text, font_size=F.TINY, color=colour, size_hint=(None, None), size=(w, h), pos=(x, y),
-                            halign=halign, valign=valign)
-        label.text_size = label.size
-        self.add_widget(label)
+        if self._labels_used == len(self._labels):
+            self._labels.append(ThemedLabel(font_size=F.TINY, size_hint=(None, None)))
+        label = self._labels[self._labels_used]
+        self._labels_used += 1
+        label.text, label.color, label.halign, label.valign = text, colour, halign, valign
+        label.size = label.text_size = (w, h)
+        label.pos = (x, y)
+        if label.parent is None:
+            self.add_widget(label)
 
 
 class CalendarHeatmap(DayChart):

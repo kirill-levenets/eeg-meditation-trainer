@@ -7,7 +7,7 @@ from kivy.clock import Clock
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.ui.theme import THEMES, C, with_contrast
 from app.ui.theme import _contrast as contrast
-from tests._app import HEADSET, HeadsetSession, calls_of, frames, frames_until, start_connecting
+from tests._app import HEADSET, HeadsetSession, calls_of, frames, frames_until, on_window, start_connecting
 
 
 class Link:
@@ -204,11 +204,12 @@ def test_the_marker_takes_each_theme_s_colour_and_reads_on_its_background(fresh_
     label.show(NAME, link)
     saved = C.theme_name
     try:
-        for theme in THEMES:
-            C.set_theme(theme)
-            bg = C.resolve(C.BG)
-            assert tuple(label._paint.rgba) == pytest.approx((*with_contrast(C.resolve(getattr(C, role)), bg), 1))
-            assert contrast(label._paint.rgba, bg) >= 2.99
+        with on_window(fresh_app._float_root):
+            for theme in THEMES:
+                C.set_theme(theme)
+                bg = C.resolve(C.BG)
+                assert tuple(label._paint.rgba) == pytest.approx((*with_contrast(C.resolve(getattr(C, role)), bg), 1))
+                assert contrast(label._paint.rgba, bg) >= 2.99
     finally:
         C.set_theme(saved)
         label.set_recording(False)

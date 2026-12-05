@@ -69,7 +69,7 @@ LARGEST = max(scale for scale, _name in TEXT_SIZES)
 def young_heap():
     """What was alive before this file, left out of the collector's walks until its end: each test's collection then
     walks what this file made, not every traceback Kivy leaks (conftest.py)."""
-    drop_dead_widgets()  # first: a frozen dead widget would stay registered, re-sized by every scale change
+    drop_dead_widgets()  # first: a frozen dead widget would stay registered, looked at by every scale change
     gc.freeze()
     yield
     gc.unfreeze()
@@ -77,7 +77,7 @@ def young_heap():
 
 @pytest.fixture(autouse=True)
 def normal_size():
-    gc.collect()  # a scale change re-sizes every themed widget alive, the earlier tests' uncollected ones included
+    gc.collect()  # a scale change looks at every themed widget alive, the earlier tests' uncollected ones included
     yield
     F.set_scale(1.0)
 
@@ -184,9 +184,11 @@ def test_a_button_draws_its_text_bold_as_it_is_set_after_it_is_built():
     assert btn._label.bold is True
 
 
-def test_a_capped_size_grows_with_the_text_size_up_to_its_cap():
+def test_a_capped_size_grows_with_the_text_size_up_to_its_cap(phone):
     capped = ThemedLabel(text="Cal", font_size=F.capped(F.SMALL))
     free = ThemedLabel(text="Notes", font_size=F.SMALL)
+    phone.add_widget(capped)
+    phone.add_widget(free)
     F.set_scale(1.1)
     assert capped.font_size == pytest.approx(dp(11) * 1.1)
     F.set_scale(LARGEST)
@@ -359,9 +361,10 @@ def test_the_size_is_saved_per_profile(db):
     assert isinstance(store._by_key["text_size"], Setting)
 
 
-def test_picking_a_size_applies_it_at_once():
+def test_picking_a_size_applies_it_at_once(phone):
     screen = SettingsScreen()
     label = ThemedLabel(text="built before", font_size=F.SMALL)
+    phone.add_widget(label)
     picked = []
     wire(screen.display, on_text_size=picked.append)
     screen.display._text_size_presets.children[0].dispatch("on_release")  # Larger (children run right to left)
@@ -379,13 +382,20 @@ def test_the_picker_shows_the_size_in_use_whoever_set_it():
 # ---- a change reaches what is already built ----
 
 
-def test_a_change_reaches_every_text_already_built_even_detached():
+def test_a_change_reaches_every_text_already_built_on_the_window_or_as_it_is_next_shown(phone):
     label = ThemedLabel(text="a", font_size=F.SMALL)
     field = ThemedTextInput(font_size=F.BODY)
     default = ThemedLabel(text="Kivy's size")
     button = StyledButton(text="Save", icon=Icons.CHECK)
     popup = ThemedPopup(title="t")
+    phone.add_widget(label)
     F.set_scale(1.2)
+    assert label.font_size == pytest.approx(dp(11) * 1.2)
+    assert field.font_size == pytest.approx(dp(13))  # off the window: nothing of it re-rendered yet
+    for widget in (field, default, button):
+        phone.add_widget(widget)
+    popup.open(animation=False)
+    popup.dismiss(animation=False)
     assert label.font_size == pytest.approx(dp(11) * 1.2)
     assert field.font_size == pytest.approx(dp(13) * 1.2)
     assert default.font_size == pytest.approx(dp(15) * 1.2)
@@ -408,7 +418,7 @@ def test_a_size_read_before_a_change_is_used_at_the_size_in_use():
     assert ThemedLabel(text="x", font_size=small).font_size == pytest.approx(dp(11) * 1.2)
 
 
-def test_a_change_redraws_the_graphs():
+def test_a_change_redraws_the_graphs(phone):
     redraws = []
 
     class Graph(ScrollableGraphWidget):
@@ -416,15 +426,19 @@ def test_a_change_redraws_the_graphs():
             redraws.append(1)
             super()._redraw(*args)
 
-    _graph = Graph(GraphKind(colors={"a": (1, 1, 1, 1)}, scales={"a": 100.0}))  # held: a listener doesn't keep it alive
+    graph = Graph(GraphKind(colors={"a": (1, 1, 1, 1)}, scales={"a": 100.0}))
+    phone.add_widget(graph)
     redraws.clear()
     F.set_scale(1.2)
     assert redraws
 
 
-def test_the_band_table_takes_the_new_size():
+def test_the_band_table_takes_the_new_size_in_the_rows_it_has(phone):
     view = BandTotalsView()
+    phone.add_widget(view)
+    rows = dict(view._range_labels)
     F.set_scale(1.2)
+    assert all(view._range_labels[key] is label for key, label in rows.items())  # resized, not built again
     name_column = next(iter(view._range_labels.values())).parent
     assert name_column.width == pytest.approx(dp(_W_NAME) * 1.2)
     assert name_column.parent.height == pytest.approx(dp(_BAND_ROW_H) * 1.2)
