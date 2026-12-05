@@ -140,6 +140,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `KIVY_CLOCK.run(seconds, until=...)` runs frames 1/60 s apart (Kivy's default frame, the one its fling physics are tuned to), so a glide, a fling or a gesture's touches move as in the app, with no real wait.
   A fixed real-time wait costs its length on every run and races the frames: one slow frame on a loaded full suite lands the timer after the wait has ended.
   `KIVY_CLOCK.held()` stops real time from counting, for a test that checks a timer is not yet due.
+  `KIVY_CLOCK.busy(seconds)` moves the time on with no frame, as a slow handler's work does: a timer counts from the start of the frame that set it.
   `KIVY_CLOCK` replaces Kivy's time (the Clock's and those readers') from the import of `tests/_app.py` to the run's end, and an advance outside `held()` keeps the Clock that far ahead of real time: a timer armed before it and still pending comes due that much sooner.
   It needs `KCFG_GRAPHICS_MAXFPS=0`: with a frame cap, a held Clock never reaches the next frame's time.
   The scroll tests (`test_settings_scroll.py`, `test_scroll_jump.py`) run held from their fixture on: a gesture is the same frames on every run.

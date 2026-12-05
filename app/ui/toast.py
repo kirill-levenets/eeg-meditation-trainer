@@ -27,7 +27,8 @@ def show_toast(message: str) -> None:
     Window.add_widget(lbl)
     fade = Animation(opacity=0, duration=0.4)
     fade.bind(on_complete=lambda *_a: Window.remove_widget(lbl))
-    Clock.schedule_once(lambda _dt: fade.start(lbl), 1.6)
+    # Armed a frame later, the toast drawn: a timer counts from its frame's start, which slow handler work used up.
+    Clock.schedule_once(lambda _dt: Clock.schedule_once(lambda _dt: fade.start(lbl), 1.6), 0)
 
 
 def android_toast(message: str) -> None:

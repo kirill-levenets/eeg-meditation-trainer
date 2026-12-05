@@ -19,7 +19,6 @@ build_venv_android/
 *.swo
 
 # Local scratch files (kept on disk, not in git)
-IMPROVEMENTS.md
 docs/superpowers/
 
 # Database

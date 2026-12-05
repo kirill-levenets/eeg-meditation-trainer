@@ -185,6 +185,8 @@ With no active user the first-run popup (the user gate) is shown.
   in two columns, 260 dp with its margin, it fits the ~314 dp a 360 dp landscape phone has above the bottom nav (`test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar`).
   The connection card attaches Retry only on failure (a hidden one leaves a blank slot).
   A toast is `C.TEXT` on `paint_panel`, centred; one wider than the window less its `S.PAGE_PAD` margins wraps within them.
+  It stays whole 1.6 s from the first frame it is drawn in, then fades in 0.4 s:
+  a Kivy timer counts from the start of the frame that set it, so the toast's is set a frame later, else the work of the handler that raised it (a profile switch's redraw at another text size) used its time up before it showed (`tests/test_toast.py`).
   The diagnostic dialog (`CrashDialog`) is one object per report (its text, the app, whether it is fatal), its widgets made from a `_Makers` record: the themed widgets;
   if that raises (the crash may be in the theme layer), stock Kivy ones (`_plain_makers`, the one `# plain-ok:` exception to the popup-import guardrail).
   The class keeps the open dialog (`_shown`): its Copy and Dismiss are its methods, which Kivy holds weakly;
