@@ -51,7 +51,8 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **Full signal storage** — raw bands, computed metrics, native NeuroSky values and markers, per tick, in SQLite with automatic schema migration; a running session is saved every minute.
 - **CSV export** — a session's full data with a marker column: on desktop to a folder you pick, on Android to `Documents/EEGMeditation/`; History's select mode exports several sessions as one ZIP.
 - **Mock EEG simulation** — NeuroSky-compatible band powers from a state machine (relaxed, focused, drowsy, distracted, deep calm) with smooth transitions, a 128 Hz synthesized raw waveform and eSense values.
-- **User profiles** — sessions, settings, formulas and headset per profile; the last profile opens at start, and the app can't be used without one.
+- **User profiles** — sessions, settings, formulas and headset per profile; the last profile opens at start, and the app can't be used without one;
+  every screen shows the active profile's first letter in a circle of its own colour.
 - **Session guards** — Start needs a profile and, with no headset selected, scans the paired ones first; every ending (Stop, timer, lost signal) saves the session.
 - **Navigation** — 3-tab bottom navigation (Session / History / Settings) with Material Design icons.
 - **First run** — create a profile or pick an existing one, so a restored database doesn't lose history;

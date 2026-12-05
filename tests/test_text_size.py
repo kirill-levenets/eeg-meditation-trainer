@@ -612,8 +612,8 @@ def _outgrown(root, where: str) -> set[tuple[str, str]]:
 
 
 def test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal(phone):
-    """On a 360 dp phone. A box some text already outgrows at the normal size (the Session screen's 10 dp header row)
-    is a choice of that screen's, not something the text size broke."""
+    """On a 360 dp phone. A box some text already outgrows at the normal size is a choice of that screen's, not
+    something the text size broke."""
     found = {}
     for scale in (1.0, LARGEST):
         F.set_scale(scale)

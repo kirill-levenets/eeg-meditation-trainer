@@ -1,5 +1,5 @@
-"""The Session screen's header: the headset's state, the session's start time and clock, and its state or the
-SHAMATHA pill."""
+"""The Session screen's header: the headset's state, the session's start time and clock, its state or the SHAMATHA
+pill, and the active profile's badge."""
 import time
 
 from kivy.graphics import Color, Ellipse, RoundedRectangle
@@ -8,6 +8,7 @@ from kivy.uix.boxlayout import BoxLayout
 
 from app.ui.device_labels import MOCK_LABEL
 from app.ui.theme import C, F, S, ThemedLabel, readable_fg, with_contrast
+from app.ui.widgets.profile_badge import ProfileBadge
 
 
 class HeadsetLabel(ThemedLabel):
@@ -67,16 +68,18 @@ class HeadsetLabel(ThemedLabel):
 
 
 class SessionHeader(BoxLayout):
-    """Three status lines in a row: the headset, the clock, the state."""
+    """Three status lines in a row: the headset, the clock, the state; the profile's badge at its end."""
 
     def __init__(self) -> None:
-        super().__init__(size_hint_y=None, height=self._box_height(), spacing=S.GAP_SM)
-        F.add_listener(self._fit_height)
+        super().__init__(size_hint_y=None, spacing=S.GAP_SM)
+        self.profile_badge = ProfileBadge()
+        self.profile_badge.bind(height=self._fit_height)  # it follows the text size
+        self._fit_height()
         self._device_label = HeadsetLabel(
             text=f"[{MOCK_LABEL}]",
             size_hint_x=1 / 3,
             color=C.DEVICE_IDLE,
-            font_size=F.capped(F.SMALL),  # a 10 dp status line
+            font_size=F.capped(F.SMALL),  # a status line
         )
         self._timer_label = ThemedLabel(
             text="00:00",
@@ -104,13 +107,11 @@ class SessionHeader(BoxLayout):
         self.add_widget(self._device_label)
         self.add_widget(self._timer_label)
         self.add_widget(self._state_label)
+        self.add_widget(self.profile_badge)
 
-    @staticmethod
-    def _box_height() -> float:
-        return F.box(10, F.CAPPED_MAX)  # its text is capped (a status line), and spills a little past it at normal
-
-    def _fit_height(self) -> None:
-        self.height = self._box_height()
+    def _fit_height(self, *_args) -> None:
+        """As tall as the badge: the status lines' text is capped and fits in it."""
+        self.height = self.profile_badge.height
 
     def update_timer(self, text: str) -> None:
         if self._start_time:

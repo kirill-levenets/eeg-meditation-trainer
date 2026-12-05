@@ -120,6 +120,13 @@ def tap(parent, label: str) -> None:
     next(w for w in parent.walk() if getattr(w, "text", None) == label).dispatch("on_release")
 
 
+def tap_profile(app, name: str) -> None:
+    """A tap on the profile's row in Settings › User Profile (its name, then its session count)."""
+    rows = app._settings_screen.profile.picker._list.rows.children
+    button = next(row.children[-1] for row in rows if row.children[-1].text.split(" (")[0] == name)
+    button.dispatch("on_release")
+
+
 def popups() -> list[Popup]:
     """The popups now open, the newest first."""
     return [w for w in Window.children if isinstance(w, Popup)]

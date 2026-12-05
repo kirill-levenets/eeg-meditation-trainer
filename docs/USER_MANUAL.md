@@ -268,6 +268,9 @@ When the list runs longer than a screen, round arrow buttons at the bottom jump 
 
 - The current profile shows at the top.
 - **Existing profiles** are listed above the name field: tap one to switch to it.
+  A short message at the bottom of the screen names the profile you tapped, the current one too.
+- The current profile's first letter shows in a coloured circle at the top right of every screen (Session, History, Settings and a session's detail), each profile in its own colour.
+  It only marks whose sessions and settings you see: tapping it does nothing.
 - Type a new name and tap **Create** to add a profile.
 - If the name already exists, two buttons offer **Use existing** (switch to that profile) or **Change name** (back to the field).
   Names are unique and case-sensitive.

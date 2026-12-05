@@ -276,6 +276,11 @@ or type a new name to start fresh. Names must be
 unique — if you type a name that exists, you'll be
 offered a "Use existing" / "Change name" choice.
 
+Your profile's first letter shows in a coloured
+circle at the top right of every screen, each
+profile in its own colour. A switch names the
+new profile at the bottom of the screen.
+
 You can't switch profiles while a session is
 running or connecting — stop the session first.
 Switching to another profile clears the last

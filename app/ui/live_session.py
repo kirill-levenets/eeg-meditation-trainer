@@ -14,7 +14,9 @@ from app.ui.session_sections.live_graphs import LiveGraphs
 from app.ui.session_sections.stats_strip import StatsStrip
 from app.ui.theme import C, F, S, fill_background, message_label
 
-_GRAPH_MIN_FIXED = dp(400)  # the graph fills what the page leaves it from this height; below, the page scrolls
+# From this height the graph fills what the page leaves it; below, the page scrolls. The desktop's default window,
+# 800x600, leaves 390 at every text size: its whole page stays in view.
+_GRAPH_MIN_FIXED = dp(380)
 _GRAPH_FLOOR = dp(240)  # never shorter
 
 

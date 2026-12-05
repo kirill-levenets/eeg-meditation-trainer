@@ -25,11 +25,11 @@ from app.ui.theme import (
     fill_background,
     fit_row_to_text,
     fit_to_width,
-    fit_width_to_text,
     text_width,
 )
 from app.ui.widgets.folds import Fold, FoldChevron, RevealBox, fold_away
 from app.ui.widgets.popups import confirm_popup
+from app.ui.widgets.profile_badge import ProfileBadge, title_row
 from app.ui.widgets.styled_button import StyledButton
 
 NO_LABEL = "no label"  # the label filter's key for the sessions that carry none
@@ -81,16 +81,14 @@ class HistoryScreen(Screen):
         self.add_widget(self._root)
 
     def _build_title_row(self) -> None:
-        """The title, and right after it the chevron that folds the chart area away (the list gets its room)."""
-        self._title_row = BoxLayout(size_hint_y=None, height=dp(32), spacing=S.GAP_SM)
-        self._title = ThemedLabel(text="History", font_size=F.H1, bold=True, color=C.TEXT, size_hint_x=None)
-        fit_width_to_text(self._title)
+        """The title, right after it the chevron that folds the chart area away (the list gets its room), and the
+        profile's badge."""
         self._btn_collapse = FoldChevron()
+        self.profile_badge = ProfileBadge()
+        self._title_row = title_row(self.profile_badge, "History", self._btn_collapse)
         self._chart_fold = Fold(self._btn_collapse,
                                 lambda folded: fold_away(self._root, self.chart_area, self._title_row, folded))
         wire(self._chart_fold, on_change=lambda folded: self.on_chart_collapse(folded))
-        self._title_row.add_widget(self._title)
-        self._title_row.add_widget(self._btn_collapse)
         self._root.add_widget(self._title_row)
 
     def _build_date_row(self) -> None:

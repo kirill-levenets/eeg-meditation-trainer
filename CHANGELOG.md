@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **The active profile on every screen** (#121): its first letter in a circle of its own colour at the top right of Session, History, Settings and a session's detail.
+  A tap on a profile in Settings › User Profile answers with a short message naming it, the current one too.
+  Settings gets a title above its sections, and the History and Settings titles' rows grow with a larger text size instead of cutting the title off.
 - **Session labels** (#161): sort sessions into groups such as Morning or After coffee, several per session, each profile with its own.
   History's rows show them; **Label**, beside Select above the list, filters the list, the chart and the totals by several labels at once, showing a session with any of them (or with none);
   in selection mode **Label N** puts a label on the chosen sessions or takes it off; a session's detail shows its labels as chips, which change them.
