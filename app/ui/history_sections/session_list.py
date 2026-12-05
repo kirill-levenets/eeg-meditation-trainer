@@ -1,5 +1,5 @@
-"""History's session list: one row per shown session (row widgets only for those on screen), select mode, the inline
-rename, and one touch router for the rows."""
+"""History's session list: one row per shown session or set (#162) (row widgets only for those on screen), select mode,
+the inline rename, and one touch router for the rows."""
 import weakref
 
 from kivy.clock import Clock
@@ -12,6 +12,7 @@ from kivy.uix.recycleview.views import RecycleDataViewBehavior
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
+from app.session.session_set import SessionSet, entry_ids
 from app.ui.history_sections.common import score_colour
 from app.ui.hooks import Hook
 from app.ui.session_labels import (
@@ -20,10 +21,13 @@ from app.ui.session_labels import (
     session_notes_line,
     session_stats_line,
     session_title,
+    set_label,
+    set_stats_line,
+    set_title,
 )
 from app.ui.theme import ICONS_AVAILABLE, C, Card, F, Icons, S, ThemedLabel, fit_height_to_text, text_fills_box
 from app.ui.widgets.rows import RenameRow
-from app.ui.widgets.scroll_jump import ScrollJump
+from app.ui.widgets.scroll_jump import ScrollJump, rest_at
 from app.ui.widgets.styled_button import StyledButton
 
 
@@ -58,11 +62,12 @@ def _checkbox_glyph(selected: bool) -> str:
 
 
 class _SessionRow(RecycleDataViewBehavior, BoxLayout):
-    """One History row, reused for whichever session scrolls into it: every refresh sets everything it shows."""
+    """One History row, reused for whichever session or set scrolls into it: every refresh sets everything it shows."""
 
     def __init__(self, **kwargs):
         super().__init__(orientation="vertical", **kwargs)
-        self.sid = None
+        self.key = None  # a session's id, or ("set", its id)
+        self.session_ids: frozenset = frozenset()  # the sessions it stands for
         self._card = Card(orientation="horizontal", size_hint_y=None, height=_ROW_H, bg_color=C.BG_CARD,
                           spacing=S.GAP_SM, padding=0)
         self._checkbox = ThemedLabel(font_name="Icons" if ICONS_AVAILABLE else "Roboto", font_size=F.H2,
@@ -113,7 +118,7 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
     def refresh_view_attrs(self, rv, index, data):
         # Size and position come from the layout; nothing else in the data is a view property.
         self._owner = weakref.ref(rv.owner)  # weak: Kivy keeps unused rows in a global cache, which mustn't keep the list
-        self.sid = data["sid"]
+        self.key, self.session_ids = data["key"], data["session_ids"]
         self._name_label.text = data["name"]
         self._stats_label.text = data["stats"]
         self._labels_label.text = data["labels"]
@@ -129,7 +134,8 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         self.sync(rv.owner)
 
     def sync(self, owner: "SessionList") -> None:
-        """Show the list's state for this row's session: select mode, its checkbox, the rename editor."""
+        """Show the list's state for this row: select mode, its checkbox (a set's ticked when all its sessions are), the
+        rename editor."""
         select = owner._select_mode
         if select != (self._checkbox.parent is not None):
             if select:
@@ -138,11 +144,11 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
             else:
                 self._card.remove_widget(self._checkbox)
                 self._card.add_widget(self._actions)
-        selected = self.sid in owner._selected_ids
+        selected = bool(self.session_ids) and self.session_ids <= owner._selected_ids
         self._checkbox.text = _checkbox_glyph(selected)
         self._checkbox.color = C.ACCENT if selected else C.TEXT_SECONDARY
         editor = owner._rename_row
-        if owner._renaming_sid == self.sid and self.sid is not None:
+        if owner._renaming == self.key and self.key is not None:
             if editor.parent is not self:
                 if editor.parent is not None:
                     editor.parent.remove_widget(editor)
@@ -152,7 +158,7 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
 
 
 class _SessionRecycleView(_StableScrollView, RecycleView):
-    """One data item per shown session, row widgets only for the rows on screen."""
+    """One data item per shown session or set, row widgets only for the rows on screen."""
 
     def __init__(self, owner: "SessionList", **kwargs):
         super().__init__(**kwargs)
@@ -165,20 +171,24 @@ class _SessionRecycleView(_StableScrollView, RecycleView):
 
 
 class SessionList(BoxLayout):
-    """The sessions its screen shows, select mode and its selection, and the one rename editor under the row of the
-    session being renamed; a row's tap opens, renames, deletes or (in select mode) selects."""
+    """The sessions and sets its screen shows, select mode and its selection (session ids: a set's row stands for its
+    sessions), and the one rename editor under the row being renamed; a row's tap opens, renames, deletes or (in select
+    mode) selects."""
 
-    on_open = Hook()  # a row tapped: its session id
+    on_open = Hook()  # a session's row tapped: its id
+    on_open_set = Hook()  # a set's row tapped: its id
     on_rename = Hook()  # (session id, name): a rename saved, already in the session's dict
-    on_delete = Hook()  # [session id]: a row's delete, to confirm
-    on_selection = Hook()  # the selection changed: how many are selected
+    on_rename_set = Hook()  # (set id, name): a rename saved, already in the set
+    on_delete = Hook()  # [session id]: a session's row's delete, to confirm
+    on_delete_set = Hook()  # a set's row's delete: its id
+    on_selection = Hook()  # the selection changed: how many sessions are selected
 
     def __init__(self, **kwargs) -> None:
         super().__init__(orientation="vertical", **kwargs)
-        self._shown: list[dict] = []
+        self._shown: list[dict | SessionSet] = []
         self._select_mode = False
         self._selected_ids: set[int] = set()
-        self._renaming_sid: int | None = None
+        self._renaming = None  # the key of the row being renamed
         self._build_rename_row()
         self._empty_label = ThemedLabel(font_size=F.BODY, color=C.TEXT_MUTED, size_hint_y=None, halign="center")
         fit_height_to_text(self._empty_label, extra=dp(16))
@@ -190,54 +200,64 @@ class SessionList(BoxLayout):
     # ── The sessions shown ──
 
     @property
-    def shown(self) -> list[dict]:
+    def shown(self) -> list[dict | SessionSet]:
         return self._shown
 
-    def show(self, sessions: list[dict], empty_text: str) -> None:
-        """A new list, from the top: one data item per session, rows built only for what fits on screen; with none,
-        `empty_text` says why."""
+    def show(self, entries: list[dict | SessionSet], empty_text: str) -> None:
+        """A new list, from the top: one data item per session or set, rows built only for what fits on screen; with
+        none, `empty_text` says why."""
         self._empty_label.text = empty_text
-        # A new list starts at the top, at rest: reset the effect itself (pixels, velocity, overscroll) —
-        # setting scroll_y alone was overwritten by a fling still in flight, as it would be by a jump's glide.
-        self._jump.stop()
-        self._rv.effect_y.reset(self._rv.effect_y.max)
-        self._rv.scroll_y = 1
+        self._jump.stop()  # a jump's glide would carry the new list away from its top
+        rest_at(self._rv, 1)
         self.close_rename()
-        self._shown = sessions
+        self._shown = entries
         self._show_items()
 
-    def remove(self, gone: set) -> None:
-        """Drop deleted sessions in place: the scroll position stays."""
-        if self._renaming_sid in gone:
+    def replace(self, entries: list[dict | SessionSet]) -> None:
+        """The same list changed in place (sessions deleted, sets combined or ungrouped): the scroll position stays,
+        the selection keeps only sessions still listed."""
+        if self._renaming is not None and self._renaming not in {_key(e) for e in entries}:
             self.close_rename()
-        self._shown = [s for s in self._shown if s.get("id") not in gone]
-        self.keep_selected(self._selected_ids - gone)
+        self._shown = entries
+        self.keep_selected(self._selected_ids & {sid for e in entries for sid in entry_ids(e)})
         self._show_items()
 
-    def update(self, sid) -> None:
-        """Re-derive one session's row after its dict changed in place (a rename, notes), or its editor opened or closed."""
-        for i, s in enumerate(self._shown):
-            if s.get("id") == sid:
-                self._rv.data[i] = self._item(s)
+    def update(self, key) -> None:
+        """Re-derive the row of a session (its own, or its set's) after its dict changed in place (a rename, notes,
+        labels), or a row's (its key) after its editor opened or closed."""
+        for i, entry in enumerate(self._shown):
+            if key == _key(entry) or (isinstance(entry, SessionSet) and key in entry.ids):
+                self._rv.data[i] = self._item(entry)
                 return
 
     def session_by_id(self, sid) -> dict | None:
-        """A listed session's dict, as History holds it (kept current by in-place updates)."""
-        return next((s for s in self._shown if s.get("id") == sid), None)
+        """A session listed on its own row, its dict as History holds it (kept current by in-place updates)."""
+        return next((e for e in self._shown if not isinstance(e, SessionSet) and e.get("id") == sid), None)
 
-    def _item(self, session: dict) -> dict:
-        sid = session.get("id", 0)
-        labels, notes = session_labels_line(session), session_notes_line(session)
+    def _entry(self, key) -> dict | SessionSet | None:
+        return next((e for e in self._shown if _key(e) == key), None)
+
+    def _item(self, entry: dict | SessionSet) -> dict:
+        key = _key(entry)
+        if isinstance(entry, SessionSet):
+            labels = " · ".join(sorted({name for m in entry.members for name in m.get("labels") or []}, key=str.casefold))
+            name, stats, notes = set_title(entry), set_stats_line(entry), ""
+            colour = score_colour(entry.weighted("avg_shamatha") or 0)
+        else:
+            labels, notes = session_labels_line(entry), session_notes_line(entry)
+            name, stats = session_title(entry), session_stats_line(entry)
+            colour = score_colour(entry.get("avg_shamatha", 0) or 0)
         card_h = _ROW_H + _LINE_H * (bool(labels) + bool(notes))
         return {
-            "sid": sid,
-            "name": session_title(session),
-            "stats": session_stats_line(session),
+            "key": key,
+            "session_ids": frozenset(entry_ids(entry)),
+            "name": name,
+            "stats": stats,
             "labels": labels,
             "notes": notes,
-            "color": score_colour(session.get("avg_shamatha", 0) or 0),
+            "color": colour,
             "card_h": card_h,
-            "height": card_h + (_RENAME_H if sid == self._renaming_sid else 0),
+            "height": card_h + (_RENAME_H if key == self._renaming else 0),
         }
 
     def _show_items(self) -> None:
@@ -277,11 +297,13 @@ class SessionList(BoxLayout):
         self.close_rename()
         self.keep_selected(self._selected_ids if on else set())
 
-    def toggle_selection(self, sid) -> None:
-        self.keep_selected(self._selected_ids ^ {sid})
+    def toggle(self, ids) -> None:
+        """Select a row's sessions, or unselect them when all are selected."""
+        ids = set(ids)
+        self.keep_selected(self._selected_ids - ids if ids <= self._selected_ids else self._selected_ids | ids)
 
     def select_all(self) -> None:
-        self.keep_selected({s.get("id") for s in self._shown if s.get("id") is not None})
+        self.keep_selected({sid for e in self._shown for sid in entry_ids(e)})
 
     def keep_selected(self, ids: set) -> None:
         """The one change of the selection: the rows show it, the screen hears its size."""
@@ -289,7 +311,7 @@ class SessionList(BoxLayout):
         self._sync_rows()
         self.on_selection(len(self._selected_ids))
 
-    # ── Inline rename: one editor, shown under the row of the session being renamed ──
+    # ── Inline rename: one editor, shown under the row being renamed ──
 
     def _build_rename_row(self) -> None:
         self._rename_row = RenameRow(self._do_rename, height=_RENAME_H, padding=[dp(10), dp(2)])
@@ -300,33 +322,37 @@ class SessionList(BoxLayout):
         if self._rename_row.parent is None:
             self._rename_input.focus = False
 
-    def _toggle_rename(self, sid) -> None:
-        """Open the editor on this session's row, or close it if it is already open there."""
-        reopen = self._renaming_sid != sid
+    def _toggle_rename(self, key) -> None:
+        """Open the editor on this row (a session's or a set's), or close it if it is already open there."""
+        reopen = self._renaming != key
         self.close_rename()
-        session = self.session_by_id(sid)
-        if not reopen or session is None:
+        entry = self._entry(key)
+        if not reopen or entry is None:
             return
-        self._renaming_sid = sid
-        self._rename_input.text = session_label(session)
-        self.update(sid)
+        self._renaming = key
+        self._rename_input.text = set_label(entry) if isinstance(entry, SessionSet) else session_label(entry)
+        self.update(key)
         self._sync_rows()
         self._rename_row.focus_soon()
 
     def close_rename(self) -> None:
-        sid, self._renaming_sid = self._renaming_sid, None
-        if sid is None:
+        key, self._renaming = self._renaming, None
+        if key is None:
             return
         self._rename_row.close()
-        self.update(sid)
+        self.update(key)
 
     def _do_rename(self) -> None:
-        sid = self._renaming_sid
-        session = self.session_by_id(sid)
+        key = self._renaming
+        entry = self._entry(key)
         txt = self._rename_input.text.strip()
-        if txt and session is not None and txt != session_label(session):  # unchanged: the stored name stays
-            session["session_name"] = txt  # the model row this list shows
-            self.on_rename(sid, txt)
+        if isinstance(entry, SessionSet):
+            if txt and txt != set_label(entry):  # unchanged: the stored name stays
+                entry.name = txt  # the set this list shows
+                self.on_rename_set(entry.id, txt)
+        elif txt and entry is not None and txt != session_label(entry):
+            entry["session_name"] = txt  # the model row this list shows
+            self.on_rename(key, txt)
         self.close_rename()
 
     def _list_touch_down(self, rows, touch) -> bool:
@@ -341,18 +367,30 @@ class SessionList(BoxLayout):
             if not isinstance(view, _SessionRow) or not view.collide_point(*touch.pos):
                 continue
             if self._select_mode:
-                self.toggle_selection(view.sid)
+                self.toggle(view.session_ids)
                 return True
             # The open editor (its input and Save) gets the touch the normal way.
             if self._rename_row.parent is view and self._rename_row.collide_point(*touch.pos):
                 return False
+            entry = self._entry(view.key)
+            set_id = entry.id if isinstance(entry, SessionSet) else None
             actions_left = view.right - dp(80)
             if touch.x >= actions_left:
                 if touch.x < actions_left + dp(40):
-                    self._toggle_rename(view.sid)
+                    self._toggle_rename(view.key)
+                elif set_id is not None:
+                    self.on_delete_set(set_id)
                 else:
-                    self.on_delete([view.sid])
+                    self.on_delete([view.key])
                 return True
-            self.on_open(view.sid)
+            if set_id is not None:
+                self.on_open_set(set_id)
+            else:
+                self.on_open(view.key)
             return True
         return False
+
+
+def _key(entry: dict | SessionSet):
+    """A row's key: a session's id, or ("set", its id), which no session id equals."""
+    return ("set", entry.id) if isinstance(entry, SessionSet) else entry.get("id")

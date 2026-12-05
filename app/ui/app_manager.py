@@ -58,6 +58,7 @@ from app.ui.program_settings import ProgramSettings
 from app.ui.session_controls import SessionControls
 from app.ui.session_detail_flow import SessionDetailFlow
 from app.ui.session_settings import SessionSettings
+from app.ui.sets_flow import SetsFlow
 from app.ui.settings_screen import (
     SettingsScreen,
 )
@@ -188,6 +189,7 @@ class EEGMeditationApp(App):
         self._labels = LabelsFlow(self._ctx, self._history_screen, self._diary_screen)
         self._detail = SessionDetailFlow(self._ctx, self._diary_screen, self._history_screen, self._sm,
                                          self._graph_series)
+        self._sets = SetsFlow(self._ctx, self._history_screen, self._detail)
         self._gate = ProfileGate(
             self._ctx, self._bottom_nav, refresh_profiles=lambda: self._profiles.refresh(),
             scan_for_new_profile=self._headset.scan_for_new_profile, offer_power_exemption=self._power.offer_once)
@@ -302,8 +304,10 @@ class EEGMeditationApp(App):
             self._diary_screen,
             on_save_notes=self._history.save_notes,
             on_export_csv=self._history.on_export_csv,
+            on_ungroup=self._sets.confirm_ungroup,
             on_back=self._detail.on_diary_back,
         )
+        wire(self._diary_screen.members, on_open=self._detail.open_member, on_remove=self._sets.confirm_remove)
         wire(self._diary_screen.bands, on_view_change=self._detail.persist_band_view,
              on_collapse=lambda _collapsed: self._user_settings.changed("band_power_collapsed"))
         wire(self._diary_screen.levels, on_collapse=lambda _collapsed: self._user_settings.changed("levels_collapsed"))
@@ -315,10 +319,13 @@ class EEGMeditationApp(App):
             on_chart_collapse=lambda _collapsed: self._user_settings.changed("history_chart_collapsed"),
             on_label_filter=self._labels.pick_filter,
             on_label_sessions=self._labels.label_sessions,
+            on_combine_sessions=self._sets.combine,
+            on_ungroup_set=self._sets.ungroup,
         )
         wire(self._diary_screen.labels, on_edit=lambda: self._labels.label_session(self._diary_screen.session_id))
         wire(self._history_screen.session_list, on_open=self._detail.on_session_select,
-             on_rename=self._history.on_rename_session)
+             on_rename=self._history.on_rename_session, on_open_set=self._detail.on_set_select,
+             on_rename_set=self._sets.rename)
         wire(self._history_screen.chart_area, on_view_mode_change=self._history.on_view_mode_change)
         wire(self._diary_screen.what_if, on_collapse=lambda _collapsed: self._user_settings.changed("what_if_collapsed"))
 

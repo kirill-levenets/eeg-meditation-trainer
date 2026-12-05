@@ -14,6 +14,12 @@ GAP = S.GAP  # under the circles and between them
 GLIDE_S = 0.6  # a jump's length, whatever the distance (arbitrary: unhurried, still quick)
 
 
+def rest_at(view: ScrollView, y: float) -> None:
+    """`view` at rest at `y` (1 its top, 0 its end): through its effect, whose fling would undo a scroll_y set alone."""
+    view.effect_y.reset(view.effect_y.max * y)
+    view.scroll_y = y
+
+
 class ScrollJump(FloatLayout):
     """`view` at full size with the circles over its bottom centre: up while the view is more than a screen below its
     top, down while more than a screen above its end, neither for a list that fits. A FloatLayout moves no

@@ -163,7 +163,7 @@ def test_replay_recomputes_from_stored_defs(fresh_app):
     sid, session = _saved_with_formulas(app)
     # Mutate today's slot — replay must ignore it and use the stored def.
     app._formulas.evaluators[0].set_formula("delta")
-    series, names = app._detail.compute_session_formulas(sid, session)
+    _evaluators, series, names = app._detail.compute_session_formulas(sid, session)
     ev = CustomFormulaEvaluator()
     ev.set_formula("alpha + beta")
     expected = app._db.recompute_formula_series(sid, {FORMULA_KEYS[0]: ev})
@@ -178,7 +178,7 @@ def test_replay_sparse_slots_map_to_correct_keys(fresh_app):
     app = fresh_app
     app._formulas.evaluators[0].set_formula("alpha + beta")
     app._formulas.evaluators[2].set_formula("alpha1")
-    series, _names = app._detail.compute_session_formulas(*_saved_with_formulas(app))
+    _evaluators, series, _names = app._detail.compute_session_formulas(*_saved_with_formulas(app))
     assert set(series) == {FORMULA_KEYS[0], FORMULA_KEYS[2]}
     assert series[FORMULA_KEYS[0]][0] == pytest.approx(165.0, abs=1e-3)  # alpha+beta
     assert series[FORMULA_KEYS[2]][0] == pytest.approx(100.0, abs=1e-3)  # alpha1
@@ -186,7 +186,7 @@ def test_replay_sparse_slots_map_to_correct_keys(fresh_app):
 
 def test_replay_with_no_formulas_is_empty_and_resets_the_names(fresh_app):
     app = fresh_app
-    series, names = app._detail.compute_session_formulas(*_saved_with_formulas(app))  # no valid slots
+    _evaluators, series, names = app._detail.compute_session_formulas(*_saved_with_formulas(app))  # no valid slots
     assert series == {}
     # All custom keys reset to defaults so a prior session's name can't leak.
     assert names[FORMULA_KEYS[1]] == "Custom 2"
@@ -196,7 +196,7 @@ def test_replay_tolerates_malformed_json(fresh_app):
     app = fresh_app
     sid = app._db.checkpoint_session(None, {"duration": 1, "user_id": app._current_user_id,
                                             "custom_formulas": "{not json"}, [])
-    series, _names = app._detail.compute_session_formulas(sid, app._db.get_session(sid))  # must not raise
+    _evaluators, series, _names = app._detail.compute_session_formulas(sid, app._db.get_session(sid))  # must not raise
     assert series == {}
 
 

@@ -205,6 +205,22 @@ it (its sessions stay). A name typed there
 that a label already has puts that label on,
 and says so; a name stops at 40 characters.
 
+Sets put several sessions on one row (one sit
+broken by a reconnect, a morning's short
+sits). In Select mode, tick two or more and
+tap Combine N; ticking a set ticks all its
+sessions, so Combine N also adds sessions to
+a set or merges two sets. A set's pencil
+names it; its bin asks Ungroup (its sessions
+go back to rows of their own) or Delete N
+(the sessions are deleted). A set's detail
+shows its sessions' totals and one graph of
+them all, a dashed line where each next one
+starts. Under Sessions in this set, tap a
+session to open it (Back returns to the set)
+or Remove to take it out of the set; it isn't
+deleted.
+
 The |<->| button in a graph's bottom-right
 corner shows the whole session on it and the
 graphs beside it (Raw EEG: its last minute);

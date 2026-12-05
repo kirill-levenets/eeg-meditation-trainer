@@ -89,7 +89,7 @@ def _dialog(monkeypatch, *, on_android: bool):
     opened, saved = [], []
     monkeypatch.setattr(android_jni, "on_android", lambda: on_android)
     monkeypatch.setattr(export.ThemedPopup, "open", lambda self, *a, **k: opened.append(self))
-    export.open_export_dialog(7, lambda folder, name: saved.append((folder, name)))
+    export.open_export_dialog("session_7.csv", lambda folder, name: saved.append((folder, name)))
     return opened[0], saved
 
 
@@ -133,4 +133,4 @@ def test_export_on_the_screen_shows_what_the_export_did(monkeypatch):
     next(w for w in detail.walk() if getattr(w, "text", "") == "Export CSV").dispatch("on_release")
     (dialog,) = opened
     next(w for w in dialog.content.walk() if getattr(w, "text", "") == "Save").dispatch("on_release")
-    assert asked == [(7, None, "session_7.csv")] and shown == [("Export Failed", "Kept in app storage")]
+    assert asked == [([7], None, "session_7.csv")] and shown == [("Export Failed", "Kept in app storage")]

@@ -85,6 +85,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         self._bipolar: bool = kind.bipolar
         self._auto_scale: bool = kind.auto_scale
         self._markers: list[int] = []
+        self._joins: list[int] = []  # where a set's next session starts: a dashed vertical line
         self._drawing_enabled: bool = True
         self._line_width: float = 1.2
         max_points = max_points if max_points > 0 else APP.GRAPH_POINTS_MAX
@@ -181,6 +182,19 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
     def gradient_steps(self) -> list[tuple[int, str]]:
         return list(self._gradient_steps)
 
+
+    def set_capacity(self, points: int) -> None:
+        """Hold up to `points` points, the data kept (its newest, if it had more); zoomed out, all of them show."""
+        if points != self._max_viewport:
+            self._data = {key: deque(d, maxlen=points) for key, d in self._data.items()}
+            self._max_viewport = points
+            self._viewport_points = min(self._viewport_points, points)
+            self._total_points = min(self._total_points, points)
+
+    def set_joins(self, joins: list[int]) -> None:
+        """Where a set's sessions meet (indices into the data): a dashed vertical line at each."""
+        self._joins = list(joins)
+        self._redraw()
 
     @property
     def total_points(self) -> int:
@@ -374,6 +388,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             self._draw_x_axis(rect, start_idx, end_idx)
             self._draw_lines(rect, max_scale, start_idx, slices)
             self._draw_markers(rect, start_idx, end_idx)
+            self._draw_joins(rect, start_idx, end_idx)
         self._draw_glyphs()
 
     def _visible_slices(self) -> tuple[int, int, dict[str, list[float]]]:
@@ -452,7 +467,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             frac_t = min(max(self._threshold_value, 0.0) / max_scale, 1.0) if max_scale > 0 else 0.0
             y_thresh = graph_y + frac_t * graph_h
             self._gfx.add(Color(*TC.THRESHOLD_LINE))
-            self._add_dashed_hline(graph_x, graph_x + graph_w, y_thresh)
+            self._add_dashed_line(graph_x, y_thresh, graph_x + graph_w, y_thresh)
             if self._show_value_labels:
                 tex = self._make_text_texture(
                     f"{self._threshold_value:.0f}", size=8,
@@ -591,19 +606,33 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
 
     def _draw_markers(self, rect: tuple[float, float, float, float], start_idx: int, end_idx: int) -> None:
         """The session markers' vertical lines."""
-        graph_x, graph_y, graph_w, graph_h = rect
-        if self._markers:
-            n_visible = end_idx - start_idx
-            vp = max(self._viewport_points, n_visible)
-            x_off = vp - n_visible
-            for marker_idx in self._markers:
-                if start_idx <= marker_idx < end_idx:
-                    idx_in_slice = marker_idx - start_idx
-                    frac_m = (x_off + idx_in_slice) / max(vp - 1, 1)
-                    if 0.0 <= frac_m <= 1.0:
-                        x_pos = graph_x + frac_m * graph_w
-                        self._gfx.add(Color(*TC.THRESHOLD_LINE))
-                        self._gfx.add(Line(points=[x_pos, graph_y, x_pos, graph_y + graph_h], width=1.5))
+        graph_y, graph_h = rect[1], rect[3]
+        for x_pos in self._index_xs(rect, self._markers, start_idx, end_idx):
+            self._gfx.add(Color(*TC.THRESHOLD_LINE))
+            self._gfx.add(Line(points=[x_pos, graph_y, x_pos, graph_y + graph_h], width=1.5))
+
+    def _draw_joins(self, rect: tuple[float, float, float, float], start_idx: int, end_idx: int) -> None:
+        """A dashed vertical line where each of a set's sessions starts, in the secondary text's colour, which reads on
+        every theme's graph."""
+        graph_y, graph_h = rect[1], rect[3]
+        self._gfx.add(Color(*TC.TEXT_SECONDARY))
+        for x_pos in self._index_xs(rect, self._joins, start_idx, end_idx):
+            self._add_dashed_line(x_pos, graph_y, x_pos, graph_y + graph_h)
+
+    def _index_xs(self, rect: tuple[float, float, float, float], indices: list[int], start_idx: int,
+                  end_idx: int) -> list[float]:
+        """The x of each of the data indices in the visible window."""
+        graph_x, graph_w = rect[0], rect[2]
+        n_visible = end_idx - start_idx
+        vp = max(self._viewport_points, n_visible)
+        x_off = vp - n_visible
+        xs = []
+        for index in indices:
+            if start_idx <= index < end_idx:
+                frac = (x_off + index - start_idx) / max(vp - 1, 1)
+                if 0.0 <= frac <= 1.0:
+                    xs.append(graph_x + frac * graph_w)
+        return xs
 
     def _drawn_indices(self, key: str, values: list[float], start_idx: int, per_px: float) -> range | list[int]:
         """Indices into values to draw: every one, or each run's min and max and the series' two ends."""
@@ -717,7 +746,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             frac = min(max(value, 0.0) / max_scale, 1.0)  # on the graph's floor and ceiling, as its values are
             y = graph_y + frac * graph_h
             self._gfx.add(Color(*TC.THRESHOLD_LINE))
-            self._add_dashed_hline(x_left, x_right, y)
+            self._add_dashed_line(x_left, y, x_right, y)
             if self._show_value_labels:
                 tex = self._make_text_texture(
                     f"{value:.0f}", size=8, color=(1.0, 0.4, 0.2, 1),
@@ -729,14 +758,9 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
                     size=tex.size,
                 ))
 
-    def _add_dashed_hline(self, x0: float, x1: float, y: float) -> None:
-        """A dashed horizontal line from x0 to x1 at y, in the colour already set."""
-        dash_w, gap_w = dp(6), dp(4)
-        x_cur = x0
-        while x_cur < x1:
-            x_end = min(x_cur + dash_w, x1)
-            self._gfx.add(Line(points=[x_cur, y, x_end, y], width=1))
-            x_cur = x_end + gap_w
+    def _add_dashed_line(self, x0: float, y0: float, x1: float, y1: float) -> None:
+        """A dashed line from (x0, y0) to (x1, y1), 6 dp dashes 4 dp apart, in the colour already set."""
+        self._gfx.add(Line(points=[x0, y0, x1, y1], width=1, dash_length=dp(6), dash_offset=dp(4)))
 
     @staticmethod
     def link_zoom(*graphs: "ScrollableGraphWidget") -> None:
@@ -872,6 +896,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         self._total_points = 0
         self._scroll_offset = 0
         self._markers = []
+        self._joins = []
         self._gradient_steps = []
         self._new_data()
         self._redraw()

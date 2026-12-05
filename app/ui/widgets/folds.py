@@ -68,9 +68,11 @@ class RevealBox(BoxLayout):
         self._revealed = False
         self.height = 0
 
-    def set_content(self, *widgets) -> None:
-        """Register the row's widgets; the row starts hidden (children detached)."""
+    def set_content(self, *widgets, height: float | None = None) -> None:
+        """The row's widgets, and their height when it changes; shown or hidden as the row is (it starts hidden)."""
         self._content_widgets = list(widgets)
+        if height is not None:
+            self._content_height = height
         self._refresh()
 
     def reveal(self, show: bool) -> None:

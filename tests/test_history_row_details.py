@@ -147,7 +147,7 @@ def _sessions() -> list[dict]:
 
 
 def _views(h: HistoryScreen) -> dict:
-    return {v.sid: v for v in h.session_list._rv.layout_manager.children if isinstance(v, _SessionRow)}
+    return {v.key: v for v in h.session_list._rv.layout_manager.children if isinstance(v, _SessionRow)}
 
 
 def test_a_row_shows_its_three_lines_and_one_without_notes_shows_two(history):
@@ -201,7 +201,7 @@ def test_saving_the_rename_editor_unchanged_writes_nothing(history):
     _frames()
     assert renamed == []  # the stored "2026-09-26 14:05 - MindWave Mobile" keeps its date
     assert history._sessions[0]["session_name"] == "2026-09-26 14:05 - MindWave Mobile"
-    assert history.session_list._renaming_sid is None
+    assert history.session_list._renaming is None
 
 
 def test_the_rename_editor_edits_the_name_and_the_row_keeps_its_date(history):

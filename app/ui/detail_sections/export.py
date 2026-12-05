@@ -1,4 +1,4 @@
-"""The session detail's CSV export dialog: the file's name, and on desktop the folder it goes to; on Android it goes to
+"""The session detail's CSV export dialog (a session's, a set's): the file's name, and on desktop the folder it goes to; on Android it goes to
 Documents/EEGMeditation, since the app can't browse shared storage by path."""
 import os
 from collections.abc import Callable
@@ -12,9 +12,9 @@ from app.ui.widgets.popups import ThemedFileChooser, ThemedPopup, make_message_p
 from app.ui.widgets.styled_button import StyledButton, cancel_button
 
 
-def open_export_dialog(session_id: int, on_save: Callable[[str | None, str], None]) -> None:
-    """Ask where the session's CSV goes; Save closes the dialog and hands on (the folder, None on Android; the name
-    typed)."""
+def open_export_dialog(file_name: str, on_save: Callable[[str | None, str], None]) -> None:
+    """Ask where the CSV goes, under `file_name` unless another is typed; Save closes the dialog and hands on (the
+    folder, None on Android; the name typed)."""
     on_android = android_jni.on_android()
     content = BoxLayout(orientation="vertical", spacing=S.GAP, padding=S.GAP)
     chooser = None
@@ -28,7 +28,7 @@ def open_export_dialog(session_id: int, on_save: Callable[[str | None, str], Non
         content.add_widget(chooser)
     name_row = BoxLayout(size_hint_y=None, height=dp(40), spacing=S.GAP)
     name_row.add_widget(ThemedLabel(text="File name:", font_size=F.BODY, size_hint_x=0.25, color=C.TEXT_SECONDARY))
-    name = CenteredTextInput(text=f"session_{session_id}.csv", multiline=False, font_size=F.BODY, size_hint_x=0.75,
+    name = CenteredTextInput(text=file_name, multiline=False, font_size=F.BODY, size_hint_x=0.75,
                              foreground_color=C.TEXT, background_color=C.BG_INPUT)
     name_row.add_widget(name)
     content.add_widget(name_row)

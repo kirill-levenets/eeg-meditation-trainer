@@ -69,6 +69,8 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   A chevron folds the chart and the totals away so the list gets the screen.
   Each session row shows its date and start time, the metric it was scored on with its average, the duration, the longest streak and the first line of its notes.
   Select mode exports or deletes several sessions at once.
+- **Session sets** — Select mode's Combine N puts several sessions on one History row, which filters, exports, labels and deletes as its sessions;
+  its detail shows their totals, one graph of them end to end with a dashed line at each join, a what-if slider per session and the sessions themselves, each opened or taken out of the set from there.
 - **Theme system** — 4 themes (Dark Blue, Dark Green, Light Cream, Light Green) with live refresh; custom styled widgets with rounded corners.
 - **App icon** — custom EEG brainwave icon and Android presplash.
 - **Database location** — Android app-private storage; Linux `~/.local/share/EEGMeditation/` (or `$XDG_DATA_HOME/EEGMeditation/`), Windows `%APPDATA%\EEGMeditation\`, macOS `~/Library/Application Support/EEGMeditation/`;

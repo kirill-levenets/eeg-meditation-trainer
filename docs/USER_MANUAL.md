@@ -209,7 +209,7 @@ Deleting the session the Session screen still shows clears it from there too.
 
 ### Session Detail
 
-Tapping a session opens it at once: its stats and notes are there straight away, and the band power, the time at levels and the graphs show "Loading…" until their data is in.
+Tapping a session opens it at once, at its title: its stats and notes are there straight away, and the band power, the time at levels and the graphs show "Loading…" until their data is in.
 Titled like its row, it shows Duration, **Metric**, **Average** and **Threshold** as the Session saved card does, then Time Above Threshold, Longest Streak and Mood Rating.
 Sessions recorded before the app saved their scored metric show **Avg Shamatha** and **Threshold Used** in place of Metric, Average and Threshold.
 Under the stats come **Try another threshold**, **Band Power (whole session)**, **Time at levels**, the notes, labels and mood, and three graph tabs (the Metrics legend marks the scored series with **»**):
@@ -256,6 +256,27 @@ Its chevron folds it away like Band Power's; each profile remembers whether it w
 **Export CSV** saves the session's data under a file name you can change (`session_<id>.csv`): on Android into `Documents/EEGMeditation/`, on desktop into a folder you pick.
 On Android a name already there gets a number (`session_<id> (1).csv`), and the message names the file written.
 Each row also says what it was scored on: `score_key` (the metric), `score_value` (its value) and `score_target` (the threshold in force); these are empty for sessions recorded before the app saved them.
+
+### Session Sets
+
+A set puts several sessions on one row, such as one sit broken by a reconnect or a morning's three short sits; the sessions themselves stay as they are.
+In selection mode, tick two or more sessions and tap **Combine N**: they become one set ("3 sessions combined into a set").
+Ticking a set's row ticks all its sessions, so **Combine N** with a set and other sessions ticked adds them to that set, and with two sets ticked merges them.
+A session is in one set at most.
+
+A set's row starts at its first session's date and time and shows its name, or how many sessions it holds ("2026-09-26 07:00 - 3 sessions"); its pencil names it.
+Its score line adds its sessions up: their metric and average (weighted by length), or **Mixed** when they were scored on different metrics, their total time and the longest streak in any one of them.
+The label filter and a picked day show a set when any of its sessions passes them, with all its sessions; the totals still count each session once.
+In selection mode **Export N**, **Label N** and **Delete N** act on a set's sessions.
+A set's bin asks what to delete: **Ungroup** puts its sessions back on rows of their own, **Delete N** deletes the sessions themselves (it can't be undone).
+
+Tapping a set opens it like a session.
+Its stats are its sessions' total Duration, how many **Sessions** it holds, its **Metric** (**Mixed** with **Threshold Per session** when they differ), Time Above Threshold and its longest streak; a set has no notes, mood or labels of its own.
+Under **Sessions in this set**, tap a session to open it (**Back** returns to the set where you left it), or **Remove** to take it out of the set after a confirmation; it isn't deleted, and a set left with one session is ungrouped.
+**Ungroup** ends the set and keeps its sessions.
+Its graphs show its sessions one after another, a dashed vertical line where the next one starts, and the whole set however long it is; a custom formula's line shows only when every session recorded the same formula.
+**Try another threshold** gets a slider per session (per segment for a program session), titled with its number, start time, metric and recorded target, then the **Whole set** totals; a streak never runs from one session into the next.
+**Export CSV** saves all its sessions' data in one file (`set_<id>.csv`).
 
 ---
 

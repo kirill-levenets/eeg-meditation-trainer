@@ -3,9 +3,12 @@
 import json
 from datetime import datetime
 
+from app.metrics.series_names import SERIES_NAMES
 from app.session.manager import start_stamp
 from app.session.scoring import recorded_score
-from app.ui.formatting import format_duration
+from app.session.session_set import MIXED, SessionSet
+from app.session.what_if import ScoredTicks, Segment
+from app.ui.formatting import format_count, format_duration
 
 
 def _started(session: dict) -> datetime | None:
@@ -30,9 +33,23 @@ def session_label(session: dict) -> str:
 
 def session_title(session: dict) -> str:
     """'YYYY-MM-DD HH:MM - name': every session says when it ran, whatever it was named."""
-    started = _started(session)
-    when = start_stamp(started) if started is not None else session.get("date_time", "") or ""
-    label = session_label(session)
+    return _titled(session.get("date_time", "") or "", session_label(session))
+
+
+def set_label(session_set: SessionSet) -> str:
+    """The name given to the set, else how many sessions it holds: what the user renames, and what its title shows
+    after its start."""
+    return session_set.name or format_count(len(session_set.members), "session")
+
+
+def set_title(session_set: SessionSet) -> str:
+    """'YYYY-MM-DD HH:MM - name', at its first session's start."""
+    return _titled(session_set.date_time, set_label(session_set))
+
+
+def _titled(date_time: str, label: str) -> str:
+    started = _started({"date_time": date_time})
+    when = start_stamp(started) if started is not None else date_time
     return f"{when} - {label}" if label else when
 
 
@@ -56,6 +73,64 @@ def session_stats_line(session: dict) -> str:
     if streak:
         parts.append(f"Streak {format_duration(streak)}")
     return " · ".join(parts)
+
+
+def set_stats_line(session_set: SessionSet) -> str:
+    """As a session's: the metric its sessions were scored on (Mixed when they differ) and their average, the total
+    length, the longest streak within one session; led by how many sessions it holds when its name doesn't say it."""
+    score = session_set.score()
+    if score is None:
+        parts = [f"Shamatha {average_text(session_set.weighted('avg_shamatha'))}"]
+    else:
+        _key, name, avg = score
+        parts = [name if avg is None else f"{name} {average_text(avg)}"]
+    parts.append(format_duration(int(session_set.total("duration"))))
+    if session_set.longest_streak:
+        parts.append(f"Streak {format_duration(int(session_set.longest_streak))}")
+    if session_set.name:
+        parts.insert(0, format_count(len(session_set.members), "session"))
+    return " · ".join(parts)
+
+
+def set_score_rows(session_set: SessionSet) -> list[tuple[str, str]]:
+    """A session's score rows for a set: the metric its sessions share (Mixed when they differ), their average by
+    length, and the threshold, one for all or per session."""
+    targets = {_targets_text(m) for m in session_set.members}
+    threshold = targets.pop() if len(targets) == 1 else "Per session"
+    score = session_set.score()
+    if score is None:
+        return [("Avg Shamatha", average_text(session_set.weighted("avg_shamatha"))), ("Threshold Used", threshold)]
+    key, name, avg = score
+    if key == MIXED:
+        return [("Metric", name), ("Threshold", "Per session")]
+    if key == "program":
+        return [("Metric", name if name == "Program" else f"{name} (program)"), ("Threshold", "Per segment")]
+    return [("Metric", name), *([] if avg is None else [("Average", average_text(avg))]), ("Threshold", threshold)]
+
+
+def what_if_text(ticks: ScoredTicks, members: list[dict]) -> tuple[str, list[str] | None]:
+    """The what-if's note and its controls' titles, None for one control: a program's segments, a set's sessions (a
+    program's segment by segment)."""
+    if len(members) > 1:
+        return ("Each session starts at its recorded target · nothing is saved",
+                [_set_segment_title(s, members[s.member]) for s in ticks.segments])
+    session = members[0]
+    if session.get("session_program"):
+        return ("Each segment starts at its recorded target · nothing is saved",
+                [f"{s.index + 1} · {_segment_name(s)} · recorded {s.target:g}" for s in ticks.segments])
+    recorded = dict(session_score_rows(session))
+    return f"Recorded at {recorded.get('Threshold') or recorded.get('Threshold Used', '')} · nothing is saved", None
+
+
+def _set_segment_title(segment: Segment, member: dict) -> str:
+    started = _started(member)
+    place = f"{segment.member + 1}.{segment.index + 1}" if member.get("session_program") else f"{segment.member + 1}"
+    when = f" · {started:%H:%M}" if started is not None else ""
+    return f"{place}{when} · {_segment_name(segment)} · recorded {segment.target:g}"
+
+
+def _segment_name(segment: Segment) -> str:
+    return segment.name or SERIES_NAMES.get(segment.key, segment.key)
 
 
 def session_labels_line(session: dict) -> str:

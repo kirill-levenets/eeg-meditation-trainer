@@ -25,6 +25,7 @@ class Segment:
     end: int  # one past its last
     name: str = ""  # a program's custom formula's name
     index: int = 0  # its place in the program
+    member: int = 0  # in a set, its session's place in the set
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,14 @@ class ScoredTicks:
     @cached_property
     def recorded_steps(self) -> list[tuple[int, float]]:
         return target_steps(self.targets) or []
+
+    @cached_property
+    def key_steps(self) -> list[tuple[int, str]]:
+        """[(first tick, series), ...]: the metric each segment was scored on, for the scored line's colouring."""
+        steps: list[tuple[int, str]] = []
+        for segment in self.segments:
+            extend_steps(steps, segment.start, segment.key)
+        return steps
 
 
 def _has_record(rows: list[dict]) -> bool:
@@ -110,6 +119,25 @@ def _program_ticks(program_json: str, rows: list[dict], formula_series: dict[str
     return ScoredTicks(values, targets, segments)
 
 
+def join_ticks(parts: list[ScoredTicks | None]) -> ScoredTicks | None:
+    """A set's ticks: its members' end to end, each segment marked with its member's place; None when one can't be
+    replayed. A member with no tick has no segment; one session's ticks are its own."""
+    if any(part is None for part in parts):
+        return None
+    if len(parts) == 1:
+        return parts[0]
+    values: list[float] = []
+    targets: list[float] = []
+    segments: list[Segment] = []
+    for member, part in enumerate(parts):
+        offset = len(values)
+        segments += [replace(s, start=s.start + offset, end=s.end + offset, member=member)
+                     for s in part.segments if s.end > s.start]
+        values += part.values
+        targets += part.targets
+    return ScoredTicks(values, targets, segments) if segments else None
+
+
 def _recorded_starts(scored_on: list[tuple[str, int]], by_minutes: list[int], rows: list[dict]) -> list[int]:
     """Where the record shows each switch: the live one is on elapsed time, so dropped ticks move it off minutes x 2."""
     starts, found = [0], 0  # found: the last switch read from the record
@@ -132,10 +160,13 @@ def _formula_name(segment: dict) -> str:
 def rescore(ticks: ScoredTicks, overrides: list[float | None], per_segment: bool = True) -> tuple[Stats, list[Stats]]:
     """The whole session's stats and, unless not wanted, each segment's: a segment's ticks against its override, or
     with None against their own recorded targets. The whole session's streak carries across a segment boundary, as
-    the live scoring does; a segment's stays within it."""
+    the live scoring does, but not across a set's join (the gap between sessions); a segment's stays within it."""
     total = GoalAccrual()
     stats = []
+    member = 0
     for segment, override in zip(ticks.segments, overrides):
+        if segment.member != member:
+            member, total.current_streak = segment.member, 0.0
         values = ticks.values[segment.start:segment.end]
         targets = ticks.targets[segment.start:segment.end] if override is None else [override] * len(values)
         within = GoalAccrual() if per_segment else None

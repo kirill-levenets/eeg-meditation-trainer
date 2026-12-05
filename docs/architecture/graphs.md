@@ -32,7 +32,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `_follow_fit` keeps it whole wherever the data's length changes:
   `add_point` / `add_points_batch` (a live session growing), `load_static_data` / `clear_data` (another session: going back then lands at its end).
   A tap fits the graph's zoom group together (`toggle_fit`, over its `_sync_group`), each graph to its own data: a fit is never propagated through the link.
-  Raw EEG holds only its last minute, so fitted it shows that; a session longer than the 3 h buffer (`GRAPH_POINTS_MAX`) shows its last 3 h.
+  Raw EEG holds only its last minute, so fitted it shows that; a session longer than the 3 h buffer (`GRAPH_POINTS_MAX`) shows its last 3 h;
+  a session detail's graph holds all its points (`set_capacity`, for a set of sessions past 3 h), and a set's joins are dashed vertical lines (`set_joins`, `_draw_joins`).
   Any `_set_viewport` (a pinch, the wheel, a linked graph's zoom) ends the fit;
   a zoom from a fit starts from the group's widest fitted span (`_zoom_base`), not the zoomed graph's own (raw EEG's is capped at its minute).
   A live session's reload after a screen lock is the same session (`load_static_data(..., new_session=False)`): the fit's way back and the margins carry on.
@@ -89,8 +90,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Drawing cost
 
 - **Graph drawing cost**: `ScrollableGraphWidget._draw` rebuilds the graph from scratch on every `add_point` (2 Hz per live graph, within the budget of (6)), and GL re-renders it every frame.
-  It draws in this order: the background, the y axis (`_draw_y_axis`), the border, the threshold and reference line (`_draw_threshold`, its dashes `_add_dashed_hline`),
-  then, with data in view, the time axis (`_draw_x_axis`), the series (`_draw_lines`, the scored parts last, each end label `_draw_end_label`) and the markers (`_draw_markers`), and the glyphs last;
+  It draws in this order: the background, the y axis (`_draw_y_axis`), the border, the threshold and reference line (`_draw_threshold`, its dashes `_add_dashed_line`),
+  then, with data in view, the time axis (`_draw_x_axis`), the series (`_draw_lines`, the scored parts last, each end label `_draw_end_label`) the markers (`_draw_markers`) and a set's joins (`_draw_joins`), and the glyphs last;
   `_visible_slices` and `_y_scale` give them the window and the scale.
   (1) Axis and value labels come from `_LABEL_CACHE`, an LRU of 512 `CoreLabel`s keyed by text, size and colour;
   the `CoreLabel` is kept, not just its texture, because it is the texture's reload observer after an Android GL context loss.

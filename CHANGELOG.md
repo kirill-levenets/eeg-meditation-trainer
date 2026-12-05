@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Session sets** (#162): several sessions on one History row, such as a sit broken by a reconnect or a morning's short sits; the sessions stay as they are.
+  In selection mode **Combine N** makes a set of the ticked sessions, or adds them to a ticked set; a set's row shows its first start, its name or how many sessions it holds, and their metric, average by length, total time and longest streak.
+  The label filter and a picked day show a set when any of its sessions passes, and Export N, Label N and Delete N act on its sessions; its bin asks whether to ungroup it or delete its sessions.
+  Its detail shows the sessions' totals, Band Power and time at levels over all of them, one graph of them end to end (a dashed line at each join, however long the set), a what-if slider per session, and the sessions, each opened from there (Back returns to the set) or taken out of the set; Export CSV writes them all in one file.
 - **The active profile on every screen** (#121): its first letter in a circle of its own colour at the top right of Session, History, Settings and a session's detail.
   A tap on a profile in Settings › User Profile answers with a short message naming it, the current one too.
   Settings gets a title above its sections, and the History and Settings titles' rows grow with a larger text size instead of cutting the title off.
@@ -36,6 +40,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **A session's detail opens at its title**, wherever the last one was left scrolled.
+- **History's selection buttons take two rows when one row can't hold their names on one line each**: the four actions over Select all and Cancel.
+- **A program session saved before the app recorded each tick's metric colours its scored line by segment in its detail**, from the program it ran, as newer ones do.
 - **Message and confirm popups fit their text**: they no longer leave up to a row of blank space under it.
 - **The session detail's raw EEG line takes the theme's colour**, as the Session screen's does: it was a fixed blue in every theme.
 - **The Session screen's connecting card is laid out as the loading card is** (#140): its message sits right above the dots and Cancel, so the card is shorter.

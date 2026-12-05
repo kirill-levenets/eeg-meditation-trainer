@@ -17,13 +17,16 @@ from app.ui.formatting import format_count
 
 
 def sessions_for_view(db, current_uid: int | None) -> list:
-    """The active profile's sessions, each with its label names (`labels`); none while no profile is active."""
+    """The active profile's sessions, each with its label names (`labels`) and its set's id (`set_id`, None for none);
+    none while no profile is active."""
     if not current_uid:
         return []
     sessions = db.get_all_sessions(user_id=current_uid)
     labels = db.labels.by_session(current_uid)
+    sets = db.sets.membership(current_uid)
     for session in sessions:
         session["labels"] = labels.get(session["id"], [])
+        session["set_id"] = sets.get(session["id"])
     return sessions
 
 
@@ -31,9 +34,9 @@ def _view_mode(stored: str) -> str:
     return stored if stored in ("calendar", "bars") else "calendar"
 
 
-def csv_name(typed: str, session_id: int) -> str:
-    """The export's file name: what was typed, or session_<id>, ending in .csv."""
-    name = typed.strip() or f"session_{session_id}.csv"
+def csv_name(name: str) -> str:
+    """The export's file name, ending in .csv."""
+    name = name.strip()
     return name if name.endswith(".csv") else f"{name}.csv"
 
 
@@ -59,7 +62,8 @@ class HistoryFlow:
         uid = self._ctx.user_id()
         with timed("history.get_all_sessions"):
             sessions = self.finished_sessions(uid)
-        self._history_screen.load_sessions(sessions, keep_filter=uid == self._history_view)
+        self._history_screen.load_sessions(sessions, keep_filter=uid == self._history_view,
+                                           set_names=self._ctx.db.sets.names(uid) if uid else {})
         self._history_view = uid
         self._history_dirty = False
 
@@ -144,19 +148,20 @@ class HistoryFlow:
 
     # ---- export ----
 
-    def on_export_csv(self, session_id: int, folder: str | None, name: str) -> tuple[str, bool]:
-        """Export a session's CSV under `name` into `folder`, or with none (Android, where the app can't write shared
-        storage by path) into the app's storage and on to Documents; (what to tell the user, whether it worked)."""
-        name = csv_name(name, session_id)
+    def on_export_csv(self, session_ids: list[int], folder: str | None, name: str) -> tuple[str, bool]:
+        """Export the CSV of a session, or of a set's sessions end to end, under `name` into `folder`, or with none
+        (Android, where the app can't write shared storage by path) into the app's storage and on to Documents; (what
+        to tell the user, whether it worked)."""
+        name = csv_name(name)
         target = folder or os.path.join(os.path.dirname(self._ctx.db._db_path), "exports")
         try:
-            csv_data = self._ctx.db.export_session_csv(session_id, formula=self._formulas.evaluators[0].formula)
+            csv_data = self._ctx.db.export_csv(session_ids, formula=self._formulas.evaluators[0].formula)
             if not csv_data:
                 return "No data to export", False
             os.makedirs(target, exist_ok=True)
             path = os.path.join(target, name)
             write_file_atomic(path, lambda f: f.write(csv_data.encode("utf-8")))
-            logger.info(f"Session {session_id} exported to {path}")
+            logger.info(f"Sessions {session_ids} exported to {path}")
             if folder:
                 return f"File saved:\n{path}", True
             shared = move_to_documents(path, display_name=name)
@@ -182,7 +187,7 @@ class HistoryFlow:
             try:
                 mapping = {}
                 for sid in session_ids:
-                    csv = self._ctx.db.export_session_csv(sid, formula=formula)
+                    csv = self._ctx.db.export_csv([sid], formula=formula)
                     if csv:
                         mapping[sid] = csv
                 ts = _dt.now().strftime("%Y%m%d_%H%M%S")

@@ -621,6 +621,30 @@ def test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal(phone
     assert found[LARGEST] - found[1.0] == set()
 
 
+def _broken_words(root, where: str) -> set[tuple[str, str]]:
+    """(where, word) of each word wider than the width its label wraps at: the label breaks it across two lines."""
+    out = set()
+    for w in root.walk():
+        if isinstance(w, Label) and w.text.strip() and not w.markup and w.text_size[0] and w.width > 1:
+            wrap_at = w.text_size[0] - (dp(1) if w.text_size[1] else 0)  # as _text_size_needed wraps it
+            for word in w.text.split():
+                core = CoreLabel(text=word, font_size=w.font_size, font_name=w.font_name, bold=w.bold)
+                core.refresh()
+                if core.texture.size[0] - 2 * w.padding_x > wrap_at + 1.5:
+                    out.add((where, word))
+    return out
+
+
+def test_no_word_breaks_across_lines_at_the_largest_size_that_is_whole_at_normal(phone):
+    """On a 360 dp phone: a label wraps between words; a word wider than its label is broken mid-word ("Combi / ne"),
+    which the cut-text check above passes."""
+    found = {}
+    for scale in (1.0, LARGEST):
+        F.set_scale(scale)
+        found[scale] = set().union(*_check_views(phone, _broken_words))
+    assert found[LARGEST] - found[1.0] == set()
+
+
 def _cut_and_shown(root, where: str) -> tuple[set, set[str]]:
     """The texts its boxes cut, and the texts it shows at all (a box 0 tall shows none, and `_outgrown` passes it)."""
     return _outgrown(root, where), {w.text for w in root.walk() if isinstance(w, Label) and w.width > 1 and w.height > 1}

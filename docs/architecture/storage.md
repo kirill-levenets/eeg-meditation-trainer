@@ -31,6 +31,13 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The free-text `tags` column, which the app no longer writes, became labels once per database (`import_tags`, the last migration step, on the opening connection like the others): split at commas, trimmed, each name once whatever its case;
   a session of no profile keeps its tags, since no list shows it and a label belongs to a profile;
   the `labels_from_tags` app setting marks it done, so a label deleted later doesn't come back from the tags it was made from, and a restored older backup gets its own import on its first open.
+- **Session sets** (#162, `app/storage/session_sets.py`, the database's `sets`, a `SetStore`): `session_sets(id, user_id, name)` and `set_members(session_id PRIMARY KEY, set_id)`, so a session is in at most one set;
+  created with the other tables at every open, as labels are, so an older database or a restored backup gets them.
+  `combine(user_id, ids)` makes one set of the sessions and of every session of the sets they are in: the oldest of those sets, its name kept, else a new one.
+  `rename` stores the name stripped (empty: History shows the derived `<start> - N sessions`); `ungroup` drops the set and keeps its sessions.
+  A set never keeps fewer than two sessions: `remove`, `delete_sessions` and `delete_user` go through `forget_sessions` / `forget_user` in their own transaction, which ungroup a set left with one.
+  `HistoryFlow.sessions_for_view` puts each session's `set_id` on its row, and History builds the sets from those rows ([history](history.md)).
+- **CSV**: `export_csv(session_ids, formula)` writes the sessions' rows end to end under one header, formula slot 1's `custom_formula` column recomputed on a fresh evaluator per session, so one session's `avg(…)` never reaches into the next.
 - The DB opens with `check_same_thread=False` so the session's runner can write metric batches — and that shared connection is why **every runtime write goes through `DatabaseManager._write()`**:
   one transaction at a time under `_write_lock` (RLock), commit on success, rollback on error.
   Without it the UI thread's commit could end the runner's checkpoint transaction mid-batch, raise "cannot commit - no transaction is active" into a UI callback, or drop a batch.
@@ -154,10 +161,10 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Exports to shared storage
 
-- A file the user exports to open elsewhere (a session's CSV on Android, the bulk sessions ZIP, the saved formulas) goes through `android_share.copy_to_documents(private_path, display_name=…)`:
+- A file the user exports to open elsewhere (a session's or a set's CSV on Android, the bulk sessions ZIP, the saved formulas) goes through `android_share.copy_to_documents(private_path, display_name=…)`:
   on Android through MediaStore into `Documents/EEGMeditation/`, with no storage permission; on desktop a copy into `~/Documents/EEGMeditation/` that replaces a file of the same name.
   On Android it creates the MediaStore entry (`_create_entry`), then writes the file into it through the same stream writer a backup uses (`android_saf.write_file_to_uri`).
   MediaStore keeps a file already there and stores a clashing name as "name (1)", so the helper reads the stored name back (`_stored_name`) and returns that path for the export's message;
   a failed read-back returns the requested name, since the file is written.
-  The session exports (a session's CSV on Android, the bulk ZIP) call it through `move_to_documents`, which then removes the private copy; a copy that failed leaves it, and their message names it.
+  The session exports (a session's or a set's CSV on Android, the bulk ZIP) call it through `move_to_documents`, which then removes the private copy; a copy that failed leaves it, and their message names it.
   The formula export removes its private file either way.
