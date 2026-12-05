@@ -130,6 +130,9 @@ With no active user the first-run popup (the user gate) is shown.
   `ChoiceToggle` (`widgets/choice_toggle.py`) is a switch whose every position shows what it picks: one button per choice, the chosen one filled and bold, the others outlined and muted, so they read on a card as on the screen;
   every switch between views or modes uses it, each with its own button size: the Session screen's Metrics / Raw EEG and its stats bar's LIVE / AVG, History's Cal / 14d,
   the session detail's Metrics / Raw EEG / Frequencies and its band breakdown's Detailed / Grouped, Settings › Timer's Simple / Program, Settings › Threshold's formula Slot and Settings › Theme.
+  `ProfileBadge` (`widgets/profile_badge.py`) is the active profile's initial in a circle at a screen's top right, in a screen's top row (`top_row`; `title_row` when the row starts with the screen's title, growing with it).
+  A profile's colour is fixed across themes: Tableau 10's hues without its red (the app's recording and danger) and grey, each at luminance 0.15, where a white letter reads 4.5:1 on it and it reads 3:1 on every theme's background;
+  a hue lightened or darkened per theme to read on it (`with_contrast`) would drift, the pink into the app's red on a light theme.
   `LoadingOverlay` (`widgets/loading_overlay.py`) is the app-global modal spinner (status + animated dots on the theme's `ModalPanel` over a dim);
   `_build_screens` mounts it above the app root (a `FloatLayout`) and hands it to the flow that shows it (`HistoryFlow`'s `loading`), which calls `show(text, delay=0.0)`/`hide()`.
   With a `delay` it takes taps at once and paints only once the delay has passed, so a job that ends sooner never flashes it.

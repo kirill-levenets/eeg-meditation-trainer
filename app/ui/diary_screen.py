@@ -18,6 +18,7 @@ from app.ui.graph_scroll import GraphAwareScrollView
 from app.ui.hooks import Hook, is_wired, wire
 from app.ui.session_labels import session_score_rows, session_title
 from app.ui.theme import C, F, Icons, S, ThemedLabel, fill_background, text_fills_box
+from app.ui.widgets.profile_badge import ProfileBadge, top_row
 from app.ui.widgets.styled_button import StyledButton
 from app.ui.widgets.what_if import NOT_REPLAYABLE, WhatIfPanel
 
@@ -41,7 +42,8 @@ class DiaryScreen(Screen):
         back = StyledButton(text="Back", icon=Icons.CHEVRON_LEFT, font_size=F.BODY, size_hint=(None, None),
                             width=dp(90), height=dp(32), bg_color=C.BG_CARD, text_color=C.PRIMARY, bold=False)
         back.bind(on_release=lambda *_a: self.on_back())
-        page.add_widget(back)
+        self.profile_badge = ProfileBadge()
+        page.add_widget(top_row(self.profile_badge, back))
         self._title = ThemedLabel(text="Select a session", font_size=F.H2, bold=True, color=C.TEXT, size_hint_y=None,
                                   height=dp(30), halign="center", valign="middle", shorten=True, shorten_from="right")
         text_fills_box(self._title)

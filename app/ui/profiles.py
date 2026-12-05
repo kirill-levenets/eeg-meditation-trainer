@@ -156,7 +156,7 @@ class Profiles:
         self._section.show_users(self._ctx.db.get_all_users(), self._ctx.user_id())
 
     def on_switch(self, user_id: int) -> None:
-        """Switch the active user profile."""
+        """Switch the active user profile; a toast names it, on a tap of the active one too, so every pick answers."""
         # The running session owns the loaded settings and saves under its own profile.
         if user_id != self._ctx.user_id() and self._ctx.session.refused("switching profiles"):
             self.refresh()  # snap the picker back to the active profile
@@ -168,6 +168,7 @@ class Profiles:
         self._ctx.activate_user(user_id)
         logger.info(f"Switched to user: {name} (id={user_id})")
         self.refresh()
+        self._ctx.toast(f"Profile: {name}")
 
     def on_create(self, name: str) -> None:
         """Create a new user and refresh the profile list.

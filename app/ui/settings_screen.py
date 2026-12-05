@@ -16,8 +16,9 @@ from app.ui.settings_sections.profile import ProfileSection
 from app.ui.settings_sections.theme_choice import ThemeSection
 from app.ui.settings_sections.threshold import MetricPicker, ThresholdSlider
 from app.ui.settings_sections.timer import TimerSection, TimerSound
-from app.ui.theme import C, fill_background
+from app.ui.theme import C, S, fill_background
 from app.ui.widgets.accordion import ThemedAccordion
+from app.ui.widgets.profile_badge import ProfileBadge, title_row
 from app.ui.widgets.scroll_jump import ScrollJump
 
 
@@ -28,8 +29,10 @@ class SettingsScreen(Screen):
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self.name = "settings"
-        root = BoxLayout(orientation="vertical")
+        root = BoxLayout(orientation="vertical", padding=(0, S.PAGE_PAD, 0, 0))
         fill_background(root, C.BG)
+        self.profile_badge = ProfileBadge()
+        root.add_widget(title_row(self.profile_badge, "Settings", padding=(S.PAGE_PAD, 0)))
         self._settings_scroll = ScrollView()
         self._accordion = ThemedAccordion()
         fold = self._accordion.add_section

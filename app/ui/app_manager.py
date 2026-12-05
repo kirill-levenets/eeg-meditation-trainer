@@ -146,6 +146,8 @@ class EEGMeditationApp(App):
         self._diary_screen = DiaryScreen()
         for screen in (self._live_screen, self._history_screen, self._settings_screen, self._diary_screen):
             self._sm.add_widget(screen)
+        self._profile_badges = (self._live_screen.header.profile_badge, self._history_screen.profile_badge,
+                                self._settings_screen.profile_badge, self._diary_screen.profile_badge)
         root.add_widget(self._sm)
         self._bottom_nav = BottomNav(tabs=[(label, key) for label, key, _screen in Navigation.TABS],
                                      callback=lambda key: self._nav.on_tab(key))
@@ -325,6 +327,7 @@ class EEGMeditationApp(App):
         if self._shown.owner not in (None, uid):  # the Session screen shows another profile's session
             self._shown.drop(keep_notes=True)
         self._current_user_id = uid
+        self._show_profile()
         self._db.set_setting("last_user_id", str(uid))
         self._load_user_settings(uid)
         self._history.mark_dirty()  # History still lists the previous profile's sessions
@@ -332,7 +335,14 @@ class EEGMeditationApp(App):
     def _deactivate_user(self) -> None:
         """No active profile (its own was deleted, the gate opens next): its programs leave the UI now."""
         self._current_user_id = None
+        self._show_profile()
         self._program_settings.refresh_saved()
+
+    def _show_profile(self) -> None:
+        """Every screen's badge marks the active profile, or none."""
+        name = self._profiles.current_name() or ""
+        for badge in self._profile_badges:
+            badge.show(self._current_user_id, name)
 
     def _on_profile_deleted(self, uid: int) -> None:
         if uid == self._shown.owner:  # its session went with it: the card has nothing left to save

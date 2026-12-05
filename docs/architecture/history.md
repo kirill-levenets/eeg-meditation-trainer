@@ -5,7 +5,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## History screen
 
-- **History screen** (`history_screen.py`): the title and its fold, the chart area, the list heading, the select bar and the session list; its parts are in `history_sections/`.
+- **History screen** (`history_screen.py`): the title and its fold with the profile's badge (`profile_badge.title_row`), the chart area, the list heading, the select bar and the session list; its parts are in `history_sections/`.
   The screen owns the sessions History holds (`_sessions`) and the day filter, and gives both to its parts: `ChartArea` (`chart_area.py`, the screen's `chart_area`) and `SessionList` (`session_list.py`, its `session_list`).
   The chart is `CalendarHeatmap` (GitHub-style, by average shamatha) or `Last14DaysBars` (a bar per day) (`charts.py`), with the Cal / 14d buttons beside it;
   what more than one part uses, History's clock and a score's colour (`score_colour`, a day's cell and a session row's bar), is in `common.py`.

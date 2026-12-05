@@ -6,7 +6,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Session screen
 
 - **Session screen** (`live_session.py`): its parts in `session_sections/`, built by the screen and reached as its attributes, and the alert line under the header (as tall as its alert, 0 without one):
-  `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill),
+  `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill, and the profile's badge, whose height it takes),
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or Raw EEG, the waveform, the band power and its legend, behind their switch, inline, no separate screen; the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
   `stats` (`StatsStrip`), `controls` (`ControlBar`: Start with `duration`, the `DurationPicker` beside it, Pause, Stop, Mark; `show_running` / `show_paused` / `show_idle`, and a hook per tap),
   `end_card` (`EndCard`, the session-end card with quick notes) and `connect_overlay` (`ConnectOverlay`: the `LoadingOverlay` with Cancel, and Retry once the connection failed).
@@ -22,7 +22,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The title follows the arrangement by the same rule, `_in_two_columns`, applied to its own width, which spans the card's inside (`_fit_title`, so it can't depend on which of the two width changes Kivy dispatches first):
   `Session saved · <session_title>` on one line over two columns, the name on a line of its own under `Session saved` over one, either cut with an ellipsis to its line (`_cut_to_width`), never wrapped further.
   Bottom-bar action buttons (Start/Pause/Stop/Mark) put the icon over the text (`StyledButton(vertical=True)`).
-  Adaptive landscape layout: `_graph_height` gives the graph what the page leaves it under the stats and the controls when that is at least `dp(400)`, else the viewport's height, the page scrolling (never under `dp(240)`).
+  Adaptive landscape layout: `_graph_height` gives the graph what the page leaves it under the stats and the controls when that is at least `dp(380)` (the desktop's default 800x600 window leaves 390), else the viewport's height, the page scrolling (never under `dp(240)`).
   The bottom bar lives inside the body ScrollView.
 - **The Session screen shows one profile's session.**
   `ShownSession` (`app/ui/shown_session.py`, the app's `_shown`) is that session: its `owner` is the profile whose session the screen shows (graphs, readout, end card), set at Start (`take`), cleared when the start never became a session (a Cancel, a wait's give-up) (the Start already emptied the display).
@@ -55,7 +55,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Settings screen
 
-- **Settings screen** (`settings_screen.py`): `ThemedAccordion` sections:
+- **Settings screen** (`settings_screen.py`): its title and the profile's badge (`profile_badge.title_row`, pinned above the folds), then `ThemedAccordion` sections:
   User Profile, **Timer / Program**, Device, Data Backup, Threshold (max 180), Audio, Display, Custom Formula, Theme, Developer Tools (crash triggers), Help & Troubleshooting (`help_language()`: Android's locale, or on desktop `LANGUAGE`'s list and then `LC_ALL`/`LC_MESSAGES`/`LANG`; the first language with a help file, else English; Windows and macOS builds usually set none of these).
   Every fold is its own class in `settings_sections/`, built into its accordion section, reporting the user's actions through its hooks and reached as an attribute of the screen:
   `.profile` `ProfileSection`, `.device` `DeviceSection`, `.backup` `BackupSection`, `.audio` `AudioSection`, `.display` `DisplaySection`, `.formulas` `FormulaSection`, `.theme` `ThemeSection`, and the Developer Tools and Help sections;

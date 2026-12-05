@@ -221,5 +221,5 @@ def test_resuming_onto_history_moves_today_on(fresh_app, monkeypatch):
 
 
 def test_the_chevron_sits_right_after_the_title(history):
-    title, chevron = history._title, history._btn_collapse
+    title, chevron = history._title_row.children[-1], history._btn_collapse  # the row starts with the title
     assert title.width == title.texture_size[0] and 0 <= chevron.x - title.right <= dp(8)  # not pushed to the far side
