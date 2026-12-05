@@ -52,7 +52,7 @@ def history():
 
 def _views(h: HistoryScreen) -> dict:
     """sid -> the row widget showing it, for the rows currently laid out."""
-    return {v.sid: v for v in h.session_list._rv.layout_manager.children if isinstance(v, _SessionRow)}
+    return {v.key: v for v in h.session_list._rv.layout_manager.children if isinstance(v, _SessionRow)}
 
 
 def _scroll(h: HistoryScreen, scroll_y: float) -> None:
@@ -183,7 +183,7 @@ def test_a_selection_never_shows_on_another_sessions_row(history):
     history.set_select_mode(True)
     _frames()
     top = max(_views(history), key=lambda sid: _views(history)[sid].y)
-    history.session_list.toggle_selection(top)
+    history.session_list.toggle({top})
     _frames()
     for y in (1, 0.5, 0, 0.3, 1):
         _scroll(history, y)
@@ -217,7 +217,7 @@ def test_select_all_selects_every_session_in_the_filter_including_rows_never_sho
 def test_another_profiles_list_drops_the_selection_and_the_same_list_keeps_it(history):
     history.load_sessions(_sessions(10))
     history.set_select_mode(True)
-    history.session_list.toggle_selection(3)
+    history.session_list.toggle({3})
     history.load_sessions(_sessions(10))  # the same profile, reloaded (a notes save marked it dirty)
     assert history.session_list.selected_ids == {3}
     other = [dict(s, id=s["id"] + 100) for s in _sessions(4)]
@@ -249,7 +249,7 @@ def test_the_action_strip_renames_and_deletes_its_row(history):
     assert asked == [[sid]]
     _tap(view, dx=view.width / 2 - dp(60))  # the left half: rename
     _frames()
-    assert history.session_list._renaming_sid == sid
+    assert history.session_list._renaming == sid
     assert history.session_list._rename_row.parent is _views(history)[sid]
 
 
@@ -291,7 +291,7 @@ def test_the_rename_editor_follows_its_session_while_scrolling(history):
     assert renamed == [(0, "Evening sit")]
     assert history._sessions[0]["session_name"] == "Evening sit"
     assert _views(history)[0]._name_label.text == "2026-09-28 10:00 - Evening sit"
-    assert history.session_list._rename_row.parent is None and history.session_list._renaming_sid is None
+    assert history.session_list._rename_row.parent is None and history.session_list._renaming is None
     assert _views(history)[0].height == dp(56)
 
 
@@ -317,7 +317,7 @@ def test_a_new_list_closes_the_rename_editor_and_its_keyboard(history):
     assert history.session_list._rename_input.focus
     history.load_sessions(_sessions(10))  # e.g. History marked dirty and reloaded
     _frames()
-    assert history.session_list._renaming_sid is None and history.session_list._rename_row.parent is None
+    assert history.session_list._renaming is None and history.session_list._rename_row.parent is None
     assert not history.session_list._rename_input.focus
 
 
@@ -368,7 +368,7 @@ def test_the_row_being_renamed_is_taller_and_the_others_are_not(history):
     assert all(h == dp(56) for sid, h in heights.items() if sid != 1)
     history.session_list._toggle_rename(1)  # the pencil again closes it
     _frames()
-    assert history.session_list._renaming_sid is None and _views(history)[1].height == dp(56)
+    assert history.session_list._renaming is None and _views(history)[1].height == dp(56)
 
 
 # ---- delete keeps the user's place ----
@@ -381,7 +381,7 @@ def test_removing_a_session_below_keeps_the_rows_on_screen_where_they_are(histor
     offset, shown = _offset_from_top(history), set(_views(history))
     history.remove_sessions([299])
     _frames()
-    assert len(history.session_list._rv.data) == 299 and 299 not in {d["sid"] for d in history.session_list._rv.data}
+    assert len(history.session_list._rv.data) == 299 and 299 not in {d["key"] for d in history.session_list._rv.data}
     assert abs(_offset_from_top(history) - offset) < 1
     assert set(_views(history)) == shown
 

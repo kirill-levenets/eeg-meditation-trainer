@@ -193,7 +193,7 @@ def test_the_next_checkpoint_updates_the_sessions_targets(db):
 
 def test_the_csv_export_has_each_ticks_score(db):
     sid = _scored_session(db)
-    exported = list(csv.DictReader(io.StringIO(db.export_session_csv(sid))))
+    exported = list(csv.DictReader(io.StringIO(db.export_csv([sid]))))
     assert [(r["score_key"], r["score_target"]) for r in exported] == [
         ("shamatha_score", "70.0"), ("shamatha_score", "70.0"), ("shamatha_score", "85.0"), ("shamatha_score", "85.0")]
 

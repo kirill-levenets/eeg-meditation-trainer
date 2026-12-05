@@ -18,7 +18,7 @@ class FoldSection:
 
     def __init__(self, layout, title: str, body) -> None:
         self._header = BoxLayout(size_hint_y=None, height=dp(28), spacing=S.GAP_SM)
-        label = ThemedLabel(text=title, font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_x=None)
+        self._title = label = ThemedLabel(text=title, font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_x=None)
         fit_width_to_text(label)
         self.chevron = FoldChevron(size_hint_y=None, height=dp(28))
         self._fold = Fold(self.chevron, lambda folded: fold_away(layout, self._holder, self._header, folded))
@@ -45,6 +45,9 @@ class FoldSection:
     def loading(self) -> bool:
         """Its data is still on its way."""
         return self._message == LOADING
+
+    def set_title(self, title: str) -> None:
+        self._title.text = title
 
     def set_collapsed(self, collapsed: bool) -> None:
         """Fold the body (or its placeholder) away, detached, or bring it back under its title; the title stays."""

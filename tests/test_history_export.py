@@ -40,7 +40,7 @@ def exporting(tmp_path, monkeypatch):
 
 def _export(flow, sid: int, folder) -> str:
     """The CSV the session's export wrote into `folder`, under its default name."""
-    message, ok = flow.on_export_csv(sid, str(folder), "")
+    message, ok = flow.on_export_csv([sid], str(folder), f"session_{sid}.csv")
     assert ok, message
     return os.path.join(folder, f"session_{sid}.csv")
 
@@ -49,11 +49,9 @@ def test_a_sessions_csv_goes_to_the_folder_picked_under_the_name_typed(exporting
     flow, db, uid, _reported = exporting
     sid = _session(db, uid, 4, "Morning sit", 100.0)
     folder = tmp_path / "picked" / "new"  # made if it isn't there
-    assert flow.on_export_csv(sid, str(folder), "  morning ") == (f"File saved:\n{folder / 'morning.csv'}", True)
+    assert flow.on_export_csv([sid], str(folder), "  morning ") == (f"File saved:\n{folder / 'morning.csv'}", True)
     with open(folder / "morning.csv") as f:
         assert len(f.read().splitlines()) > 4  # a header and the ticks
-    flow.on_export_csv(sid, str(folder), "")
-    assert (folder / f"session_{sid}.csv").exists()  # nothing typed: the session's own name
 
 
 @pytest.mark.parametrize("delivered", [True, False])
@@ -66,7 +64,7 @@ def test_with_no_folder_it_goes_on_to_documents_and_leaves_no_private_copy(expor
         copied[display_name] = open(path).read()
         return f"Documents/EEGMeditation/{display_name}" if delivered else None
     monkeypatch.setattr(android_share, "copy_to_documents", copy)
-    message, ok = flow.on_export_csv(sid, None, "morning.csv")
+    message, ok = flow.on_export_csv([sid], None, "morning.csv")
     private = os.path.join(os.path.dirname(db._db_path), "exports", "morning.csv")
     assert len(copied["morning.csv"].splitlines()) > 4
     if delivered:
@@ -80,13 +78,13 @@ def test_with_no_folder_it_goes_on_to_documents_and_leaves_no_private_copy(expor
 def test_an_export_that_fails_says_why(exporting, tmp_path, monkeypatch):
     flow, db, uid, _reported = exporting
     sid = _session(db, uid, 4, "Morning sit", 100.0)
-    assert flow.on_export_csv(sid + 1, str(tmp_path), "") == ("No data to export", False)
+    assert flow.on_export_csv([sid + 1], str(tmp_path), "x") == ("No data to export", False)
 
     def denied(*_a, **_k):
         raise PermissionError(13, "Permission denied")
     monkeypatch.setattr(history_flow, "write_file_atomic", denied)
-    assert flow.on_export_csv(sid, str(tmp_path), "") == (f"Permission denied for:\n{tmp_path}\n\nTry a different "
-                                                          "folder.", False)
+    assert flow.on_export_csv([sid], str(tmp_path), "x") == (f"Permission denied for:\n{tmp_path}\n\nTry a different "
+                                                             "folder.", False)
 
 
 def test_an_export_leaves_the_running_formulas_averages(exporting, tmp_path):
@@ -97,7 +95,7 @@ def test_an_export_leaves_the_running_formulas_averages(exporting, tmp_path):
     ev.set_formula("avg(alpha1, 4)")
     for _ in range(4):
         ev.push_variables({"alpha1": 100.0})  # the running session's ticks
-    flow.on_export_csv(_session(db, uid, 4, "Quiet sit", 0.0), str(tmp_path), "")
+    flow.on_export_csv([_session(db, uid, 4, "Quiet sit", 0.0)], str(tmp_path), "quiet")
     ev.push_variables({"alpha1": 0.0})
     assert ev.evaluate({"alpha1": 0.0}) == pytest.approx(75.0)
 
@@ -130,7 +128,7 @@ def test_a_selection_is_exported_as_one_zip_and_said_where(exporting):
 
 def test_a_selection_with_no_data_says_so(exporting, monkeypatch):
     flow, db, _uid, reported = exporting
-    monkeypatch.setattr(db, "export_session_csv", lambda sid, formula="": "")
+    monkeypatch.setattr(db, "export_csv", lambda ids, formula="": "")
     flow.on_export_sessions_csv([7])
     assert reported == ["export_empty"]
     flow._loading.hide.assert_called_once()

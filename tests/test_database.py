@@ -138,7 +138,7 @@ class TestStorageIntegration(unittest.TestCase):
             {"timestamp": 0.5, "meditation_score": 55},
             {"timestamp": 1.0, "meditation_score": 60},
         ])
-        csv_str = self.db.export_session_csv(sid)
+        csv_str = self.db.export_csv([sid])
         self.assertIn("meditation_score", csv_str)
         lines = csv_str.strip().split("\n")
         self.assertEqual(len(lines), 3)  # header + 2 data rows
@@ -148,7 +148,7 @@ class TestStorageIntegration(unittest.TestCase):
                                          [{"timestamp": 0.5, "alpha1": 40, "meditation_score": 55}])
 
         def first_row(formula):
-            return next(csv.DictReader(io.StringIO(self.db.export_session_csv(sid, formula=formula))))
+            return next(csv.DictReader(io.StringIO(self.db.export_csv([sid], formula=formula))))
 
         self.assertAlmostEqual(float(first_row("alpha1 * 2")["custom_formula"]), 80.0)
         for formula in ("", "alpha1 +"):  # none, and one that can't run
@@ -156,7 +156,7 @@ class TestStorageIntegration(unittest.TestCase):
 
     def test_export_csv_empty_session(self):
         sid = self.db.checkpoint_session(None, {"duration": 60, "threshold_used": 50}, [])
-        csv_str = self.db.export_session_csv(sid)
+        csv_str = self.db.export_csv([sid])
         self.assertEqual(csv_str, "")
 
 

@@ -13,20 +13,17 @@ Targets Android (via Buildozer), Linux, macOS and Windows (via PyInstaller) desk
 # Run application
 python main.py
 
-# Run with serial device (e.g. from mindwave-splitter)
+# Run with a serial device (mindwave-splitter)
 python main.py --serial /tmp/mindwave_b
 
-# Run all tests (skips the ones marked slow)
+# Run all tests but the slow ones
 python -m pytest tests/ -v
 
-# Run all tests including the slow ones: before every push
+# Run all tests with the slow ones: before every push
 python -m pytest tests/ --run-slow
 
-# Run a single test file
+# Run one file (or one test: file.py::Class::test_name)
 python -m pytest tests/test_engine.py -v
-
-# Run a single test
-python -m pytest tests/test_engine.py::TestMetricsEngine::test_compute_metrics -v
 
 # Build Linux executable
 ./build_linux.sh              # output: dist/EEG_Meditation_Trainer/
@@ -35,10 +32,10 @@ python -m pytest tests/test_engine.py::TestMetricsEngine::test_compute_metrics -
 ./build_android.sh            # debug build
 ./build_android.sh release    # release build
 
-# Build Windows executable (run on Windows)
+# Build Windows executable (on Windows)
 build_windows.bat
 
-# CI: build a single platform via workflow dispatch
+# CI: build one platform (workflow dispatch)
 gh workflow run release.yml -f platform=windows   # or linux, macos, android, all
 ```
 
@@ -64,9 +61,10 @@ Read it before changing that subsystem.
   — `engine.py` `MetricsEngine` (meditation, shamatha, distraction/sinking ported from the original Vernihor app, subtle distraction;
   `ENGINE_VERSION` stamped on sessions), `custom_formula.py` (AST-parsed user formulas, `avg(expr, N)`), `formula_slots.py` (the three Settings formulas:
   evaluators, names, their session record), `series_names.py` (the metrics lines' default labels), `noise_detector.py`. → [metrics-scoring](docs/architecture/metrics-scoring.md)
-- `app/session/` — `manager.py` `SessionManager` (Start/Pause/Resume/Stop, accrual), `scoring.py` `GoalAccrual`, `session_program.py` (timed segments), `timer_state.py`, `what_if.py` (threshold recompute), `level_bands.py` (the time in each 10-point band), `session_config.py` `SessionConfig` (what a Start read), `session_events.py` (what a running session tells the screen).
+- `app/session/` — `manager.py` `SessionManager` (Start/Pause/Resume/Stop, accrual), `scoring.py` `GoalAccrual`, `session_program.py` (timed segments), `timer_state.py`, `what_if.py` (threshold recompute), `level_bands.py` (the time in each 10-point band), `session_config.py` `SessionConfig` (what a Start read), `session_events.py` (what a running session tells the screen);
+  `session_set.py` `SessionSet` (a set's numbers).
   `session_run.py` `SessionRun` (one Start: its phase and per-run state), `recorder.py` `SessionRecorder` (the running session's checkpoints).
-  `app/session/running_session.py` `RunningSession` (the app's `_session`) — the parts a session runs on (manager, recorder, engine, its own formula lines, program run, timer, watch, BT wait, wake lock), what it is scored on and saved as, and its run's runner thread, the one writer of its state.
+  `app/session/running_session.py` `RunningSession` (the app's `_session`) — the parts a session runs on (manager, recorder, engine, its own formula lines, program run, timer, watch, BT wait, wake lock), what it is scored on and saved as, and its run's runner thread.
   `app/session/program_run.py` `ProgramRun` — the running program: segment stepping on the session's runner, its live-graph lines.
   `live_mirror.py` `LiveMirror` (the live graphs' data, kept by the runner through a screen lock; `LiveGraphs.load_mirror` reloads from its snapshot).
   Nothing in `app/session/` imports Kivy or `app.ui` at import time, directly or through its imports (`tests/test_session_package.py`): a session's screen work goes out as events.
@@ -76,7 +74,7 @@ Read it before changing that subsystem.
 - `app/audio_feedback/noise.py` — `AudioEngine`: below and reward feedback channels, bell/chime/warble, timer gong; `MediaPlayer` on Android;
   `players.py` (the platform's players, audio focus), `one_shot.py` `OneShot` (a one-shot's player slot), `sounds.py` (the built-in sounds, kept on file).
   `app/ui/sound_sources.py` `SoundSources` — which sounds a session and Settings' Tests play, a missing file warned about. → [audio](docs/architecture/audio.md)
-- `app/storage/` — `database.py` (SQLite, migrations, write lock), `labels.py` `LabelStore` (session labels), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py`, `csv_export.py`.
+- `app/storage/` — `database.py` (SQLite, migrations, write lock), `labels.py` `LabelStore` (session labels), `session_sets.py` `SetStore` (sets), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py`, `csv_export.py`.
   `app/settings/registry.py` — per-user scalar settings; `app/ui/user_settings.py` `UserSettings` — their one change path, a continuous input's settle, load and save.
   `app/ui/backup_flow.py` `BackupFlow` — Settings → Data Backup. → [storage](docs/architecture/storage.md)
 - `app/ui/app_manager.py` — `EEGMeditationApp`: the composition root (screens, flows, their wiring), the active profile (`_activate_user`), settings load/save, the app's lifecycle.
@@ -101,8 +99,8 @@ Read it before changing that subsystem.
   · `app/ui/live_session.py` (its parts in `session_sections/`: header, live graphs, stats strip, control bar with the duration picker, end card, connection overlay),
   `shown_session.py` `ShownSession` (the session the screen shows: its graphs' mirror, its end card, the screen's part of every session event and of a resume),
   `settings_screen.py` (its folds, each a section in `settings_sections/`), `device_labels.py` → [live-session-and-settings](docs/architecture/live-session-and-settings.md);
-  `history_screen.py` (its parts in `history_sections/`: charts, chart area, session list), `period_totals.py`, `history_flow.py` `HistoryFlow` (what the app does with History's rows), `labels_flow.py` `LabelsFlow` (the label filter and list) → [history](docs/architecture/history.md);
-  `diary_screen.py` (session detail; its parts in `detail_sections/`: stats, band power, time at levels, notes, labels, graphs, the export dialog), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it) → [session-detail](docs/architecture/session-detail.md);
+  `history_screen.py` (its parts in `history_sections/`: charts, chart area, session list), `period_totals.py`, `history_flow.py` `HistoryFlow` (what the app does with History's rows), `labels_flow.py` `LabelsFlow` (the label filter and list), `sets_flow.py` `SetsFlow` (sets) → [history](docs/architecture/history.md);
+  `diary_screen.py` (session detail; its parts in `detail_sections/`: stats, band power, time at levels, notes or a set's sessions, labels, graphs, the export dialog), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it) → [session-detail](docs/architecture/session-detail.md);
   `session_labels.py` → [session](docs/architecture/session.md)
 - `app/crash_handler.py`, `app/logger.py`, `app/android_jni.py`, `app/ui/kivy_providers.py` (the Kivy providers the app picks itself),
   `app/keep_awake.py` `KeepAwake` (a session's wake lock, screen-on flag and foreground service) → [app-platform](docs/architecture/app-platform.md)
@@ -198,7 +196,7 @@ The linked file explains the mechanism.
   hand a method to anything that outlives the widget (the Clock, `Window`, a global cache), or the widget lives as long as that.
   Anything Kivy caches globally (RecycleView rows) holds its owner by `weakref`. → [history](docs/architecture/history.md#session-list)
 - A ScrollView whose content changes while the user may be scrolling needs `_StableScrollView`'s bounds override;
-  scroll programmatically with `effect_y.reset(...)`, never by assigning `scroll_y`. → [history](docs/architecture/history.md#session-list)
+  scroll programmatically with `scroll_jump.rest_at`, never by assigning `scroll_y` alone. → [history](docs/architecture/history.md#session-list)
 - Graph touch hit-tests are in window coordinates (`to_window`); `GraphAwareScrollView` delivers touches in the graph's parent frame.
   A Kivy `Mesh` is capped at 65535 indices — split at `_MESH_MAX_QUADS`.
   `size_hint`/`size` are live `ReferenceListProperty`s — `list()` copy before overriding. → [graphs](docs/architecture/graphs.md)
@@ -233,7 +231,7 @@ a `Hook` on its class, plugged in with `wire()` and called when used, never read
 · a flow's access to the app `AppContext` (never one callable per service)
 · Session delete `HistoryFlow.delete_sessions(ids)`
 · notes `HistoryFlow.save_notes`, labels `LabelsFlow` / `db.labels`
-· confirm `popups.confirm_popup` (`ctx.confirm`)
+· confirm `popups.confirm_popup` (`ctx.confirm`), several choices `choice_popup`
 · save under a unique name, and delete a saved formula or program `settings_sections.common.SavedNames`
 · whether a formula can run `custom_formula.compile_formula`
 · a saved session's formula lines `formula_slots.session_formulas`

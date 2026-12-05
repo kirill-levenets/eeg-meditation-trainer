@@ -122,7 +122,7 @@ def test_the_live_band_graph_plots_the_grouped_powers():
 
 def test_the_detail_band_graph_plots_the_grouped_powers():
     row = {f"{key}_raw": value for key, value in SAMPLE.items()}
-    series, _markers = detail_graph_data([row], {})["freq"]
+    series, _markers, _joins = detail_graph_data([row], {})["freq"]
     assert {key: values[-1] for key, values in series.items()} == group_powers(SAMPLE.__getitem__)
 
 

@@ -13,8 +13,8 @@ def test_select_mode_off_by_default_and_clears_on_exit():
     assert h.session_list._select_mode is False
     h.set_select_mode(True)
     assert h.session_list._select_mode is True
-    h.session_list.toggle_selection(1)
-    h.session_list.toggle_selection(3)
+    h.session_list.toggle({1})
+    h.session_list.toggle({3})
     assert h.session_list.selected_ids == {1, 3}
     h.set_select_mode(False)            # leaving select mode drops the selection
     assert h.session_list._select_mode is False
@@ -24,9 +24,9 @@ def test_select_mode_off_by_default_and_clears_on_exit():
 def test_toggle_adds_then_removes():
     h = _history()
     h.set_select_mode(True)
-    h.session_list.toggle_selection(2)
+    h.session_list.toggle({2})
     assert h.session_list.selected_ids == {2}
-    h.session_list.toggle_selection(2)
+    h.session_list.toggle({2})
     assert h.session_list.selected_ids == set()
 
 
@@ -42,8 +42,8 @@ def test_export_selected_fires_callback_with_sorted_ids():
     h = _history()
     wire(h, on_export_sessions=lambda ids: got.append(ids))
     h.set_select_mode(True)
-    h.session_list.toggle_selection(3)
-    h.session_list.toggle_selection(1)
+    h.session_list.toggle({3})
+    h.session_list.toggle({1})
     h.export_selected()
     assert got == [[1, 3]]
 

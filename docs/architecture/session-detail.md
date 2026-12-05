@@ -1,6 +1,6 @@
 # Session detail (diary)
 
-The session detail opened from History: stats, notes, graphs, the what-if threshold panel (#50) and the band breakdown.
+The session detail opened from History, a session's or a set's (#162): stats, notes, graphs, the what-if threshold panel (#50) and the band breakdown.
 Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); this file holds how the subsystem works and why.
 
 ## Detail screen
@@ -12,7 +12,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   **Labels** (#161) are `.labels`, a `LabelChips` (`detail_sections/label_chips.py`, a `StackLayout` that wraps) placed by `SessionNotes` between the notes and the mood:
   a chip per label the session carries, from the row History gave it (`session["labels"]`), then an outlined "+ Label"; each chip is cut to the row's width (`fit_to_width`) and they are laid out again at a width or text size change.
   Any chip fires `on_edit`, which the app wires to `LabelsFlow.label_session(session_id)`: the label list for that one session, where a change is written at once, so the labels are not part of the notes' snapshot or Save Notes.
-  Opened only from History (`show_session(session)`), with a back button and the profile's badge in its top row (`profile_badge.top_row`), titled by `session_title` like its row (one line, cut with an ellipsis).
+  Opened from History (`show_session(session)`, a set's `show_set`, [below](#set-detail)) or from its set's detail, with a back button and the profile's badge in its top row (`profile_badge.top_row`), titled by `session_title` like its row (one line, cut with an ellipsis).
   Its stats grid (`StatRows.show`, as the end card's) is Duration, the `session_score_rows` rows, Time Above Threshold, Longest Streak and Mood Rating;
   the one average it shows is the scored metric's (Avg Shamatha for a session that saved no metric).
   Avg Meditation, Avg Shamatha and Time Shamatha ≥ 90 aren't on the cards but are still stored; the calendar uses Avg Shamatha.
@@ -22,7 +22,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `_flush_on_leave` (on_pause / on_stop) flushes the detail only while it is the current screen: leaving already tried, and a retry on every pause would repeat a failed save's error (e.g. for a session deleted since).
   Leaving sends only the changed fields, so it can't rate an unrated session; **Save Notes** sends what the screen shows, mood included (so an unrated session can be saved as 3).
   A successful save moves the snapshot; a failed one stays pending and is retried on leave.
-  Per-session formula series are **replayed**: the load worker (`_load_session_detail`) runs `compute_session_formulas`,
+  Per-session formula series are **replayed**: the load worker (`_load_detail`) runs `compute_session_formulas`,
   which rebuilds the evaluators from `formula_slots.session_formulas(session)` and recomputes their series via `recompute_formula_series` over the rows it already read.
   Those are the session's recorded `custom_formulas` (the Settings slots, `recorded_formulas`) and, for a program session, its program's formulas (`recorded_plan`).
   A program's formula lines are named `"Program: <name>"`, as the Session screen named them while it ran (`program_line_name`).
@@ -72,7 +72,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   It is saved per profile as the registry setting `what_if_collapsed` (`DiaryScreen.what_if` exposes the panel).
 
 - **Export CSV** asks for the file's name, and on desktop the folder (`detail_sections.export.open_export_dialog`; on Android there is no folder to pick, since the app can't browse shared storage by path);
-  `HistoryFlow.on_export_csv(session_id, folder, name)` writes it there, or on Android into the app's `exports` folder and on to `Documents/EEGMeditation/` through `android_share.move_to_documents` ([storage](storage.md#exports-to-shared-storage)), and returns what the result popup says.
+  `HistoryFlow.on_export_csv(session_ids, folder, name)` writes it there, or on Android into the app's `exports` folder and on to `Documents/EEGMeditation/` through `android_share.move_to_documents` ([storage](storage.md#exports-to-shared-storage)), and returns what the result popup says.
   A copy to Documents that failed keeps the file in the app's storage and says where.
 
 - **Only the shown tab's graph draws**:
@@ -80,13 +80,37 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   — so a fit, a data load or a theme switch costs nothing on the hidden tabs.
   The three tabs are one zoom group (see [graphs](graphs.md)).
 
+## Set detail
+
+- **A set's detail** (#162) is the same screen: `SessionDetailFlow.on_set_select(set_id)` opens it from the set's History row (`HistoryScreen.session_set`, the set as History lists it) and `DiaryScreen.show_set` fills it at once;
+  the worker `_load_detail(token, members)` loads it as it loads a session, which is a set of one.
+  Its title is its name, else `<start> - N sessions` (`session_labels.set_title`: the default is derived, never stored).
+  Its stats are Duration (the sum), Sessions, `set_score_rows`, Time Above Threshold (the sum) and Longest Streak (its sessions' longest); a set has no mood, notes or labels of its own.
+  `set_score_rows` gives the shared metric and its length-weighted average (`SessionSet.score`), "Mixed" for sessions scored on different metrics, "Per segment" for program sessions;
+  Threshold is the one all its sessions ran at, else "Per session".
+  Band Power ("whole set") sums its sessions' band totals; Time at levels counts all their ticks.
+  In the notes' place, "Sessions in this set:" (`detail_sections/members.py` `SetMembers`): a row per session, its title and stats line, which opens its detail (`SessionDetailFlow.open_member`), and Remove, which asks first and takes it out of the set (`SetsFlow.confirm_remove`), never deletes it.
+  Back from a session opened there opens the set again where it was scrolled (`show_set(session_set, scrolled)`); every other open starts at its title (`scroll_jump.rest_at`).
+  Ungroup takes Save Notes' place (`SetsFlow.confirm_ungroup`).
+  After any change of the sets the set on screen shows itself as it now is, where it was scrolled, or once it is gone the detail goes back (`SessionDetailFlow.sets_changed`).
+- **Its graphs** are its sessions' rows end to end (`detail_graph_data(rows, formula_series, joins)`), each join a dashed vertical line (`ScrollableGraphWidget.set_joins`);
+  a graph holds as many points as the set has (`set_capacity(max(GRAPH_POINTS_MAX, points))`), so a set past 3 h is drawn whole.
+  A formula line shows only when every session recorded the same formula in its slot (`session_set.shared_formula_series`); no program is applied, so a program's own lines don't show.
+  When the rows carry no per-tick record, the scored line's gradient and the threshold's steps come from the joined ticks (`steps_from_ticks`), so each session draws its own metric and target;
+  an older program session without a record gets its gradient per segment the same way.
+- **Its what-if** has a control per session, or per segment of a program session, over the sessions' ticks end to end (`what_if.join_ticks`, each `Segment` marked with its session's `member`):
+  titled `<n> · <time> · <metric> · recorded <target>` (`<n>.<k>` for a program's segment; `session_labels.what_if_text`), under "Each session starts at its recorded target · nothing is saved" and over totals titled `Whole set`.
+  `rescore` resets the streak at a join, so no streak runs from one session into the next.
+  If any of its sessions can't be replayed, `join_ticks` is None and the panel says `NOT_REPLAYABLE`.
+- **Its Export CSV** writes its sessions' rows end to end in one file, `set_<id>.csv` by default (`db.export_csv(ids, formula)`: formula slot 1's `custom_formula` column on a fresh evaluator per session).
+
 ## Loading
 
 - **The session detail opens at once** (#59):
-  `SessionDetailFlow.on_session_select` (`app/ui/session_detail_flow.py`, the app's `_detail`) shows it in the tap's frame from the row History holds (`SessionList.session_by_id`; `get_all_sessions` is `SELECT *`, and notes and renames update it in place):
+  `SessionDetailFlow.on_session_select` (`app/ui/session_detail_flow.py`, the app's `_detail`) shows it in the tap's frame from the row History holds (`HistoryScreen.session`; `get_all_sessions` is `SELECT *`, and notes and renames update it in place):
   title, stats and notes, editable at once, with no full-screen spinner.
   Its band totals and graphs show a non-modal "Loading…" (each part's placeholder, until its own data is in)
-  while the worker `_load_session_detail` reads the band totals (one `SUM` query, sent first), then the metric rows **once**
+  while the worker `_load_detail` reads the band totals (one `SUM` query, sent first), then the metric rows **once**
   — the formula replay runs over the same rows (`compute_session_formulas(sid, session, rows)` → `recompute_formula_series(..., rows)`)
   — and builds each graph's series, the raw-EEG tail and the markers off the main thread (`detail_sections.graphs.detail_graph_data`, pure).
   `_fill_detail(token, steps)` then puts one section in per frame (`Clock.schedule_once(…, 0)` from a callback runs next frame), the shown tab's graph first (`DetailGraphs.fill_order`), through `DetailGraphs.fill`.
@@ -112,7 +136,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Tapping a column header (`_HeaderCell`, a `ButtonBehavior` label) sorts (`band` = frequency order, `power`/`percent` = magnitude, largest first); tapping the active column reverses.
   The active column's sort arrow uses the **MDI `Icons` font via Kivy markup**: geometric ↑↓ render as tofu in this Roboto build, the same constraint as the `»` legend marker.
   View state (`mode`/`sort`/`desc`) persists per user as the JSON setting `band_breakdown_view`: the widget's `on_change` → `BandSection.on_view_change` (a hook) → `SessionDetailFlow.persist_band_view`;
-  restored when the detail opens (`on_session_select` → `BandSection.set_view_state`), before the totals arrive from the detail's worker, its first step (`_load_session_detail` → `BandSection.show_totals`).
+  restored when the detail opens (`on_session_select` → `BandSection.set_view_state`), before the totals arrive from the detail's worker, its first step (`_load_detail` → `BandSection.show_totals`).
   The live end-summary deliberately does **not** show it (fixed, full layout).
 
 ## Time at levels
@@ -120,7 +144,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Time at levels** (#160, `app/ui/detail_sections/levels.py` `LevelsSection`, under Band Power): how long the value each tick was scored on spent in each 10-point band, under 80, 80–89 … 190–199, 200 and over, with each band's share of the session.
   The bands come from `app/session/level_bands.py` `band_times(values)`, a Kivy-free function over the ticks' values, `TICK_SECONDS` each;
   the rows run from under 80 to the band the highest value is in, the empty ones between included, so they add up to the session's ticks.
-  The values are `what_if.scored_ticks(session, rows, series).values`, scored once in the detail's worker for the what-if and the levels alike (`_load_session_detail`), so an older session uses its saved metric and a program each segment's.
+  The values are `what_if.scored_ticks(session, rows, series).values`, scored once in the detail's worker for the what-if and the levels alike (`_load_detail`), so an older session uses its saved metric and a program each segment's.
   A session `scored_ticks` can't replay (None: a formula the replay can't rebuild) shows `NOT_REPLAYABLE`, the what-if's own message; a scoring error shows `LOAD_FAILED` in both.
   The table (`LevelTable`) is Level, Time and Share per row, a `Divider` between rows, its fixed columns `F.box`-sized and laid out again at a text size change, as the band table is.
   It is a `FoldSection`, as `BandSection` is: the title with its `FoldChevron`, the body or its placeholder (Loading…, or why there is none), and a fold saved per profile as `levels_collapsed`.

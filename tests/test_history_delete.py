@@ -24,7 +24,7 @@ def _sessions(n: int) -> list[dict]:
 
 def _listed(h: HistoryScreen) -> dict:
     """sid -> its item in the list's data."""
-    return {d["sid"]: d for d in h.session_list._rv.data}
+    return {d["key"]: d for d in h.session_list._rv.data}
 
 
 def _loaded(n: int) -> HistoryScreen:
@@ -68,8 +68,8 @@ def test_removing_inside_a_day_filter_keeps_the_filter():
 def test_removing_a_selected_session_drops_it_from_the_selection():
     h = _loaded(4)
     h.set_select_mode(True)
-    h.session_list.toggle_selection(1)
-    h.session_list.toggle_selection(2)
+    h.session_list.toggle({1})
+    h.session_list.toggle({2})
     h.remove_sessions([1])
     assert h.session_list.selected_ids == {2}
 
@@ -238,8 +238,8 @@ def test_removing_from_an_empty_day_keeps_its_zero_count():
 def test_removing_selected_sessions_updates_the_export_button():
     h = _loaded(4)
     h.set_select_mode(True)
-    h.session_list.toggle_selection(1)
-    h.session_list.toggle_selection(2)
+    h.session_list.toggle({1})
+    h.session_list.toggle({2})
     h.remove_sessions([1, 2])
     assert h._btn_export.text == "Export 0" and h._btn_export.disabled
 

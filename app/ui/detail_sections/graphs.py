@@ -1,15 +1,18 @@
 """The session detail's graphs: their data, built from a session's stored rows off the main thread, and the three
 graphs (metrics, raw EEG, band power) behind their tabs with the shown one's legend."""
 import math
+from collections.abc import Sequence
 
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
+from app.config import APP
 from app.eeg.band_spec import BAND_KEYS, group_powers
 from app.logger import timed
 from app.metrics.formula_slots import COMPUTED_SERIES
 from app.session.scoring import scored_steps, target_steps
 from app.session.session_program import RunnablePlan, recorded_program
+from app.session.what_if import ScoredTicks
 from app.ui.graph_kinds import BAND_POWER, METRICS, METRICS_COLORS, RAW_EEG
 from app.ui.graph_series import show_program_series
 from app.ui.hooks import wire
@@ -75,9 +78,10 @@ def _synthesize_waveform(rows: list[dict]) -> tuple[list[float], int]:
     return [v * scale_factor for v in waveform], start
 
 
-def detail_graph_data(rows: list[dict], formula_series: dict[str, list[float]]) -> dict:
-    """{"metrics" | "raw" | "freq": (series, marker indices), "threshold_steps": ...} from a session's stored rows: pure
-    Python, so the open builds it on its worker and the main thread only loads it."""
+def detail_graph_data(rows: list[dict], formula_series: dict[str, list[float]], joins: Sequence[int] = ()) -> dict:
+    """{"metrics" | "raw" | "freq": (series, marker indices, join indices), "threshold_steps": ...} from a session's
+    stored rows, or a set's end to end with `joins` where each next session starts: pure Python, so the open builds it on
+    its worker and the main thread only loads it."""
     # Formula lines (the Settings slots', a program's) aren't stored per tick: they come entirely from the session's
     # formula replay. A slot the session didn't record stays empty (no flat zero-line phantom).
     stored = [k for k in METRICS_COLORS if k not in COMPUTED_SERIES]
@@ -93,11 +97,25 @@ def detail_graph_data(rows: list[dict], formula_series: dict[str, list[float]]) 
             freq_series[key].append(power)
 
     markers = [i for i, row in enumerate(rows) if row.get("marker", 0)]
-    # The raw graph holds only the tail (from raw_start): its markers are offset to it.
-    raw_markers = [(i - raw_start) * _SAMPLES_PER_TICK for i in markers if i >= raw_start]
-    return {"metrics": (metrics_series, markers), "raw": ({"eeg": synth}, raw_markers), "freq": (freq_series, markers),
+
+    def in_raw(ticks) -> list[int]:  # the raw graph holds only the tail (from raw_start): offset to it
+        return [(i - raw_start) * _SAMPLES_PER_TICK for i in ticks if i >= raw_start]
+
+    joins = list(joins)
+    return {"metrics": (metrics_series, markers, joins), "raw": ({"eeg": synth}, in_raw(markers), in_raw(joins)),
+            "freq": (freq_series, markers, joins), "points": len(rows),
             "threshold_steps": target_steps(row.get("score_target") for row in rows),  # None: rows without targets
             "gradient_steps": scored_steps(row.get("score_key") for row in rows)}  # a program's, segment by segment
+
+
+def steps_from_ticks(data: dict, ticks: ScoredTicks | None) -> None:
+    """The threshold's and the scored line's steps a record doesn't give (a set's members, an older program), from what
+    the ticks were scored on and against; one step stays the line the open drew."""
+    if ticks is None:
+        return
+    for name, steps in (("threshold_steps", ticks.recorded_steps), ("gradient_steps", ticks.key_steps)):
+        if not data[name] and len(steps) > 1:
+            data[name] = steps
 
 
 TABS = (("metrics", "Metrics"), ("raw", "Raw EEG"), ("freq", "Frequencies"))
@@ -183,10 +201,13 @@ class DetailGraphs:
 
     def fill(self, section: str, data: dict) -> None:
         """Put one graph's data (from detail_graph_data) in place, and show it if its tab is the shown one."""
-        series, markers = data[section]
+        series, markers, joins = data[section]
         graph = self._by_tab[section]
         with timed(f"diary.fill_{section}"):
+            if graph is not self.raw:  # all of a set's points; the raw graph keeps its synthesized tail
+                graph.set_capacity(max(APP.GRAPH_POINTS_MAX, data["points"]))
             graph.load_static_data(series, markers=markers)
+            graph.set_joins(joins)
             if section == "metrics" and data["threshold_steps"]:  # else the line the open drew from the session row
                 graph.set_threshold_steps(data["threshold_steps"])
             if section == "metrics" and data["gradient_steps"]:  # else the series the open coloured from the row

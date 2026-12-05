@@ -22,6 +22,8 @@ from app.ui.theme import (
     text_wraps_at_width,
 )
 
+_SPARE = dp(1)  # each side's spare beyond the text: a text that just fits wraps on some screens
+
 
 class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
     """Rounded button with press color shift. Replaces default Kivy Button.
@@ -154,8 +156,12 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
 
     def _fit_padding(self, *_args) -> None:
         """BTN_PAD sides, narrower (to BTN_PAD_NARROW) on a button too narrow for its text on one line."""
-        side = (self.width - self._one_line_width()) / 2 - dp(1)  # 2 dp spare: a text that just fits wraps on some screens
+        side = (self.width - self._one_line_width()) / 2 - _SPARE
         self.padding = [max(S.BTN_PAD_NARROW, min(S.BTN_PAD, side)), 0]
+
+    def fits_on_one_line(self, width: float) -> bool:
+        """Whether a button `width` wide holds its text on one line, its sides at their narrowest."""
+        return width >= self._one_line_width() + 2 * (S.BTN_PAD_NARROW + _SPARE)
 
     def _ring_rgb(self):
         """Press-ring colour: derived from the SURROUNDING surface (C.TEXT tracks the theme —

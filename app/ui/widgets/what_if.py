@@ -105,7 +105,7 @@ class WhatIfPanel(BoxLayout):
         self._segments_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
         self._segments_box.bind(minimum_height=self._segments_box.setter("height"))
         self._results = self._build_results()
-        self._total_title = _secondary("Whole session")  # a program's totals, under its segments' own
+        self._total_title = _secondary()  # a program's or a set's totals, under its segments' own
         self._controls = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(4))
         self._controls.bind(minimum_height=self._controls.setter("height"))
         for w in (self._note, self._segments_box, self._results):
@@ -196,9 +196,9 @@ class WhatIfPanel(BoxLayout):
         self._show_message(LOAD_FAILED)
 
     def set_session(self, ticks: ScoredTicks | None, note: str, titles: list[str] | None = None,
-                    unavailable: str = "") -> None:
-        """Show a session as recorded — one control, or with `titles` one per segment with its own stats — or, for
-        one it can't rescore (None), `unavailable` in place of the controls."""
+                    unavailable: str = "", whole: str = "Whole session") -> None:
+        """Show a session or a set as recorded — one control, or with `titles` one per segment with its own stats and
+        the totals under `whole` — or, for one it can't rescore (None), `unavailable` in place of the controls."""
         if ticks is None:
             self._show_message(unavailable)
             return
@@ -206,6 +206,7 @@ class WhatIfPanel(BoxLayout):
         self._overrides = [None] * len(ticks.segments)
         self._per_segment = titles is not None
         self._note.text = note
+        self._total_title.text = whole
         self._segments_box.clear_widgets()
         self._seg_controls = [
             _SegmentControl(segment, [*ticks.values[segment.start:segment.end], *ticks.targets[segment.start:segment.end]],

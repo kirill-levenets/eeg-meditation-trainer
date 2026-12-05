@@ -188,19 +188,25 @@ def make_message_popup(title, message, buttons, *, width_hint=0.85, auto_dismiss
 
 def confirm_popup(  # noqa: PLR0913 - none follows from another
         title, message, ok_text, on_ok, *, ok_color=None, on_cancel=None):
-    """The one confirm: OK runs on_ok; every other close (Cancel, a tap outside, Android back) runs on_cancel. It decides
-    once, because Kivy still delivers taps to a popup while it fades out."""
-    ok_btn = StyledButton(text=ok_text, bg_color=ok_color or C.ACCENT)
+    """The one confirm: OK runs on_ok; every other close (Cancel, a tap outside, Android back) runs on_cancel."""
+    return choice_popup(title, message, [(ok_text, ok_color, on_ok)], on_cancel=on_cancel)
+
+
+def choice_popup(title, message, choices, *, on_cancel=None):
+    """A message with a button per (text, colour or None for the accent, action) and Cancel: a button runs its action;
+    every other close (Cancel, a tap outside, Android back) runs on_cancel. It decides once, because Kivy still delivers
+    taps to a popup while it fades out."""
+    buttons = [StyledButton(text=text, bg_color=colour or C.ACCENT) for text, colour, _action in choices]
     cancel_btn = cancel_button()
-    popup = make_message_popup(title, message, [ok_btn, cancel_btn])
+    popup = make_message_popup(title, message, [*buttons, cancel_btn])
     decided = []
 
-    def _ok(*_a):
+    def _chose(action):
         if decided:
             return
-        decided.append("ok")
+        decided.append(action)
         popup.dismiss()
-        on_ok()
+        action()
 
     def _closed(*_a):
         if not decided:
@@ -208,7 +214,8 @@ def confirm_popup(  # noqa: PLR0913 - none follows from another
             if on_cancel is not None:
                 on_cancel()
 
-    ok_btn.bind(on_release=_ok)
+    for button, (_text, _colour, action) in zip(buttons, choices, strict=True):
+        button.bind(on_release=lambda *_a, action=action: _chose(action))
     cancel_btn.bind(on_release=popup.dismiss)
     popup.bind(on_dismiss=_closed)
     popup.open()

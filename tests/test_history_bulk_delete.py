@@ -296,8 +296,8 @@ def test_delete_n_follows_the_selection():
     h = _history()
     h.set_select_mode(True)
     assert (h._btn_delete.text, h._btn_delete.disabled) == ("Delete 0", True)
-    h.session_list.toggle_selection(1)
-    h.session_list.toggle_selection(4)
+    h.session_list.toggle({1})
+    h.session_list.toggle({4})
     assert (h._btn_delete.text, h._btn_delete.disabled) == ("Delete 2", False)
 
 
@@ -305,7 +305,7 @@ def test_delete_n_asks_with_the_count_and_the_days(confirm):
     h = _history()
     h.set_select_mode(True)
     for sid in (0, 3, 5):  # 2026-09-28, 2026-09-27, 2026-09-26
-        h.session_list.toggle_selection(sid)
+        h.session_list.toggle({sid})
     text, buttons = confirm(h.delete_selected)
     assert "Delete 3 sessions from 2026-09-26 to 2026-09-28?" in text and "can't be undone" in text
     assert list(buttons) == ["Delete", "Cancel"]  # the order every confirm in the app uses
@@ -316,8 +316,8 @@ def test_cancel_deletes_nothing_and_confirm_deletes_the_selection_then_leaves_se
     deleted = []
     wire(h, on_delete_sessions=lambda ids, done: (deleted.append(ids), done(True)))
     h.set_select_mode(True)
-    h.session_list.toggle_selection(2)
-    h.session_list.toggle_selection(1)
+    h.session_list.toggle({2})
+    h.session_list.toggle({1})
     _text, buttons = confirm(h.delete_selected)
     buttons["Cancel"].dispatch("on_release")
     _frames()
@@ -345,7 +345,7 @@ def test_a_failed_bulk_delete_keeps_select_mode_and_the_selection(confirm):
     h = _history()
     wire(h, on_delete_sessions=lambda ids, done: done(False))
     h.set_select_mode(True)
-    h.session_list.toggle_selection(3)
+    h.session_list.toggle({3})
     _text, buttons = confirm(h.delete_selected)
     buttons["Delete"].dispatch("on_release")
     assert h.session_list._select_mode and h.session_list.selected_ids == {3}

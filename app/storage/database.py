@@ -13,6 +13,7 @@ from app.logger import logger
 from app.metrics.custom_formula import CustomFormulaEvaluator, compile_formula
 from app.metrics.engine import MetricsEngine
 from app.storage.labels import LABELS_SCHEMA, LabelStore
+from app.storage.session_sets import SETS_SCHEMA, SetStore
 
 
 class _NullCursor:
@@ -167,6 +168,7 @@ class DatabaseManager:
         # One transaction at a time: the tick and UI threads share this connection.
         self._write_lock = threading.RLock()
         self.labels = LabelStore(self._write, lambda: self._conn)
+        self.sets = SetStore(self._write, lambda: self._conn)
         self._init_db()
 
     @property
@@ -216,7 +218,7 @@ class DatabaseManager:
         logger.info(f"Database initialized at {self._db_path}")
 
     def _create_tables(self) -> None:
-        self._conn.executescript(_SCHEMA + LABELS_SCHEMA)
+        self._conn.executescript(_SCHEMA + LABELS_SCHEMA + SETS_SCHEMA)
         self._conn.commit()
 
     def _migrate(self) -> None:
@@ -309,6 +311,7 @@ class DatabaseManager:
         with self._write() as c:
             c.executemany("DELETE FROM metrics WHERE session_id = ?", rows)
             LabelStore.forget_sessions(c, rows)
+            SetStore.forget_sessions(c, rows)
             deleted = c.executemany("DELETE FROM sessions WHERE id = ?", rows).rowcount
         # One big transaction parks every deleted page in the WAL, which keeps that size until a clean close.
         try:
@@ -370,6 +373,7 @@ class DatabaseManager:
                 "(SELECT id FROM sessions WHERE user_id = ?)", (user_id,)
             )
             LabelStore.forget_user(c, user_id)
+            SetStore.forget_user(c, user_id)
             c.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
             # GLOB, not LIKE: '_' is a LIKE wildcard, and user_1_* must not match user_11's keys.
             c.execute("DELETE FROM app_settings WHERE key GLOB ?", (f"user_{user_id}_*",))
@@ -588,20 +592,21 @@ class DatabaseManager:
                 out[key].append(ev.evaluate(fvars))
         return out
 
-    def export_session_csv(self, session_id: int, formula: str = "") -> str:
-        """All metrics of a session as a CSV string; a `formula` that runs adds its `custom_formula` column, recomputed
-        from the stored rows."""
-        metrics = self.get_session_metrics(session_id)
+    def export_csv(self, session_ids: list[int], formula: str = "") -> str:
+        """The sessions' metrics end to end as one CSV string, each row with its session_id; a `formula` that runs adds
+        its `custom_formula` column, recomputed from each session's own stored rows."""
+        metrics: list[dict] = []
+        for session_id in session_ids:
+            rows = self.get_session_metrics(session_id)
+            evaluator, _error = compile_formula(formula)  # its own: its avg() windows see this session's rows only
+            if evaluator is not None:
+                for row in rows:
+                    fvars = self.formula_vars_from_row(row)
+                    evaluator.push_variables(fvars)
+                    row["custom_formula"] = evaluator.evaluate(fvars)
+            metrics += rows
         if not metrics:
             return ""
-
-        evaluator, _error = compile_formula(formula)  # its own: its avg() windows see this session's rows only
-        if evaluator is not None:
-            for row in metrics:
-                fvars = self.formula_vars_from_row(row)
-                evaluator.push_variables(fvars)
-                row["custom_formula"] = evaluator.evaluate(fvars)
-
         output = io.StringIO()
         writer = csv.DictWriter(output, fieldnames=metrics[0].keys())
         writer.writeheader()
