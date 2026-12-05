@@ -23,6 +23,7 @@ from app.ui.settings_screen import SettingsScreen
 from app.ui.theme import _FG_DARK, _FG_LIGHT, THEMES, C, Card, ThemedColor, ThemedLabel, _contrast
 from app.ui.widgets.popups import ModalPanel, ThemedPopup, make_message_popup, make_scroll_popup
 from app.ui.widgets.styled_button import StyledButton
+from tests._app import on_window
 from tests._shared_screens import SharedScreens, sections
 from tests.test_theme_switch import _own_instructions, stale_colours
 
@@ -448,19 +449,20 @@ def test_no_screen_draws_a_fixed_glyph_colour_on_an_accent_fill(theme, screens):
     C.set_theme(theme)
     live, hist, diary, sett = (screens(LiveSessionScreen), screens(HistoryScreen), screens(DiaryScreen),
                                screens(SettingsScreen))
-    live.graphs.show_view("raw")
-    live.graphs.show_view("metrics")
-    hist.chart_area.set_view_mode("bars")
-    diary.graphs.show_tab("raw")
-    sett.timer.editor.show([{"minutes": 10, "target": 50, "formula": "shamatha_score"}], "")
-    sett.timer.show_mode("program")
     bad = []
-    for sec in sections(sett):
-        sec.open()
-        bad += _accent_buttons_with_unreadable_text(sett)
-    sett.timer.show_mode("simple")
-    for root in (live, hist, diary, sett):
-        bad += _accent_buttons_with_unreadable_text(root)
+    with on_window(live, hist, diary, sett):
+        live.graphs.show_view("raw")
+        live.graphs.show_view("metrics")
+        hist.chart_area.set_view_mode("bars")
+        diary.graphs.show_tab("raw")
+        sett.timer.editor.show([{"minutes": 10, "target": 50, "formula": "shamatha_score"}], "")
+        sett.timer.show_mode("program")
+        for sec in sections(sett):
+            sec.open()
+            bad += _accent_buttons_with_unreadable_text(sett)
+        sett.timer.show_mode("simple")
+        for root in (live, hist, diary, sett):
+            bad += _accent_buttons_with_unreadable_text(root)
     assert not sorted(set(bad)), sorted(set(bad))
 
 

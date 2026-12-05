@@ -31,6 +31,7 @@ from app.ui.raw_eeg_screen import ScrollableGraphWidget, _split_at_spans
 from app.ui.settings_screen import SettingsScreen
 from app.ui.startup import line_colours_setting
 from app.ui.theme import THEMES, C, _contrast
+from tests._app import on_window
 from tests._graph import bare
 from tests.test_settings_scroll import _fold, _frames, _shown
 
@@ -187,9 +188,10 @@ def test_a_change_reaches_a_graph_already_drawn():
     g = _graph()
     g.size = (600, 360)
     assert _meshes(g)[0].texture is gradient_texture("blue_red", tuple(C.GRAPH_BG))
-    LINE_COLOURS.set("viridis")
-    assert [c for c in g._gfx.children if isinstance(c, Mesh)][0].texture is gradient_texture("viridis",
-                                                                                               tuple(C.GRAPH_BG))
+    with on_window(g):
+        LINE_COLOURS.set("viridis")
+        assert [c for c in g._gfx.children if isinstance(c, Mesh)][0].texture is gradient_texture("viridis",
+                                                                                                   tuple(C.GRAPH_BG))
 
 
 def test_a_theme_switch_makes_the_gradient_readable_on_the_new_background():

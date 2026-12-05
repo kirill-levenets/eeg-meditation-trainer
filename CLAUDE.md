@@ -180,7 +180,7 @@ The linked file explains the mechanism.
   Detach it (`RevealBox`, or `clear_widgets()`/`add_widget()`).
   Enforced by `tests/test_touch_regression.py`. → [ui-theme](docs/architecture/ui-theme.md)
 - A disabled `Label` draws `disabled_color`, not `color` — set both.
-- **Font sizes come from `theme.F`** (a role, or `F.px(n)`), never `dp()`/`sp()`: a size from `F` carries its base the way a colour carries its role, so a Text size change re-applies it to every themed widget.
+- **Font sizes come from `theme.F`** (a role, or `F.px(n)`), never `dp()`/`sp()`: a size from `F` carries its base as a colour carries its role, so a Text size change reaches every themed widget as it is shown.
   A box that holds text follows it:
   a multi-line label uses `fit_height_to_text`, a row beside it `fit_row_to_text`, a `StyledButton` fits its own sides to its text, a box sized for text takes `F.box(n)` and re-reads it in an `F.add_listener`;
   text in a box that can't grow takes `F.capped(size)`.
@@ -268,7 +268,7 @@ a `Hook` on its class, plugged in with `wire()` and called when used, never read
 · legends `LegendBar`
 · file copy `copy_file_atomic`, a file the app writes `write_file_atomic`, a file exported to Documents `android_share.move_to_documents`
 · temp removal `discard_file`
-· in tests, a Kivy timer's or glide's wait `KIVY_CLOCK.advance` / `run`, a layout's `settle()`, the app `fresh_app` (the run's one built app, on a new profile) or `build_app(seed)` (a private one), a flow alone on `stub_context()`, a session by `tests/_app.py`'s helpers:
+· in tests, a timer's or glide's wait `KIVY_CLOCK.advance` / `run`, a layout's `settle()`, what a theme change must reach `on_window`, the app `fresh_app` (the run's one, on a new profile) or `build_app(seed)` (its own), a flow on `stub_context()`, a session by `tests/_app.py`'s helpers:
   never `__new__` → [app-platform](docs/architecture/app-platform.md#tests).
 
 ## Documentation Rules

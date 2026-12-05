@@ -132,6 +132,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `BandSection.set_collapsed` (from `FoldSection`, `app/ui/detail_sections/fold_section.py`, which Time at levels shares) detaches its holder (the table or its placeholder, which keeps updating while detached) and puts it back under the header;
   saved per profile as `band_power_collapsed` in the settings registry, like `what_if_collapsed`.
   Computed **on read**: `DatabaseManager.get_session_band_totals(session_id)` runs one `SELECT SUM(<band>_raw)` over the per-tick band powers already recorded, so nothing is stored for it and the live tick path is untouched.
+  A text size change re-sizes its rows and columns (`_fit_text_size`, the boxes `_box` recorded as it rendered), and a theme switch leaves it be: its colours are roles and its bar fills fixed.
   Grouping and sorting are pure view transforms: `grouped_totals(totals)` (alpha1+alpha2→alpha, etc.) and `band_rows(totals, mode, sort_by, descending)` build the ordered rows; `band_shares`/`format_power` are unit-tested too.
   Tapping a column header (`_HeaderCell`, a `ButtonBehavior` label) sorts (`band` = frequency order, `power`/`percent` = magnitude, largest first); tapping the active column reverses.
   The active column's sort arrow uses the **MDI `Icons` font via Kivy markup**: geometric ↑↓ render as tofu in this Roboto build, the same constraint as the `»` legend marker.

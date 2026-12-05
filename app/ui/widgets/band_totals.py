@@ -31,7 +31,8 @@ BAND_COLORS = {
     "theta": (0.2, 0.5, 0.9, 1.0),
     "delta": (0.4, 0.2, 0.8, 1.0),
 }
-# Sizes that hold text, in dp at the normal text size; the view takes them through F.box as it renders.
+# Sizes that hold text, in dp at the normal text size; the view takes them through F.box as it renders and again at
+# each text size change.
 _ROW_H = 22
 _BAND_ROW_H = 32  # the name, and its range in a smaller line under it
 _W_NAME = 58
@@ -132,8 +133,8 @@ class BandTotalsView(BoxLayout):
         self._value_labels: dict[str, ThemedLabel] = {}
         self._range_labels: dict[str, ThemedLabel] = {}
         self._bars: dict[str, Bar] = {}
-        C.add_listener(self._render)
-        F.add_listener(self._render)
+        self._boxes: list[tuple] = []  # (widget, "width" or "height", its dp at the normal text size)
+        F.add_listener(self._fit_text_size)  # its colours are roles and fixed bar fills: a theme switch leaves it be
         self._render()
 
     # ── public API ──
@@ -178,6 +179,7 @@ class BandTotalsView(BoxLayout):
         self._value_labels.clear()
         self._range_labels.clear()
         self._bars.clear()
+        self._boxes.clear()
         self._rows = band_rows(
             self._totals, mode=self._mode, sort_by=self._sort_by,
             descending=self._descending,
@@ -186,6 +188,17 @@ class BandTotalsView(BoxLayout):
         self.add_widget(self._build_header())
         for r in self._rows:
             self.add_widget(self._build_row(r))
+        self._fit_text_size()
+
+    def _box(self, widget, side: str, size: float):
+        """`widget`, its `side` to be the room text `size` dp takes at the text size in use (_fit_text_size)."""
+        self._boxes.append((widget, side, size))
+        return widget
+
+    def _fit_text_size(self) -> None:
+        """Its rows and columns at the text size in use, and its height to hold them: what a size change changes."""
+        for widget, side, size in self._boxes:
+            setattr(widget, side, F.box(size))
         self.height = (sum(child.height for child in self.children) + self.spacing * (len(self.children) - 1)
                        + self.padding[1] + self.padding[3])
 
@@ -196,7 +209,7 @@ class BandTotalsView(BoxLayout):
         box.add_widget(Widget())  # trailing spacer so the toggle hugs the left
         return box
 
-    def _header_cell(self, text: str, col: str, width, halign: str) -> _HeaderCell:
+    def _header_cell(self, text: str, col: str, width_dp: float, halign: str) -> _HeaderCell:
         active = self._sort_by == col
         label = text
         if active and ICONS_AVAILABLE:
@@ -207,24 +220,22 @@ class BandTotalsView(BoxLayout):
             on_sort=lambda: self._toggle_sort(col),
             text=label, markup=True, font_size=F.SMALL, bold=active,
             color=C.PRIMARY if active else C.TEXT_SECONDARY,
-            halign=halign, valign="middle", size_hint_x=None, width=width,
+            halign=halign, valign="middle", size_hint_x=None,
         )
         text_fills_box(cell)
-        return cell
+        return self._box(cell, "width", width_dp)
 
     def _build_header(self) -> BoxLayout:
-        row = BoxLayout(orientation="horizontal", size_hint_y=None, height=F.box(_ROW_H),
-                        spacing=S.GAP_SM)
-        row.add_widget(self._header_cell("Band", "band", F.box(_W_NAME), "left"))
+        row = self._box(BoxLayout(orientation="horizontal", size_hint_y=None, spacing=S.GAP_SM), "height", _ROW_H)
+        row.add_widget(self._header_cell("Band", "band", _W_NAME, "left"))
         row.add_widget(Widget())  # share-bar column header (blank)
-        row.add_widget(self._header_cell("Power", "power", F.box(_W_POWER), "right"))
-        row.add_widget(self._header_cell("%", "percent", F.box(_W_PCT), "right"))
+        row.add_widget(self._header_cell("Power", "power", _W_POWER, "right"))
+        row.add_widget(self._header_cell("%", "percent", _W_PCT, "right"))
         return row
 
     def _build_row(self, r: dict) -> BoxLayout:
-        row = BoxLayout(orientation="horizontal", size_hint_y=None, height=F.box(_BAND_ROW_H),
-                        spacing=S.GAP_SM)
-        name_lbl = BoxLayout(orientation="vertical", size_hint_x=None, width=F.box(_W_NAME))
+        row = self._box(BoxLayout(orientation="horizontal", size_hint_y=None, spacing=S.GAP_SM), "height", _BAND_ROW_H)
+        name_lbl = self._box(BoxLayout(orientation="vertical", size_hint_x=None), "width", _W_NAME)
         for text, size, color, key in ((r["name"], F.SMALL, C.TEXT_SECONDARY, None),
                                        (r["range"], F.TINY, C.TEXT_MUTED, r["key"])):
             line = ThemedLabel(text=text, font_size=size, color=color, halign="left", valign="middle")
@@ -238,11 +249,11 @@ class BandTotalsView(BoxLayout):
         track.add_widget(bar)
         track.add_widget(Widget(size_hint_x=max(0.0, 1.0 - r["share"])))
 
-        power_lbl = ThemedLabel(text=format_power(r["total"]), font_size=F.SMALL, color=C.TEXT,
-                          halign="right", valign="middle", size_hint_x=None, width=F.box(_W_POWER))
+        power_lbl = self._box(ThemedLabel(text=format_power(r["total"]), font_size=F.SMALL, color=C.TEXT,
+                                          halign="right", valign="middle", size_hint_x=None), "width", _W_POWER)
         text_fills_box(power_lbl)
-        pct_lbl = ThemedLabel(text=f"{round(r['share'] * 100)}%", font_size=F.SMALL, color=C.TEXT,
-                        halign="right", valign="middle", size_hint_x=None, width=F.box(_W_PCT))
+        pct_lbl = self._box(ThemedLabel(text=f"{round(r['share'] * 100)}%", font_size=F.SMALL, color=C.TEXT,
+                                        halign="right", valign="middle", size_hint_x=None), "width", _W_PCT)
         text_fills_box(pct_lbl)
         row.add_widget(name_lbl)
         row.add_widget(track)

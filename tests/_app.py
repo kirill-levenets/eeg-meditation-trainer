@@ -48,7 +48,7 @@ def settle() -> None:
 
 def drop_dead_widgets() -> None:
     """What earlier tests left: their pending Clock events run (one holds a TextInput, and through its parents a whole
-    screen, strongly), then the garbage is collected, so a theme switch repaints no dead widget."""
+    screen, strongly), then the garbage is collected, so a theme switch has no dead widget to look at."""
     frames()
     gc.collect()
 
@@ -118,6 +118,23 @@ class KivyClock:
 
 
 KIVY_CLOCK = KivyClock()
+
+
+@contextmanager
+def on_window(*widgets) -> Iterator[None]:
+    """The widgets on the window until the block ends, as the app's root is on a phone: a theme switch or a text size
+    change reaches a widget off the window only as it is attached (theme._OffWindow). Then back at the size and place
+    they had, which the window changed: the shared app is laid out at its own size for the next test."""
+    EventLoop.ensure_window()
+    places = [(list(widget.size), list(widget.pos)) for widget in widgets]
+    for widget in widgets:
+        Window.add_widget(widget)
+    try:
+        yield
+    finally:
+        for widget, (size, pos) in zip(widgets, places):
+            Window.remove_widget(widget)
+            widget.size, widget.pos = size, pos
 
 
 def tap(parent, label: str) -> None:

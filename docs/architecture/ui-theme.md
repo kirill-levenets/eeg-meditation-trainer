@@ -56,7 +56,7 @@ With no active user the first-run popup (the user gate) is shown.
   `THEMED_LABEL_MODULES`, which are `theme.py`, `widgets/styled_button.py` and `widgets/popups.py`.
   Canvas: `ThemedColor(C.X, alpha=None)` is a `Color` instruction that re-reads its role on a switch, and `fill_background(widget, C.X)` is the one background fill for screens and overlays.
   Widgets that rebuild their canvas from the palette on redraw register that redraw with `C.add_listener` (once however often registered):
-  `ScrollableGraphWidget`, the History calendar and 14-day bars, `StyledButton`'s disabled/outline fill and press ring, `BandTotalsView`, the duration picker.
+  `ScrollableGraphWidget`, the History calendar and 14-day bars, `StyledButton`'s disabled/outline fill and press ring, the duration picker.
   Listeners run after the roles are re-applied; a bound method is held weakly and its entry drops itself when the widget dies; a failing listener or widget repaint is logged without stopping the switch.
   To save and restore a themed colour use `widget.assigned_color(prop)`: a `list()` copy freezes it (`flash_confirm` restores its fill this way).
   Code that keeps colours and unpacks them into canvas `Color`s draws `C.resolve(color)`, a palette colour in the current palette and anything else as it is:
@@ -66,7 +66,7 @@ With no active user the first-run popup (the user gate) is shown.
   `tests/test_theme_switch.py` shows each screen in one palette from its default view (each screen is built once per module and handed back reset to that view, `tests/_shared_screens.py`);
   it switches and checks every widget colour property and canvas `Color` for a colour from the old palette:
   after the switch and after each state reachable later (every Settings section opened, the summary card, select mode, both History views, every session-detail tab).
-  A switch repaints every themed widget alive, dead ones not yet collected included, so the module starts by freeing what earlier modules left:
+  A switch looks at every themed widget alive, dead ones not yet collected included, so the module starts by freeing what earlier modules left:
   `tests/_app.py` `drop_dead_widgets` runs their pending Clock events, which hold some of them strongly, then a collection.
 
 - **Text size** (`F`, #76) follows a runtime change the way colours follow a theme switch.
@@ -77,15 +77,22 @@ With no active user the first-run popup (the user gate) is shown.
   Kivy's numeric properties reject a float subclass, so a `FontSize` given to a widget that isn't themed raises at once.
   Any other value drops the record and stays fixed: `F.glyph(n)` is an icon in fixed chrome (the bottom nav's 46 dp bar).
   A size read before a change (a `LegendBar`'s stored `F.TINY`) still resolves at the size in use.
-  `F.set_scale(scale)` (a no-op for the size in use, which a profile load applies at startup) re-sets the roles, re-applies every recorded size, then calls the listeners registered with `F.add_listener`:
+  `F.set_scale(scale)` (a no-op for the size in use, which a profile load applies at startup) re-sets the roles, re-applies every recorded size on the window (the rest as it is next shown, as a theme switch does), then calls the listeners registered with `F.add_listener`:
   `Listeners`, the registry `C.add_listener` uses, with the same rules.
   The listeners are what was sized from text when drawn:
-  the graphs redraw (their labels and the margins those take), the band table re-renders, History's charts redraw, the saved card re-lays its notes field, the Session screen's status line re-fits, the Settings picker selects the size in use.
+  the graphs redraw (their labels and the margins those take), the band table re-sizes its rows and columns, History's charts redraw, the saved card re-lays its notes field, the Session screen's status line re-fits, the Settings picker selects the size in use.
   A `StyledButton`'s text and icon labels are plain Kivy labels that follow its `font_size` and `bold`.
   `text_size` is a per-profile registry setting whose getter and setter are `F.SCALE` and `F.set_scale`, so the picker and a profile switch both apply it at once (the sizes on offer are `TEXT_SIZES`, 100 / 125 / 150 %);
   `build()` builds at `startup_text_size(db)`, the startup profile's size, so loading that profile changes nothing it just laid out.
   `tests/test_text_size.py` fails on a size given directly (`font_size=dp(…)`, `sp(…)`, a bare number, Kivy's string units), which would ignore the setting.
   The app doesn't follow Android's system font size: every size is `dp`.
+- **A theme switch or a text size change reaches at once only what is on the window**: the screen shown, the bottom nav, open popups.
+  A themed widget off it (on another screen, in a folded section, in a closed popup, a list's row in its cache) waits in `theme._OffWindow` until its tree is next attached to the window;
+  then, inside that `add_widget` and so before the frame is drawn, it takes the colours and sizes in use, and after them the listeners it missed run.
+  A listener that is a widget's method waits with its widget and runs once for a switch and a size change both; any other listener runs at once.
+  Re-rendering the text of every screen at once froze a phone for about a second at a profile switch to another theme and text size (#176).
+  The wait is on the top of the widget's detached tree (its `parent`): a widget taken out of that tree before the tree is attached waits on its own top from then, and one moved out of it straight onto the window keeps the colours and sizes it had, through later changes too, until that tree is attached (for good if the tree is dropped): no screen moves a widget so.
+  `tests/test_theme_switch.py` checks a widget off the window keeps them and takes them as it is attached, a switch renders no text off the window, a waiting listener runs once, and a profile pick with another theme and text size reaches each screen as the app opens it.
 - **Boxes that hold text follow it; text in a box that can't stops growing.** At 150 % a fixed box cuts text off or wraps it, so:
   - a multi-line label takes its text's height (`fit_height_to_text(label)`; the same test fails on a multi-line `ThemedLabel` with a fixed height);
     a label whose text is placed by its `halign`/`valign` lays it out in its whole box (`text_fills_box(label)`), and one that only wraps at its width binds that alone (`text_wraps_at_width(label)`, which `fit_height_to_text` builds on);
