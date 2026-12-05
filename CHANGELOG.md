@@ -80,6 +80,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A short message stays up its full two seconds** after an action that keeps the screen busy, such as picking a profile with another text size or theme: it came up already fading.
 - **History's empty list says why it is empty** (#169): the day picked, the label filter, both, or no sessions yet; it said "No sessions on this day" even with no day picked.
 - **The on-screen keyboard no longer covers the field you type in** (#167): on Android the screen slides up so the field stays above the keyboard, in popups too, such as the label list's field for a new label.
   With Settings › Display › Rotate Screen at any angle but 0° the keyboard still covers it: the app then leaves the screen where it is.

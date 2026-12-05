@@ -82,12 +82,16 @@ class KivyClock:
     def time(self) -> float:
         return self._real() + self._ahead if self._held is None else self._held
 
-    def advance(self, seconds: float) -> None:
-        """As if `seconds` passed: the Clock's events due by then run, in one frame."""
+    def busy(self, seconds: float) -> None:
+        """As if the code running now worked `seconds`, as a slow handler does: the time moves on, no frame runs."""
         if self._held is None:
             self._ahead += seconds
         else:
             self._held += seconds
+
+    def advance(self, seconds: float) -> None:
+        """As if `seconds` passed: the Clock's events due by then run, in one frame."""
+        self.busy(seconds)
         EventLoop.idle()
 
     def run(self, seconds: float, until: Callable[[], bool] = lambda: False) -> None:
