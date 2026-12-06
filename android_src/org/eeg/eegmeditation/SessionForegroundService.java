@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 
@@ -50,7 +51,12 @@ public class SessionForegroundService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String title = intent != null ? intent.getStringExtra(EXTRA_TITLE) : null;
         String text = intent != null ? intent.getStringExtra(EXTRA_TEXT) : null;
-        startForeground(NOTIFICATION_ID, buildNotification(title, text));
+        Notification notification = buildNotification(title, text);
+        if (Build.VERSION.SDK_INT >= 29) {  // the manifest's type, which target 34+ requires to be named here
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } else {
+            startForeground(NOTIFICATION_ID, notification);
+        }
         if (STATE.wentForeground()) {
             stopSelf(startId);  // a newer start already queued keeps the service
         }

@@ -28,9 +28,8 @@ python -m pytest tests/test_engine.py -v
 # Build Linux executable
 ./build_linux.sh              # output: dist/EEG_Meditation_Trainer/
 
-# Build Android APK
-./build_android.sh            # debug build
-./build_android.sh release    # release build
+# Build Android: debug APK; release APK; play: Google Play AAB
+./build_android.sh            # or: release, play
 
 # Build Windows executable (on Windows)
 build_windows.bat
@@ -39,13 +38,11 @@ build_windows.bat
 gh workflow run release.yml -f platform=windows   # or linux, macos, android, all
 ```
 
-Dropping an Android `requirements` entry does not remove it from local builds: p4a keeps reusing the installed package and the dist.
-Clean both as [app-platform.md](docs/architecture/app-platform.md#build-and-ci) describes.
-CI builds start clean.
+Dropping an Android `requirements` entry leaves it in local builds: clean them as [app-platform.md](docs/architecture/app-platform.md#build-and-ci) describes.
 
 ## Architecture
 
-**Entry point:** `main.py` → instantiates `EEGMeditationApp` (Kivy app with ScreenManager).
+**Entry point:** `main.py` → `EEGMeditationApp` (a Kivy app with a ScreenManager).
 
 **Data flow:** EEG stream → MetricsEngine → SessionManager → UI screens + Database
 
@@ -105,9 +102,11 @@ Read it before changing that subsystem.
 - `app/crash_handler.py`, `app/logger.py`, `app/android_jni.py`, `app/ui/kivy_providers.py` (the Kivy providers the app picks itself),
   `app/keep_awake.py` `KeepAwake` (a session's wake lock, screen-on flag and foreground service) → [app-platform](docs/architecture/app-platform.md)
 - `android_src/` — `SessionForegroundService` (Java), the session's foreground service, in the app's own process; its start/stop state is `ServiceStartState`, tested with `javac` (`tests/test_service_start_state.py`).
+  `SystemBars` keeps the app between the system bars.
+  `android_hooks/p4a_hook.py` — fixes to p4a's rendered manifest and theme.
   `tools/` — BT diagnostics (`bt_test.py`, `ble_battery_scan.py`).
 
-**Configuration:** All tunable parameters (sigmoid curves, thresholds, update frequency, audio settings) are in `app/config.py` as dataclass-style config objects (`SIGMOID`, `METRICS`, `APP`).
+**Configuration:** tunable parameters (sigmoid curves, thresholds, tick rate, audio) are config objects in `app/config.py` (`SIGMOID`, `METRICS`, `APP`).
 The tick runs at 2 Hz (`UPDATE_FREQUENCY = 0.5`); a graph holds up to `GRAPH_POINTS_MAX` points (3 h).
 
 ## Invariants

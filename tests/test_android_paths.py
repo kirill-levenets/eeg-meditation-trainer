@@ -118,7 +118,11 @@ def test_off_android_the_native_toast_is_a_logged_no_op(monkeypatch):
     android_toast("Saved")
 
 
-def test_bluetooth_permissions_are_asked_through_the_activity(monkeypatch):
+@pytest.mark.parametrize(("sdk", "expected"), [
+    (33, ["android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"]),
+    (30, None),  # BLUETOOTH and BLUETOOTH_ADMIN come at install; the app never discovers, so no location either
+])
+def test_bluetooth_permissions_are_asked_through_the_activity_only_on_android_12_up(monkeypatch, sdk, expected):
     monkeypatch.setattr("app.eeg.bt_links.time.sleep", lambda _s: None)
     asked = []
     activity = types.SimpleNamespace(checkSelfPermission=lambda perm: -1,
@@ -126,11 +130,10 @@ def test_bluetooth_permissions_are_asked_through_the_activity(monkeypatch):
     _fake_jnius(monkeypatch, {
         "org.kivy.android.PythonActivity": types.SimpleNamespace(mActivity=activity),
         "android.content.pm.PackageManager": types.SimpleNamespace(PERMISSION_GRANTED=0),
-        "android.os.Build$VERSION": types.SimpleNamespace(SDK_INT=33),
+        "android.os.Build$VERSION": types.SimpleNamespace(SDK_INT=sdk),
     })
     bt_links.request_bt_permissions()
-    [(perms, code)] = asked
-    assert code == 1 and "android.permission.BLUETOOTH_CONNECT" in perms and len(perms) == 5
+    assert asked == ([(expected, 1)] if expected else [])
 
 
 def test_the_reader_thread_is_raised_only_on_android(monkeypatch):

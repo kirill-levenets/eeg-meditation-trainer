@@ -2,13 +2,19 @@
 # ============================================================
 #  EEG Meditation Trainer - Android Build Script
 #  Run on a Linux machine with Python 3.10-3.12, JDK 17
-#  Produces: bin/eegmeditation-*-debug.apk
+#  Produces in bin/: *-debug.apk (debug), *-release.apk (release: GitHub/sideload),
+#  *-release.aab (play: the Google Play bundle); release and play are signed with the
+#  P4A_RELEASE_* keystore when set (docs/ANDROID_SIGNING.md)
 # ============================================================
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV_DIR="${SCRIPT_DIR}/build_venv_android"
 BUILD_TYPE="${1:-debug}"
+case "$BUILD_TYPE" in
+    debug|release|play) ;;
+    *) echo "Usage: $0 [debug|release|play]"; exit 1 ;;
+esac
 
 echo "=== EEG Meditation Trainer - Android Build (${BUILD_TYPE}) ==="
 echo
@@ -70,53 +76,60 @@ source "${VENV_DIR}/bin/activate"
 
 echo "Installing buildozer and dependencies..."
 pip install --upgrade pip
-# setuptools<78 provides the distutils compat shim that buildozer 1.5.0
-# imports (`from distutils.version import LooseVersion`). Python 3.12 removed
-# stdlib distutils, so without this pin the build fails on import.
-pip install 'setuptools<78' buildozer==1.5.0 cython==3.0.10
+pip install buildozer==1.6.0  # it pins its own cython (<3.0); p4a builds Kivy with its own
+
+# --- Android SDK packages ---
+# buildozer.spec skips Buildozer's SDK update: Buildozer 1.6.0 asks sdkmanager for release-candidate build-tools under a
+# name that doesn't exist. The build-tools and the target platform go in here, through Buildozer's own sdkmanager.
+SDK_DIR="${HOME}/.buildozer/android/platform/android-sdk"
+SDKMANAGER="${SDK_DIR}/tools/bin/sdkmanager"
+BUILD_TOOLS="37.0.0"  # the newest stable build-tools when the spec moved to API 36
+API=$(sed -n 's/^android\.api *= *//p' "${SCRIPT_DIR}/buildozer.spec")
+if [ ! -x "$SDKMANAGER" ]; then
+    echo "Downloading the Android SDK: Buildozer stops at its build-tools check until the packages below are in"
+    buildozer android update || true
+    [ -x "$SDKMANAGER" ] || { echo "ERROR: Buildozer did not download the Android SDK (see above)"; exit 1; }
+fi
+if [ ! -d "${SDK_DIR}/build-tools/${BUILD_TOOLS}" ] || [ ! -d "${SDK_DIR}/platforms/android-${API}" ] \
+        || [ ! -d "${SDK_DIR}/platform-tools" ]; then
+    yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null || true  # yes ends on SIGPIPE
+    "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "build-tools;${BUILD_TOOLS}" "platforms;android-${API}"
+fi
 
 echo
-echo "=== Building Android APK (${BUILD_TYPE}) ==="
+echo "=== Building Android (${BUILD_TYPE}) ==="
 echo
 echo "NOTE: First build downloads Android SDK/NDK (~1.5 GB) and takes 15-30 min."
 echo
 
-if [ "$BUILD_TYPE" = "release" ]; then
-    buildozer android release
-else
-    buildozer android debug
-fi
-
-if [ $? -ne 0 ]; then
+case "$BUILD_TYPE" in
+    release) buildozer android release ;;
+    play) APP_ANDROID_RELEASE_ARTIFACT=aab buildozer android release ;;  # the spec's release artifact stays the APK
+    *) buildozer android debug ;;
+esac || {
     echo
     echo "BUILD FAILED - check errors above"
     echo "Try: buildozer android clean && $0 ${BUILD_TYPE}"
     exit 1
-fi
+}
 
 echo
 echo "=== Build complete! ==="
 echo
 
-APK=$(find "${SCRIPT_DIR}/bin" -name "*.apk" -type f -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 | cut -d' ' -f2-)
-if [ -n "$APK" ]; then
-    echo "APK: ${APK}"
-    echo "Size: $(du -h "$APK" | cut -f1)"
-    echo
-    echo "Install on device:"
-    echo "  adb install ${APK}"
-    echo
-    echo "Or deploy + run + logcat:"
-    echo "  buildozer android deploy run logcat"
+EXT=apk
+[ "$BUILD_TYPE" = "play" ] && EXT=aab
+ARTIFACT=$(find "${SCRIPT_DIR}/bin" -name "*.${EXT}" -type f -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 | cut -d' ' -f2-)
+if [ -n "$ARTIFACT" ]; then
+    echo "Built: ${ARTIFACT} ($(du -h "$ARTIFACT" | cut -f1))"
+    [ "$EXT" = "apk" ] && echo "Install on a device: adb install -r ${ARTIFACT}"
 else
-    echo "APK location: bin/"
+    echo "No .${EXT} found in bin/"
 fi
 
-if [ "$BUILD_TYPE" = "release" ]; then
+# Buildozer signs only when all four are set, and otherwise writes an unsigned file under the same name.
+if [ "$BUILD_TYPE" != "debug" ] && { [ -z "${P4A_RELEASE_KEYSTORE:-}" ] || [ -z "${P4A_RELEASE_KEYSTORE_PASSWD:-}" ] \
+        || [ -z "${P4A_RELEASE_KEYALIAS:-}" ] || [ -z "${P4A_RELEASE_KEYALIAS_PASSWD:-}" ]; }; then
     echo
-    echo "=== Release signing ==="
-    echo "Sign the APK with your keystore:"
-    echo "  jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \\"
-    echo "      -keystore ~/eeg-release.keystore ${APK:-bin/*.apk} eeg"
-    echo "  zipalign -v 4 ${APK:-bin/*-unsigned.apk} bin/eegmeditation-release.apk"
+    echo "UNSIGNED: set the P4A_RELEASE_* variables to sign with the release keystore (docs/ANDROID_SIGNING.md)."
 fi

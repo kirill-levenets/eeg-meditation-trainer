@@ -1,7 +1,7 @@
 # EEG Meditation Trainer
 
 Cross-platform application for training Shamatha meditation with EEG neurofeedback from a NeuroSky MindWave Mobile 2.
-Built with Python/Kivy for Android, Linux, Windows and macOS.
+Built with Python/Kivy for Android (7.0 and newer), Linux, Windows and macOS.
 
 Inspired by the [EEG meditation research and Vernihor formula](https://scriptures.ru/yoga/eeg_voprosy_i_otvety.htm) from scriptures.ru.
 
@@ -106,7 +106,8 @@ app/
 ├── settings/        # Per-profile settings registry
 ├── ui/              # The app (app_manager.py), screens, theme, widgets
 └── assets/          # Icon font, in-app help, app icon and presplash
-android_src/         # The session's Android foreground service (Java)
+android_src/         # The session's Android foreground service, the fit between the system bars (Java)
+android_hooks/       # Build-time fixes to the manifest and theme python-for-android renders
 docs/                # User manuals, architecture, Android release signing
 tests/               # pytest suite
 tools/               # Bluetooth diagnostics, stream splitter, replay, side-by-side comparison
@@ -170,7 +171,8 @@ The script creates `build_venv`, installs the pinned Kivy, Pillow and PyInstalle
 
 ```bash
 ./build_android.sh            # debug build: bin/eegmeditation-*-debug.apk
-./build_android.sh release    # release build
+./build_android.sh release    # release build: bin/eegmeditation-*-release.apk (GitHub, sideloading)
+./build_android.sh play       # Google Play bundle: bin/eegmeditation-*-release.aab
 
 # Install, or deploy and run with the log (buildozer is in build_venv_android, which the script creates)
 adb install bin/eegmeditation-*-debug.apk
@@ -179,7 +181,7 @@ buildozer android deploy run logcat
 
 Requires Python 3.10-3.12 and JDK 17 (check with `java -version`).
 The first build downloads the Android SDK/NDK (~1.5 GB) and takes 15-30 min.
-To use an SDK/NDK you already have, set `android.sdk_path` and `android.ndk_path` in `buildozer.spec`.
+The SDK is Buildozer's own (`~/.buildozer/android/platform/android-sdk`): the script installs into it the build-tools and Android platform the spec needs.
 After a build error, run `buildozer android clean` and build again.
 Release signing in CI: [docs/ANDROID_SIGNING.md](docs/ANDROID_SIGNING.md).
 
@@ -246,7 +248,7 @@ Use at your own risk.
 ## Tech Stack
 
 - **Python 3.10-3.12** — Core language
-- **Kivy 2.3.0** — Cross-platform UI; audio through SoundLoader on desktop and Android's `MediaPlayer` on Android
+- **Kivy 2.3.0** (2.3.1 on Android) — Cross-platform UI; audio through SoundLoader on desktop and Android's `MediaPlayer` on Android
 - **SQLite** — Session, metrics, user profile storage
 - **Buildozer** — Android packaging
 - **PyInstaller** — Desktop executable packaging (Linux, Windows, macOS)

@@ -122,7 +122,9 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the app context (the DB, the settings flush, the session guard, the popups), the Settings screen, the profile name, the checkpoint, and `on_db_replaced`, where the app sets `_restoring` and shows the relaunch popup.
   **Android uses the Storage Access Framework** (`app/storage/android_saf.py`), not a hardcoded path
   — scoped storage (targetSdk 30+) forbids direct `/sdcard` writes:
-  `WRITE_EXTERNAL_STORAGE` no longer grants them, and `buildozer.spec` declares `MANAGE_EXTERNAL_STORAGE` ("All files access", API 30+) but the app never asks the user for it.
+  `WRITE_EXTERNAL_STORAGE` no longer grants them.
+  `buildozer.spec` declares it and `READ_EXTERNAL_STORAGE` only up to API 28, for the MediaStore exports to Documents before Android 10 (`android_share`; the app never asks for it at runtime),
+  and no all-files access (`MANAGE_EXTERNAL_STORAGE`), which Google Play reviews; `tests/test_android_manifest.py` holds both.
   Backup:
   `_run_backup_saf` → SAF `ACTION_CREATE_DOCUMENT` save dialog (user picks location) → `online_backup_to_tempfile` → `android_saf.write_file_to_uri` streams the temp through the returned `content://` URI via `ContentResolver.openOutputStream`.
   Restore: `_run_restore_saf` → SAF `ACTION_OPEN_DOCUMENT` → `android_saf.read_uri_to_file` streams the picked file to an internal temp `_restore_candidate.db` (`FileUtils.copy`, API 29+) → normal validate + restore;
