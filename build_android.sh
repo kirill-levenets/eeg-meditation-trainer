@@ -47,16 +47,17 @@ JAVA_VERSION=$(java -version 2>&1 | head -1)
 echo "Using Java: ${JAVA_VERSION}"
 
 # --- Check system deps ---
+# Commands of the packages below; the libtool package gives libtoolize (the libtool command is libtool-bin's).
 MISSING_DEPS=()
-for pkg in git zip unzip autoconf libtool cmake; do
-    if ! command -v "$pkg" &>/dev/null; then
-        MISSING_DEPS+=("$pkg")
+for cmd in git zip unzip autoconf libtoolize cmake; do
+    if ! command -v "$cmd" &>/dev/null; then
+        MISSING_DEPS+=("$cmd")
     fi
 done
 
 if [ ${#MISSING_DEPS[@]} -gt 0 ]; then
     echo
-    echo "ERROR: Missing system packages: ${MISSING_DEPS[*]}"
+    echo "ERROR: Missing commands: ${MISSING_DEPS[*]}"
     echo "Install with:"
     echo "  sudo apt-get install -y build-essential git zip unzip autoconf libtool \\"
     echo "      pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake \\"
