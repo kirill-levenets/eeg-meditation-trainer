@@ -130,6 +130,9 @@ With no active user the first-run popup (the user gate) is shown.
 
 ## Widgets
 
+- **A widget that draws and keeps child widgets draws in `canvas.before` and clears only that**: Kivy draws a child within its parent's `canvas` (`add_widget`),
+  so a `canvas.clear()` leaves the children in place but draws none of them.
+  `StyledButton`, `BottomNav`, the duration picker and History's charts ([history](history.md)) redraw so.
 - **Icons** (`app/assets/fonts/materialdesignicons-webfont.ttf`): Material Design Icons font, registered as `'Icons'`; the `ICONS_AVAILABLE` flag allows a graceful fallback if the font is missing.
 - **App icons** (`app/assets/icons/`): Generated EEG brainwave icon (512/192/128/48 PNG + ICO + ICNS), presplash for Android.
 - **Shared widgets** (`widgets/`): `UserPickerForm` (the first-run popup and Settings → User Profile): the existing profiles filtered by the name typed (`_ProfileList`), a name input, and under it what is wrong with the name (`_NamePrompt`: too short, or taken, with an inline "Use existing" / "Change name" choice; it holds the profile it offers, dropped whenever it hides).
