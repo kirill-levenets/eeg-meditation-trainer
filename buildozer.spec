@@ -26,12 +26,12 @@ source.exclude_dirs = tests,venv,.git,__pycache__,.buildozer,docs,tools,.claude,
 source.exclude_patterns = *.db,*.db-shm,*.db-wal,*.csv,*.pyc,*.eeg,*.ods,*.md,*.sh,*.bat,*.spec
 
 # (str) Application versioning
-version = 1.5.0
+version = 1.6.0
 
 # (int) Android versionCode: 10 and 24, then the version as major*10000 + minor*100 + patch (1.5.0 -> 10500);
 # p4a's default formula with the minimum API fixed at 24, so a p4a or minimum-API change can't lower it:
 # Play refuses an upload whose code is lower than or equal to one it has. Raise it with version.
-android.numeric_version = 102410500
+android.numeric_version = 102410600
 
 # (str) Presplash of the application
 presplash.filename = app/assets/icons/presplash.png

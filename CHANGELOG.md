@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-07
+
 ### Added
 
 - **Session sets** (#162): several sessions on one History row, such as a sit broken by a reconnect or a morning's short sits; the sessions stay as they are.
@@ -899,6 +901,7 @@ Initial public release.
 - Power line noise detection at 50/60 Hz.
 - Multi-platform builds (PyInstaller for desktop, Buildozer for Android).
 
+[1.6.0]: https://github.com/kirill-levenets/eeg-meditation-trainer/releases/tag/v1.6.0
 [1.5.0]: https://github.com/kirill-levenets/eeg-meditation-trainer/releases/tag/v1.5.0
 [1.4.0]: https://github.com/kirill-levenets/eeg-meditation-trainer/releases/tag/v1.4.0
 [1.3.0]: https://github.com/kirill-levenets/eeg-meditation-trainer/releases/tag/v1.3.0
