@@ -34,6 +34,9 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   While a session runs, its ticks follow the link (`LinkChanged`): a lost link shows as connecting (an amber ring), since the reader reconnects, and plays the disconnect alert.
   Outside a session a 1 s main-thread watch follows it (`Headset._watch_link`), since the link outlives sessions and its reader reconnects or gives up on its own: after a session the label says whether the link is still up.
   In mock mode the label shows the mock and Settings the saved headset; only the BT wait's connecting screen draws its own (`Connecting`).
+- **The app reads paired devices and never discovers, so it asks for no location permission on any Android version** (`buildozer.spec`, `tests/test_android_manifest.py`):
+  `BLUETOOTH_SCAN` is declared `neverForLocation` and used only for the `cancelDiscovery()` before a connect, and `BLUETOOTH`/`BLUETOOTH_ADMIN` stop at API 30, which Android 12 replaced.
+  `request_bt_permissions` asks for `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` at a connect and a paired scan, on Android 12+ only and only for the ones not granted yet.
 - **The selected headset is the active profile's own, or none.**
   Every profile load (`_load_user_settings` → `Headset.load`, so startup, a switch and a first-run pick) selects the profile's saved `bt_device_address`, or none (`set_device(None)`), which closes a link to the last profile's headset:
   a profile with none used to keep the last one's for the rest of the run, unsaved, and get a different answer after a restart.

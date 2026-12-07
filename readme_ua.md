@@ -1,7 +1,7 @@
 # EEG Тренажер Медитації
 
 Кросплатформний додаток для тренування медитації Шаматха з ЕЕГ-нейрозворотним зв'язком від NeuroSky MindWave Mobile 2.
-Побудований на Python/Kivy для Android, Linux, Windows та macOS.
+Побудований на Python/Kivy для Android (7.0 і новіших), Linux, Windows та macOS.
 
 Натхненний [дослідженнями ЕЕГ-медитації та формулою Вернігори](https://scriptures.ru/yoga/eeg_voprosy_i_otvety.htm) з scriptures.ru.
 
@@ -106,7 +106,8 @@ app/
 ├── settings/        # Реєстр налаштувань профілю
 ├── ui/              # Застосунок (app_manager.py), екрани, тема, віджети
 └── assets/          # Шрифт іконок, вбудована довідка, іконка й заставка
-android_src/         # Foreground-сервіс сесії на Android (Java)
+android_src/         # Foreground-сервіс сесії на Android, розміщення між системними панелями (Java)
+android_hooks/       # Виправлення маніфесту й теми, які генерує python-for-android, під час збірки
 docs/                # Посібники, архітектура, підпис Android-релізів
 tests/               # Тести pytest
 tools/               # Діагностика Bluetooth, спліттер потоку, відтворення, порівняння поруч
@@ -170,7 +171,8 @@ python main.py --serial /tmp/mindwave_b
 
 ```bash
 ./build_android.sh            # debug-збірка: bin/eegmeditation-*-debug.apk
-./build_android.sh release    # release-збірка
+./build_android.sh release    # release-збірка: bin/eegmeditation-*-release.apk (GitHub, встановлення вручну)
+./build_android.sh play       # пакет для Google Play: bin/eegmeditation-*-release.aab
 
 # Встановити або розгорнути й запустити з логом (buildozer — у build_venv_android, який створює скрипт)
 adb install bin/eegmeditation-*-debug.apk
@@ -179,7 +181,7 @@ buildozer android deploy run logcat
 
 Потрібен Python 3.10-3.12 і JDK 17 (перевірка: `java -version`).
 Перша збірка завантажує Android SDK/NDK (~1.5 ГБ) і займає 15-30 хв.
-Щоб використати наявні SDK/NDK, задайте `android.sdk_path` і `android.ndk_path` у `buildozer.spec`.
+SDK — власний SDK Buildozer (`~/.buildozer/android/platform/android-sdk`): скрипт встановлює в нього build-tools і платформу Android, потрібні `buildozer.spec`.
 Після помилки збірки запустіть `buildozer android clean` і зберіть знову.
 Підпис релізів у CI: [docs/ANDROID_SIGNING.md](docs/ANDROID_SIGNING.md).
 
@@ -246,7 +248,7 @@ Push тега `v*` збирає всі чотири платформи й пуб
 ## Технології
 
 - **Python 3.10-3.12** — Основна мова
-- **Kivy 2.3.0** — Кросплатформний UI; аудіо через SoundLoader на десктопі та Android `MediaPlayer` на Android
+- **Kivy 2.3.0** (2.3.1 на Android) — Кросплатформний UI; аудіо через SoundLoader на десктопі та Android `MediaPlayer` на Android
 - **SQLite** — Зберігання сесій, метрик та профілів користувачів
 - **Buildozer** — Пакування для Android
 - **PyInstaller** — Пакування десктопних виконуваних файлів (Linux, Windows, macOS)

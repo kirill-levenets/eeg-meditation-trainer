@@ -59,6 +59,9 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   else, on the Session screen, **a second press within 2 s exits** (`Navigation._exit_on_second_back`), the first showing the in-app toast.
   While the app is leaving (`_leaving`), `_toast` shows the native `android_toast` (`app/ui/toast.py`: `run_on_ui_thread` + pyjnius `Toast`) instead.
   Esc on desktop follows the same chain.
+- **The back key reaches the app only through the manifest's `android:enableOnBackInvokedCallback="false"`** (`android_hooks/p4a_hook.py`, `tests/test_p4a_hook.py`):
+  from target API 36 Android 16+ handles back itself (predictive back), calls no `onBackPressed` and sends no back key, so SDL never hands Kivy key 27 and one press closed the app.
+  Android documents the opt-out as temporary: a later target needs an `OnBackInvokedCallback` that hands the press to SDL as the key.
 
 ## On-screen keyboard (Android)
 
@@ -87,6 +90,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **A Python `str` must cross pyjnius as `android_jni.java_string(text)`** whenever the Java method is overloaded:
   pyjnius scores a `str` 10 for both `String` and `char[]` and breaks the tie by sorting signatures (`[C` > `L`), so `Intent.putExtra(EXTRA_TITLE, str)` stores a `char[]` and the SAF save dialog's name comes up blank;
   a `CharSequence` parameter never matches a `str` at all, so `Toast.makeText` raises.
+- **The app is laid out between the system bars** (`android_src/.../SystemBars.java`, called once from `build()` through `android_jni.fit_system_bars()`):
+  from target API 35 Android 15+ draws an app under the status and navigation bars and the display cutout, and SDL's view knows nothing of insets.
+  It pads the Activity's content view by the bars' and the cutout's insets on all four sides, from a Java listener (no Python callback on the UI thread),
+  so the SDL surface, and with it the Kivy window, is the area between the bars in either orientation and no layout reads insets; below Android 15 it does nothing.
+  The keyboard is not one of those insets, so the window still pans for it ([On-screen keyboard](#on-screen-keyboard-android)).
 
 ## Errors and diagnostics
 
@@ -190,7 +198,22 @@ CI builds start clean and are unaffected.
 - The MDI icon font's path (`_ICON_FONT_CANDIDATES` in `app/ui/theme.py`) tries several candidates for cross-platform compat (standard, Android, fallback).
 
 - **Java sources** live in `android_src/` (a Gradle source root, `android.add_src`); a service there is declared with `--native-service=<class>` in `p4a.extra_args`, which p4a's manifest template writes without `android:process`.
-  That template line has no `foregroundServiceType`, which targeting API 34+ requires (#23): that needs a newer p4a or a template override.
+- **The Android toolchain meets Google Play's target-API rule** (`buildozer.spec`, #23): target API 36, minimum API 24, NDK 28c (16 KB page alignment, which Android 15+ devices with 16 KB pages need),
+  p4a at a pinned `develop` commit (its latest release fails default builds, p4a#3364), Python 3.11.5 and Kivy 2.3.1 on the phone:
+  newer p4a compiled Kivy 2.3.0 with Cython 3.1, which fails on its `shader.c` and `texture.c`; its recipe builds 2.3.1 with `cython<=3.0.12`.
+  The desktops keep Kivy 2.3.0 (`requirements.txt`): 2.3.1 freezes at the first sound on Linux (kivy#9023), a path Android's MediaPlayer sound never takes.
+- **`build_android.sh` is the one Android build path, locally and in CI**: it makes `build_venv_android` with Buildozer 1.6.0 and installs the SDK packages the spec leaves to it.
+  The spec sets `android.skip_update`: Buildozer 1.6.0 rewrites a release-candidate build-tools name (`38.0.0-rc1` as `38.0.0rc1`), asks sdkmanager for a package that doesn't exist, then fails its `aidl` check.
+  So the script installs `platform-tools`, `build-tools;37.0.0` and the spec's `platforms;android-<api>` through Buildozer's own sdkmanager, after `buildozer android update` downloads the SDK on a clean machine.
+- `./build_android.sh play` builds the Google Play bundle, `bin/*-release.aab`, by overriding the spec's release artifact through the environment (`APP_ANDROID_RELEASE_ARTIFACT=aab`); `release` stays the APK for GitHub and sideloading.
+  The release workflow builds both when the signing secrets are set and uploads the bundle as the `android-play-bundle` artifact, which the GitHub release doesn't carry ([ANDROID_SIGNING](../ANDROID_SIGNING.md)).
+- **The version code is pinned** (`android.numeric_version`, `tests/test_android_manifest.py`): Play, and Android over an installed APK, refuse an update whose code is not higher than the one they have.
+  p4a derives the code from the minimum API by a formula it has changed before, so a p4a update or a minimum-API change could lower it;
+  the pin is that formula with the minimum API fixed at 24: `10`, `24`, then major·10000 + minor·100 + patch (1.5.0 is 102410500), raised with `version`.
+- **`android_hooks/p4a_hook.py`** (`p4a.hook`) edits what p4a renders into the dist before Gradle builds it, and fails the build when p4a's template no longer holds the text an edit expects:
+  it gives the session service `foregroundServiceType="mediaPlayback"` (target 34+ refuses an untyped `startForeground`, and `--native-service` declares none),
+  gives p4a's activity style `KivySupportCutout` the parent `Theme.NoTitleBar`: with none it falls back to the target's light default theme, and Android 15+ then forces dark buttons on a light navigation bar;
+  and keeps the back key the app's ([Android back button](#android-back-button)).
 
 ## Background running (Android)
 
@@ -207,7 +230,7 @@ CI builds start clean and are unaffected.
   A phone with nothing to allow isn't marked, so a lost exemption still gets the alert.
   `refresh` keeps Settings → Device's row (`DeviceSection.show_power_state`, attached only when Android answers) current at every start and resume, since the user may change it in the phone's settings.
 - **Screens it opens**: the first that opens (`android_jni.open_first`), on Android's UI thread; none (or a JNI failure building them) → a toast.
-  There is no `resolveActivity` check: from Android 11, at target 33, it can't see other apps' screens without a `<queries>` entry and would skip one that is there.
+  There is no `resolveActivity` check: from Android 11, at target 30 and above, it can't see other apps' screens without a `<queries>` entry and would skip one that is there.
   Battery: `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, Android's own dialog, which needs the `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permission;
   Google Play allows it only for some kinds of app;
   without the permission the dialog closes at once with no error, so the list after it (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`, the fallback where the dialog isn't on the phone) is never reached:

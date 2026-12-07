@@ -20,13 +20,18 @@ source.exclude_exts =
 
 # (list) List of directory to exclude (let empty to not exclude anything)
 # build_venv_android: the venv build_android.sh runs buildozer from; dist, build: PyInstaller output (build_linux.sh)
-source.exclude_dirs = tests,venv,.git,__pycache__,.buildozer,docs,tools,.claude,bin,build_venv_android,dist,build
+source.exclude_dirs = tests,venv,.git,__pycache__,.buildozer,docs,tools,.claude,bin,build_venv_android,dist,build,android_hooks
 
 # (list) List of exclusions using pattern matching
 source.exclude_patterns = *.db,*.db-shm,*.db-wal,*.csv,*.pyc,*.eeg,*.ods,*.md,*.sh,*.bat,*.spec
 
 # (str) Application versioning
 version = 1.5.0
+
+# (int) Android versionCode: 10 and 24, then the version as major*10000 + minor*100 + patch (1.5.0 -> 10500);
+# p4a's default formula with the minimum API fixed at 24, so a p4a or minimum-API change can't lower it:
+# Play refuses an upload whose code is lower than or equal to one it has. Raise it with version.
+android.numeric_version = 102410500
 
 # (str) Presplash of the application
 presplash.filename = app/assets/icons/presplash.png
@@ -35,7 +40,7 @@ presplash.filename = app/assets/icons/presplash.png
 icon.filename = app/assets/icons/icon_512.png
 
 # (list) Application requirements
-requirements = python3,kivy==2.3.0,pyjnius,android
+requirements = python3==3.11.5,hostpython3==3.11.5,kivy==2.3.1,pyjnius,android
 
 # The session's foreground service is Java (android_src/), declared by p4a's --native-service below: p4a's own
 # Python services always run in a process of their own, and a foreground service raises only the process hosting it.
@@ -50,23 +55,26 @@ fullscreen = 0
 
 # (list) Permissions
 # BLUETOOTH/BLUETOOTH_ADMIN: BT Classic on Android <12
-# BLUETOOTH_CONNECT/BLUETOOTH_SCAN: BT on Android 12+
-# ACCESS_FINE_LOCATION: required by Android 6-11 for BT scanning (not used for actual location)
-# WRITE/READ_EXTERNAL_STORAGE: CSV export on Android <11
-# MANAGE_EXTERNAL_STORAGE: CSV export on Android 11+ (all files access)
-android.permissions = BLUETOOTH,BLUETOOTH_ADMIN,BLUETOOTH_CONNECT,BLUETOOTH_SCAN,ACCESS_FINE_LOCATION,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE,MANAGE_EXTERNAL_STORAGE,WAKE_LOCK,FOREGROUND_SERVICE,FOREGROUND_SERVICE_MEDIA_PLAYBACK,POST_NOTIFICATIONS,REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+# BLUETOOTH_CONNECT/BLUETOOTH_SCAN: BT on Android 12+; SCAN only for cancelDiscovery(): the app reads paired devices
+# and never discovers, so it needs no location permission on any Android version
+# WRITE/READ_EXTERNAL_STORAGE: exports to the shared Documents before Android 10; MediaStore needs none from 10
+android.permissions = (name=android.permission.BLUETOOTH;maxSdkVersion=30),(name=android.permission.BLUETOOTH_ADMIN;maxSdkVersion=30),BLUETOOTH_CONNECT,(name=android.permission.BLUETOOTH_SCAN;usesPermissionFlags=neverForLocation),(name=android.permission.WRITE_EXTERNAL_STORAGE;maxSdkVersion=28),(name=android.permission.READ_EXTERNAL_STORAGE;maxSdkVersion=28),WAKE_LOCK,FOREGROUND_SERVICE,FOREGROUND_SERVICE_MEDIA_PLAYBACK,POST_NOTIFICATIONS,REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 
 # (int) Target Android API
-android.api = 33
+android.api = 36
+
+# (bool) Skip SDK updates: buildozer 1.6.0 renames build-tools "38.0.0-rc1" to "38.0.0rc1", which sdkmanager can't find;
+# build_android.sh installs the build-tools and the target platform through Buildozer's sdkmanager
+android.skip_update = True
 
 # (int) Minimum API your APK / AAB will support.
-android.minapi = 21
+android.minapi = 24
 
 # (str) Android NDK version to use
-android.ndk = 25b
+android.ndk = 28c
 
 # (int) Android NDK API to use
-android.ndk_api = 21
+android.ndk_api = 24
 
 # (str) The Android arch to build for
 # arm64-v8a only: cuts APK nearly in half (~18MB vs ~36MB)
@@ -82,10 +90,12 @@ android.release_artifact = apk
 android.enable_androidx = True
 
 # (str) python-for-android branch to use
-# Pinned: p4a master now builds each recipe in an isolated venv with Cython<3.2
-# (pulls 3.1.x), whose generated C fails to compile kivy 2.3.0. v2024.01.21 builds
-# in-place with the host Cython 3.0.10 and is the version that builds locally.
-p4a.branch = v2024.01.21
+# Pinned to a develop commit: the latest release (v2026.05.09) fails default builds (p4a#3364, fixed on develop).
+p4a.branch = develop
+p4a.commit = 699e62353398b08aaa18eb6695b6cc49c4628f69
+
+# (str) python-for-android hook module: fixes p4a's rendered manifest and activity theme before Gradle
+p4a.hook = android_hooks/p4a_hook.py
 
 # (str) Bootstrap to use for android builds
 p4a.bootstrap = sdl2

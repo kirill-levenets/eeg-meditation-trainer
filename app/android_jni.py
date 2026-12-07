@@ -24,6 +24,14 @@ def activity():
     return autoclass("org.kivy.android.PythonActivity").mActivity
 
 
+def fit_system_bars() -> None:
+    """Keep the app between the system bars and the cutout, which Android 15+ draws over it (SystemBars.java)."""
+    if not on_android():
+        return
+    from jnius import autoclass  # noqa: PLC0415 - Android only (pyjnius)
+    autoclass("org.eeg.eegmeditation.SystemBars").fit(activity())
+
+
 def content_resolver():
     return activity().getContentResolver()
 

@@ -60,6 +60,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A chart off screen doesn't draw (`_redraw` is a no-op while detached); `set_view_mode` draws the one it shows.
   It has to: upright on a narrow phone the calendar keeps its smallest cells, as tall as the bars, so a chart shown again lands where it was and no size or position change redraws it.
   A draw keeps the chart's labels (`_add_label` gives the next one its text, colour and box, a draw's spare ones are detached): a new label renders its text anew, and a chart draws again at each size, position, data, theme and text size change.
+  A chart draws its cells, bars and lines in `canvas.before` and clears only that (`_clear`): Kivy draws a child within its parent's `canvas`,
+  so clearing `canvas` takes out the labels it keeps, and every draw after the first showed none (`tests/test_history_charts.py`).
   - **Windows:** `Last14DaysBars.window(end)` is the 14 days ending at `end`.
     `CalendarHeatmap.window(end)` is `WEEKS_VISIBLE` (18) whole weeks from a Monday, the last one `end`'s, but never past today:
     drawing only up to `end` would leave each page's last-week days after `end` on no page, since a page steps 18 weeks.

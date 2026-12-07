@@ -116,34 +116,19 @@ def _close_quietly(sock, label: str) -> None:
 
 
 def request_bt_permissions() -> None:
-    """Request Bluetooth runtime permissions on Android 6+."""
+    """Ask for Android 12+'s Bluetooth runtime permissions; below it BLUETOOTH and BLUETOOTH_ADMIN come at install."""
     try:
         from jnius import autoclass  # noqa: PLC0415 - Android only (pyjnius)
     except ImportError:
         return
 
     try:
+        if autoclass("android.os.Build$VERSION").SDK_INT < 31:
+            return
         activity = android_jni.activity()
-        PackageManager = autoclass("android.content.pm.PackageManager")
-        Build_VERSION = autoclass("android.os.Build$VERSION")
-
-        permissions_needed = [
-            "android.permission.BLUETOOTH",
-            "android.permission.BLUETOOTH_ADMIN",
-            "android.permission.ACCESS_FINE_LOCATION",
-        ]
-        # Android 12+ (API 31+) requires new BT permissions
-        if Build_VERSION.SDK_INT >= 31:
-            permissions_needed.extend([
-                "android.permission.BLUETOOTH_CONNECT",
-                "android.permission.BLUETOOTH_SCAN",
-            ])
-
-        missing = []
-        for perm in permissions_needed:
-            if activity.checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED:
-                missing.append(perm)
-
+        granted = autoclass("android.content.pm.PackageManager").PERMISSION_GRANTED
+        missing = [perm for perm in ("android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN")
+                   if activity.checkSelfPermission(perm) != granted]
         if missing:
             logger.info(f"Requesting BT permissions: {missing}")
             activity.requestPermissions(missing, 1)

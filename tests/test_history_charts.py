@@ -9,6 +9,7 @@ from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.metrics import dp
 from kivy.tests.common import UnitTestTouch
 
+from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections import common
 from app.ui.history_sections.charts import CalendarHeatmap, Last14DaysBars
 from app.ui.hooks import wire
@@ -39,7 +40,7 @@ def mounted(monkeypatch):
 def _outlines(chart) -> list[tuple]:
     """The (x, y, w, h) of each white outline drawn: a Rectangle right after a Color(1, 1, 1, 0.9)."""
     out, colour = [], None
-    for instruction in chart.canvas.children:
+    for instruction in chart.canvas.before.children:
         if isinstance(instruction, Color):
             colour = tuple(instruction.rgba)
         elif isinstance(instruction, Rectangle) and not isinstance(instruction, RoundedRectangle) \
@@ -105,7 +106,7 @@ def test_a_resize_leaves_one_set_of_cells_and_labels(mounted):
     assert chart.height > before
     labels = [(lb.text, round(lb.x), round(lb.y)) for lb in _labels(chart)]
     assert len(labels) == len(set(labels)) == 4 + 4  # M, W, F, S and Jul to Oct
-    cells = [i for i in chart.canvas.children if isinstance(i, RoundedRectangle)]
+    cells = [i for i in chart.canvas.before.children if isinstance(i, RoundedRectangle)]
     assert len(cells) == len(chart._cell_positions) == 124  # 8 Jun to today, one cell each
 
 
@@ -129,3 +130,33 @@ def test_a_draw_with_fewer_texts_detaches_the_labels_it_no_longer_needs(mounted)
     assert len(after) == len(before) - 2 and {id(lb) for lb in after} <= {id(lb) for lb in before}
     texts = {lb.text for lb in after}
     assert "55" in texts and not texts & {"62", "81", "40"}
+
+
+def _drawn(chart) -> list[str]:
+    """The texts on screen: Kivy draws a child within its parent's canvas, so a label left out of it shows nothing."""
+    inside = set(map(id, chart.canvas.children))
+    return [lb.text for lb in _labels(chart) if id(lb.canvas) in inside]
+
+
+@pytest.mark.parametrize("chart_class", [CalendarHeatmap, Last14DaysBars])
+def test_a_redraw_leaves_every_label_drawn(mounted, chart_class):
+    chart = mounted(chart_class)
+    chart.set_data(dict(DATA))  # the same days again: a redraw
+    texts = [lb.text for lb in _labels(chart)]
+    assert texts and _drawn(chart) == texts
+
+
+def test_the_scores_over_the_bars_stay_through_a_delete_a_page_and_a_view_switch(monkeypatch):
+    monkeypatch.setattr(common, "today", lambda: TODAY)
+    days = ["2026-10-08", "2026-10-07", "2026-10-06", "2026-09-01"]  # the last one lets the bars page back
+    history = HistoryScreen()
+    history.load_sessions([{"id": i, "date_time": f"{day}T10:00:00", "duration": 600, "avg_shamatha": 50 + i,
+                            "session_name": f"s{i}"} for i, day in enumerate(days)])
+    area = history.chart_area
+    bars = area._bars
+    area.set_view_mode("bars")
+    for step in (lambda: history.remove_sessions([0]), lambda: area.shift_period(-1), lambda: area.shift_period(1),
+                 lambda: area.set_view_mode("calendar"), lambda: area.set_view_mode("bars")):
+        step()
+        assert _drawn(bars) == [lb.text for lb in _labels(bars)]
+    assert {"51", "52"} <= set(_drawn(bars))

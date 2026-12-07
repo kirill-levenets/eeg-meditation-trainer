@@ -115,6 +115,7 @@ class EEGMeditationApp(App):
         F.set_scale(startup_text_size(self._db))
         Window.bind(rotation=_soft_keyboard_follows)
         _soft_keyboard_follows(Window, Window.rotation)
+        android_jni.fit_system_bars()
 
         # Apply --serial override if provided
         if self.serial_device_override:

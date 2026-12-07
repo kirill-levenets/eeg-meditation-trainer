@@ -262,11 +262,6 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install buildozer
-        run: |
-          pip install --upgrade pip
-          pip install buildozer==1.5.0 cython==3.0.10
-
       - name: Decode release keystore
         id: keystore
         env:
@@ -280,8 +275,9 @@ jobs:
             echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set — building a DEBUG APK. Debug builds are signed with an ephemeral key, so users CANNOT update in place and will lose their data. Set the signing secrets for an update-safe release build."
           fi
 
-      - name: Build Android APK
-        timeout-minutes: 45
+      # build_android.sh, as locally: its pins and the SDK packages the spec's skip_update leaves to it
+      - name: Build Android APK, and the Google Play bundle when signing
+        timeout-minutes: 55
         env:
           JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
           P4A_RELEASE_KEYSTORE: ${{ runner.temp }}/release.keystore
@@ -291,9 +287,10 @@ jobs:
         run: |
           if [ "${{ steps.keystore.outputs.present }}" = "true" ]; then
             echo "Building SIGNED RELEASE APK (consistent key -> in-place updates preserve user data)"
-            yes | buildozer android release
+            ./build_android.sh release
+            ./build_android.sh play
           else
-            yes | buildozer android debug
+            ./build_android.sh debug
           fi
 
       - name: Find APK
@@ -314,6 +311,14 @@ jobs:
         with:
           name: android-build
           path: ${{ steps.apk.outputs.path }}
+
+      # For a Google Play upload, signed with the release keystore as the upload key; not attached to the GitHub release.
+      - uses: actions/upload-artifact@v4
+        if: steps.keystore.outputs.present == 'true'
+        with:
+          name: android-play-bundle
+          path: bin/*-release.aab
+          if-no-files-found: error
 
   release:
     if: github.event_name == 'push'

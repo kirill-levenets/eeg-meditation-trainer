@@ -40,6 +40,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The Android app is built for Android 16 (API 36), as Google Play requires** (#23), and needs Android 7.0 or newer (it ran from 5.0).
+  Its native code is aligned for phones with 16 KB memory pages, so Android no longer shows its page-size compatibility warning when the app starts.
+  On Android 15 and newer it stays between the status and navigation bars, which those versions would draw over it.
+  **It no longer asks for your location**: it reads the headsets already paired and never searches for new ones; on Android 12+ it asks only for Nearby devices.
+  It declares no all-files access, and storage access only below Android 10.
+  `./build_android.sh play` builds the Google Play bundle, and a signed CI release uploads it beside the APK; the Android version code is pinned in `buildozer.spec`.
 - **A session's detail opens at its title**, wherever the last one was left scrolled.
 - **History's selection buttons take two rows when one row can't hold their names on one line each**: the four actions over Select all and Cancel.
 - **A program session saved before the app recorded each tick's metric colours its scored line by segment in its detail**, from the program it ran, as newer ones do.

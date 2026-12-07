@@ -99,12 +99,12 @@ class DayChart(Widget):
 
     def _clear(self) -> None:
         """Before a draw: no cells, and its labels to be given their texts again."""
-        self.canvas.clear()
+        self.canvas.before.clear()  # the labels draw within `canvas`, which a clear would take them out of
         self._cell_positions = {}
         self._labels_used = 0
 
     def _draw_cell(self, day: str, rect: tuple, colour) -> None:
-        """A day's cell, outlined when it is the selected day; its rect is where a tap picks it (call in the canvas)."""
+        """A day's cell, outlined when it is the selected day; its rect is where a tap picks it (call in canvas.before)."""
         x, y, w, h = rect
         if day == self._selected_date:
             Color(1.0, 1.0, 1.0, 0.9)
@@ -182,7 +182,7 @@ class CalendarHeatmap(DayChart):
         x0 = self.x + self.LEFT_MARGIN
         y_top = self.top - dp(18)  # leave space for month labels
 
-        with self.canvas:
+        with self.canvas.before:
             current = start
             col = 0
             while current <= last:
@@ -268,7 +268,7 @@ class Last14DaysBars(DayChart):
         # Track bar-top centers so we can stitch a trend polyline below
         trend_points: list[float] = []
 
-        with self.canvas:
+        with self.canvas.before:
             # Horizontal gridlines at 0/25/50/75/100
             for v in self.GRID_VALUES:
                 gy = graph_y + (v / 100.0) * graph_h

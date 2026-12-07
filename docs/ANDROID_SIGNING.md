@@ -26,12 +26,15 @@ A debug build is signed with an ephemeral per-machine key: Android refuses to in
    gh secret set ANDROID_KEY_PASSWORD        # the key password
    ```
 
-The release workflow (`.github/workflows/release.yml`) decodes the keystore from `ANDROID_KEYSTORE_BASE64`, exports the `P4A_RELEASE_*` variables, and runs `buildozer android release` → a signed APK.
+The release workflow (`.github/workflows/release.yml`) decodes the keystore from `ANDROID_KEYSTORE_BASE64`, exports the `P4A_RELEASE_*` variables, and runs `./build_android.sh release` → a signed APK, attached to the GitHub release,
+and `./build_android.sh play` → a signed Google Play bundle (AAB), uploaded as the run's `android-play-bundle` artifact.
 Without the secrets it builds a debug APK and emits a warning (not update-safe).
+`build_android.sh` signs a local release or play build the same way when the `P4A_RELEASE_*` variables are set, and says UNSIGNED when they are not.
 
 ## Notes
 
-- `buildozer.spec` sets `android.release_artifact = apk` for GitHub/sideload.
-  For a Google Play upload, switch it to `aab` and use the same keystore as the **upload key** (enroll in Play App Signing on first upload).
+- `buildozer.spec` sets `android.release_artifact = apk` for GitHub/sideload; `./build_android.sh play` overrides it with `aab` for that build only.
+  For a Google Play upload, use the bundle signed with the same keystore as the **upload key** (enroll in Play App Signing on first upload).
+- Play refuses a bundle whose version code is not higher than one it has: raise `version` and `android.numeric_version` in `buildozer.spec` together (`tests/test_android_manifest.py` checks they agree).
 - An installed debug-signed APK (a local debug build, or a CI build made without the secrets) can't be updated by a release-signed one: that one update still forces an uninstall.
   Every release-signed APK after it updates in place.
