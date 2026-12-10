@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · EEG Meditation Trainer</title>
+<meta name="description" content="EEG Meditation Trainer collects nothing and sends nothing: what it stores on your device, the Android permissions it asks for, and how to delete your data.">
+<meta name="color-scheme" content="dark light">
+<link rel="alternate" hreflang="en" href="https://kirill-levenets.github.io/eeg-meditation-trainer/privacy.html">
+<link rel="alternate" hreflang="uk" href="https://kirill-levenets.github.io/eeg-meditation-trainer/ua/privacy.html">
+<link rel="alternate" hreflang="x-default" href="https://kirill-levenets.github.io/eeg-meditation-trainer/privacy.html">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./"><img src="img/icon.png" alt="" width="32" height="32">EEG Meditation Trainer</a>
+    <nav class="lang" aria-label="Language">
+      <a aria-current="page" title="English">EN</a>
+      <a href="ua/privacy.html" hreflang="uk" lang="uk" title="Українська">UA</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap doc">
+  <h1>Privacy policy</h1>
+  <p class="fine">Effective 10 December 2026</p>
+  <p>EEG Meditation Trainer is a free, open-source app for Android, Linux, Windows and macOS.
+    This policy covers the app and this website.</p>
+
+  <h2>In short</h2>
+  <p>The app has no account, no analytics, no ads and no server of its own.
+    It collects nothing and sends nothing: everything it records stays on your device,
+    and the Android app has no permission to use the internet.</p>
+
+  <h2>What the app stores on your device</h2>
+  <ul>
+    <li>Profiles: the names you give them, and each profile's settings.</li>
+    <li>Sessions: the EEG band powers from the headset and the scores computed from them, twice a second;
+      each session's date, length, threshold and results; the notes, moods and labels you add.</li>
+    <li>The headset you picked: its Bluetooth name and address.</li>
+    <li>The app's log files.</li>
+  </ul>
+  <p>On Android all of it is in the app's private storage, which other apps can't read.
+    On a computer the database is in <code>~/.local/share/EEGMeditation</code> (Linux),
+    <code>%APPDATA%\EEGMeditation</code> (Windows) or <code>~/Library/Application Support/EEGMeditation</code> (macOS).</p>
+
+  <h2>Files you save</h2>
+  <ul>
+    <li>A backup (Settings › Data Backup) is a copy of the whole database, saved where you choose, a cloud drive included.</li>
+    <li>A CSV export goes to <code>Documents/EEGMeditation</code>; on a computer, one session's export goes to a folder you pick.</li>
+  </ul>
+  <p>These files are outside the app's private storage: anyone, or any app, that can open the folder can read them.</p>
+
+  <h2>What leaves your device</h2>
+  <p>Nothing, unless you send it yourself: a backup saved to a cloud drive, a file you share, a report you paste.</p>
+  <ul>
+    <li>Copy Diagnostics (Settings › Device) shows a report for a bug report: the app's connection state and settings,
+      and the names and addresses of the Bluetooth devices paired with your phone or computer.
+      After a crash the app shows its report and copies it to your clipboard.
+      Neither goes anywhere unless you paste it somewhere.</li>
+  </ul>
+
+  <h2>Permissions on Android</h2>
+  <ul>
+    <li><strong>Bluetooth</strong> (connect, and scan without location; the older Bluetooth permissions on Android 11 and earlier):
+      to find and read the headset you paired.</li>
+    <li><strong>Notifications and a foreground service</strong>: to keep a session and its sound running with the screen off,
+      with a notification that says it runs.</li>
+    <li><strong>Wake lock</strong>: so that sleep doesn't stop a running session.</li>
+    <li><strong>Ignoring battery optimisation</strong>, which the app asks for and you may refuse:
+      so that the system doesn't close a session while the phone is locked.</li>
+    <li><strong>Storage</strong>, on Android 9 and earlier only: to save backups and exports to shared storage.</li>
+  </ul>
+  <p>The app doesn't ask for internet access, location, contacts, the camera or the microphone.</p>
+
+  <h2>Deleting your data</h2>
+  <ul>
+    <li>Delete sessions in History; delete a profile, with all its sessions and settings, in Settings › User Profile.</li>
+    <li>On Android, uninstalling the app deletes everything it stores.
+      Backups and exports you saved stay where you saved them.</li>
+    <li>On a computer, delete the folder named above.</li>
+  </ul>
+
+  <h2>This website</h2>
+  <p>These are static pages: no cookies, no analytics, no scripts, and nothing loaded from other sites.
+    GitHub, which serves them through GitHub Pages and hosts the downloads, may record visits, such as IP addresses,
+    under the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</p>
+
+  <h2>Changes and questions</h2>
+  <p>A change to this policy is published on this page with a new date; every earlier version is in the
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/commits/master/site/privacy.html">repository's history</a>.
+    Questions: open an issue in the <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/issues">project's issue tracker</a>.</p>
+</main>
+
+<footer class="wrap foot">
+  <nav aria-label="More">
+    <a href="./">Home</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/docs/USER_MANUAL.md">User manual</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer">Source code</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/LICENSE">MIT licence</a>
+  </nav>
+</footer>
+</body>
+</html>

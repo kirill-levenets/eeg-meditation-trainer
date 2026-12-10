@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EEG Тренажер Медитації</title>
+<meta name="description" content="Безкоштовний додаток з відкритим кодом для медитації Шаматха з ЕЕГ-нейрозворотним зв'язком від NeuroSky MindWave Mobile&nbsp;2, для Android, Linux, Windows і macOS.">
+<meta name="color-scheme" content="dark light">
+<link rel="alternate" hreflang="en" href="https://kirill-levenets.github.io/eeg-meditation-trainer/">
+<link rel="alternate" hreflang="uk" href="https://kirill-levenets.github.io/eeg-meditation-trainer/ua/">
+<link rel="alternate" hreflang="x-default" href="https://kirill-levenets.github.io/eeg-meditation-trainer/">
+<link rel="icon" href="../img/icon.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#top"><img src="../img/icon.png" alt="" width="32" height="32">EEG Тренажер Медитації</a>
+    <nav class="sections" aria-label="Розділи">
+      <a href="#how">Як це працює</a>
+      <a href="#inside">Що всередині</a>
+      <a href="#download">Завантажити</a>
+      <a href="https://github.com/kirill-levenets/eeg-meditation-trainer">Код</a>
+    </nav>
+    <nav class="lang" aria-label="Мова">
+      <a href="../" hreflang="en" lang="en" title="English">EN</a>
+      <a aria-current="page" title="Українська">UA</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-text">
+      <p class="eyebrow">Для NeuroSky MindWave Mobile&nbsp;2</p>
+      <h1>Медитація Шаматха зі звуком, що йде за вашою ЕЕГ</h1>
+      <p class="lead">Надягніть NeuroSky MindWave Mobile&nbsp;2 і почніть сесію.
+        Додаток двічі на секунду перетворює сигнал гарнітури на оцінку.
+        Поки оцінка нижче вашої цілі, грає м'який дощ і тихішає, коли вона росте; вище цілі дощ стихає.</p>
+      <div class="actions">
+        <a class="button primary" href="#download">Завантажити</a>
+        <a class="button" href="#how">Як це працює</a>
+      </div>
+      <p class="fine">Безкоштовно, відкритий код (ліцензія MIT) · Android, Linux, Windows і macOS</p>
+    </div>
+    <figure class="hero-video">
+      <div class="phone">
+        <video controls playsinline preload="metadata" poster="../img/poster-ua.webp" width="720" height="1562">
+          <source src="../video/demo_ua.mp4" type="video/mp4">
+        </video>
+      </div>
+      <figcaption>Шестихвилинний огляд додатка в розмірі телефона, на змодельованому сигналі гарнітури.</figcaption>
+    </figure>
+  </section>
+
+  <section id="how" class="band">
+    <div class="wrap">
+      <h2>Як це працює</h2>
+      <ol class="steps">
+        <li>
+          <img src="../img/headset-ua.webp" width="600" height="1302" loading="lazy" alt="Що зробити з гарнітурою: батарейка AAA, чиста шкіра, сенсор на лобі й кліпса на мочці вуха, увімкнути, сполучити.">
+          <h3>Надягніть гарнітуру</h3>
+          <p>Сенсор на лоб, щільно до шкіри; кліпсу на мочку вуха.
+            Один раз сполучіть гарнітуру в налаштуваннях Bluetooth телефона, і Start її знайде.</p>
+        </li>
+        <li>
+          <img src="../img/session-dark-blue.webp" width="600" height="1302" loading="lazy" alt="Сесія наживо: лінія оцінки піднімається над пунктирною лінією порогу, згори значок SHAMATHA.">
+          <h3>Стежте за оцінкою</h3>
+          <p>Лінія — це Shamatha Score, за формулою оригінального додатка Вернігори.
+            Поки вона тримається вище цілі, стан стає зеленим значком SHAMATHA.</p>
+        </li>
+        <li>
+          <img src="../img/settings-threshold.webp" width="600" height="1302" loading="lazy" alt="Settings, Threshold: повзунок порогу на 80 з мінусом і плюсом, і оцінка, за якою йде звук.">
+          <h3>Задайте ціль</h3>
+          <p>Поріг — ваша цільова оцінка; − і + змінюють його на 5.
+            Звук іде за Shamatha Score, за Meditation чи Attention від NeuroSky або за вашою власною формулою.</p>
+        </li>
+        <li>
+          <img src="../img/settings-audio.webp" width="600" height="1302" loading="lazy" alt="Settings, Audio: Test Audio, звук зворотного зв'язку Rain, звук винагороди і сповіщення.">
+          <h3>Слухайте</h3>
+          <p>Дощ, якщо не обрати тон чи власний файл; за бажання — звук винагороди вище цілі,
+            і сповіщення про занурення, розсіяну увагу чи втрату з'єднання.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="inside" class="wrap">
+    <h2>Що всередині</h2>
+    <div class="feature">
+      <div class="shots">
+        <img src="../img/history-calendar.webp" width="600" height="1302" loading="lazy" alt="History: календар із квадратом на кожен день, таблиця підсумків і список сесій.">
+        <img src="../img/history-14d.webp" width="600" height="1302" loading="lazy" alt="History: стовпчик на кожен день за останні 14 днів.">
+      </div>
+      <div class="feature-text">
+        <h3>History</h3>
+        <p>Квадрат на кожен день, кольором за середньою оцінкою, або стовпчик на день за останні два тижні.
+          Підсумки за день, його тиждень, місяць і весь час: час медитації, час на цілі й найдовша серія.
+          Кожна сесія, найновіші згори.</p>
+      </div>
+    </div>
+    <div class="feature flip">
+      <div class="shots">
+        <img src="../img/detail.webp" width="600" height="1302" loading="lazy" alt="Деталі сесії: її числа, повзунок Try another threshold і таблиця потужності діапазонів.">
+        <img src="../img/detail-graph.webp" width="600" height="1302" loading="lazy" alt="Деталі сесії: час на кожному рівні, нотатка, настрій і графік усієї сесії.">
+      </div>
+      <div class="feature-text">
+        <h3>Кожна сесія</h3>
+        <p>Її тривалість, середня оцінка, поріг, час вище порогу й найдовша серія.
+          Try another threshold перераховує їх для іншого порогу, нічого не змінюючи в збереженому.
+          Потужність діапазонів, час на кожному рівні, ваша нотатка й настрій, графік усієї сесії та експорт у CSV.</p>
+      </div>
+    </div>
+    <ul class="more">
+      <li><strong>Таймер</strong> на задану тривалість, або програма: відрізки часу, кожен зі своєю ціллю і звуком.</li>
+      <li><strong>Mark</strong> позначає момент на графіку; сесію можна поставити на паузу й продовжити.</li>
+      <li><strong>Профілі</strong>: у кожної людини свої сесії та налаштування.</li>
+      <li><strong>Власні формули</strong> з діапазонів ЕЕГ, щоб керувати звуком або стежити за ними.</li>
+      <li><strong>Резервна копія</strong> всіх профілів і сесій в один файл, і відновлення з нього.</li>
+      <li><strong>Display</strong>: розмір тексту, кольори й товщина лінії оцінки.</li>
+    </ul>
+    <h3 class="themes-title">Чотири теми, дві темні й дві світлі</h3>
+    <ul class="themes">
+      <li><img src="../img/session-dark-blue.webp" width="600" height="1302" loading="lazy" alt="Сесія в темі Dark Blue."><span>Dark Blue</span></li>
+      <li><img src="../img/session-dark-green.webp" width="600" height="1302" loading="lazy" alt="Сесія в темі Dark Green."><span>Dark Green</span></li>
+      <li><img src="../img/session-light-cream.webp" width="600" height="1302" loading="lazy" alt="Сесія в темі Light Cream."><span>Light Cream</span></li>
+      <li><img src="../img/session-light-green.webp" width="600" height="1302" loading="lazy" alt="Сесія в темі Light Green."><span>Light Green</span></li>
+    </ul>
+  </section>
+
+  <section id="download" class="band">
+    <div class="wrap two">
+      <div>
+        <h2>Що потрібно</h2>
+        <ul class="needs">
+          <li>Гарнітура NeuroSky MindWave Mobile&nbsp;2.</li>
+          <li>Телефон з Android 7.0 або новішим і 64&#8209;бітним процесором ARM, як майже в усіх; або комп'ютер з Bluetooth: 64&#8209;бітний Windows, Linux для x86&#8209;64 з glibc 2.38 або новішою (Ubuntu 24.04, Fedora 39 і новіші) чи Mac із чипом Apple (M1 або новішим) і macOS 12.7 або новішою.</li>
+          <li>Гарнітури ще немає? Без неї додаток працює на змодельованій ЕЕГ, тож усі екрани можна спробувати заздалегідь.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Завантажити</h2>
+        <div class="downloads">
+          <a class="button primary" href="https://github.com/kirill-levenets/eeg-meditation-trainer/releases/latest/download/EEG_Meditation_Trainer_android_arm64.apk">Android <small>APK</small></a>
+          <a class="button" href="https://github.com/kirill-levenets/eeg-meditation-trainer/releases/latest/download/EEG_Meditation_Trainer_windows_x64.zip">Windows <small>ZIP</small></a>
+          <a class="button" href="https://github.com/kirill-levenets/eeg-meditation-trainer/releases/latest/download/EEG_Meditation_Trainer_linux_x64.tar.gz">Linux <small>TAR.GZ</small></a>
+          <a class="button" href="https://github.com/kirill-levenets/eeg-meditation-trainer/releases/latest/download/EEG_Meditation_Trainer_macos_x64.zip">macOS <small>M1+</small></a>
+        </div>
+        <p class="fine">Останній випуск. Налаштування крок за кроком — у
+          <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/docs/USER_MANUAL_UA.md">посібнику користувача</a>.
+          Усі випуски та що в них змінилося — у
+          <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/CHANGELOG.md" hreflang="en">журналі змін</a> (англійською).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap two notes">
+    <div>
+      <h2>Приватність</h2>
+      <p>Усе лишається на вашому пристрої: без облікового запису, нічого не збирається й не надсилається.
+        Додаток для Android навіть не просить доступу до інтернету.
+        Bluetooth читає лише сполучену вами гарнітуру.
+        Резервна копія чи експорт у CSV — це файл, який додаток записує лише на ваше прохання.
+        Повна <a href="privacy.html">політика конфіденційності</a>.</p>
+    </div>
+    <div>
+      <h2>Це не медичний пристрій</h2>
+      <p>Додаток призначений для практики й особистого дослідження.
+        Його не можна використовувати для діагностики, лікування чи будь-якої клінічної мети:
+        ЕЕГ зі споживчої гарнітури зашумлена, і жодне рішення щодо здоров'я не має на ній ґрунтуватися.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <nav aria-label="Більше">
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/docs/USER_MANUAL_UA.md">Посібник користувача</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer">Вихідний код</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/CHANGELOG.md" hreflang="en">Журнал змін</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/LICENSE" hreflang="en">Ліцензія MIT</a>
+    <a href="privacy.html">Політика конфіденційності</a>
+  </nav>
+  <p class="fine">Натхненний <a href="https://scriptures.ru/yoga/eeg_voprosy_i_otvety.htm">дослідженнями ЕЕГ-медитації та формулою Вернігори</a> з scriptures.ru.</p>
+</footer>
+</body>
+</html>
