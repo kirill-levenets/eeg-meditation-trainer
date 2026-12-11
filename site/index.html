@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EEG Meditation Trainer</title>
+<meta name="description" content="A free, open-source app for Shamatha meditation with EEG neurofeedback from a NeuroSky MindWave Mobile&nbsp;2, for Android, Linux, Windows and macOS.">
+<meta name="color-scheme" content="dark light">
+<link rel="alternate" hreflang="en" href="https://kirill-levenets.github.io/eeg-meditation-trainer/">
+<link rel="alternate" hreflang="uk" href="https://kirill-levenets.github.io/eeg-meditation-trainer/ua/">
+<link rel="alternate" hreflang="x-default" href="https://kirill-levenets.github.io/eeg-meditation-trainer/">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#top"><img src="img/icon.png" alt="" width="32" height="32">EEG Meditation Trainer</a>
+    <nav class="sections" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#inside">What's inside</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/kirill-levenets/eeg-meditation-trainer">Source</a>
+    </nav>
+    <nav class="lang" aria-label="Language">
+      <a aria-current="page" title="English">EN</a>
+      <a href="ua/" hreflang="uk" lang="uk" title="Українська">UA</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-text">
+      <p class="eyebrow">For the NeuroSky MindWave Mobile&nbsp;2</p>
+      <h1>Shamatha meditation with a sound that follows your EEG</h1>
+      <p class="lead">Put on a NeuroSky MindWave Mobile&nbsp;2 and start a session.
+        The app turns the headset's signal into a score, twice a second.
+        Below your target a soft rain plays, quieter as the score rises; above it, the rain fades out.</p>
+      <div class="actions">
+        <a class="button primary" href="#download">Download</a>
+        <a class="button" href="#how">How it works</a>
+      </div>
+      <p class="fine">Free and open source (MIT licence) · Android, Linux, Windows and macOS</p>
+    </div>
+    <figure class="hero-video">
+      <div class="phone">
+        <video controls playsinline preload="metadata" poster="img/poster-en.webp" width="720" height="1562">
+          <source src="video/demo_en.mp4" type="video/mp4">
+        </video>
+      </div>
+      <figcaption>A six-minute tour of the app at a phone's size, on a simulated headset signal.</figcaption>
+    </figure>
+  </section>
+
+  <section id="how" class="band">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>
+          <img src="img/headset-en.webp" width="600" height="1302" loading="lazy" alt="The headset's checklist: an AAA battery, clean skin, the sensor on the forehead and the clip on the earlobe, switch it on, pair it.">
+          <h3>Put on the headset</h3>
+          <p>The sensor on your forehead, pressed firmly to the skin; the clip on your earlobe.
+            Pair it once in your phone's Bluetooth settings, and Start finds it.</p>
+        </li>
+        <li>
+          <img src="img/session-dark-blue.webp" width="600" height="1302" loading="lazy" alt="A live session: the score line rising above the dashed threshold line, the SHAMATHA badge at the top.">
+          <h3>Watch the score</h3>
+          <p>The line is the Shamatha Score, from the formula of the original Vernihor app.
+            While it holds above your target, the state turns into a green SHAMATHA badge.</p>
+        </li>
+        <li>
+          <img src="img/settings-threshold.webp" width="600" height="1302" loading="lazy" alt="Settings, Threshold: the threshold slider at 80 with minus and plus, and the score that drives the sound.">
+          <h3>Set your target</h3>
+          <p>The threshold is your target score; − and + move it by 5.
+            The sound follows the Shamatha Score, NeuroSky's Meditation or Attention, or a formula of your own.</p>
+        </li>
+        <li>
+          <img src="img/settings-audio.webp" width="600" height="1302" loading="lazy" alt="Settings, Audio: Test Audio, the feedback sound set to Rain, the reward sound and the alerts.">
+          <h3>Listen</h3>
+          <p>Rain unless you pick a tone or your own file; a reward sound above the target if you like,
+            and alerts for sinking, drifting attention or a lost connection.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="inside" class="wrap">
+    <h2>What's inside</h2>
+    <div class="feature">
+      <div class="shots">
+        <img src="img/history-calendar.webp" width="600" height="1302" loading="lazy" alt="History: a calendar of squares per day, the totals table and the session list.">
+        <img src="img/history-14d.webp" width="600" height="1302" loading="lazy" alt="History: a bar per day for the last 14 days.">
+      </div>
+      <div class="feature-text">
+        <h3>History</h3>
+        <p>A square per day, coloured by its average score, or a bar per day for the last two weeks.
+          Totals for the day, its week, its month and all time: time meditated, time on target and the best streak.
+          Every session, newest first.</p>
+      </div>
+    </div>
+    <div class="feature flip">
+      <div class="shots">
+        <img src="img/detail.webp" width="600" height="1302" loading="lazy" alt="A session's detail: its numbers, the Try another threshold slider and the band power table.">
+        <img src="img/detail-graph.webp" width="600" height="1302" loading="lazy" alt="A session's detail: time at each level, the note, the mood, and the whole session's graph.">
+      </div>
+      <div class="feature-text">
+        <h3>Each session</h3>
+        <p>Its length, average, threshold, time above it and longest streak.
+          Try another threshold to see those recounted, without changing anything saved.
+          The band powers, the time at each level, your note and mood, the whole graph, and a CSV export.</p>
+      </div>
+    </div>
+    <ul class="more">
+      <li><strong>Timer</strong> for a set length, or a program: timed segments, each with its own target and sound.</li>
+      <li><strong>Mark</strong> a moment on the graph; pause and resume.</li>
+      <li><strong>Profiles</strong>: each person's sessions and settings are their own.</li>
+      <li><strong>Custom formulas</strong> over the EEG bands, to drive the sound or to watch.</li>
+      <li><strong>Backup</strong> of every profile and session to one file, and restore.</li>
+      <li><strong>Display</strong>: text size, the score line's colours and width.</li>
+    </ul>
+    <h3 class="themes-title">Four themes, two dark and two light</h3>
+    <ul class="themes">
+      <li><img src="img/session-dark-blue.webp" width="600" height="1302" loading="lazy" alt="A session in the Dark Blue theme."><span>Dark Blue</span></li>
+      <li><img src="img/session-dark-green.webp" width="600" height="1302" loading="lazy" alt="A session in the Dark Green theme."><span>Dark Green</span></li>
+      <li><img src="img/session-light-cream.webp" width="600" height="1302" loading="lazy" alt="A session in the Light Cream theme."><span>Light Cream</span></li>
+      <li><img src="img/session-light-green.webp" width="600" height="1302" loading="lazy" alt="A session in the Light Green theme."><span>Light Green</span></li>
+    </ul>
+  </section>
+
+  <section id="download" class="band">
+    <div class="wrap two">
+      <div>
+        <h2>What you need</h2>
+        <ul class="needs">
+          <li>A NeuroSky MindWave Mobile&nbsp;2 headset.</li>
+          <li>A phone with Android 7.0 or newer and a 64&#8209;bit ARM processor, as nearly all have; or a computer with Bluetooth: 64&#8209;bit Windows, x86&#8209;64 Linux with glibc 2.38 or newer (Ubuntu 24.04, Fedora 39 and later), or a Mac with Apple silicon (M1 or later) on macOS 12.7 or newer.</li>
+          <li>No headset yet? Without one the app runs on simulated EEG, so you can try every screen first.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Download</h2>
+        <div class="downloads">
+          <a class="button primary" href="https://github.com/kirill-levenets/eeg-meditation-trainer/releases/latest/download/EEG_Meditation_Trainer_android_arm64.apk">Android <small>APK</small></a>
+          <a class="button" href="https://github.com/kirill-levenets/eeg-meditation-trainer/releases/latest/download/EEG_Meditation_Trainer_windows_x64.zip">Windows <small>ZIP</small></a>
+          <a class="button" href="https://github.com/kirill-levenets/eeg-meditation-trainer/releases/latest/download/EEG_Meditation_Trainer_linux_x64.tar.gz">Linux <small>TAR.GZ</small></a>
+          <a class="button" href="https://github.com/kirill-levenets/eeg-meditation-trainer/releases/latest/download/EEG_Meditation_Trainer_macos_x64.zip">macOS <small>M1+</small></a>
+        </div>
+        <p class="fine">The latest release. Setup, step by step: the
+          <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/docs/USER_MANUAL.md">user manual</a>.
+          Every release and what changed: the
+          <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/CHANGELOG.md">changelog</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap two notes">
+    <div>
+      <h2>Privacy</h2>
+      <p>Everything stays on your device: no account, nothing collected, nothing sent.
+        The Android app doesn't even ask for internet access.
+        Bluetooth reads only the headset you paired.
+        A backup or a CSV export is a file the app writes only when you ask for one.
+        The full <a href="privacy.html">privacy policy</a>.</p>
+    </div>
+    <div>
+      <h2>Not a medical device</h2>
+      <p>The app is for practice and personal exploration.
+        It must not be used for diagnosis, treatment or any clinical purpose:
+        EEG from a consumer headset is noisy, and no health decision should rest on it.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <nav aria-label="More">
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/docs/USER_MANUAL.md">User manual</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer">Source code</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/CHANGELOG.md">Changelog</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/LICENSE">MIT licence</a>
+    <a href="privacy.html">Privacy policy</a>
+  </nav>
+  <p class="fine">Inspired by the <a href="https://scriptures.ru/yoga/eeg_voprosy_i_otvety.htm">EEG meditation research and the Vernihor formula</a> from scriptures.ru.</p>
+</footer>
+</body>
+</html>

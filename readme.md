@@ -3,6 +3,10 @@
 Cross-platform application for training Shamatha meditation with EEG neurofeedback from a NeuroSky MindWave Mobile 2.
 Built with Python/Kivy for Android (7.0 and newer), Linux, Windows and macOS.
 
+**Website:** [kirill-levenets.github.io/eeg-meditation-trainer](https://kirill-levenets.github.io/eeg-meditation-trainer/): what the app does, a six-minute video tour of it, and the downloads.
+
+<a href="https://kirill-levenets.github.io/eeg-meditation-trainer/"><img src="site/img/session-dark-blue.webp" width="280" alt="A live session: the score line above the dashed threshold line, the SHAMATHA badge at the top."></a>
+
 Inspired by the [EEG meditation research and Vernihor formula](https://scriptures.ru/yoga/eeg_voprosy_i_otvety.htm) from scriptures.ru.
 
 ## Features
@@ -89,7 +93,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - [User Manual (English)](docs/USER_MANUAL.md), [User Manual (Ukrainian)](docs/USER_MANUAL_UA.md)
 - [Architecture](docs/architecture/README.md): how each subsystem works and why
 - [Android release signing](docs/ANDROID_SIGNING.md)
-- [Formula comparison tools](tools/COMPARISON.md), [EEG stream splitter](tools/SPLITTER.md)
+- [Formula comparison tools](tools/COMPARISON.md), [EEG stream splitter](tools/SPLITTER.md), [demo video and screenshots](tools/VIDEO.md)
 - [Changelog](CHANGELOG.md), [Contributing](CONTRIBUTING.md)
 
 ## Project Structure
@@ -110,7 +114,8 @@ android_src/         # The session's Android foreground service, the fit between
 android_hooks/       # Build-time fixes to the manifest and theme python-for-android renders
 docs/                # User manuals, architecture, Android release signing
 tests/               # pytest suite
-tools/               # Bluetooth diagnostics, stream splitter, replay, side-by-side comparison
+site/                # The landing page (GitHub Pages), English and Ukrainian
+tools/               # Bluetooth diagnostics, stream splitter, replay, side-by-side comparison; video/: the demo video
 ```
 
 Module by module: `CLAUDE.md`'s module map and [docs/architecture](docs/architecture/README.md).

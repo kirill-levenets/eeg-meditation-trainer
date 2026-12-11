@@ -104,7 +104,7 @@ Read it before changing that subsystem.
 - `android_src/` — `SessionForegroundService` (Java), the session's foreground service, in the app's own process; its start/stop state is `ServiceStartState`, tested with `javac` (`tests/test_service_start_state.py`).
   `SystemBars` keeps the app between the system bars.
   `android_hooks/p4a_hook.py` — fixes to p4a's rendered manifest and theme.
-  `tools/` — BT diagnostics (`bt_test.py`, `ble_battery_scan.py`).
+  `tools/` — BT diagnostics (`bt_test.py`, `ble_battery_scan.py`); `tools/video/` — the demo videos and screenshots ([VIDEO](tools/VIDEO.md)).
 
 **Configuration:** tunable parameters (sigmoid curves, thresholds, tick rate, audio) are config objects in `app/config.py` (`SIGMOID`, `METRICS`, `APP`).
 The tick runs at 2 Hz (`UPDATE_FREQUENCY = 0.5`); a graph holds up to `GRAPH_POINTS_MAX` points (3 h).
@@ -276,19 +276,16 @@ a `Hook` on its class, plugged in with `wire()` and called when used, never read
 When modifying features, UI, commands, architecture, or build process, update the relevant docs in the same commit or PR:
 
 - `CLAUDE.md` — Commands, module map, invariants, shared paths.
-  Loaded into every Claude Code session together with `~/.claude/CLAUDE.md` (150k-character combined cap), so keep it under 30k characters (tested): a new rule gets one line here and its explanation in the subsystem's architecture file.
+  Loaded into every Claude Code session with `~/.claude/CLAUDE.md` (150k-character combined cap): keep it under 30k characters (tested); a new rule gets one line here, its explanation in the subsystem's architecture file.
 - `docs/architecture/*.md` — How each subsystem works and why ([index](docs/architecture/README.md)).
   Update the subsystem's file when its design changes.
   Describe the current design; what it used to do and dated measurements belong in the commit message or `CHANGELOG.md`, unless they explain a constraint that still holds.
-- `readme.md` — English README: features, project structure, build instructions, setup.
+- `readme.md`, mirrored in Ukrainian in `readme_ua.md` — features, project structure, build instructions, setup.
   Update when adding user-visible features or changing platforms/dependencies.
-- `readme_ua.md` — Ukrainian README: mirror all `readme.md` changes in Ukrainian.
-- `docs/USER_MANUAL.md` — English user manual.
-  Update when UI flow, screens, or settings change.
-- `docs/USER_MANUAL_UA.md` — Ukrainian user manual: mirror English manual changes.
-- `app/assets/help/help_en.txt` — In-app help content (English).
+- `docs/USER_MANUAL.md`, mirrored in `docs/USER_MANUAL_UA.md` — the user manual; `site/`, mirrored in `site/ua/` — the landing page.
+  Update both when UI flow, screens, or settings change.
+- `app/assets/help/help_en.txt` — in-app help, mirrored in `help_ua.txt` (shown for a Ukrainian locale) with on-screen labels in English as the app shows them.
   Update when features, connection flow, or settings change.
-- `app/assets/help/help_ua.txt` — In-app help content (Ukrainian, shown for a Ukrainian Android or desktop locale): mirror English help changes, on-screen labels in English as the app shows them.
 - `CHANGELOG.md` — Release history in Keep a Changelog format.
   Add entries under `[Unreleased]` as you commit; promote to a new version section when tagging.
 - `IMPROVEMENTS.md` — Roadmap.

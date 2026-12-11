@@ -341,6 +341,17 @@ jobs:
         with:
           name: android-build
 
+      # The landing page links releases/latest/download/<asset>, and the built APK's name carries the version
+      - name: Copy the APK to a fixed name
+        run: |
+          shopt -s nullglob
+          apks=(*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::expected one APK, found ${#apks[@]}: ${apks[*]}"
+            exit 1
+          fi
+          cp "${apks[0]}" EEG_Meditation_Trainer_android_arm64.apk
+
       - name: List artifacts
         run: ls -lah
 

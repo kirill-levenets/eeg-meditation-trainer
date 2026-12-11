@@ -207,6 +207,7 @@ CI builds start clean and are unaffected.
   So the script installs `platform-tools`, `build-tools;37.0.0` and the spec's `platforms;android-<api>` through Buildozer's own sdkmanager, after `buildozer android update` downloads the SDK on a clean machine.
 - `./build_android.sh play` builds the Google Play bundle, `bin/*-release.aab`, by overriding the spec's release artifact through the environment (`APP_ANDROID_RELEASE_ARTIFACT=aab`); `release` stays the APK for GitHub and sideloading.
   The release workflow builds both when the signing secrets are set and uploads the bundle as the `android-play-bundle` artifact, which the GitHub release doesn't carry ([ANDROID_SIGNING](../ANDROID_SIGNING.md)).
+  The release carries the APK twice: under its built name, which has the version, and as `EEG_Meditation_Trainer_android_arm64.apk`, the fixed name the landing page's `releases/latest/download/` link needs, as the desktop archives have.
 - **The version code is pinned** (`android.numeric_version`, `tests/test_android_manifest.py`): Play, and Android over an installed APK, refuse an update whose code is not higher than the one they have.
   p4a derives the code from the minimum API by a formula it has changed before, so a p4a update or a minimum-API change could lower it;
   the pin is that formula with the minimum API fixed at 24: `10`, `24`, then major·10000 + minor·100 + patch (1.5.0 is 102410500), raised with `version`.

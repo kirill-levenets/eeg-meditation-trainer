@@ -3,6 +3,10 @@
 Кросплатформний додаток для тренування медитації Шаматха з ЕЕГ-нейрозворотним зв'язком від NeuroSky MindWave Mobile 2.
 Побудований на Python/Kivy для Android (7.0 і новіших), Linux, Windows та macOS.
 
+**Сайт:** [kirill-levenets.github.io/eeg-meditation-trainer/ua](https://kirill-levenets.github.io/eeg-meditation-trainer/ua/): що робить додаток, шестихвилинний відеоогляд і завантаження.
+
+<a href="https://kirill-levenets.github.io/eeg-meditation-trainer/ua/"><img src="site/img/session-dark-blue.webp" width="280" alt="Сесія наживо: лінія оцінки над пунктирною лінією порогу, згори значок SHAMATHA."></a>
+
 Натхненний [дослідженнями ЕЕГ-медитації та формулою Вернігори](https://scriptures.ru/yoga/eeg_voprosy_i_otvety.htm) з scriptures.ru.
 
 ## Можливості
@@ -89,7 +93,7 @@
 - [Посібник користувача (англійська)](docs/USER_MANUAL.md), [Посібник користувача (українська)](docs/USER_MANUAL_UA.md)
 - [Архітектура](docs/architecture/README.md): як і чому працює кожна підсистема
 - [Підпис Android-релізів](docs/ANDROID_SIGNING.md)
-- [Інструменти порівняння формул](tools/COMPARISON.md), [розгалужувач ЕЕГ-потоку](tools/SPLITTER.md)
+- [Інструменти порівняння формул](tools/COMPARISON.md), [розгалужувач ЕЕГ-потоку](tools/SPLITTER.md), [демо-відео й знімки екрана](tools/VIDEO.md)
 - [Changelog](CHANGELOG.md), [Contributing](CONTRIBUTING.md)
 
 ## Структура проєкту
@@ -110,7 +114,8 @@ android_src/         # Foreground-сервіс сесії на Android, розм
 android_hooks/       # Виправлення маніфесту й теми, які генерує python-for-android, під час збірки
 docs/                # Посібники, архітектура, підпис Android-релізів
 tests/               # Тести pytest
-tools/               # Діагностика Bluetooth, спліттер потоку, відтворення, порівняння поруч
+site/                # Сайт додатка (GitHub Pages), англійською й українською
+tools/               # Діагностика Bluetooth, спліттер потоку, відтворення, порівняння поруч; video/: демо-відео
 ```
 
 Модуль за модулем: карта модулів у `CLAUDE.md` і [docs/architecture](docs/architecture/README.md).

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **A landing page** (#181), [kirill-levenets.github.io/eeg-meditation-trainer](https://kirill-levenets.github.io/eeg-meditation-trainer/), in English and Ukrainian: what the app does, how it works, a six-minute video tour recorded from the app itself, what you need, the downloads and a privacy policy.
+
+### Changed
+
+- Each release also carries the Android APK as `EEG_Meditation_Trainer_android_arm64.apk`, a name without the version, as the desktop downloads have: the page's Android button links it.
+
 ## [1.6.0] - 2026-12-07
 
 ### Added

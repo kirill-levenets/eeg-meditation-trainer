@@ -1,0 +1,47 @@
+# The landing page (site/) on GitHub Pages, on a push to master that changes it, or by hand after the demo videos are
+# replaced. The videos are not in git (each re-recording would add its size to the history): they are the files of the
+# demo-video release (tools/VIDEO.md), copied in here.
+name: Pages
+
+on:
+  push:
+    branches: [master]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # One download per file the pages play, so a missing one fails the deploy instead of breaking a player
+      - name: Copy in the demo videos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p site/video
+          for video in demo_en.mp4 demo_ua.mp4; do
+            gh release download demo-video --pattern "$video" --dir site/video
+          done
+          ls -l site/video
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5

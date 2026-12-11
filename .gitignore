@@ -45,3 +45,6 @@ Thumbs.db
 
 # Temp audio
 *.wav
+
+# The demo videos come from the release at deploy time (#181)
+site/video/

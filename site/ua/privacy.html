@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Політика конфіденційності · EEG Тренажер Медитації</title>
+<meta name="description" content="EEG Тренажер Медитації нічого не збирає й нічого не надсилає: що він зберігає на вашому пристрої, які дозволи Android просить і як видалити свої дані.">
+<meta name="color-scheme" content="dark light">
+<link rel="alternate" hreflang="en" href="https://kirill-levenets.github.io/eeg-meditation-trainer/privacy.html">
+<link rel="alternate" hreflang="uk" href="https://kirill-levenets.github.io/eeg-meditation-trainer/ua/privacy.html">
+<link rel="alternate" hreflang="x-default" href="https://kirill-levenets.github.io/eeg-meditation-trainer/privacy.html">
+<link rel="icon" href="../img/icon.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./"><img src="../img/icon.png" alt="" width="32" height="32">EEG Тренажер Медитації</a>
+    <nav class="lang" aria-label="Мова">
+      <a href="../privacy.html" hreflang="en" lang="en" title="English">EN</a>
+      <a aria-current="page" title="Українська">UA</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap doc">
+  <h1>Політика конфіденційності</h1>
+  <p class="fine">Чинна з 10 грудня 2026 року</p>
+  <p>EEG Тренажер Медитації — безкоштовний додаток з відкритим кодом для Android, Linux, Windows і macOS.
+    Ця політика стосується додатка й цього сайту.</p>
+
+  <h2>Коротко</h2>
+  <p>У додатку немає облікового запису, аналітики, реклами чи власного сервера.
+    Він нічого не збирає й нічого не надсилає: усе, що він записує, лишається на вашому пристрої,
+    а додаток для Android не має дозволу на доступ до інтернету.</p>
+
+  <h2>Що додаток зберігає на вашому пристрої</h2>
+  <ul>
+    <li>Профілі: імена, які ви їм даєте, і налаштування кожного профілю.</li>
+    <li>Сесії: потужності діапазонів ЕЕГ від гарнітури й обчислені з них оцінки, двічі на секунду;
+      дату, тривалість, поріг і результати кожної сесії; нотатки, настрій і мітки, які ви додаєте.</li>
+    <li>Обрану гарнітуру: її назву й адресу Bluetooth.</li>
+    <li>Файли журналу додатка.</li>
+  </ul>
+  <p>На Android усе це лежить у приватному сховищі додатка, яке інші додатки прочитати не можуть.
+    На комп'ютері база даних лежить у <code>~/.local/share/EEGMeditation</code> (Linux),
+    <code>%APPDATA%\EEGMeditation</code> (Windows) або <code>~/Library/Application Support/EEGMeditation</code> (macOS).</p>
+
+  <h2>Файли, які ви зберігаєте</h2>
+  <ul>
+    <li>Резервна копія (Settings › Data Backup) — копія всієї бази даних, яку ви зберігаєте там, де оберете, зокрема в хмарному сховищі.</li>
+    <li>Експорт у CSV потрапляє в <code>Documents/EEGMeditation</code>; на комп'ютері експорт однієї сесії — у теку, яку ви оберете.</li>
+  </ul>
+  <p>Ці файли лежать поза приватним сховищем додатка: їх може прочитати кожен — людина чи додаток, — хто має доступ до теки.</p>
+
+  <h2>Що залишає ваш пристрій</h2>
+  <p>Нічого, якщо ви не надішлете це самі: резервну копію в хмарному сховищі, файл, яким поділилися, звіт, який вставили.</p>
+  <ul>
+    <li>Copy Diagnostics (Settings › Device) показує звіт для повідомлення про помилку: стан з'єднання й налаштування додатка,
+      а також назви й адреси пристроїв Bluetooth, сполучених із вашим телефоном чи комп'ютером.
+      Після збою додаток показує свій звіт і копіює його в буфер обміну.
+      Ні те, ні інше нікуди не потрапляє, доки ви самі його кудись не вставите.</li>
+  </ul>
+
+  <h2>Дозволи на Android</h2>
+  <ul>
+    <li><strong>Bluetooth</strong> (підключення й пошук без визначення місцезнаходження; старіші дозволи Bluetooth на Android 11 і раніших):
+      щоб знайти сполучену вами гарнітуру й читати її сигнал.</li>
+    <li><strong>Сповіщення й активна служба</strong>: щоб сесія та її звук тривали з вимкненим екраном,
+      зі сповіщенням про те, що сесія триває.</li>
+    <li><strong>Блокування сну</strong>: щоб сон пристрою не зупинив сесію.</li>
+    <li><strong>Вимкнення оптимізації батареї</strong>, про яке додаток просить і від якого можна відмовитися:
+      щоб система не закрила сесію, поки телефон заблоковано.</li>
+    <li><strong>Сховище</strong>, лише на Android 9 і раніших: щоб зберігати резервні копії й експорт у спільне сховище.</li>
+  </ul>
+  <p>Додаток не просить доступу до інтернету, місцезнаходження, контактів, камери чи мікрофона.</p>
+
+  <h2>Як видалити свої дані</h2>
+  <ul>
+    <li>Сесії видаляються в History; профіль разом з усіма його сесіями й налаштуваннями — у Settings › User Profile.</li>
+    <li>На Android видалення додатка видаляє все, що він зберігає.
+      Резервні копії й експорт, які ви зберегли, лишаються там, де ви їх зберегли.</li>
+    <li>На комп'ютері видаліть теку, названу вище.</li>
+  </ul>
+
+  <h2>Цей сайт</h2>
+  <p>Це статичні сторінки: без cookie, аналітики й скриптів, і нічого не завантажується з інших сайтів.
+    GitHub, який віддає їх через GitHub Pages і зберігає файли для завантаження, може записувати відвідування, зокрема IP-адреси,
+    згідно з <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" hreflang="en">GitHub General Privacy Statement</a> (англійською).</p>
+
+  <h2>Зміни й питання</h2>
+  <p>Зміна цієї політики публікується на цій сторінці з новою датою; усі попередні версії є в
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/commits/master/site/ua/privacy.html">історії репозиторію</a>.
+    Питання: створіть issue у <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/issues">трекері проєкту</a>.</p>
+</main>
+
+<footer class="wrap foot">
+  <nav aria-label="Більше">
+    <a href="./">Головна</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/docs/USER_MANUAL_UA.md">Посібник користувача</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer">Вихідний код</a>
+    <a href="https://github.com/kirill-levenets/eeg-meditation-trainer/blob/master/LICENSE" hreflang="en">Ліцензія MIT</a>
+  </nav>
+</footer>
+</body>
+</html>
