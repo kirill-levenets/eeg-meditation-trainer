@@ -16,22 +16,14 @@ from kivy.core.text.markup import MarkupLabel
 from kivy.core.window import Window
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
-from app.config import APP
-from app.crash_handler import CrashDialog, _themed_makers
-from app.session.level_bands import band_times
-from app.session.manager import LiveScore
-from app.session.session_watch import LIMIT_ALERT, LOW_BATTERY_ALERT, NOISE_ALERT, STALE_DATA_ALERT
 from app.settings.registry import Setting, SettingsStore
 from app.storage.database import DatabaseManager
-from app.ui.diary_screen import DiaryScreen
 from app.ui.graph_kinds import GraphKind
-from app.ui.headset import PICK_PROMPT
 from app.ui.history_screen import HistoryScreen
 from app.ui.hooks import wire
 from app.ui.labels_flow import exists_message
@@ -52,13 +44,13 @@ from app.ui.theme import (
 )
 from app.ui.toast import show_toast
 from app.ui.widgets.band_totals import _BAND_ROW_H, _W_NAME, BandTotalsView
-from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.folds import FoldChevron
-from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
 from app.ui.widgets.popups import ThemedPopup
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
 from tests._app import drop_dead_widgets, settle
+from tests._design_inventory import OUTGROWN_AT_LARGEST
+from tests._views import ALERTS, LONG_NAME, PICK, WIDE_SCORE, check_views
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"  # the source tree, from wherever pytest runs
 ROLES = {"DISPLAY": 48, "H1": 22, "H2": 16, "H3": 14, "BODY": 13, "SMALL": 11, "TINY": 9}
@@ -448,141 +440,6 @@ def test_the_band_table_takes_the_new_size_in_the_rows_it_has(phone):
 
 
 
-# The widest values the stats bar shows: a slot that can't hold one runs it into the next (#113).
-WIDE_SCORE = LiveScore(value=188, target=120, streak=3599, average=187.55, segmented=True, time_above=3599,
-                       longest_streak=3599)
-# Each alert the Session screen shows, at its longest (a battery is warned about below 20 %).
-ALERTS = (STALE_DATA_ALERT, LIMIT_ALERT.format(hours=APP.SESSION_MAX_SECONDS // 3600), LOW_BATTERY_ALERT.format(pct=19),
-          NOISE_ALERT.format(freq=60))
-PICK = PICK_PROMPT.format(count=2)
-LONG_NAME = "Mock profile with a long name"
-
-
-def _session_states(screen):
-    yield "", None
-    yield " a 105 min timer", lambda: screen.controls.duration.refresh(True, 105)
-    yield " a filled stats bar", lambda: (screen.graphs.metrics.set_series_name("custom_formula", "Alpha calm, evening"),
-                                          screen.set_training_series("custom_formula"), screen.stats.update(WIDE_SCORE))
-    yield " its AVG side", lambda: screen.stats.set_mode("aggregate")
-    for k, alert in enumerate(ALERTS):
-        yield f" alert {k}", lambda alert=alert: screen.show_alert(alert)
-    yield " saved card", lambda: screen.end_card.show(
-        1, {"duration": 1500, "threshold_used": 60, "avg_shamatha": 72, "time_above_threshold": 610,
-            "longest_streak": 270}, title="2026-10-10 07:30 - Mock with a name too long for one line")
-
-
-def _history_states(screen):
-    yield "", lambda: screen.load_sessions(
-        [{"id": i, "date_time": f"2026-10-0{i}T07:30:00", "duration": 1200, "avg_shamatha": 60 + 10 * i,
-          "session_name": f"2026-10-0{i} 07:30 - Mock", "notes": "Calm start, drowsy after ten minutes."}
-         for i in (1, 2, 3)])
-    yield " a day picked", lambda: screen._on_day_tap("2026-10-03")
-    yield " 14 days", lambda: screen.chart_area.set_view_mode("bars")
-    yield " a long label filtering it", lambda: screen.set_label_filter({1: "After a long walk by the river"})
-    yield " select mode", lambda: (screen.set_select_mode(True), screen._update_selection_buttons(12))
-
-
-def _settings_states(screen):
-    yield "", None
-    for k, section in enumerate(screen._accordion._sections):
-        yield f" section {k}", section.open
-    yield " program", lambda: (screen.timer.show_mode("program"), screen.timer.editor.show(PROGRAM, ""),
-                               screen._accordion._sections[1].open())
-    yield " profiles", lambda: (screen.profile.show_users([{"id": 1, "name": "Mock"}, {"id": 2, "name": "Second mock"}], 1),
-                                screen._accordion._sections[0].open())
-    yield " locked-screen row", lambda: (  # attached only on Android: shown here by hand
-        screen.device.show_power_state("Android's battery optimisation is on: with the screen locked, the phone may "
-                                       "close the app and end a session.", battery=True, maker="App launch"),
-        screen.device._device_section.open())
-    yield " pick prompt", lambda: screen.device.focus_device_section(PICK)
-    yield " taken name", lambda: (screen.profile.picker.show_duplicate_error(2, LONG_NAME),
-                                  screen._accordion._sections[0].open())
-
-
-PROGRAM = [{"minutes": 10, "formula": "shamatha_score", "target": 60, "end_sound": "warble"},
-           {"minutes": 15, "formula": {"name": "Alpha calm", "formula": "alpha1 / (beta1 + 1)"}, "target": 70}]
-
-
-def _detail_states(screen):
-    yield "", lambda: screen.bands.show_totals(
-        {"delta": 4e6, "theta": 2e6, "alpha1": 8e5, "alpha2": 6e5, "beta1": 4e5, "beta2": 3e5, "gamma1": 1e5,
-         "gamma2": 6e4})
-    # Its widest cells: an hour in one band ("59m 59s", "100%") and every band up to "200 and over".
-    yield " time at levels", lambda: screen.levels.show(band_times([50.0] * 7198 + [250.0] * 2))
-    yield " labels", lambda: screen.labels.show(["Morning", "After coffee", "A label far too long to fit on one chip line"])
-
-
-def _only_state(_widget):
-    yield "", None
-
-
-def _crash_dialog(fatal: bool):
-    """The crash dialog's content, out of its popup."""
-    report = "Traceback (most recent call last):\n  File \"mock.py\", line 1, in <module>\nValueError: mock"
-    content = CrashDialog(report, None, fatal, "", _themed_makers()).popup.content
-    content.parent.remove_widget(content)
-    return content
-
-
-def _label_list():
-    """The label list's content, out of its popup: marks, a long name, the new label's entry."""
-    rows = [PickerRow(1, "Morning", "Morning", ALL), PickerRow(2, "After coffee", "After coffee", SOME),
-            PickerRow(3, "A label with rather a long name", "A label with rather a long name")]
-    content = LabelPicker("Label 12 sessions", rows, new_entry=True).popup.content
-    content.parent.remove_widget(content)
-    return content
-
-
-# (where, build, states): each screen, and the states it is checked in, one after another on the same build.
-VIEWS = [
-    ("session", LiveSessionScreen, _session_states),
-    ("history", HistoryScreen, _history_states),
-    ("settings", SettingsScreen, _settings_states),
-    ("session detail", DiaryScreen, _detail_states),
-    ("bottom nav", lambda: BottomNav(tabs=[("Session", "session"), ("History", "history"), ("Settings", "settings")],
-                                     callback=lambda *_a: None), _only_state),
-    ("crash dialog", lambda: _crash_dialog(True), _only_state),
-    ("label list", _label_list, _only_state),
-    ("diagnostic dialog", lambda: _crash_dialog(False), _only_state),
-]
-
-
-@pytest.fixture
-def phone():
-    """A 360 dp wide phone screen to show the views on."""
-    EventLoop.ensure_window()
-    holder = FloatLayout(size_hint=(None, None), size=(dp(360), dp(740)))
-    Window.add_widget(holder)
-    yield holder
-    Window.remove_widget(holder)
-
-
-def _check_views(holder, check, switch: str = "", to: float = 1.0) -> list:
-    """check(widget, where) on every state of every view. switch="before": each view switches to the size `to` once
-    shown, before its states; "after": each state is reached at the size in use, then switched to `to` and back."""
-    found = []
-    for where, build, states in VIEWS:
-        start = F.SCALE
-        widget = build()
-        holder.clear_widgets()
-        holder.add_widget(widget)
-        settle()
-        if switch == "before":
-            F.set_scale(to)
-            settle()
-        for name, action in states(widget):
-            if action:
-                action()
-                settle()
-            if switch == "after":
-                F.set_scale(to)
-                settle()
-            found.append(check(widget, where + name))
-            if switch == "after":
-                F.set_scale(start)
-                settle()
-        F.set_scale(start)
-    return found
 
 
 def _text_size_needed(label: Label) -> tuple[float, float]:
@@ -626,13 +483,14 @@ def _outgrown(root, where: str) -> set[tuple[str, str]]:
 
 
 def test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal(phone):
-    """On a 360 dp phone. A box some text already outgrows at the normal size is a choice of that screen's, not
-    something the text size broke."""
+    """On a 360 dp phone, but for the texts #182's inventory knows. A box some text already outgrows at the normal size
+    is a choice of that screen's, not something the text size broke."""
     found = {}
     for scale in (1.0, LARGEST):
         F.set_scale(scale)
-        found[scale] = set().union(*_check_views(phone, _outgrown))
-    assert found[LARGEST] - found[1.0] == set()
+        found[scale] = set().union(*check_views(phone, _outgrown))
+    grown = found[LARGEST] - found[1.0]
+    assert {text for _where, text in grown} == OUTGROWN_AT_LARGEST, sorted(grown)
 
 
 def _broken_words(root, where: str) -> set[tuple[str, str]]:
@@ -655,7 +513,7 @@ def test_no_word_breaks_across_lines_at_the_largest_size_that_is_whole_at_normal
     found = {}
     for scale in (1.0, LARGEST):
         F.set_scale(scale)
-        found[scale] = set().union(*_check_views(phone, _broken_words))
+        found[scale] = set().union(*check_views(phone, _broken_words))
     assert found[LARGEST] - found[1.0] == set()
 
 
@@ -669,7 +527,7 @@ def test_no_message_set_after_its_screen_is_built_is_cut(phone, scale):
     """An alert, Settings › Device's pick prompt and a taken profile name take a box as tall as their text: the check
     above passes a text its box already cuts at the normal size, as it did a wrapping alert (#129)."""
     F.set_scale(scale)
-    found = _check_views(phone, _cut_and_shown)
+    found = check_views(phone, _cut_and_shown)
     cut = {text for outgrown, _shown in found for _where, text in outgrown}
     shown = set().union(*(texts for _outgrown, texts in found))
     assert {text for text in cut if text in {*ALERTS, PICK} or LONG_NAME in text} == set()
@@ -719,9 +577,9 @@ def _layout(root, where: str) -> list[tuple]:
 def test_a_screen_switched_to_a_size_is_laid_out_as_one_built_at_it(phone, switch):
     """Whether the size changes before a section is opened (its content detached) or while it is shown."""
     F.set_scale(LARGEST)
-    built_at = _check_views(phone, _layout)
+    built_at = check_views(phone, _layout)
     F.set_scale(1.0)
-    switched = _check_views(phone, _layout, switch=switch, to=LARGEST)
+    switched = check_views(phone, _layout, switch=switch, to=LARGEST)
     assert switched == built_at
 
 

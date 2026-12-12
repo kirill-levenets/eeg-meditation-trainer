@@ -155,6 +155,10 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - A test that reads a layout waits for it with `settle()` (`tests/_app.py`): frames until no one-shot Clock event (a layout, a texture, a redraw) is due, failing after 30.
   A fixed count of frames pays for every frame on every change, and a text-size view's change settles in one to three.
   A timed event (a scroll bar's fade, a toast's dismissal) is not waited for: a test that needs it moves the Clock past it.
+- The checks that walk every screen share its views (`tests/_views.py`): each screen or dialog on the `phone` fixture's 360 dp wide holder, and the states it is checked in, one after another on one build.
+  `test_text_size.py` walks them at each text size and `test_design_rules.py` for the [design rules](ui-design.md#the-rules-tests); a state added there is checked by both.
+  A state names in `SHOWS` the texts it brings on screen, and the walk fails where it doesn't: an action that reaches nothing would pass every check unseen.
+  What they know to break a rule today is listed in `tests/_design_inventory.py`, #182's inventory: a fix removes its entry, a new violation is fixed, not added.
 - `test_text_size.py` collects the garbage before each test, because a scale change looks at every themed widget not yet collected, dead ones included.
   It freezes what was alive before the file (`gc.freeze()` after `drop_dead_widgets()`, undone at its end), so each collection walks only what the file made, not every traceback Kivy has leaked by then.
 - A test that checks a widget follows a theme switch or a text size change puts it on the window first, `on_window(*widgets)` (`tests/_app.py`) or a holder there:

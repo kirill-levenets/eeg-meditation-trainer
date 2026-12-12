@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file guides Claude Code (claude.ai/code) in this repository.
 
 ## Project Overview
 
@@ -189,7 +189,7 @@ The linked file explains the mechanism.
   Labels, text inputs, popups and file choosers come from `theme.py` (`ThemedLabel`, `ThemedTextInput`) and `widgets/popups.py` (`ThemedPopup`, `ThemedFileChooser`);
   `tests/test_theme_switch.py` and `tests/test_modal_style.py` fail on direct Kivy imports. → [ui-theme](docs/architecture/ui-theme.md#navigation-and-theme)
 - Decorative strokes (press ring, graph glyphs, borders) contrast with the surface they are drawn on (`C.TEXT`), not the element's fill; text on a fill uses `readable_fg(fill)`.
-  Check all four themes.
+  Check all four themes; a screen follows the [design rules](docs/architecture/ui-design.md) (`tests/test_design_rules.py`).
 - Roboto in this build has no arrows or geometric triangles (`→`, `↑↓`, `▶` render as tofu): use `›`, `»`, or MDI `Icons` font markup; `tests/test_help.py` checks the help files against the font.
 - Kivy holds a lambda strongly (`Clock.schedule_once`: until it runs; `bind`: as long as the object it is bound on) and a bound method weakly:
   hand a method to anything that outlives the widget (the Clock, `Window`, a global cache), or the widget lives as long as that.
@@ -209,7 +209,7 @@ The linked file explains the mechanism.
   A file the app keeps is copied in by `android_saf.import_document`. → [storage](docs/architecture/storage.md#backup-and-restore)
 - A Python `str` passed to an overloaded Java method crosses pyjnius as `android_jni.java_string(text)`. → [app-platform](docs/architecture/app-platform.md#android-access)
 - `on_pause()` always returns `True` (returning `False` stops the app).
-- Kivy's Linux clipboard is SDL2 (its in-app dummy the last resort) with no cut buffer, set by `kivy_providers.clipboard_without_commands()` before any text input:
+- Kivy's Linux clipboard is SDL2 with no cut buffer, set by `kivy_providers.clipboard_without_commands()` before any text input:
   its xclip/xsel probe waits with no timeout and hung the app at startup; `tests/test_linux_clipboard.py`. → [app-platform](docs/architecture/app-platform.md#linux-clipboard)
 - Never `except (PermissionError, OSError): pass`: surface it through `report_soft_error` (or `crash_handler.queue_pre_app_error` before the app exists).
 
