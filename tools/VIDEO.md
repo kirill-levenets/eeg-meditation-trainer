@@ -48,6 +48,7 @@ The app's screens are in English in both videos, so one set of screenshots serve
 
 A UI review ([design rules](../docs/architecture/ui-design.md#reviewing-a-screen)) works from the app's screens in each of the four themes at the Normal and the Larger text size.
 `scene_review.py` takes them: it walks the real app on the demo database and shoots each stop eight times, changing the theme and the text size as Settings does.
+`ROOT` is any folder outside the repository, as for `render.sh`: the database and the shots stay there, uncommitted.
 
 ```bash
 NO_RECORD=1 tools/video/run_scene.sh demo_db.py ROOT/demo_db                              # once: the demo database
