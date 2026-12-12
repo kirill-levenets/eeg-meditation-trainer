@@ -1,0 +1,310 @@
+"""Not a video scene: the screenshots a UI review works from (docs/architecture/ui-design.md). Every screen and dialog
+in each of the four themes at the Normal and the Larger text size, as OUT/PART_NN_stop__theme__size.png. On the demo
+database (demo_db.py) it walks the app; on an empty one it takes the first start's profile popup and ends. Run through
+run_scene.sh with NO_RECORD=1. EEG_REVIEW_PARTS names the parts to take (session, history, detail, settings), all of
+them by default; EEG_REVIEW_QUICK=1 takes one shot a stop (tools/VIDEO.md)."""
+import guard  # noqa: F401  (first: the isolation checks)
+
+# isort: split
+import itertools
+import os
+import sys
+
+import demo_link
+import scene
+
+demo_link.install()
+
+from kivy.uix.textinput import TextInput
+
+from app.session.session_watch import LOW_BATTERY_ALERT
+from app.ui.app_manager import EEGMeditationApp
+from app.ui.graph_scroll import GraphAwareScrollView
+from app.ui.live_session import LiveSessionScreen
+from app.ui.session_sections.end_card import EndCard
+from app.ui.settings_screen import SettingsScreen
+from app.ui.theme import TEXT_SIZES, THEMES, C, F, Icons
+from app.ui.widgets.scroll_jump import rest_at
+from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.user_picker import UserPickerForm
+
+SIZES = (TEXT_SIZES[0], TEXT_SIZES[-1])  # Normal and Larger: what holds at both holds between
+SETTLE = 0.6  # seconds a theme or size change is given to redraw (the graphs redraw on a timer)
+VARIANTS = len(THEMES) * len(SIZES)
+CONNECTING_HOLD = VARIANTS * (SETTLE + 0.2) + 8  # the simulated headset connects after the connecting card's shots
+PAGE_STEP = 0.85  # of a screen: the rest is shown twice, so a row cut at one shot's edge is whole in the next
+SECTION_SCREENS = 3  # of a Settings section: only the help's text runs longer, ten screens of one layout
+QUICK = bool(os.environ.get("EEG_REVIEW_QUICK"))  # one shot a stop: the walk itself, checked fast
+
+
+def page_tops(view, start=None) -> list[float]:
+    """How far below its top a scrolled page is shot to show all of it from `start` (a widget in it; its top without
+    one) to its end, a screen at a time."""
+    content = view.children[0]
+    span = max(0.0, content.height - view.height)
+    first = 0.0 if start is None else content.to_window(0, content.top)[1] - start.to_window(0, start.top)[1]
+    tops = [min(first, span)]
+    while tops[-1] < span:
+        tops.append(min(tops[-1] + view.height * PAGE_STEP, span))
+    return tops
+
+
+def show_from(view, top: float) -> None:
+    span = max(0.0, view.children[0].height - view.height)
+    rest_at(view, 1 - top / span if span else 1)
+
+
+class Shots:
+    """A part's shots: OUT/PART_NN_stop__theme__size.png, the stops numbered in the part's order."""
+
+    def __init__(self, d, part: str) -> None:
+        self._d, self._part, self._numbers = d, part, itertools.count(1)
+
+    def __call__(self, stop: str, again=None, page=None, start=None, most=None):
+        """The screen as it stands, in each theme at each size. `again()` brings back what doesn't last (a toast).
+        `page`, a scrolled page taller than the screen, is shot a screen at a time from `start` (page_tops), the
+        later ones as ..._p2, _p3: a larger text makes more of them; at most `most` of them."""
+        d, name = self._d, f"{self._part}_{next(self._numbers):02d}_{stop}"
+        theme, scale = C.theme_name, F.SCALE
+        yield d.hide_cursor()
+        for size, size_name in SIZES[:1] if QUICK else SIZES:
+            F.set_scale(size)
+            for look in [theme] if QUICK else THEMES:
+                C.set_theme(look)
+                yield SETTLE
+                if again is not None:
+                    yield from again()
+                shot = f"{name}__{look.lower().replace(' ', '_')}__{size_name.lower()}"
+                if page is None:
+                    yield d.shot(shot)
+                    continue
+                for number, top in enumerate(page_tops(page, start)[:most], 1):
+                    show_from(page, top)
+                    yield 0.3
+                    yield d.shot(shot if number == 1 else f"{shot}_p{number}")
+        F.set_scale(scale)
+        C.set_theme(theme)
+        yield SETTLE
+        if page is not None:
+            show_from(page, page_tops(page, start)[0])
+            yield 0.3
+
+
+def button(d, text: str):
+    return d.need(text=text, cls=StyledButton)
+
+
+def in_popup(d, text: str):
+    """The button with this text in a popup."""
+    return d.need(text=text, cls=StyledButton, where=lambda w: d.popup_of(w) is not None)
+
+
+def tap_on(d, page, widget):
+    """A tap on a widget of a scrolled page, brought into view first."""
+    page.scroll_to(widget, animate=False)
+    yield 0.4
+    yield from d.tap(widget)
+
+
+def rows(d) -> list:
+    """History's rows by their titles, the top one first."""
+    return sorted(d.each(where=d.is_history_row), key=lambda w: -d.rect(w)[1])
+
+
+def bins(d) -> list:
+    """History's rows' delete buttons, the top row's first."""
+    return sorted(d.each(cls=StyledButton, where=lambda w: w.icon == Icons.DELETE), key=lambda w: -d.rect(w)[1])
+
+
+def session(d, shots):
+    yield from d.tap(d.nav("Session"))
+    yield 1.0
+    yield from shots("idle")
+    yield from d.tap(d.need(where=lambda w: type(w).__name__ == "_DurationPickerButton"))
+    yield 1.0
+    yield from shots("duration_picker")
+    yield from d.tap(in_popup(d, "10 min"))
+    yield 1.0
+    demo_link.CONNECT_SECONDS = CONNECTING_HOLD
+    yield from d.tap(button(d, "Start"))
+    yield from d.wait_for(lambda: d.find(where=d.is_connecting) is not None, 5, "the connecting card")
+    yield from shots("connecting")
+    yield from d.wait_for(lambda: d.find(where=d.is_connecting) is None, CONNECTING_HOLD + 15, "the headset's data")
+    yield from d.wait_for(lambda: d.find(text="SHAMATHA") is not None, 60, "the SHAMATHA badge")
+    yield from shots("running")
+    yield from d.tap(button(d, "AVG"))
+    yield 0.6
+    yield from shots("stats_avg")
+    yield from d.tap(button(d, "LIVE"))
+    yield from d.tap(button(d, "Raw EEG"))
+    yield 1.5
+    yield from shots("raw_eeg")
+    yield from d.tap(button(d, "Metrics"))
+    yield 1.0
+    screen = d.need(cls=LiveSessionScreen)
+    screen.show_alert(LOW_BATTERY_ALERT.format(pct=19))  # staged: the simulated headset reports no battery
+    yield 0.6
+    yield from shots("alert")
+    screen.hide_alert()
+    yield from d.tap(button(d, "Pause"))
+    yield 0.6
+    yield from shots("paused")
+    yield from d.tap(button(d, "Resume"))
+    yield 1.0
+    yield from d.tap(button(d, "Stop"))
+    yield 1.0
+    yield from shots("stop_confirm")
+    yield from d.tap(in_popup(d, "Stop"))
+    yield 1.5
+    card = d.need(cls=EndCard)
+    yield from shots("end_card")
+    yield from d.tap(card.ok_btn)
+    yield 1.5
+
+
+def history(d, shots):
+    yield from d.tap(d.nav("History"))
+    yield 1.5
+    yield from shots("calendar")
+    yield from d.tap(button(d, "14d"))
+    yield 1.2
+    yield from shots("14_days")
+    yield from d.tap(button(d, "Cal"))
+    yield 1.0
+    yield from d.tap(d.need(where=lambda w: type(w).__name__ == "CalendarHeatmap"), 0.93, 0.7)
+    yield 1.0
+    yield from shots("day_picked")
+    yield from d.tap(button(d, "Show All"))
+    yield 1.0
+    yield from d.tap(button(d, "Select"))
+    yield 1.0
+    first, second = rows(d)[:2]
+    yield from d.tap(first)
+    yield from d.tap(second)
+    yield 0.6
+    yield from shots("select_mode")
+    yield from labels_and_a_set(d, shots)
+
+
+def labels_and_a_set(d, shots):
+    """From Select mode with two sessions ticked: a label made and put on them, the two combined into a set, then
+    what History shows of both."""
+    yield from d.tap(button(d, "Label 2"))
+    yield 1.0
+    yield from shots("label_picker")
+    yield from d.type_into(d.need(cls=TextInput, where=lambda w: d.popup_of(w) is not None), "Morning", per_char=0.02)
+    yield from d.tap(in_popup(d, "Add"))
+    yield 1.0
+    yield from d.tap(in_popup(d, "Done"))
+    yield 1.0
+    yield from d.tap(button(d, "Combine 2"))
+    yield 4.0  # its toast gone
+    yield from shots("a_set_and_labels")
+    set_bin, session_bin = bins(d)[:2]
+    yield from d.tap(set_bin)
+    yield 1.0
+    yield from shots("set_bin_choice")
+    yield from d.tap(in_popup(d, "Cancel"))
+    yield 0.8
+    yield from d.tap(session_bin)
+    yield 1.0
+    yield from shots("delete_confirm")
+    yield from d.tap(in_popup(d, "Cancel"))
+    yield 0.8
+    yield from d.tap(button(d, "Label"))
+    yield 1.0
+    yield from shots("label_filter")
+    yield from d.tap(in_popup(d, "Done"))
+    yield 0.8
+    yield from d.tap(d.need(where=lambda w: str(getattr(w, "text", "")).endswith("- 2 sessions")))
+    yield 2.5
+    yield from shots("set_detail")
+    yield from d.tap(button(d, "Back"))
+    yield 1.0
+
+
+def detail(d, shots):
+    yield from d.tap(d.nav("History"))
+    yield 1.5
+    yield from d.tap(rows(d)[0])
+    yield 2.5
+    page = d.need(cls=GraphAwareScrollView)
+    yield from shots("page", page=page)
+    yield from tap_on(d, page, button(d, "Export CSV"))
+    yield 1.0
+    yield from shots("export_dialog")
+    yield from d.tap(in_popup(d, "Save"))
+    yield 1.5
+    yield from shots("export_message")
+    yield from d.tap(in_popup(d, "OK"))
+    yield 1.0
+
+
+def profile_toast(d):
+    """A tap on the profile in use, which answers with a toast; found anew each time: a pick rebuilds the list."""
+    yield from d.tap(d.need(cls=StyledButton, where=lambda w: w.text.endswith("sessions)")))
+    yield d.hide_cursor()
+    yield 0.3
+
+
+def settings(d, shots):
+    yield from d.tap(d.nav("Settings"))
+    yield 1.0
+    screen = d.need(cls=SettingsScreen)
+    page = screen._settings_scroll
+    for section in screen._accordion._sections:
+        page.scroll_to(section._header, padding=0, animate=False)
+        yield 0.3
+        if section._collapsed:
+            yield from d.tap(section._header)
+            yield 1.0
+        title = section._header.text
+        yield from shots(title.split()[0].lower(), page=page, start=section._header, most=SECTION_SCREENS)
+        if title.startswith("User"):
+            yield from shots("toast", again=lambda: profile_toast(d))
+            yield 3.0
+        elif title.startswith("Timer"):
+            yield from tap_on(d, page, button(d, "Program"))
+            yield 1.0
+            yield from shots("program_editor", page=page, start=section._header, most=SECTION_SCREENS)
+            yield from tap_on(d, page, button(d, "Simple"))
+            yield 0.6
+        elif title == "Device":
+            yield from tap_on(d, page, button(d, "Copy Diagnostics"))
+            yield 1.0
+            yield from shots("diagnostic_dialog")
+            yield from d.tap(in_popup(d, "Close"))
+            yield 0.8
+        elif title.startswith("Data"):
+            yield from tap_on(d, page, button(d, "Restore database"))
+            yield 1.0
+            yield from shots("restore_chooser")
+            yield from d.tap(in_popup(d, "Cancel"))
+            yield 0.8
+        elif title == "Audio":
+            yield from tap_on(d, page, button(d, "Rain"))
+            yield 1.0
+            yield from shots("sound_picker")
+            yield from d.tap(in_popup(d, "Cancel"))
+            yield 0.8
+
+
+PARTS = {"session": session, "history": history, "detail": detail, "settings": settings}
+
+
+def steps(d, app):
+    yield 2.0
+    if d.find(cls=UserPickerForm, where=lambda w: d.popup_of(w) is not None) is not None:
+        yield from Shots(d, "0_first_start")("profile")
+        return
+    wanted = [part for part in os.environ.get("EEG_REVIEW_PARTS", ",".join(PARTS)).split(",") if part]
+    unknown = set(wanted) - set(PARTS)
+    if unknown:
+        raise ValueError(f"no part {sorted(unknown)}; the parts: {', '.join(PARTS)}")
+    for index, (part, take) in enumerate(PARTS.items(), 1):
+        if part in wanted:
+            yield from take(d, Shots(d, f"{index}_{part}"))
+
+
+if __name__ == "__main__":
+    scene.Director(sys.argv[1], timeout=1200).run(EEGMeditationApp(), steps)

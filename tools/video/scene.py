@@ -208,8 +208,8 @@ class Director:
     # Finding widgets -----------------------------------------------------------------------------------------
 
     @staticmethod
-    def find(text: str | None = None, cls: type | None = None, where=None):
-        """The first widget on screen (popups included) with this text and class, passing `where`; None if none."""
+    def each(text: str | None = None, cls: type | None = None, where=None):
+        """The widgets on screen (popups included) with this text and class, passing `where`, the top popup's first."""
         for root in list(Window.children):
             for w in root.walk(restrict=True):
                 if text is not None and getattr(w, "text", None) != text:
@@ -220,8 +220,11 @@ class Director:
                     continue
                 if where is not None and not where(w):
                     continue
-                return w
-        return None
+                yield w
+
+    def find(self, text: str | None = None, cls: type | None = None, where=None):
+        """The first of them; None if none."""
+        return next(self.each(text, cls, where), None)
 
     def need(self, text: str | None = None, cls: type | None = None, where=None):
         w = self.find(text, cls, where)
