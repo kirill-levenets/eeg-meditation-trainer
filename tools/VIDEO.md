@@ -44,6 +44,35 @@ The app's screens are in English in both videos, so one set of screenshots serve
 - `assemble.py` fades each clip through black, mixes generated music with the app's sound under it, and encodes 720 px H.264 that keeps only the frames that change, with AAC sound.
 - `scene_inspect.py` is not a render step: it dumps each Settings section's texts and a screenshot, for writing bubbles from what the screen holds.
 
+## Review screenshots
+
+A UI review ([design rules](../docs/architecture/ui-design.md#reviewing-a-screen)) works from the app's screens in each of the four themes at the Normal and the Larger text size.
+`scene_review.py` takes them: it walks the real app on the demo database and shoots each stop eight times, changing the theme and the text size as Settings does.
+`ROOT` is any folder outside the repository, as for `render.sh`: the database and the shots stay there, uncommitted.
+
+```bash
+NO_RECORD=1 tools/video/run_scene.sh demo_db.py ROOT/demo_db                              # once: the demo database
+NO_RECORD=1 tools/video/run_scene.sh scene_review.py ROOT/shots ROOT/demo_db/end.db       # every screen and dialog
+NO_RECORD=1 tools/video/run_scene.sh scene_review.py ROOT/first_start                     # an empty database: the first start's profile popup
+```
+
+The shots are `ROOT/shots/PART_NN_stop__theme__size.png`, a part's stops numbered in its order:
+
+| Part | Its stops |
+|------|-----------|
+| `1_session` | Idle, the duration picker, the connecting card, a running session, the stats' AVG side, Raw EEG, an alert, paused, the Stop confirmation, the end card |
+| `2_history` | The calendar, the 14-day bars, a day picked, Select mode, the label picker, a set and labelled rows, a set's bin (Ungroup or Delete), a session's delete confirmation, the label filter, a set's detail |
+| `3_detail` | A session's detail, the whole page; the export dialog, the message after it |
+| `4_settings` | Each section open, from its header; the profile's toast, the program editor, the diagnostic report, the restore file chooser, the sound picker |
+
+`EEG_REVIEW_PARTS=history,detail` takes only those parts, after a change to their screens; a stop's name doesn't depend on which parts ran.
+`EEG_REVIEW_QUICK=1` takes one shot a stop, at the Normal size in the theme the app starts in: a fast check of the walk itself after a UI change moved a control.
+The run changes its copy of the database (a session, a label, a set) and exports a CSV into its scratch home, never `ROOT/demo_db/end.db`.
+The alert is staged, shown by the screen's own call, since the simulated headset reports no battery or noise; everything else is reached by taps.
+The app runs as on the desktop, so a dialog that differs on Android (the export's file chooser, Android's own file picker for Restore) shows its desktop form.
+A page taller than the screen is shot a screen at a time, the later shots named `..._p2`, `_p3` (a larger text makes more of them); a Settings section stops at three, which cuts only the help's text.
+The shots are not committed.
+
 ## Publish
 
 The videos are never committed: a re-recording would add its whole size to the history.

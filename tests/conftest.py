@@ -79,6 +79,13 @@ def fresh_app(_shared_app):
     _shared_app.rest()
 
 
+@pytest.fixture
+def phone():
+    """A 360 dp wide phone screen to show a view on (tests/_views.py)."""
+    from tests._views import phone_holder
+    yield from phone_holder()
+
+
 @pytest.fixture(autouse=True)
 def _english_help(monkeypatch):
     """Settings builds its help in the shell's language: every test sees the English one."""

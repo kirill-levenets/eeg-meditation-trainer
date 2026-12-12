@@ -1,0 +1,262 @@
+"""The views the screen-wide checks walk (text size, the design rules): each screen and dialog on a phone-wide holder,
+and the states it is checked in."""
+
+from collections import Counter
+
+from kivy.base import EventLoop
+from kivy.core.window import Window
+from kivy.metrics import dp
+from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.label import Label
+from kivy.uix.widget import Widget
+
+from app.config import APP
+from app.crash_handler import CrashDialog, _themed_makers
+from app.metrics.custom_formula import compile_formula
+from app.metrics.engine import MetricsEngine
+from app.session.level_bands import band_times
+from app.session.manager import LiveScore
+from app.session.session_set import SessionSet
+from app.session.session_watch import LIMIT_ALERT, LOW_BATTERY_ALERT, NOISE_ALERT, STALE_DATA_ALERT
+from app.ui.device_labels import device_row_text
+from app.ui.diary_screen import DiaryScreen
+from app.ui.headset import PICK_PROMPT
+from app.ui.history_screen import HistoryScreen
+from app.ui.history_sections.session_list import _checkbox_glyph
+from app.ui.hooks import wire
+from app.ui.live_session import LiveSessionScreen
+from app.ui.settings_screen import SettingsScreen
+from app.ui.theme import F
+from app.ui.widgets.bottom_nav import BottomNav
+from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
+from tests._app import settle
+
+# The widest values the stats bar shows: a slot that can't hold one runs it into the next (#113).
+WIDE_SCORE = LiveScore(value=188, target=120, streak=3599, average=187.55, segmented=True, time_above=3599,
+                       longest_streak=3599)
+
+
+def _states() -> list[str]:
+    """Each state the engine classifies a tick as: its answer on each side of each of its limits."""
+    engine, low, high = MetricsEngine(), 0.0, 1e6
+    return sorted({engine.classify_state(score, stability, sinking, distraction, 100.0)
+                   for score in (low, high) for stability in (low, high) for sinking in (low, high)
+                   for distraction in (low, high)})
+
+
+STATES = _states()
+# Each alert the Session screen shows, at its longest (a battery is warned about below 20 %).
+ALERTS = (STALE_DATA_ALERT, LIMIT_ALERT.format(hours=APP.SESSION_MAX_SECONDS // 3600), LOW_BATTERY_ALERT.format(pct=19),
+          NOISE_ALERT.format(freq=60))
+PICK = PICK_PROMPT.format(count=2)
+LONG_NAME = "Mock profile with a long name"
+HEADSET = "Mock headset"  # a headset's name is its own (Bluetooth's or its user's), not the app's text
+
+
+def _session_states(screen):
+    yield "", None
+    header = screen.header
+    yield " connecting", lambda: header.update_device_status(False, HEADSET, connecting=True)
+    for state in STATES:  # each colours the header's state label its own way
+        yield f" {state}", lambda state=state: header.update_state(state)
+    yield " in shamatha", lambda: header.set_shamatha(True)
+    yield " a 105 min timer", lambda: screen.controls.duration.refresh(True, 105)
+    yield " a filled stats bar", lambda: (screen.graphs.metrics.set_series_name("custom_formula", "Alpha calm, evening"),
+                                          screen.set_training_series("custom_formula"), screen.stats.update(WIDE_SCORE))
+    yield " its AVG side", lambda: screen.stats.set_mode("aggregate")
+    for k, alert in enumerate(ALERTS):
+        yield f" alert {k}", lambda alert=alert: screen.show_alert(alert)
+    yield " saved card", lambda: screen.end_card.show(
+        1, {"duration": 1500, "threshold_used": 60, "avg_shamatha": 72, "time_above_threshold": 610,
+            "longest_streak": 270}, title="2026-10-10 07:30 - Mock with a name too long for one line")
+
+
+def _history_states(screen):
+    yield "", lambda: screen.load_sessions(
+        [_member(i, f"2026-10-0{i} 07:30", avg_score=60.0 + 10 * i, avg_shamatha=60.0 + 10 * i) for i in (1, 2, 3)])
+    yield " select mode", lambda: (screen.set_select_mode(True), screen._update_selection_buttons(12))
+    yield " rows ticked", lambda: screen.session_list.toggle({1, 2})
+    yield " a day picked", lambda: (screen.set_select_mode(False), screen._on_day_tap("2026-10-03"))
+    yield " 14 days", lambda: screen.chart_area.set_view_mode("bars")
+    yield " a long label filtering it", lambda: screen.set_label_filter({1: "After a long walk by the river"})
+
+
+def _settings_states(screen):
+    yield "", None
+    for k, section in enumerate(screen._accordion._sections):
+        yield f" section {k}", section.open
+    yield " program", lambda: (screen.timer.show_mode("program"), screen.timer.editor.show(PROGRAM, ""),
+                               _open(screen, "Timer / Program"))
+    yield " profiles", lambda: (screen.profile.show_users([{"id": 1, "name": "Mock"}, {"id": 2, "name": "Second mock"}], 1),
+                                _open(screen, "User Profile"))
+    yield " locked-screen row", lambda: (  # attached only on Android: shown here by hand
+        screen.device.show_power_state("Android's battery optimisation is on: with the screen locked, the phone may "
+                                       "close the app and end a session.", battery=True, maker="App launch"),
+        screen.device._device_section.open())
+    yield " pick prompt", lambda: screen.device.focus_device_section(PICK)
+    yield " headsets, one connected", lambda: _headsets(screen.device)
+    yield " formula statuses", lambda: (screen.formulas.slots[0].show_status(FORMULA_STATUSES[0]),
+                                        screen.formulas.slots[1].show_status(FORMULA_STATUSES[1], is_error=True),
+                                        _open(screen, "Custom Formula"))
+    yield " backup status", lambda: (screen.backup.show_status("Backup saved"), _open(screen, "Data Backup"))
+    yield " taken name", lambda: (screen.profile.picker.show_duplicate_error(2, LONG_NAME), _open(screen, "User Profile"))
+
+
+def _open(screen, title: str) -> None:
+    """Settings' section of this title open, which closes the one open."""
+    sections = [section for section in screen._accordion._sections if section._header.text == title]
+    assert len(sections) == 1, f"Settings has no section {title!r}"
+    sections[0].open()
+
+
+def _headsets(device):
+    """The paired headsets listed, the first selected and connected: the real headset's mode."""
+    wire(device, device_state=lambda: ("00:00:00:00:00:01", "00:00:00:00:00:01"))
+    device.populate_bt_devices([{"address": "00:00:00:00:00:01", "name": HEADSET},
+                                {"address": "00:00:00:00:00:02", "name": HEADSET, "alias": "Spare headset"}])
+    device.update_device_status(True, HEADSET)
+    device._device_section.open()
+
+
+PROGRAM = [{"minutes": 10, "formula": "shamatha_score", "target": 60, "end_sound": "warble"},
+           {"minutes": 15, "formula": {"name": "Alpha calm", "formula": "alpha1 / (beta1 + 1)"}, "target": 70}]
+
+
+def _member(sid: int, start: str, **fields) -> dict:
+    """A recorded session as History lists it, started at `start` ("2026-10-10 07:30")."""
+    return {"id": sid, "date_time": f"{start.replace(' ', 'T')}:00", "session_name": f"{start} - Mock",
+            "duration": 1200, "time_above_threshold": 610, "longest_streak": 270, "threshold_used": 70,
+            "score_metric_key": "shamatha_score", "score_metric_name": "Shamatha", "avg_score": 72.0,
+            "avg_shamatha": 72.0, "mood_rating": 4, "notes": "Calm start, drowsy after ten minutes.", **fields}
+
+
+def _detail_states(screen):
+    yield "", lambda: screen.show_session(_member(1, "2026-10-10 07:30", labels=["Morning"]))
+    yield " band power", lambda: screen.bands.show_totals(
+        {"delta": 4e6, "theta": 2e6, "alpha1": 8e5, "alpha2": 6e5, "beta1": 4e5, "beta2": 3e5, "gamma1": 1e5,
+         "gamma2": 6e4})
+    # Its widest cells: an hour in one band ("59m 59s", "100%") and every band up to "200 and over".
+    yield " time at levels", lambda: screen.levels.show(band_times([50.0] * 7198 + [250.0] * 2))
+    yield " labels", lambda: screen.labels.show(["Morning", "After coffee", "A label far too long to fit on one chip line"])
+    yield " a set", lambda: screen.show_set(SessionSet(1, "", [_member(1, "2026-10-10 07:30"),
+                                                               _member(2, "2026-10-10 08:10")]))
+
+
+def _only_state(_widget):
+    yield "", None
+
+
+def _crash_dialog(fatal: bool):
+    """The crash dialog's content, out of its popup."""
+    report = "Traceback (most recent call last):\n  File \"mock.py\", line 1, in <module>\nValueError: mock"
+    content = CrashDialog(report, None, fatal, "", _themed_makers()).popup.content
+    content.parent.remove_widget(content)
+    return content
+
+
+def _label_list():
+    """The label list's content, out of its popup: marks, a long name, the new label's entry."""
+    rows = [PickerRow(1, "Morning", "Morning", ALL), PickerRow(2, "After coffee", "After coffee", SOME),
+            PickerRow(3, "A label with rather a long name", "A label with rather a long name")]
+    content = LabelPicker("Label 12 sessions", rows, new_entry=True).popup.content
+    content.parent.remove_widget(content)
+    return content
+
+
+FORMULA_STATUSES = ("Formula active", f"Error: {compile_formula('alpah1')[1]}")
+# The texts each of these states brings on screen (one more label shows each): a state whose action reaches nothing
+# fails the walk where it would pass every check unseen.
+SHOWS = {
+    "session connecting": (f"[{HEADSET}]",),
+    **{f"session {state}": (state,) for state in STATES},
+    "session in shamatha": ("SHAMATHA",),
+    "history select mode": (_checkbox_glyph(False),),
+    "history rows ticked": (_checkbox_glyph(True),),
+    "settings headsets, one connected": (f"Connected: {HEADSET}", device_row_text("Spare headset", "00:00:00:00:00:02"),
+                                         "Mode: Real Device"),
+    "settings formula statuses": FORMULA_STATUSES,
+    "settings backup status": ("Backup saved",),
+    "session detail": ("Mood Rating",),
+    "session detail a set": ("Band Power (whole set)",),
+}
+
+# (where, build, states): each screen, and the states it is checked in, one after another on the same build.
+VIEWS = [
+    ("session", LiveSessionScreen, _session_states),
+    ("history", HistoryScreen, _history_states),
+    ("settings", SettingsScreen, _settings_states),
+    ("session detail", DiaryScreen, _detail_states),
+    ("bottom nav", lambda: BottomNav(tabs=[("Session", "session"), ("History", "history"), ("Settings", "settings")],
+                                     callback=lambda *_a: None), _only_state),
+    ("crash dialog", lambda: _crash_dialog(True), _only_state),
+    ("label list", _label_list, _only_state),
+    ("diagnostic dialog", lambda: _crash_dialog(False), _only_state),
+]
+
+
+def phone_holder():
+    """A 360 dp wide phone screen on the window, for the `phone` fixture (conftest.py)."""
+    EventLoop.ensure_window()
+    holder = FloatLayout(size_hint=(None, None), size=(dp(360), dp(740)))
+    Window.add_widget(holder)
+    yield holder
+    Window.remove_widget(holder)
+
+
+def check_views(holder, check, switch: str = "", to: float = 1.0) -> list:
+    """check(widget, where) on every state of every view. switch="before": each view switches to the size `to` once
+    shown, before its states; "after": each state is reached at the size in use, then switched to `to` and back."""
+    found, reached = [], set()
+    for where, build, states in VIEWS:
+        start = F.SCALE
+        widget = build()
+        holder.clear_widgets()
+        holder.add_widget(widget)
+        settle()
+        if switch == "before":
+            F.set_scale(to)
+            settle()
+        for name, action in states(widget):
+            before = _shown_texts(widget)
+            if action:
+                action()
+                settle()
+            after = _shown_texts(widget)
+            missing = [text for text in SHOWS.get(where + name, ()) if after[text] <= before[text]]
+            assert not missing, f"{where + name} doesn't bring {missing} on screen"
+            reached.add(where + name)
+            if switch == "after":
+                F.set_scale(to)
+                settle()
+            found.append(check(widget, where + name))
+            if switch == "after":
+                F.set_scale(start)
+                settle()
+        F.set_scale(start)
+    assert set(SHOWS) <= reached, f"no state {sorted(set(SHOWS) - reached)}"
+    return found
+
+
+def up(widget):
+    """The widget, then each widget it is in."""
+    while isinstance(widget, Widget):
+        yield widget
+        widget = widget.parent
+
+
+def opacity(widget) -> float:
+    """How opaque the widget is drawn: its opacity times every one it is in."""
+    drawn = 1.0
+    for at in up(widget):
+        drawn *= at.opacity
+    return drawn
+
+
+def shown(widget) -> bool:
+    """Whether the user sees the widget: it has a box and isn't faded out."""
+    return widget.width > 1 and widget.height > 1 and opacity(widget) > 0.01
+
+
+def _shown_texts(root) -> Counter:
+    """How many labels on screen in `root` show each text."""
+    return Counter(w.text for w in root.walk(restrict=True) if isinstance(w, Label) and shown(w))
