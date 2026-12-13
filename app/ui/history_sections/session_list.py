@@ -57,7 +57,7 @@ _RENAME_H = dp(40)  # the inline editor under a row being renamed
 
 def _checkbox_glyph(selected: bool) -> str:
     if ICONS_AVAILABLE:
-        return Icons.CHECKBOX_MARKED if selected else Icons.CHECKBOX_BLANK
+        return Icons.CHECKBOX_MARKED if selected else Icons.CHECKBOX_BLANK_OUTLINE
     return "[x]" if selected else "[ ]"
 
 

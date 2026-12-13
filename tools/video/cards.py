@@ -16,15 +16,12 @@ from kivy.uix.widget import Widget
 from texts import t
 from tool_log import tool_log
 
-from app.ui.theme import C
+from app.ui.theme import C, Icons
 
 log = tool_log("cards")
 W, H = scene.WIDTH, scene.HEIGHT
-# Material Design Icons code points, from the app's bundled font.
-MEDITATION, BATTERY, WATER, HEAD, POWER, BLUETOOTH, DOWNLOAD = (
-    "\U000F117B", "\U000F0079", "\U000F058C", "\U000F135F", "\U000F0425", "\U000F00AF", "\U000F01DA")
-STEPS = [(BATTERY, "card.battery"), (WATER, "card.skin"), (HEAD, "card.wear"), (POWER, "card.power"),
-         (BLUETOOTH, "card.pair")]
+STEPS = [(Icons.BATTERY, "card.battery"), (Icons.WATER, "card.skin"), (Icons.HEAD_OUTLINE, "card.wear"),
+         (Icons.POWER, "card.power"), (Icons.BLUETOOTH, "card.pair")]
 
 
 def texture(text: str, size: float, color, bold: bool = False, width: float | None = None,  # noqa: PLR0913 - CoreLabel's own options
@@ -66,7 +63,7 @@ class Card(Widget):
     def title_card(self) -> None:
         self.start()
         self.y_cursor = H * 0.68
-        self.put(texture(MEDITATION, 110, C.PRIMARY, font="Icons"))
+        self.put(texture(Icons.MEDITATION, 110, C.PRIMARY, font="Icons"))
         self.put(texture(t("card.title"), 32, C.TEXT, bold=True, width=W * 0.9), gap=dp(28))
         self.put(texture(t("card.subtitle"), 19, C.TEXT_SECONDARY, width=W * 0.78), gap=dp(22))
         self.rule(dp(34))
@@ -91,7 +88,7 @@ class Card(Widget):
     def end_card(self) -> None:
         self.start()
         self.y_cursor = H * 0.66
-        self.put(texture(DOWNLOAD, 90, C.PRIMARY, font="Icons"))
+        self.put(texture(Icons.DOWNLOAD, 90, C.PRIMARY, font="Icons"))
         self.put(texture(t("card.end_title"), 24, C.TEXT, bold=True, width=W * 0.9), gap=dp(26))
         self.put(texture(t("card.url"), 19, C.PRIMARY, bold=True, width=W * 0.9), gap=dp(20))
         self.put(texture(t("card.free"), 17, C.TEXT_SECONDARY, width=W * 0.9), gap=dp(40))

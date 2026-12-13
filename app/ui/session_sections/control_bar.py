@@ -29,7 +29,7 @@ class ControlBar(BoxLayout):
         self.add_widget(start_cluster)
         self.pause = self._button("Pause", Icons.PAUSE, C.WARM, C.WARM_DIM)
         self.stop = self._button("Stop", Icons.STOP, C.DANGER, C.DANGER_DIM)
-        self.mark = self._button("Mark", Icons.MARKER, C.PURPLE, C.PURPLE_DIM)
+        self.mark = self._button("Mark", Icons.MAP_MARKER, C.PURPLE, C.PURPLE_DIM)
         for button, hook in ((self.start, "on_start"), (self.pause, "on_pause"), (self.stop, "on_stop"),
                              (self.mark, "on_mark")):
             button.bind(on_release=lambda _b, h=hook: getattr(self, h)())
