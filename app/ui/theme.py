@@ -45,7 +45,7 @@ if _ICON_FONT:
 
 
 class Icons:
-    """Material Design Icon codepoints (used with font_name='Icons')."""
+    """Material Design Icon codepoints (used with font_name='Icons'), each named as its glyph is in the font."""
     PLAY = "\U000F040A"
     PAUSE = "\U000F03E4"
     STOP = "\U000F04DB"
@@ -53,7 +53,7 @@ class Icons:
     DELETE = "\U000F01B4"
     CHECK = "\U000F012C"
     CHECKBOX_MARKED = "\U000F0132"
-    CHECKBOX_BLANK = "\U000F0131"  # checkbox-blank-outline
+    CHECKBOX_BLANK_OUTLINE = "\U000F0131"
     CLOSE = "\U000F0156"
     CLOSE_CIRCLE = "\U000F0159"
     CLOSE_CIRCLE_OUTLINE = "\U000F015A"
@@ -68,18 +68,21 @@ class Icons:
     MENU_UP = "\U000F0360"
     COG = "\U000F0493"
     HISTORY = "\U000F02DA"
-    TIMER = "\U000F013B"
     ACCOUNT = "\U000F0004"
     BLUETOOTH = "\U000F00AF"
-    VOLUME = "\U000F057E"
-    CHART = "\U000F0128"
+    MEDITATION = "\U000F117B"
+    BATTERY = "\U000F0079"
+    WATER = "\U000F058C"
+    HEAD_OUTLINE = "\U000F135F"
+    POWER = "\U000F0425"
+    DOWNLOAD = "\U000F01DA"
+    VOLUME_HIGH = "\U000F057E"
+    CHART_BAR = "\U000F0128"
     TUNE = "\U000F062E"
-    PALETTE = "\U000F0400"
-    MARKER = "\U000F034E"
-    BRAIN = "\U000F09D8"
+    MAP_MARKER = "\U000F034E"
+    BRAIN = "\U000F09D1"
     PLUS = "\U000F0415"
     REFRESH = "\U000F0450"
-    SWAP_HORIZONTAL = "\U000F01B6"
 
 
 # ── Theme palettes ───────────────────────────────────────────────────

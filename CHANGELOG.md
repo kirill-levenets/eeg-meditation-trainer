@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Each release also carries the Android APK as `EEG_Meditation_Trainer_android_arm64.apk`, a name without the version, as the desktop downloads have: the page's Android button links it.
 
+### Fixed
+
+- The Session tab's icon is the brain it was meant to be, not a box with a left chevron that read as a back button: the icon's code point named another glyph of the icon font.
+  Every icon's code point is now checked against the glyph the font names there.
+
 ## [1.6.0] - 2026-12-07
 
 ### Added
