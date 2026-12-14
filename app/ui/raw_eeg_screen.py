@@ -27,10 +27,11 @@ from app.ui.graph_kinds import GraphKind
 from app.ui.graph_runs import RunExtremes, run_indices
 from app.ui.hooks import Hook
 from app.ui.line_colours import GRADIENT_TOP, LINE_COLOURS, MONO, gradient_texture
+from app.ui.theme import TEXT_FLOOR, F, with_contrast
 from app.ui.theme import C as TC
-from app.ui.theme import F
 
-# Labels by (text, font_size, color); the CoreLabel is kept since it re-renders its texture after a GL context loss.
+# Labels by (text, font_size), white: each is drawn in its colour (_paint_text). The CoreLabel is kept since it
+# re-renders its texture after a GL context loss.
 _LABEL_CACHE: "OrderedDict[tuple, CoreLabel]" = OrderedDict()
 _LABEL_CACHE_MAX = 512
 
@@ -317,13 +318,13 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             self._follow_fit()
         self._redraw()
 
-    def _make_text_texture(self, text: str, size: float = 10, color: tuple = (1, 1, 1, 1)):
-        """Render text to a texture for canvas drawing; `size` in dp at the normal text size."""
+    def _make_text_texture(self, text: str, size: float = 10):
+        """Render text to a white texture for canvas drawing; `size` in dp at the normal text size."""
         font_size = F.px(size)
-        key = (text, font_size, tuple(color))
+        key = (text, font_size)
         cl = _LABEL_CACHE.get(key)
         if cl is None:
-            cl = CoreLabel(text=text, font_size=font_size, color=color)
+            cl = CoreLabel(text=text, font_size=font_size)
             cl.refresh()
             _LABEL_CACHE[key] = cl
             if len(_LABEL_CACHE) > _LABEL_CACHE_MAX:
@@ -331,6 +332,10 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         else:
             _LABEL_CACHE.move_to_end(key)
         return cl.texture
+
+    def _paint_text(self, colour) -> None:
+        """The colour the next text is drawn in: `colour`, or as near it as reads on the graph (ui-design.md, rule 2)."""
+        self._gfx.add(Color(*with_contrast(colour, TC.resolve(TC.GRAPH_BG), TEXT_FLOOR), 1))
 
     def set_drawing_enabled(self, enabled: bool) -> None:
         """Owners that detach a graph pause its drawing; data still accrues and is drawn once it is shown again."""
@@ -428,9 +433,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
                 self._gfx.add(Line(points=[graph_x, y_pos, graph_x + graph_w, y_pos], width=0.5))
                 if self._show_value_labels:
                     val = max_scale * (frac * 2.0 - 1.0)
-                    tex = self._make_text_texture(f"{val:.0f}", size=8,
-                                                  color=(0.5, 0.5, 0.5, 1))
-                    self._gfx.add(Color(*TC.TEXT))
+                    tex = self._make_text_texture(f"{val:.0f}", size=8)
+                    self._paint_text(TC.TEXT_SECONDARY)
                     self._gfx.add(Rectangle(
                         texture=tex,
                         pos=(graph_x - tex.width - dp(4), y_pos - tex.height / 2),
@@ -446,9 +450,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
                 self._gfx.add(Color(*TC.GRAPH_GRID))
                 self._gfx.add(Line(points=[graph_x, y_pos, graph_x + graph_w, y_pos], width=0.5))
                 if self._show_value_labels:
-                    tex = self._make_text_texture(f"{val:.0f}", size=8,
-                                                  color=(0.5, 0.5, 0.5, 1))
-                    self._gfx.add(Color(*TC.TEXT))
+                    tex = self._make_text_texture(f"{val:.0f}", size=8)
+                    self._paint_text(TC.TEXT_SECONDARY)
                     self._gfx.add(Rectangle(
                         texture=tex,
                         pos=(graph_x - tex.width - dp(4), y_pos - tex.height / 2),
@@ -469,11 +472,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             self._gfx.add(Color(*TC.THRESHOLD_LINE))
             self._add_dashed_line(graph_x, y_thresh, graph_x + graph_w, y_thresh)
             if self._show_value_labels:
-                tex = self._make_text_texture(
-                    f"{self._threshold_value:.0f}", size=8,
-                    color=(1.0, 0.4, 0.2, 1),
-                )
-                self._gfx.add(Color(*TC.TEXT))
+                tex = self._make_text_texture(f"{self._threshold_value:.0f}", size=8)
+                self._paint_text(TC.THRESHOLD_LINE)  # the value in its line's colour
                 self._gfx.add(Rectangle(
                     texture=tex,
                     pos=(graph_x + graph_w + dp(3), y_thresh - tex.height / 2),
@@ -515,9 +515,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
                     self._gfx.add(Color(*TC.GRAPH_GRID))
                     self._gfx.add(Line(points=[x_pos, graph_y, x_pos, graph_y + graph_h], width=0.5))
                     # Relative timestamp label
-                    tex = self._make_text_texture(elapsed_clock(t_mark), size=8,
-                                                  color=(0.5, 0.5, 0.5, 1))
-                    self._gfx.add(Color(*TC.TEXT))
+                    tex = self._make_text_texture(elapsed_clock(t_mark), size=8)
+                    self._paint_text(TC.TEXT_SECONDARY)
                     self._gfx.add(Rectangle(
                         texture=tex,
                         pos=(x_pos - tex.width / 2, graph_y - tex.height - dp(2)),
@@ -528,9 +527,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
                         wall = self._start_wall_time + t_mark
                         lt = _time.localtime(wall)
                         wall_str = f"{lt.tm_hour:02d}:{lt.tm_min:02d}:{lt.tm_sec:02d}"
-                        tex2 = self._make_text_texture(wall_str, size=7,
-                                                       color=(0.4, 0.6, 0.4, 1))
-                        self._gfx.add(Color(*TC.TEXT))
+                        tex2 = self._make_text_texture(wall_str, size=7)
+                        self._paint_text(TC.TEXT_MUTED)
                         self._gfx.add(Rectangle(
                             texture=tex2,
                             pos=(x_pos - tex2.width / 2,
@@ -600,8 +598,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         graph_x, graph_y, graph_w, graph_h = rect
         last_y = _free_label_y(self._y_of(last_val, draw_scale, graph_y, graph_h), taken, graph_y, self.top - dp(6))
         taken.append(last_y)
-        tex = self._make_text_texture(f"{last_val:.0f}", size=9, color=color)
-        self._gfx.add(Color(*TC.TEXT))
+        tex = self._make_text_texture(f"{last_val:.0f}", size=9)
+        self._paint_text(color)
         self._gfx.add(Rectangle(texture=tex, pos=(graph_x + graph_w + dp(3), last_y - tex.height / 2), size=tex.size))
 
     def _draw_markers(self, rect: tuple[float, float, float, float], start_idx: int, end_idx: int) -> None:
@@ -748,10 +746,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             self._gfx.add(Color(*TC.THRESHOLD_LINE))
             self._add_dashed_line(x_left, y, x_right, y)
             if self._show_value_labels:
-                tex = self._make_text_texture(
-                    f"{value:.0f}", size=8, color=(1.0, 0.4, 0.2, 1),
-                )
-                self._gfx.add(Color(*TC.TEXT))
+                tex = self._make_text_texture(f"{value:.0f}", size=8)
+                self._paint_text(TC.THRESHOLD_LINE)
                 self._gfx.add(Rectangle(
                     texture=tex,
                     pos=(x_right - tex.width, y + dp(2) if y + dp(2) + tex.height <= self.top else y - dp(2) - tex.height),
@@ -862,24 +858,22 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         gap = dp(4)
         if self._show_value_labels:
             axis = f"{-max_scale:.0f}" if self._bipolar else f"{max_scale:.0f}"
-            axis_w = self._make_text_texture(axis, size=8, color=(0.5, 0.5, 0.5, 1)).width
+            axis_w = self._make_text_texture(axis, size=8).width
             left = axis_w + gap + dp(2)
-            ends = [self._make_text_texture(f"{v[-1]:.0f}", size=9, color=self.series_color(k)).width
-                    for k, v in slices.items() if v]
+            ends = [self._make_text_texture(f"{v[-1]:.0f}", size=9).width for v in slices.values() if v]
             if self._threshold_value is not None and not self._threshold_steps and not self._bipolar:
-                ends.append(self._make_text_texture(f"{self._threshold_value:.0f}", size=8,
-                                                    color=(1.0, 0.4, 0.2, 1)).width)
+                ends.append(self._make_text_texture(f"{self._threshold_value:.0f}", size=8).width)
             right = max([axis_w, *ends]) + gap + dp(3)
-            top = self._make_text_texture("0", size=8, color=(0.5, 0.5, 0.5, 1)).height / 2 + dp(2)
+            top = self._make_text_texture("0", size=8).height / 2 + dp(2)
         else:
             left = right = top = gap
         bottom = gap
         if self._show_timestamps:  # a time mark at either edge centres its label on it: half of one past the plot
-            half = self._make_text_texture("0:00:00", size=8, color=(0.5, 0.5, 0.5, 1)).width / 2
+            half = self._make_text_texture("0:00:00", size=8).width / 2
             left, right = max(left, half), max(right, half)
-            bottom += self._make_text_texture("0:00", size=8, color=(0.5, 0.5, 0.5, 1)).height + dp(2)
+            bottom += self._make_text_texture("0:00", size=8).height + dp(2)
             if self._start_wall_time is not None:
-                bottom += self._make_text_texture("00:00:00", size=7, color=(0.4, 0.6, 0.4, 1)).height + dp(1)
+                bottom += self._make_text_texture("00:00:00", size=7).height + dp(1)
         return left, right, bottom, top
 
     def add_marker(self, index: int | None = None) -> None:

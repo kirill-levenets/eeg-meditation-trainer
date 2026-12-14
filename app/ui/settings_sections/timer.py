@@ -4,13 +4,12 @@ from collections.abc import Callable
 
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.slider import Slider
 
 from app.logger import logger
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import checkbox_row, open_sound_picker, source_label
 from app.ui.settings_sections.program_editor import ProgramEditor
-from app.ui.theme import C, F, S, ThemedLabel, text_fills_box
+from app.ui.theme import C, F, S, ThemedLabel, TouchSlider, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
@@ -27,12 +26,11 @@ class TimerSection:
 
     def __init__(self, section, *, saved_formulas: Callable[[], list[dict]]) -> None:
         self.editor = ProgramEditor(saved_formulas)
-        row = BoxLayout(size_hint_y=None, height=dp(36), spacing=S.GAP)
+        row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         row.add_widget(ThemedLabel(text="Mode:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=0.25,
                                    halign="left", valign="middle"))
         self._mode_toggle = ChoiceToggle([("simple", "Simple"), ("program", "Program")], "simple", self._on_mode_chosen,
-                                         button={"font_size": F.SMALL, "size_hint_y": None, "height": dp(28)},
-                                         size_hint_x=0.75, spacing=S.GAP)
+                                         button={"font_size": F.SMALL}, size_hint_x=0.75, spacing=S.GAP)
         row.add_widget(self._mode_toggle)
         section.add_widget(row)
         # Holds the mode's controls alone: the other mode's are detached, since a hidden box's children would still
@@ -47,19 +45,23 @@ class TimerSection:
         """Enable Timer (Program mode always times), the duration slider and its presets."""
         box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
         box.bind(minimum_height=box.setter("height"))
-        enable_row, self._enable_box = checkbox_row("Enable Timer", S.ROW_SM, active=False)
+        enable_row, self._enable_box = checkbox_row("Enable Timer", active=False)
         box.add_widget(enable_row)
-        row = BoxLayout(size_hint_y=None, height=S.ROW_SM, spacing=S.GAP)
-        label = ThemedLabel(text="Duration:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=0.25, halign="left")
+        row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
+        label = ThemedLabel(text="Duration:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=0.25, halign="left",
+                            valign="middle")
         text_fills_box(label)
-        self._slider = Slider(min=1, max=120, value=20, step=1, size_hint_x=0.55)
+        self._slider = TouchSlider(min=1, max=120, value=20, step=1, size_hint_x=0.55)
         self._minutes_label = ThemedLabel(text="20 min", font_size=F.BODY, bold=True, color=C.TEXT, size_hint_x=0.2)
         self._slider.bind(value=lambda _slider, value: setattr(self._minutes_label, "text", f"{int(value)} min"))
         row.add_widget(label)
         row.add_widget(self._slider)
         row.add_widget(self._minutes_label)
         box.add_widget(row)
-        box.add_widget(PresetRow(items=list(_PRESETS), callback=lambda v: setattr(self._slider, "value", v)))
+        per_row = 4  # two rows: eight buttons at the touch floor don't fit across a phone
+        for i in range(0, len(_PRESETS), per_row):
+            box.add_widget(PresetRow(items=list(_PRESETS[i:i + per_row]), cells=per_row,
+                                     callback=lambda v: setattr(self._slider, "value", v)))
         return box
 
     def show_mode(self, mode: str) -> None:
@@ -111,14 +113,13 @@ class TimerSound:
                             size_hint_y=None, height=dp(20), halign="left")
         text_fills_box(label)
         section.add_widget(label)
-        row = BoxLayout(size_hint_y=None, height=dp(36), spacing=S.GAP_SM)
+        row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         self.button = StyledButton(text=_timer_sound_label(self.path), font_size=F.SMALL, bg_color=C.BG_CARD,
-                                   text_color=C.TEXT, size_hint_x=0.75, size_hint_y=None, height=dp(36))
+                                   text_color=C.TEXT, size_hint_x=0.75)
         self.button.bind(on_release=lambda *_a: open_sound_picker("Timer end sound", _TIMER_SOUND_OPTIONS,
                                                                   lambda _source, path: self._apply(path)))
         # Test doubles as Stop: a long custom file would otherwise play on with nothing to interrupt it.
-        self.test_button = StyledButton(text="Test", font_size=F.SMALL, bg_color=C.PRIMARY_DIM, size_hint_x=0.25,
-                                        size_hint_y=None, height=dp(36))
+        self.test_button = StyledButton(text="Test", font_size=F.SMALL, bg_color=C.PRIMARY_DIM, size_hint_x=0.25)
         self.test_button.bind(on_release=self._on_test_pressed)
         row.add_widget(self.button)
         row.add_widget(self.test_button)

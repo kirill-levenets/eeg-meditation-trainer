@@ -6,13 +6,13 @@ from collections.abc import Callable
 from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.checkbox import CheckBox
 
 from app import android_jni
 from app.config import APP
 from app.crash_handler import report_soft_error
 from app.storage import android_saf as _saf
 from app.ui.theme import C, F, S, ThemedLabel, fit_row_to_text
+from app.ui.widgets.check_box import ThemedCheckBox
 from app.ui.widgets.popups import ThemedFileChooser, ThemedPopup, make_scroll_popup
 from app.ui.widgets.styled_button import StyledButton, cancel_button
 
@@ -41,7 +41,7 @@ def open_audio_file_chooser(on_select: Callable[[str], None], title: str = "Choo
     )
     content = BoxLayout(orientation="vertical", spacing=dp(8))
     content.add_widget(chooser)
-    btn_row = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(8))
+    btn_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=dp(8))
     btn_cancel = cancel_button(font_size=F.SMALL)
     btn_select = StyledButton(text="Select", font_size=F.SMALL, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM)
     btn_row.add_widget(btn_cancel)
@@ -139,30 +139,35 @@ class SavedNames:
                           lambda: delete(index), ok_color=C.DANGER)
 
 
+def saved_list_box() -> BoxLayout:
+    """The list fill_saved_list fills: as tall as its rows, a finger's room between them (ui-design.md, rule 3)."""
+    box = BoxLayout(orientation="vertical", size_hint_y=None, height=0, spacing=S.GAP)
+    box.bind(minimum_height=box.setter("height"))
+    return box
+
+
 def fill_saved_list(box, entries, label: Callable, on_load: Callable, on_delete: Callable) -> None:
-    """One row per saved formula or program: its name loads it, X deletes it."""
+    """One row per saved formula or program in a saved_list_box: its name loads it, X deletes it."""
     box.clear_widgets()
-    row_height = dp(30)
-    box.height = row_height * len(entries) if entries else dp(0)
     for i, entry in enumerate(entries):
-        row = BoxLayout(size_hint_y=None, height=row_height, spacing=S.GAP_SM)
+        row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         load_btn = StyledButton(text=label(i, entry), font_size=F.SMALL, bg_color=C.BG_CARD, text_color=C.TEXT,
-                                size_hint_x=0.85, size_hint_y=None, height=row_height, bold=False)
+                                size_hint_x=0.85, bold=False)
         load_btn.bind(on_release=lambda *_a, i=i: on_load(i))
         row.add_widget(load_btn)
         del_btn = StyledButton(text="X", font_size=F.SMALL, bg_color=C.BG_CARD, text_color=C.DANGER,
-                               size_hint_x=0.15, size_hint_y=None, height=row_height)
+                               size_hint_x=0.15)
         del_btn.bind(on_release=lambda *_a, i=i: on_delete(i))
         row.add_widget(del_btn)
         box.add_widget(row)
 
 
-def checkbox_row(text: str, height: float, **checkbox_kwargs) -> tuple[BoxLayout, CheckBox]:
+def checkbox_row(text: str, **checkbox_kwargs) -> tuple[BoxLayout, ThemedCheckBox]:
     """A checkbox and its label on one row, which grows if the label wraps at a larger text size."""
-    row = BoxLayout(size_hint_y=None, height=height, spacing=S.GAP)
-    checkbox = CheckBox(size_hint_x=0.15, size_hint_y=None, height=height, **checkbox_kwargs)
-    label = ThemedLabel(text=text, font_size=F.BODY, color=C.TEXT, size_hint_x=0.85, halign="left", valign="middle")
+    row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
+    checkbox = ThemedCheckBox(size_hint=(None, None), size=(S.TOUCH, S.TOUCH), **checkbox_kwargs)
+    label = ThemedLabel(text=text, font_size=F.BODY, color=C.TEXT, halign="left", valign="middle")
     row.add_widget(checkbox)
     row.add_widget(label)
-    fit_row_to_text(row, label, height)
+    fit_row_to_text(row, label, S.TOUCH)
     return row, checkbox

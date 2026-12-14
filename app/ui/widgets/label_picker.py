@@ -14,7 +14,7 @@ from app.ui.widgets.styled_button import StyledButton, cancel_button
 ALL, SOME = "all", "some"  # a row's mark: every session it labels carries it (or the filter has it), or some do
 MAX_NAME = 40  # arbitrary; on a 392 dp phone ~30 characters fill a row's line at Larger text, ~45 at Normal: 2 lines
 _MARKS = {ALL: Icons.CHECK, SOME: Icons.MINUS}
-_ROW_H = dp(40)  # a row's least height: it grows with a name that wraps, at any text size
+_ROW_H = S.TOUCH  # a row's least height: it grows with a name that wraps, at any text size
 
 
 @dataclass(frozen=True)
@@ -36,12 +36,12 @@ class LabelPicker:
     on_close = Hook()  # the list closed, by Done or any other way
 
     def __init__(self, title: str, rows: list[PickerRow], *, new_entry: bool) -> None:
-        self._rows = BoxLayout(orientation="vertical", size_hint_y=None, height=0, spacing=S.GAP_SM)  # no rows, no room
+        self._rows = BoxLayout(orientation="vertical", size_hint_y=None, height=0, spacing=S.GAP)  # no rows, no room
         self._rows.bind(minimum_height=self._rows.setter("height"))
         self._rename = RenameRow(on_save=self._save_rename, max_length=MAX_NAME)
         self._renaming: object = None
         self.show(rows)
-        footer = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP_SM)
+        footer = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
         footer.bind(minimum_height=footer.setter("height"))
         if new_entry:
             footer.add_widget(self._new_row())
@@ -74,7 +74,7 @@ class LabelPicker:
 
     def _line(self, row: PickerRow) -> BoxLayout:
         """The row: its mark's room always kept and its name after it, so a mark that comes or goes moves no name."""
-        line = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=S.GAP_SM)
+        line = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=S.GAP)
         pick = StyledButton(text=row.text, icon=_MARKS.get(row.mark, ""), icon_slot=True, halign="left", grows=True,
                             font_size=F.SMALL, bg_color=C.BG_CARD, text_color=C.TEXT, bold=False, height=_ROW_H)
         pick.bind(on_release=lambda *_a, key=row.key: self.on_pick(key), height=line.setter("height"))
@@ -108,7 +108,7 @@ class LabelPicker:
             self.on_rename(self._renaming, self._rename.input.text)
 
     def _new_row(self) -> BoxLayout:
-        row = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=S.GAP_SM)
+        row = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=S.GAP)
         self.new_input = CenteredTextInput(hint_text="New label…", font_size=F.BODY, foreground_color=C.TEXT,
                                            background_color=C.BG_INPUT, cursor_color=C.PRIMARY, multiline=False,
                                            write_tab=False, max_length=MAX_NAME)

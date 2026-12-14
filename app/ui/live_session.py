@@ -15,15 +15,16 @@ from app.ui.session_sections.stats_strip import StatsStrip
 from app.ui.theme import C, F, S, fill_background, message_label
 
 # From this height the graph fills what the page leaves it; below, the page scrolls. The desktop's default window,
-# 800x600, leaves 390 at every text size: its whole page stays in view.
-_GRAPH_MIN_FIXED = dp(380)
+# 800x600, leaves at least 320 at every text size: its whole page stays in view.
+_GRAPH_MIN_FIXED = dp(320)
 _GRAPH_FLOOR = dp(240)  # never shorter
+_BODY_TOP = S.GAP - S.GAP_SM  # with the page's gap, a finger's room between the view switch and the graph (rule 3)
 
 
 def _graph_height(viewport_h: float, stats_h: float, bar_h: float) -> float:
     """What the page leaves the graph under the stats and the controls when that is tall enough, else the viewport's
     height, the page scrolling; never under the floor."""
-    left = viewport_h - stats_h - bar_h - 2 * S.GAP_SM  # the body's two gaps
+    left = viewport_h - stats_h - bar_h - 2 * S.GAP_SM - _BODY_TOP  # the body's two gaps and its top
     return max(left if left >= _GRAPH_MIN_FIXED else viewport_h, _GRAPH_FLOOR)
 
 
@@ -47,7 +48,7 @@ class LiveSessionScreen(Screen):
         self.stats = StatsStrip(self.graphs.metrics)
         self.controls = ControlBar()
         self._scroll = GraphAwareScrollView(size_hint=(1, 1), do_scroll_x=False)
-        body = BoxLayout(orientation="vertical", size_hint=(1, None), spacing=S.GAP_SM)
+        body = BoxLayout(orientation="vertical", size_hint=(1, None), spacing=S.GAP_SM, padding=[0, _BODY_TOP, 0, 0])
         body.bind(minimum_height=body.setter("height"))
         for part in (self.graphs.area, self.stats, self.controls):
             body.add_widget(part)

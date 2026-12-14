@@ -24,7 +24,7 @@ from app.ui.session_labels import (
     set_title,
     what_if_text,
 )
-from app.ui.theme import C, F, Icons, S, ThemedLabel, fill_background, text_fills_box
+from app.ui.theme import C, F, Icons, S, ThemedLabel, fill_background, fit_height_to_text
 from app.ui.widgets.profile_badge import ProfileBadge, top_row
 from app.ui.widgets.scroll_jump import rest_at
 from app.ui.widgets.styled_button import StyledButton
@@ -50,13 +50,13 @@ class DiaryScreen(Screen):
         page = BoxLayout(orientation="vertical", padding=dp(8), spacing=dp(8), size_hint_y=None)
         page.bind(minimum_height=page.setter("height"))
         back = StyledButton(text="Back", icon=Icons.CHEVRON_LEFT, font_size=F.BODY, size_hint=(None, None),
-                            width=dp(90), height=dp(32), bg_color=C.BG_CARD, text_color=C.PRIMARY, bold=False)
+                            width=dp(90), height=S.TOUCH, bg_color=C.BG_CARD, text_color=C.PRIMARY, bold=False)
         back.bind(on_release=lambda *_a: self.on_back())
         self.profile_badge = ProfileBadge()
         page.add_widget(top_row(self.profile_badge, back))
         self._title = ThemedLabel(text="Select a session", font_size=F.H2, bold=True, color=C.TEXT, size_hint_y=None,
-                                  height=dp(30), halign="center", valign="middle", shorten=True, shorten_from="right")
-        text_fills_box(self._title)
+                                  halign="center")
+        fit_height_to_text(self._title)  # a long headset name wraps
         page.add_widget(self._title)
         self.stats = stats_rows(page)
         # What if the session had run against another threshold (#50): view only.
@@ -73,10 +73,10 @@ class DiaryScreen(Screen):
         wire(self.notes, on_save=self._save_notes)
         self.members = SetMembers()
         page.add_widget(self._notes_box)
-        self._buttons = BoxLayout(size_hint_y=None, height=dp(38), spacing=S.GAP)
-        self._ungroup = StyledButton(text="Ungroup", bg_color=C.PRIMARY, bg_pressed=C.PRIMARY_DIM, height=dp(38))
+        self._buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
+        self._ungroup = StyledButton(text="Ungroup", bg_color=C.PRIMARY, bg_pressed=C.PRIMARY_DIM)
         self._ungroup.bind(on_release=self._on_ungroup_pressed)
-        export = StyledButton(text="Export CSV", bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, height=dp(38))
+        export = StyledButton(text="Export CSV", bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM)
         export.bind(on_release=self._on_export_pressed)
         self._buttons.add_widget(self.notes.save_button)
         self._buttons.add_widget(export)

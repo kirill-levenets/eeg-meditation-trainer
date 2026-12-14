@@ -230,11 +230,11 @@ def _every_row_shown(app_) -> bool:
 
 def test_the_list_opens_with_all_its_rows(labelled):
     """Its rows size themselves after the popup is built: the popup takes their height, not the box's default."""
-    for name in ("Late", "Walk", "Rain", "Noon"):
+    for name in ("Late", "Walk"):  # as many rows as the test window holds under the popup's cap
         labelled._db.labels.create(labelled._current_user_id, name)
     labelled._history_screen._btn_label.dispatch("on_release")
     frames()
-    assert len(labelled._labels._picker._rows.children) == 8 and _every_row_shown(labelled)
+    assert len(labelled._labels._picker._rows.children) == 6 and _every_row_shown(labelled)
 
 
 def test_the_list_grows_with_the_labels_added_while_it_is_open(labelled):

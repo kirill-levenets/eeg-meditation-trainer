@@ -27,7 +27,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   a tingsha bell for sinking, a chime for subtle distraction and a warble for a lost connection.
   Settings → Audio picks the sounds; Settings → Threshold picks the metric that drives the feedback and reward sounds:
   Shamatha, NS Meditation, NS Attention or a Custom Formula slot (1/2/3; an invalid slot falls back to Shamatha).
-- **Scoring against the threshold in force** — moving the threshold during a session moves the feedback sound, Time Above Threshold, Longest Streak and the SHAMATHA badge together, once the slider stays put for half a second;
+- **Scoring against the threshold in force** — moving the threshold during a session moves the feedback sound, Time Above Threshold, Longest Streak and the on-target badge (SHAMATHA or On target) together, once the slider stays put for half a second;
   every recorded tick stores the metric it was scored on, its value and the threshold in force (also in CSV exports), and the session cards list the thresholds in order ("70 › 85").
 - **Meditation timer** — 1-120 min with presets, on/off, countdown, auto-stop, and an end sound (default bell or your own file) with a test button.
   The duration button next to Start shows the choice ("10m", "1h", "∞" for Free, "P" for a program) and opens a picker: 5, 10, 15, 20, 30 min, 1 h, 1 h 30 min, 2 h, Free, or a saved program.

@@ -20,7 +20,7 @@ from app.storage.backup import restore_backup, validate_backup
 from app.storage.fileops import discard_file
 from app.ui.app_context import AppContext
 from app.ui.formatting import format_count
-from app.ui.theme import C, CenteredTextInput
+from app.ui.theme import C, CenteredTextInput, S
 from app.ui.widgets.popups import ThemedFileChooser, ThemedPopup
 from app.ui.widgets.styled_button import StyledButton, cancel_button
 
@@ -158,7 +158,7 @@ class BackupFlow:
             filters=["*.db"],
             size_hint_y=0.85,
         )
-        btn_row = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(8))
+        btn_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=dp(8))
         ok = StyledButton(text="Restore", bg_color=C.PRIMARY)
         cancel = cancel_button()
         btn_row.add_widget(ok)
@@ -253,9 +253,9 @@ class BackupFlow:
             text=default_filename,
             multiline=False,
             size_hint_y=None,
-            height=dp(40),
+            height=S.TOUCH,
         )
-        btn_row = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(8))
+        btn_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=dp(8))
         ok = StyledButton(text="Save", bg_color=C.ACCENT)
         cancel = cancel_button()
         btn_row.add_widget(ok)

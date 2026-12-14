@@ -178,10 +178,15 @@ def test_a_mock_session_records_on_the_mock(fresh_app):
     ("connected", True, "dot", "RECORDING"),
 ])
 def test_the_marker_is_drawn_before_the_name_in_its_colour_on_the_screen(fresh_app, link, recording, shape, role):
-    label = fresh_app._live_screen.header._device_label
+    with on_window(fresh_app._float_root):  # laid out: the header's third, wider than the name
+        _marker_before_the_name(fresh_app._live_screen.header._device_label, link, recording, shape, role)
+
+
+def _marker_before_the_name(label, link, recording, shape, role):
     label.set_recording(recording)
     label.show(NAME, link)
     frames()
+    assert label.width > 2 * label.texture_size[1], label.size  # one line, with room to spare beside it
     rgb = with_contrast(C.resolve(getattr(C, role)), C.resolve(C.BG))
     assert tuple(label._paint.rgba) == pytest.approx((*rgb, 1))
     (x, y), (diameter, _height) = label._disc.pos, label._disc.size
@@ -190,9 +195,20 @@ def test_the_marker_is_drawn_before_the_name_in_its_colour_on_the_screen(fresh_a
     hole = (*rgb, 1) if shape == "dot" else C.resolve(C.BG)  # filled, or the screen showing through
     assert tuple(label._hole_paint.rgba) == pytest.approx(tuple(hole))
     text_left = label.center_x - label.texture_size[0] / 2  # the padded text's left edge: the marker's slot
-    assert text_left <= cx - radius and cx + radius <= text_left + label.padding[0]  # before the name
+    # Before the name, within the pixel Kivy rounds the texture's place to.
+    assert text_left <= cx - radius + 1 and cx + radius <= text_left + label.padding[0] + 1
     assert cy == pytest.approx(label.center_y)
+    _diameter, gap = label._marker_size()
+    assert cx + radius <= _inked_left(label) <= cx + radius + gap + 2  # the name right after it, however wide the label
     label.set_recording(False)
+
+
+def _inked_left(label) -> float:
+    """The window x of the label's leftmost drawn pixel of text."""
+    texture = label.texture
+    pixels, width = texture.pixels, texture.width
+    columns = [x for x in range(width) if any(pixels[(y * width + x) * 4 + 3] for y in range(texture.height))]
+    return label.center_x - width / 2 + min(columns)
 
 
 @pytest.mark.parametrize("role", ["TEXT_SECONDARY", "CONNECTING", "CONNECTED", "RECORDING"])

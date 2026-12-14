@@ -496,7 +496,7 @@ class TestAccordionSection(unittest.TestCase):
         # Rows added after it opened (populate_bt_devices in an open Device section), taller than any screen.
         section = ThemedAccordion().add_section("Device", collapsed=False)
         empty = self._laid_out(section)
-        self.assertEqual(empty, section._header.height + 2 * S.GAP_SM)  # the content's padding above and below
+        self.assertEqual(empty, section._header.height + 2 * S.GAP)  # the content's padding above and below
         self.assertEqual(self._laid_out(section, dp(40)), empty + dp(40))
         self.assertEqual(self._laid_out(section, dp(900)), empty + dp(40) + S.GAP + dp(900))
 

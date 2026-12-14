@@ -11,7 +11,7 @@ from kivy.uix.widget import Widget
 
 from app.eeg import band_spec
 from app.eeg.band_spec import range_text
-from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedLabel, text_fills_box
+from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedLabel, TouchTarget, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
 
 BANDS = list(band_spec.BAND_KEYS)
@@ -33,7 +33,6 @@ BAND_COLORS = {
 }
 # Sizes that hold text, in dp at the normal text size; the view takes them through F.box as it renders and again at
 # each text size change.
-_ROW_H = 22
 _BAND_ROW_H = 32  # the name, and its range in a smaller line under it
 _W_NAME = 58
 _W_POWER = 60
@@ -104,7 +103,7 @@ class Bar(Widget):
         self._rect.size = self.size
 
 
-class _HeaderCell(ButtonBehavior, ThemedLabel):
+class _HeaderCell(TouchTarget, ButtonBehavior, ThemedLabel):
     """A tap-to-sort column header."""
 
     def __init__(self, on_sort, **kwargs):
@@ -121,7 +120,7 @@ class BandTotalsView(BoxLayout):
 
     def __init__(self, on_change=None, **kwargs):
         kwargs.setdefault("orientation", "vertical")
-        kwargs.setdefault("spacing", dp(4))
+        kwargs.setdefault("spacing", S.GAP)
         kwargs.setdefault("size_hint_y", None)
         super().__init__(**kwargs)
         self.on_change = on_change  # callable(mode, sort_by, descending)
@@ -203,9 +202,9 @@ class BandTotalsView(BoxLayout):
                        + self.padding[1] + self.padding[3])
 
     def _build_toggle(self) -> BoxLayout:
-        box = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(24))
+        box = BoxLayout(orientation="horizontal", size_hint_y=None, height=S.TOUCH)
         box.add_widget(ChoiceToggle([("detailed", "Detailed"), ("grouped", "Grouped")], self._mode, self._set_mode,
-                                    button={"font_size": F.SMALL, "height": dp(24)}, size_hint_x=2, spacing=dp(1)))
+                                    button={"font_size": F.SMALL}, size_hint_x=2, spacing=dp(1)))
         box.add_widget(Widget())  # trailing spacer so the toggle hugs the left
         return box
 
@@ -226,7 +225,7 @@ class BandTotalsView(BoxLayout):
         return self._box(cell, "width", width_dp)
 
     def _build_header(self) -> BoxLayout:
-        row = self._box(BoxLayout(orientation="horizontal", size_hint_y=None, spacing=S.GAP_SM), "height", _ROW_H)
+        row = BoxLayout(orientation="horizontal", size_hint_y=None, height=S.TOUCH, spacing=S.GAP)  # tap to sort
         row.add_widget(self._header_cell("Band", "band", _W_NAME, "left"))
         row.add_widget(Widget())  # share-bar column header (blank)
         row.add_widget(self._header_cell("Power", "power", _W_POWER, "right"))
@@ -234,7 +233,7 @@ class BandTotalsView(BoxLayout):
         return row
 
     def _build_row(self, r: dict) -> BoxLayout:
-        row = self._box(BoxLayout(orientation="horizontal", size_hint_y=None, spacing=S.GAP_SM), "height", _BAND_ROW_H)
+        row = self._box(BoxLayout(orientation="horizontal", size_hint_y=None, spacing=S.GAP), "height", _BAND_ROW_H)
         name_lbl = self._box(BoxLayout(orientation="vertical", size_hint_x=None), "width", _W_NAME)
         for text, size, color, key in ((r["name"], F.SMALL, C.TEXT_SECONDARY, None),
                                        (r["range"], F.TINY, C.TEXT_MUTED, r["key"])):

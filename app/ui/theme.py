@@ -13,6 +13,7 @@ from kivy.metrics import dp
 from kivy.properties import ListProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
+from kivy.uix.slider import Slider
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
@@ -85,6 +86,36 @@ class Icons:
     REFRESH = "\U000F0450"
 
 
+# ── Contrast (WCAG) ──────────────────────────────────────────────────
+
+def _rel_luminance(rgba):
+    def _ch(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = rgba[:3]
+    return 0.2126 * _ch(r) + 0.7152 * _ch(g) + 0.0722 * _ch(b)
+
+
+def _contrast(a, b):
+    la, lb = _rel_luminance(a), _rel_luminance(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def with_contrast(rgb, bg, floor: float = 3.0) -> tuple[float, float, float]:
+    """rgb, or as close to it as reaches floor:1 (WCAG) on bg: the same hue and saturation, lighter on a dark bg and
+    darker on a light one."""
+    if _contrast(rgb, bg) >= floor:
+        return tuple(rgb[:3])
+    hue, lightness, saturation = colorsys.rgb_to_hls(*rgb[:3])
+    near, far = lightness, (1.0 if _contrast((1.0, 1.0, 1.0), bg) > _contrast((0.0, 0.0, 0.0), bg) else 0.0)
+    for _ in range(24):  # luminance follows lightness, so halving the gap finds the nearest that reads
+        mid = (near + far) / 2
+        if _contrast(colorsys.hls_to_rgb(hue, mid, saturation), bg) >= floor:
+            far = mid
+        else:
+            near = mid
+    return colorsys.hls_to_rgb(hue, far, saturation)
+
+
 # ── Theme palettes ───────────────────────────────────────────────────
 
 # Metric colors are shared across all themes
@@ -97,10 +128,13 @@ _METRICS = {
     "MEDITATION": (0.35, 0.80, 0.85, 1.0),
     "CUSTOM": (0.90, 0.45, 0.75, 1.0),
     "CUSTOM2": (1.0, 0.50, 0.0, 1.0),
-    "CUSTOM3": (0.40, 0.75, 0.95, 1.0),
+    "CUSTOM3": (0.0, 0.08, 0.60, 1.0),
     "MED_SCORE": (0.30, 0.60, 0.95, 1.0),
-    "WARM2": (0.95, 0.50, 0.55, 1.0),
-    "WARM3": (0.75, 0.55, 0.90, 1.0),
+    # A program's custom-formula lines: picked, as CUSTOM3, to stay apart from every other line in every theme once
+    # drawn readable (test_design_rules.py, ui-design.md rule 4).
+    "PROGRAM": (0.80, 0.0, 0.32, 1.0),
+    "PROGRAM2": (0.46, 0.24, 0.14, 1.0),
+    "PROGRAM3": (0.32, 0.60, 0.0, 1.0),
     "THRESHOLD_LINE": (0.90, 0.30, 0.90, 0.7),
     "STATE_FOCUS": (0.30, 0.85, 0.50, 1.0),
     "STATE_SUBTLE": (0.85, 0.85, 0.30, 1.0),
@@ -206,11 +240,30 @@ _LIGHT_GREEN = {
 
 DEFAULT_THEME = "Dark Blue"
 
+TEXT_FLOOR = 4.5  # WCAG's contrast for body text (ui-design.md, rule 2)
+# The surfaces text and lines are drawn on, and the roles drawn on them as text or a line: a palette gives such a role
+# its hue, and its theme draws it as near that as reads at TEXT_FLOOR on every surface, darker on a light theme.
+_SURFACES = ("BG", "BG_CARD", "BG_INPUT", "GRAPH_BG")
+_ON_SURFACES = (*(role for role in _METRICS if role != "THRESHOLD_LINE"),
+                "TEXT_MUTED", "PRIMARY", "ACCENT", "WARM", "DANGER", "DEVICE_IDLE", "STATE_NEUTRAL")
+
+
+def _readable(palette: dict) -> dict:
+    """The palette with each role drawn on its surfaces brought to TEXT_FLOOR on all of them."""
+    readable = dict(palette)
+    for role in _ON_SURFACES:
+        rgb = palette[role][:3]
+        for surface in _SURFACES:  # each one moves it further from every surface, so it reads on those before too
+            rgb = with_contrast(rgb, palette[surface], TEXT_FLOOR)
+        readable[role] = (*rgb, palette[role][3])
+    return readable
+
+
 THEMES = {
-    "Dark Blue": _DARK_BLUE,
-    "Dark Green": _DARK_GREEN,
-    "Light Cream": _LIGHT_CREAM,
-    "Light Green": _LIGHT_GREEN,
+    "Dark Blue": _readable(_DARK_BLUE),
+    "Dark Green": _readable(_DARK_GREEN),
+    "Light Cream": _readable(_LIGHT_CREAM),
+    "Light Green": _readable(_LIGHT_GREEN),
 }
 
 
@@ -505,10 +558,7 @@ class S:
     GAP_SM = dp(4)        # compact spacing
     GAP_LG = dp(16)       # section spacing
 
-    ROW_H = dp(42)        # standard interactive row height
-    ROW_SM = dp(32)       # compact row
-    BTN_H = dp(44)        # button height
-    NAV_H = dp(46)        # top nav bar height
+    TOUCH = dp(48)        # a control's least size each way, Android's touch target (ui-design.md, rule 3)
     RADIUS = 8            # corner radius (raw px, used in RoundedRectangle)
 
 
@@ -610,13 +660,36 @@ def message_label(padding_y: float, **kwargs) -> ThemedLabel:
     return label
 
 
-class ThemedTextInput(ThemedMixin, TextInput):
+class TouchTarget:
+    """Mixed in ahead of a control's Kivy class: at least S.TOUCH each way, rule 3 of ui-design.md. A size given by
+    hand is raised to it; a hint's share holds it through size_hint_min, which a layout honours only along its own
+    direction: a row of controls is made S.TOUCH tall, which test_design_rules.py checks."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("size_hint_min", (S.TOUCH, S.TOUCH))
+        super().__init__(**kwargs)
+        self.bind(size=self._hold_floor, size_hint=self._hold_floor)
+        self._hold_floor()
+
+    def _hold_floor(self, *_args) -> None:
+        if self.size_hint_x is None and self.width < S.TOUCH:
+            self.width = S.TOUCH
+        if self.size_hint_y is None and self.height < S.TOUCH:
+            self.height = S.TOUCH
+
+
+class TouchSlider(TouchTarget, Slider):
+    """Kivy's Slider held to the touch floor."""
+
+
+class ThemedTextInput(TouchTarget, ThemedMixin, TextInput):
     """The app's TextInput: the theme's input colours by default, following theme switches."""
 
     def __init__(self, **kwargs):
         kwargs.setdefault("foreground_color", C.TEXT)
         kwargs.setdefault("background_color", C.BG_INPUT)
         kwargs.setdefault("cursor_color", C.PRIMARY)
+        kwargs.setdefault("hint_text_color", C.TEXT_MUTED)  # Kivy's grey reads under 4.5:1 on every theme's field
         kwargs.setdefault("font_size", F.px(15))  # Kivy's own default size, at the text size in use
         super().__init__(**kwargs)
 
@@ -662,43 +735,23 @@ _FG_LIGHT = [0.96, 0.96, 0.98, 1]   # near-white glyph for dark backgrounds
 _FG_DARK = [0.13, 0.13, 0.16, 1]    # near-black glyph for light backgrounds
 
 
-def _rel_luminance(rgba):
-    def _ch(c):
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-    r, g, b = rgba[:3]
-    return 0.2126 * _ch(r) + 0.7152 * _ch(g) + 0.0722 * _ch(b)
-
-
-def _contrast(a, b):
-    la, lb = _rel_luminance(a), _rel_luminance(b)
-    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+_FG_WHITE, _FG_BLACK = [1.0, 1.0, 1.0, 1], [0.0, 0.0, 0.0, 1]  # where a mid-tone fill holds the softer two under it
 
 
 def readable_fg(bg):
-    """Light or dark glyph colour, whichever has the higher WCAG contrast with bg."""
-    return _FG_DARK if _contrast(_FG_DARK, bg) >= _contrast(_FG_LIGHT, bg) else _FG_LIGHT
+    """Light or dark glyph colour, whichever has the higher WCAG contrast with bg: the softer near-white or near-black
+    where it reaches TEXT_FLOOR, else pure white or black."""
+    dark = _contrast(_FG_DARK, bg) >= _contrast(_FG_LIGHT, bg)
+    soft = _FG_DARK if dark else _FG_LIGHT
+    if _contrast(soft, bg) >= TEXT_FLOOR:
+        return soft
+    return _FG_BLACK if dark else _FG_WHITE
 
 
 def dimmed_fg(bg) -> list[float]:
     """A disabled control's glyph on its greyed bg: 60 % of the readable one, legible (~4:1) without reading as live."""
     tgt = readable_fg(bg)
     return [tgt[i] * 0.6 + bg[i] * 0.4 for i in range(3)] + [1]
-
-
-def with_contrast(rgb, bg, floor: float = 3.0) -> tuple[float, float, float]:
-    """rgb, or as close to it as reaches floor:1 (WCAG) on bg: the same hue and saturation, lighter on a dark bg and
-    darker on a light one."""
-    if _contrast(rgb, bg) >= floor:
-        return tuple(rgb[:3])
-    hue, lightness, saturation = colorsys.rgb_to_hls(*rgb[:3])
-    near, far = lightness, (1.0 if _contrast((1.0, 1.0, 1.0), bg) > _contrast((0.0, 0.0, 0.0), bg) else 0.0)
-    for _ in range(24):  # luminance follows lightness, so halving the gap finds the nearest that reads
-        mid = (near + far) / 2
-        if _contrast(colorsys.hls_to_rgb(hue, mid, saturation), bg) >= floor:
-            far = mid
-        else:
-            near = mid
-    return colorsys.hls_to_rgb(hue, far, saturation)
 
 
 def fill_background(widget, color: ThemeColor) -> None:

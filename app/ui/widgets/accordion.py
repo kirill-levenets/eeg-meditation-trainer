@@ -3,7 +3,6 @@
 from functools import partial
 
 from kivy.clock import Clock
-from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 
@@ -83,7 +82,7 @@ class _AccordionSection(BoxLayout):
             bg_color=C.BG_CARD,
             text_color=C.TEXT_SECONDARY,
             font_size=F.H3,
-            height=dp(38),
+            height=S.TOUCH,
             bold=True,
         )
         self._header.bind(on_release=self._toggle)
@@ -95,7 +94,7 @@ class _AccordionSection(BoxLayout):
             orientation="vertical",
             size_hint_y=None,
             spacing=S.GAP,
-            padding=[S.GAP_SM, S.GAP_SM],
+            padding=[S.GAP_SM, S.GAP],  # its controls a finger's room from the headers (ui-design.md, rule 3)
         )
         self._content.bind(minimum_height=self._content.setter("height"))
         if not collapsed:

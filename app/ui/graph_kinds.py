@@ -36,9 +36,9 @@ METRICS_COLORS = {
     "custom_formula_3": C.CUSTOM3,
     # Live lines for a program's custom-formula segments (hidden until a program
     # with custom segments runs); one per distinct custom formula, labels track them.
-    "program_formula": C.WARM,
-    "program_formula_2": C.WARM2,
-    "program_formula_3": C.WARM3,
+    "program_formula": C.PROGRAM,
+    "program_formula_2": C.PROGRAM2,
+    "program_formula_3": C.PROGRAM3,
 }
 
 METRICS_SCALES = {

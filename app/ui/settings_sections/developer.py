@@ -3,9 +3,8 @@
 import threading
 
 from kivy.clock import Clock
-from kivy.metrics import dp
 
-from app.ui.theme import C, F, ThemedLabel, fit_height_to_text
+from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_text
 from app.ui.widgets.styled_button import StyledButton
 
 
@@ -38,6 +37,6 @@ class DeveloperSection:
         fit_height_to_text(desc)
         section.add_widget(desc)
         for text, crash in CRASHES:
-            btn = StyledButton(text=text, font_size=F.BODY, bg_color=C.DANGER, size_hint_y=None, height=dp(36))
+            btn = StyledButton(text=text, font_size=F.BODY, bg_color=C.DANGER, size_hint_y=None, height=S.TOUCH)
             btn.bind(on_release=crash)
             section.add_widget(btn)

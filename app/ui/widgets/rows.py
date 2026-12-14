@@ -15,11 +15,13 @@ class RenameRow(BoxLayout):
     """The inline name editor under a list's row: a field and Save (or Enter) calling `on_save`; its owner places it.
     `max_length` stops the field there while typing."""
 
+    HEIGHT = S.TOUCH + S.GAP + S.GAP_SM  # its controls at the touch floor, a finger's room under the row it edits
+
     def __init__(self, on_save: Callable[[], None], max_length: int = 0, **kwargs) -> None:
         kwargs.setdefault("size_hint_y", None)
-        kwargs.setdefault("height", dp(40))
-        kwargs.setdefault("spacing", S.GAP_SM)
-        kwargs.setdefault("padding", [0, dp(2)])
+        kwargs.setdefault("height", self.HEIGHT)
+        kwargs.setdefault("spacing", S.GAP)
+        kwargs.setdefault("padding", [0, S.GAP, 0, S.GAP_SM])
         super().__init__(**kwargs)
         self.input = CenteredTextInput(font_size=F.BODY, foreground_color=C.TEXT, background_color=C.BG_INPUT,
                                        cursor_color=C.PRIMARY, multiline=False, write_tab=False, size_hint_x=1,
@@ -69,7 +71,7 @@ class PresetRow(BoxLayout):
 
     def __init__(self, values=None, items=None, callback=None, fmt="{}", cells: int | None = None, **kwargs):
         kwargs.setdefault("size_hint_y", None)
-        kwargs.setdefault("height", dp(28))
+        kwargs.setdefault("height", S.TOUCH)
         kwargs.setdefault("spacing", S.GAP_SM)
         super().__init__(**kwargs)
 
@@ -93,7 +95,6 @@ class PresetRow(BoxLayout):
                 bg_color=self._default_bg,
                 text_color=self._default_text,
                 font_size=F.TINY,
-                height=dp(26),
                 bold=False,
             )
             btn._preset_value = value

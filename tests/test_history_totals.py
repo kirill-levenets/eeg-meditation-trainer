@@ -9,11 +9,12 @@ from kivy.base import EventLoop
 from kivy.core.window import Window
 from kivy.metrics import dp
 from kivy.tests.common import UnitTestTouch
+from kivy.uix.boxlayout import BoxLayout
 
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections import chart_area, common
 from app.ui.hooks import wire
-from app.ui.theme import Icons
+from app.ui.theme import F, Icons, S
 from app.ui.widgets import folds, styled_button
 
 TODAY = datetime.date(2026, 10, 7)  # a Wednesday
@@ -223,3 +224,49 @@ def test_resuming_onto_history_moves_today_on(fresh_app, monkeypatch):
 def test_the_chevron_sits_right_after_the_title(history):
     title, chevron = history._title_row.children[-1], history._btn_collapse  # the row starts with the title
     assert title.width == title.texture_size[0] and 0 <= chevron.x - title.right <= dp(8)  # not pushed to the far side
+
+
+def _settled(h: HistoryScreen) -> None:
+    for _ in range(4):
+        EventLoop.idle()
+    h.chart_area.do_layout()
+
+
+def test_from_the_width_it_goes_sideways_at_the_heatmap_keeps_its_smallest_cells_beside_the_table(history):
+    area = history.chart_area
+    area.parent.remove_widget(area)  # on a page as wide as the switch, the page's padding at either side
+    page = BoxLayout(size_hint=(None, None), size=(area._TOTALS_BESIDE_FROM, dp(900)), padding=S.PAGE_PAD)
+    page.add_widget(area)
+    Window.add_widget(page)
+    try:
+        area.place_for(page.width)
+        _settled(history)
+        page.do_layout()
+        heatmap = area._heatmap
+        assert area._totals.parent is area._side_col
+        assert heatmap.width >= heatmap.LEFT_MARGIN + heatmap.WEEKS_VISIBLE * (heatmap.CELL_SIZE + heatmap.CELL_GAP) - 0.5
+    finally:
+        Window.remove_widget(page)
+
+
+def test_sideways_the_chart_row_grows_with_the_table_at_a_larger_text_size(history):
+    h, area = history, history.chart_area
+    h._root.width = dp(900)
+    _settled(h)
+    start = F.SCALE
+    try:
+        F.set_scale(2.0)
+        _settled(h)
+        assert area._graph_row.height >= area._PERIOD_H + area._totals.height - 0.5
+    finally:
+        F.set_scale(start)
+
+
+def test_the_tables_rows_keep_room_between_their_texts(history):
+    rows = history.chart_area._totals_rows
+    _settled(history)
+    for upper, lower in zip(rows, rows[1:]):
+        for top_cell, low_cell in zip(upper, lower):
+            text_bottom = top_cell.center_y - top_cell.texture_size[1] / 2
+            text_top = low_cell.center_y + low_cell.texture_size[1] / 2
+            assert text_bottom - text_top >= history.chart_area._TOTALS_ROW_GAP - 0.5

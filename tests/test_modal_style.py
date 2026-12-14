@@ -20,7 +20,18 @@ from app.ui.diary_screen import DiaryScreen
 from app.ui.history_screen import HistoryScreen
 from app.ui.live_session import LiveSessionScreen
 from app.ui.settings_screen import SettingsScreen
-from app.ui.theme import _FG_DARK, _FG_LIGHT, THEMES, C, Card, ThemedColor, ThemedLabel, _contrast
+from app.ui.theme import (
+    _FG_DARK,
+    _FG_LIGHT,
+    TEXT_FLOOR,
+    THEMES,
+    C,
+    Card,
+    ThemedColor,
+    ThemedLabel,
+    _contrast,
+    readable_fg,
+)
 from app.ui.widgets.popups import ModalPanel, ThemedPopup, make_message_popup, make_scroll_popup
 from app.ui.widgets.styled_button import StyledButton
 from tests._app import on_window
@@ -192,7 +203,7 @@ def test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar(end_ca
     assert len(screen.end_card._stats.rows) == 6
     panel = next(w for w in screen.end_card.walk(restrict=True) if isinstance(w, ModalPanel))
     pad = screen.end_card.padding
-    assert panel.height + pad[1] + pad[3] <= dp(360) - S.NAV_H, panel.height
+    assert panel.height + pad[1] + pad[3] <= dp(360) - S.TOUCH, panel.height
 
 
 def _win(widget) -> tuple[float, float, float, float]:
@@ -219,13 +230,15 @@ def test_the_end_cards_title_names_the_session(end_card, size, name, title):
     assert screen.end_card._stats_card.children == [box for (box,), _l, _v in screen.end_card._stats._pool[:6]][::-1]
 
 
-@pytest.mark.parametrize("size, lines", [(_LANDSCAPE, 1), (_PORTRAIT, 2)])
-def test_a_long_name_is_cut_to_its_line(end_card, size, lines):
-    screen = end_card(size, title="2026-10-05 07:15 - " + "Evening sit by the lake after a long day at work, " * 3)
+@pytest.mark.parametrize("size", [_LANDSCAPE, _PORTRAIT])
+def test_a_long_name_wraps_whole_in_its_title(end_card, size):
+    name = "2026-10-05 07:15 - " + "Evening sit by the lake after a long day at work, " * 3
+    screen = end_card(size, title=name)
     title = screen.end_card._title
-    shown = title.text.split("\n")
-    assert len(shown) == lines and shown[-1].endswith("\u2026")
-    assert all(_text_width(line, title) <= title.width for line in shown)
+    assert title.text.endswith(name) and title.text.count("\n") <= 1  # whole, on lines of its own only as it wraps
+    width, height = title.texture_size
+    assert _text_width(title.text.split("\n")[-1], title) > title.width  # one line wouldn't hold it
+    assert width <= title.width + 1 and height > 2 * title.font_size and title.height >= height
 
 
 def test_the_end_cards_title_follows_the_width_and_the_session(end_card):
@@ -331,23 +344,23 @@ def test_a_toast_raised_while_the_app_is_leaving_is_the_native_one(fresh_app, mo
     assert list(Window.children) == before
 
 
-def _best_glyph_contrast(fill) -> float:
-    return max(_contrast(_FG_DARK, fill), _contrast(_FG_LIGHT, fill))
+def _auto_glyph_contrast(fill) -> float:
+    """The contrast of the glyph the theme picks for the fill (AUTO)."""
+    return _contrast(readable_fg(fill), fill)
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
 def test_a_selected_button_glyph_is_auto_and_readable_on_its_fill(theme):
     # "Selected" is an accent fill with AUTO glyph colour (text_color=None); C.TEXT on a bright fill was 1.5-2:1.
-    # AUTO is the better of the two glyphs; the palette's mid-tone fills cap that at ~3.9:1 (bold labels need 3:1).
+    # AUTO reaches body text's floor on every fill: near-white or near-black, or pure white or black on a mid-tone one.
     C.set_theme(theme)
     btn = StyledButton(text="Metrics", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY)
     for fill in (C.PRIMARY, C.ACCENT, C.PRIMARY_DIM, C.SHAMATHA):
         btn.bg_color = fill
         btn.text_color = None
-        cr = _contrast(btn.text_color, fill)
-        assert cr == pytest.approx(_best_glyph_contrast(fill)) and cr >= 3, fill.role
+        assert _contrast(btn.text_color, fill) >= TEXT_FLOOR, fill.role
     btn.bg_color = C.BG_CARD
-    assert _contrast(btn.text_color, C.BG_CARD) == pytest.approx(_best_glyph_contrast(C.BG_CARD))  # still AUTO
+    assert list(btn.text_color) in (_FG_DARK, _FG_LIGHT)  # still AUTO, the softer glyph where it reads
     btn.text_color = C.TEXT_SECONDARY
     btn.bg_color = C.PRIMARY
     assert tuple(btn.text_color) == tuple(C.TEXT_SECONDARY)  # an explicit colour stays
@@ -361,7 +374,7 @@ def test_the_app_selected_states_are_readable(theme, screens):
     live.graphs.show_view("metrics")
     hist.chart_area.set_view_mode("bars")
     for btn in (live.graphs.toggle.buttons["metrics"], hist.chart_area._toggle_col.buttons["bars"], sett.theme._toggle.buttons[theme]):
-        assert _contrast(btn.text_color, btn.bg_color) == pytest.approx(_best_glyph_contrast(btn.bg_color)), btn.text
+        assert _contrast(btn.text_color, btn.bg_color) == pytest.approx(_auto_glyph_contrast(btn.bg_color)), btn.text
 
 
 
@@ -372,11 +385,12 @@ def test_starts_timer_part_draws_its_text_as_start_does(theme, screens):
     live = screens(LiveSessionScreen)
     pill, start = live.controls.duration.button, live.controls.start
     try:
-        for disabled in (False, True):
-            pill.disabled = start.disabled = disabled
-            _pump()
-            for label in (pill._text_label, pill._chevron_label):
-                assert list(label.color) == pytest.approx(list(start._label.color)), (disabled, label.text)
+        with on_window(live):  # as the app shows it: a theme change reaches a screen as it is attached
+            for disabled in (False, True):
+                pill.disabled = start.disabled = disabled
+                _pump()
+                for label in (pill._text_label, pill._chevron_label):
+                    assert list(label.color) == pytest.approx(list(start._label.color)), (disabled, label.text)
     finally:
         pill.disabled = start.disabled = False
 
@@ -399,8 +413,9 @@ def test_a_list_popup_is_as_tall_as_its_rows_capped():
             StyledButton(text="b", height=dp(30)), ThemedLabel(text="none", size_hint_y=None, height=0)]
     footer = StyledButton(text="Close")
     popup = make_scroll_popup("List", rows, footer=footer)
-    assert rows[3].height == dp(44)  # a row that brings no height
-    assert popup.height == pytest.approx(dp(100) + rows[1].height + dp(30) + dp(44) + footer.height + 5 * S.GAP_SM
+    assert rows[3].height == S.TOUCH  # a row that brings no height
+    assert rows[2].height == S.TOUCH  # a control under the touch floor is raised to it
+    assert popup.height == pytest.approx(dp(100) + rows[1].height + S.TOUCH + S.TOUCH + footer.height + 5 * S.GAP_SM
                                          + dp(90))
     tall = make_scroll_popup("List", [StyledButton(text=str(i)) for i in range(40)])
     assert tall.height == pytest.approx(Window.height * POPUP_MAX_HEIGHT)  # the list scrolls
@@ -439,7 +454,7 @@ def _accent_buttons_with_unreadable_text(root) -> list[str]:
         fill = w._get_bg()
         if tuple(round(x, 3) for x in fill[:3]) in neutral:
             continue
-        if _contrast(w.text_color, fill) < _best_glyph_contrast(fill) - 0.01:
+        if _contrast(w.text_color, fill) < _auto_glyph_contrast(fill) - 0.01:
             bad.append(f"{w.text or w.icon!r} {_contrast(w.text_color, fill):.1f}:1")
     return bad
 
@@ -666,7 +681,7 @@ def test_the_marker_hotkey_capture_state_is_readable(theme, screens):
     btn = s.display._marker_hotkey_btn
     s.display._on_marker_hotkey_pressed()
     try:
-        assert _contrast(btn.text_color, btn.bg_color) == pytest.approx(_best_glyph_contrast(btn.bg_color))
+        assert _contrast(btn.text_color, btn.bg_color) == pytest.approx(_auto_glyph_contrast(btn.bg_color))
     finally:
         s.display._on_hotkey_capture(Window, 109, 0, "m", [])
     assert tuple(btn.text_color) == tuple(C.PRIMARY)  # back to its resting colour

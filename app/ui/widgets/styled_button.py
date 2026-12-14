@@ -15,6 +15,7 @@ from app.ui.theme import (
     F,
     S,
     ThemedMixin,
+    TouchTarget,
     dimmed_fg,
     readable_fg,
     text_fills_box,
@@ -25,7 +26,7 @@ from app.ui.theme import (
 _SPARE = dp(1)  # each side's spare beyond the text: a text that just fits wraps on some screens
 
 
-class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
+class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
     """Rounded button with press color shift. Replaces default Kivy Button.
 
     Usage:
@@ -48,7 +49,8 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
 
     def __init__(self, **kwargs):
         kwargs.setdefault("size_hint_y", None)
-        kwargs.setdefault("height", S.BTN_H)
+        if "size" not in kwargs:  # Kivy sets a height given beside it after it
+            kwargs.setdefault("height", S.TOUCH)
         kwargs.setdefault("bg_color", C.PRIMARY)
         kwargs.setdefault("font_size", F.BODY)
         vertical = kwargs.pop("vertical", False)

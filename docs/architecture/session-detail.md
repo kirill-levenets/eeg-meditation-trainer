@@ -12,7 +12,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   **Labels** (#161) are `.labels`, a `LabelChips` (`detail_sections/label_chips.py`, a `StackLayout` that wraps) placed by `SessionNotes` between the notes and the mood:
   a chip per label the session carries, from the row History gave it (`session["labels"]`), then an outlined "+ Label"; each chip is cut to the row's width (`fit_to_width`) and they are laid out again at a width or text size change.
   Any chip fires `on_edit`, which the app wires to `LabelsFlow.label_session(session_id)`: the label list for that one session, where a change is written at once, so the labels are not part of the notes' snapshot or Save Notes.
-  Opened from History (`show_session(session)`, a set's `show_set`, [below](#set-detail)) or from its set's detail, with a back button and the profile's badge in its top row (`profile_badge.top_row`), titled by `session_title` like its row (one line, cut with an ellipsis).
+  Opened from History (`show_session(session)`, a set's `show_set`, [below](#set-detail)) or from its set's detail, with a back button and the profile's badge in its top row (`profile_badge.top_row`), titled by `session_title` like its row (wrapped where it is longer than the screen is wide).
   Its stats grid (`StatRows.show`, as the end card's) is Duration, the `session_score_rows` rows, Time Above Threshold, Longest Streak and Mood Rating;
   the one average it shows is the scored metric's (Avg Shamatha for a session that saved no metric).
   Avg Meditation, Avg Shamatha and Time Shamatha ≥ 90 aren't on the cards but are still stored; the calendar uses Avg Shamatha.
@@ -64,7 +64,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the panel's fill step runs last, so it can keep the metrics graph's recorded line (`threshold_steps`, a read accessor), which Reset puts back.
   A slider's range covers its segment's values and recorded targets (a formula can go below 0 or past 180); the graph draws a threshold outside its 0–scale range on its floor or ceiling, as it draws such values.
   A session it can't rescore gets a message in place of the controls ("This session can't be replayed."), as do the open ("Loading…") and a failed load;
-  the line under the title ("Recorded at <targets> · nothing is saved", or for a program "Each segment starts at its recorded target · nothing is saved") goes with the controls.
+  the line under the title ("Recorded at <targets> · nothing is saved", or for a program "Each segment starts at its recorded target · nothing is saved") goes with the controls; it and the segments' lines wrap at the screen's width.
   Reset, in the always-attached header, is enabled only while a control is moved;
   every message state clears the session from the panel (and its segment controls: a late value from one is ignored) and disables it, so Reset while the next session loads can't put the last one's line on its graph.
   The chevron right after the title (`_btn_collapse`, History's `folds.FoldChevron`) folds the body away, detached, with Reset left in the header:

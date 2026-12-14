@@ -14,6 +14,7 @@ from app.ui.settings_sections.common import (
     open_sound_picker,
     open_source_picker,
     saved_formula_label,
+    saved_list_box,
     saved_program_label,
 )
 from app.ui.theme import C, CenteredTextInput, F, Icons, S, ThemedLabel, fit_height_to_text, text_fills_box
@@ -75,7 +76,7 @@ class SegmentRow:
         self.formula = segment.get("formula", "shamatha_score")
         self.end_cue = segment.get("end_sound")
         self.feedback = segment.get("feedback_sound") or ""
-        self.box = BoxLayout(size_hint_y=None, height=dp(36), spacing=S.GAP_SM)
+        self.box = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         font = F.capped(F.SMALL)  # six fixed columns across a phone
         minutes_w, formula_w, target_w, cue_w, feedback_w, delete_w = (width for _header, width in _COLUMNS)
         self.minutes_input = self._number_cell(segment.get("minutes", 10), font, minutes_w)
@@ -83,8 +84,7 @@ class SegmentRow:
         self.target_input = self._number_cell(segment.get("target", 50), font, target_w)
         self.end_cue_button = self._picker_cell(end_cue_label(self.end_cue), font, cue_w, self._pick_end_cue)
         self.feedback_button = self._picker_cell(feedback_label(self.feedback), font, feedback_w, self._pick_feedback)
-        delete = StyledButton(text="X", font_size=font, bg_color=C.BG_CARD, text_color=C.DANGER, size_hint_x=delete_w,
-                              size_hint_y=None, height=dp(36))
+        delete = StyledButton(text="X", font_size=font, bg_color=C.BG_CARD, text_color=C.DANGER, size_hint_x=delete_w)
         delete.bind(on_release=lambda *_a: editor.remove(self))
         self.box.add_widget(delete)
 
@@ -96,8 +96,7 @@ class SegmentRow:
         return cell
 
     def _picker_cell(self, text: str, font, width: float, pick: Callable[[], None]) -> StyledButton:
-        cell = StyledButton(text=text, font_size=font, bg_color=C.BG_CARD, text_color=C.TEXT, size_hint_x=width,
-                            size_hint_y=None, height=dp(36))
+        cell = StyledButton(text=text, font_size=font, bg_color=C.BG_CARD, text_color=C.TEXT, size_hint_x=width)
         cell.bind(on_release=lambda *_a: pick())
         self.box.add_widget(cell)
         return cell
@@ -122,15 +121,15 @@ class SegmentRow:
         """A built-in metric or any saved formula, read when the picker opens."""
         rows = []
         for key, label in PROGRAM_BUILTIN_FORMULAS:
-            btn = StyledButton(text=label, font_size=F.BODY, bg_color=C.BG_CARD, text_color=C.TEXT, height=dp(40))
+            btn = StyledButton(text=label, font_size=F.BODY, bg_color=C.BG_CARD, text_color=C.TEXT, height=S.TOUCH)
             btn.bind(on_release=lambda *_a, k=key: choose(k))
             rows.append(btn)
         for i, entry in enumerate(self._editor.saved_formulas()):
             name = saved_formula_label(i, entry)
-            btn = StyledButton(text=name, font_size=F.BODY, bg_color=C.PRIMARY_DIM, height=dp(40))
+            btn = StyledButton(text=name, font_size=F.BODY, bg_color=C.PRIMARY_DIM, height=S.TOUCH)
             btn.bind(on_release=lambda *_a, n=name, f=entry.get("formula", ""): choose({"name": n, "formula": f}))
             rows.append(btn)
-        cancel = cancel_button(font_size=F.BODY, height=dp(40))
+        cancel = cancel_button(font_size=F.BODY, height=S.TOUCH)
         popup = make_scroll_popup("Choose metric / formula", rows, footer=cancel)
         cancel.bind(on_release=lambda *_a: popup.dismiss())
 
@@ -178,7 +177,7 @@ class ProgramEditor:
         self.rows: list[SegmentRow] = []
         self._showing = False
         # Its height tracks rows added after the fold opened (see the accordion's height note).
-        self.box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP_SM)
+        self.box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
         self.box.bind(minimum_height=self.box.setter("height"))
         intro = ThemedLabel(text=_INTRO, font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_y=None, halign="left",
                             valign="top")
@@ -187,17 +186,17 @@ class ProgramEditor:
         self._loaded_label = self._line("Loaded: (unsaved)", color=C.PRIMARY, bold=True)
         self.box.add_widget(_column_header())
         # Segment 1 at the top; a new one appends at the bottom, above the total.
-        self._segments_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP_SM)
+        self._segments_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
         self._segments_box.bind(minimum_height=self._segments_box.setter("height"))
         self.box.add_widget(self._segments_box)
         self._total_label = self._line("Total: 0 min", color=C.TEXT, bold=True)
         add = StyledButton(text="+ Add Segment", font_size=F.SMALL, bg_color=C.PRIMARY_DIM, size_hint_y=None,
-                           height=dp(34))
+                           height=S.TOUCH)
         add.bind(on_release=lambda *_a: self.add_segment())
         self.box.add_widget(add)
         self.box.add_widget(self._save_row())
         self._line("Saved Programs:", color=C.TEXT_SECONDARY)
-        self._saved_box = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(0), spacing=dp(2))
+        self._saved_box = saved_list_box()
         self.box.add_widget(self._saved_box)
 
     def _line(self, text: str, **style) -> ThemedLabel:
@@ -208,11 +207,10 @@ class ProgramEditor:
         return label
 
     def _save_row(self) -> BoxLayout:
-        row = BoxLayout(size_hint_y=None, height=dp(36), spacing=S.GAP_SM)
+        row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         self._name_input = CenteredTextInput(text="", hint_text="program name", multiline=False, font_size=F.SMALL,
                                              foreground_color=C.TEXT, background_color=C.BG_INPUT, size_hint_x=0.7)
-        self._save_button = StyledButton(text="Save", font_size=F.SMALL, bg_color=C.ACCENT, size_hint_x=0.3,
-                                         size_hint_y=None, height=dp(36))
+        self._save_button = StyledButton(text="Save", font_size=F.SMALL, bg_color=C.ACCENT, size_hint_x=0.3)
         self._save_button.bind(on_release=self._on_save_pressed)
         row.add_widget(self._name_input)
         row.add_widget(self._save_button)

@@ -74,6 +74,7 @@ def _session_states(screen):
 def _history_states(screen):
     yield "", lambda: screen.load_sessions(
         [_member(i, f"2026-10-0{i} 07:30", avg_score=60.0 + 10 * i, avg_shamatha=60.0 + 10 * i) for i in (1, 2, 3)])
+    yield " a row renamed", lambda: screen.session_list._toggle_rename(2)
     yield " select mode", lambda: (screen.set_select_mode(True), screen._update_selection_buttons(12))
     yield " rows ticked", lambda: screen.session_list.toggle({1, 2})
     yield " a day picked", lambda: (screen.set_select_mode(False), screen._on_day_tap("2026-10-03"))
@@ -95,9 +96,13 @@ def _settings_states(screen):
         screen.device._device_section.open())
     yield " pick prompt", lambda: screen.device.focus_device_section(PICK)
     yield " headsets, one connected", lambda: _headsets(screen.device)
+    yield " a headset renamed", lambda: screen.device._toggle_device_rename("00:00:00:00:00:02")
     yield " formula statuses", lambda: (screen.formulas.slots[0].show_status(FORMULA_STATUSES[0]),
                                         screen.formulas.slots[1].show_status(FORMULA_STATUSES[1], is_error=True),
                                         _open(screen, "Custom Formula"))
+    yield " saved formulas", lambda: (screen.formulas.show_saved(SAVED_FORMULAS), _open(screen, "Custom Formula"))
+    yield " saved programs", lambda: (screen.timer.show_mode("program"), screen.timer.editor.show(PROGRAM, ""),
+                                      screen.timer.editor.show_saved(SAVED_PROGRAMS), _open(screen, "Timer / Program"))
     yield " backup status", lambda: (screen.backup.show_status("Backup saved"), _open(screen, "Data Backup"))
     yield " taken name", lambda: (screen.profile.picker.show_duplicate_error(2, LONG_NAME), _open(screen, "User Profile"))
 
@@ -118,6 +123,8 @@ def _headsets(device):
     device._device_section.open()
 
 
+SAVED_FORMULAS = [{"name": "Alpha calm", "formula": "alpha1 / (beta1 + 1)"}, {"name": "", "formula": "theta1 * 2"}]
+SAVED_PROGRAMS = [{"name": "Morning sit", "segments": []}, {"name": "Evening wind-down", "segments": []}]
 PROGRAM = [{"minutes": 10, "formula": "shamatha_score", "target": 60, "end_sound": "warble"},
            {"minutes": 15, "formula": {"name": "Alpha calm", "formula": "alpha1 / (beta1 + 1)"}, "target": 70}]
 
@@ -158,9 +165,16 @@ def _label_list():
     """The label list's content, out of its popup: marks, a long name, the new label's entry."""
     rows = [PickerRow(1, "Morning", "Morning", ALL), PickerRow(2, "After coffee", "After coffee", SOME),
             PickerRow(3, "A label with rather a long name", "A label with rather a long name")]
-    content = LabelPicker("Label 12 sessions", rows, new_entry=True).popup.content
+    picker = LabelPicker("Label 12 sessions", rows, new_entry=True)
+    content = picker.popup.content
     content.parent.remove_widget(content)
+    content.picker = picker  # its states reach the picker's rename through it
     return content
+
+
+def _label_list_states(content):
+    yield "", None
+    yield " a label renamed", lambda: content.picker._start_rename(2)
 
 
 FORMULA_STATUSES = ("Formula active", f"Error: {compile_formula('alpah1')[1]}")
@@ -176,6 +190,11 @@ SHOWS = {
                                          "Mode: Real Device"),
     "settings formula statuses": FORMULA_STATUSES,
     "settings backup status": ("Backup saved",),
+    "settings saved formulas": ("Alpha calm", "theta1 * 2"),
+    "settings saved programs": ("Morning sit", "Evening wind-down"),
+    "settings a headset renamed": ("Save",),
+    "history a row renamed": ("Save",),
+    "label list a label renamed": ("Save",),
     "session detail": ("Mood Rating",),
     "session detail a set": ("Band Power (whole set)",),
 }
@@ -189,7 +208,7 @@ VIEWS = [
     ("bottom nav", lambda: BottomNav(tabs=[("Session", "session"), ("History", "history"), ("Settings", "settings")],
                                      callback=lambda *_a: None), _only_state),
     ("crash dialog", lambda: _crash_dialog(True), _only_state),
-    ("label list", _label_list, _only_state),
+    ("label list", _label_list, _label_list_states),
     ("diagnostic dialog", lambda: _crash_dialog(False), _only_state),
 ]
 

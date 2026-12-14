@@ -10,9 +10,11 @@
    Programs…, then press Start
 5. The app auto-detects and connects
 6. Meditate! Audio feedback guides you
-7. When your shamatha score holds at or above
-   your threshold, the status (top right) lights
-   up as a green "SHAMATHA" badge
+7. When the metric that drives the sound holds
+   at or above its target, the status (top right)
+   lights up as a green badge: "SHAMATHA" for the
+   shamatha score, "On target" for another
+   metric; a pause puts it out
 8. Time above threshold (On target in the stats
    row's AVG) and the streak (Streak) count the
    metric that drives the sound (Settings >
@@ -22,7 +24,7 @@
    uses its segments' metrics instead)
 9. Moving the threshold during a session changes
    it once the slider rests for half a second:
-   the sound, the stats and the SHAMATHA badge
+   the sound, the stats and the on-target badge
    follow it, and the graph's dashed line steps
    there. In a program the segments set the
    targets: the threshold is locked until it

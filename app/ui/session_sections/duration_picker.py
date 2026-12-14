@@ -13,6 +13,7 @@ from app.ui.theme import (
     Icons,
     S,
     ThemedLabel,
+    TouchTarget,
     dimmed_fg,
     readable_fg,
     text_fills_box,
@@ -32,10 +33,9 @@ _DURATION_PRESETS = [
     ("2 h", 120),
     ("Free", None),
 ]
-_PRESET_H = dp(44)  # a preset's button
 
 
-class _DurationPickerButton(BoxLayout):
+class _DurationPickerButton(TouchTarget, BoxLayout):
     """Compact 2-row duration picker: text on top, chevron on bottom.
 
     Press feedback via on_touch_down/up; uses a callback for activation.
@@ -89,10 +89,9 @@ class _DurationPickerButton(BoxLayout):
         self._fit_width()
 
     def _fit_width(self, *_args) -> None:
-        """As wide as its text on one line ("105m"), at least 20 dp at the text size in use."""
+        """As wide as its text on one line ("105m"), at least the touch floor."""
         label = self._text_label
-        self.width = max(F.box(20, F.CAPPED_MAX),
-                         text_width(label.text, label.font_size, label.bold, label.font_name) + dp(4))
+        self.width = max(S.TOUCH, text_width(label.text, label.font_size, label.bold, label.font_name) + dp(4))
 
     def set_label(self, text: str, large: bool = False) -> None:
         """Set the button text; `large` bumps the font (used for the program 'P')."""
@@ -149,7 +148,7 @@ class DurationPicker:
         self.button = _DurationPickerButton(
             size_hint_x=None,
             size_hint_y=None,
-            height=S.BTN_H,
+            height=S.TOUCH,
             on_release=self._open_popup,
         )
         self.button.text = "\u221e"  # updated by refresh
@@ -164,8 +163,7 @@ class DurationPicker:
         """A preset's button, filled when it is the duration set (None: no timer)."""
         chosen = minutes == self._timer_minutes if self._timer_enabled else minutes is None
         btn = StyledButton(text=label, bg_color=C.ACCENT if chosen else C.BG_CARD,
-                           text_color=None if chosen else C.TEXT_SECONDARY, bold=chosen, size_hint_y=None,
-                           height=_PRESET_H)
+                           text_color=None if chosen else C.TEXT_SECONDARY, bold=chosen)
         btn.bind(on_release=lambda _b: self._pick_preset(minutes))
         return btn
 
@@ -175,7 +173,7 @@ class DurationPicker:
         free = [(lbl, v) for lbl, v in _DURATION_PRESETS if v is None]
         grid_rows = (len(timed) + 1) // 2  # its height now, for the popup's: its layout gives it a frame later
         grid = GridLayout(cols=2, spacing=S.GAP_SM, size_hint_y=None,
-                          height=grid_rows * _PRESET_H + (grid_rows - 1) * S.GAP_SM)
+                          height=grid_rows * S.TOUCH + (grid_rows - 1) * S.GAP_SM)
         grid.bind(minimum_height=grid.setter("height"))
         for lbl, v in timed:
             grid.add_widget(self._preset_button(lbl, v))
@@ -189,7 +187,7 @@ class DurationPicker:
                   if self._program_name else "Programs…"),
             bg_color=C.PRIMARY_DIM,
             size_hint_y=None,
-            height=dp(44),
+            height=S.TOUCH,
         )
         programs_btn.bind(on_release=lambda *_a: self._open_program_picker())
         rows.append(programs_btn)
@@ -225,11 +223,11 @@ class DurationPicker:
                     bg_color=C.ACCENT if is_current else C.BG_CARD,
                     text_color=None if is_current else C.TEXT_SECONDARY,
                     bold=is_current,
-                    size_hint_y=None, height=dp(44),
+                    size_hint_y=None, height=S.TOUCH,
                 )
                 btn.bind(on_release=lambda _b, idx=i: _pick(idx))
                 rows.append(btn)
-        cancel = cancel_button(size_hint_y=None, height=dp(44))
+        cancel = cancel_button(size_hint_y=None, height=S.TOUCH)
         popup = make_scroll_popup("Choose program", rows, footer=cancel)
         cancel.bind(on_release=lambda *_a: popup.dismiss())
         popup.open()

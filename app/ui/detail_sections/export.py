@@ -3,7 +3,6 @@ Documents/EEGMeditation, since the app can't browse shared storage by path."""
 import os
 from collections.abc import Callable
 
-from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app import android_jni
@@ -26,15 +25,15 @@ def open_export_dialog(file_name: str, on_save: Callable[[str | None, str], None
     else:
         chooser = ThemedFileChooser(path=os.path.expanduser("~"), dirselect=True, filters=["!.*"])
         content.add_widget(chooser)
-    name_row = BoxLayout(size_hint_y=None, height=dp(40), spacing=S.GAP)
+    name_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
     name_row.add_widget(ThemedLabel(text="File name:", font_size=F.BODY, size_hint_x=0.25, color=C.TEXT_SECONDARY))
     name = CenteredTextInput(text=file_name, multiline=False, font_size=F.BODY, size_hint_x=0.75,
                              foreground_color=C.TEXT, background_color=C.BG_INPUT)
     name_row.add_widget(name)
     content.add_widget(name_row)
-    buttons = BoxLayout(size_hint_y=None, height=dp(40), spacing=S.GAP)
-    cancel = cancel_button(height=dp(40))
-    save = StyledButton(text="Save", icon=Icons.CHECK, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, height=dp(40))
+    buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
+    cancel = cancel_button(height=S.TOUCH)
+    save = StyledButton(text="Save", icon=Icons.CHECK, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, height=S.TOUCH)
     buttons.add_widget(cancel)
     buttons.add_widget(save)
     content.add_widget(buttons)

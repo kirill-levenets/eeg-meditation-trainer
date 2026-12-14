@@ -10,6 +10,11 @@ T = TypeVar("T")  # what a tick is scored against or on: a target, a series key
 TICK_SECONDS = 0.5  # the 2 Hz session tick
 
 
+def on_target(value: float, goal: float) -> bool:
+    """A tick counts toward its goal: the time above, the streaks and the on-target sign."""
+    return value >= goal
+
+
 class GoalAccrual:
     """Time at/above a goal and the longest unbroken run, one tick at a time (the live session and recomputes share it)."""
 
@@ -19,7 +24,7 @@ class GoalAccrual:
         self.current_streak = 0.0
 
     def add(self, value: float, goal: float) -> None:
-        if value >= goal:
+        if on_target(value, goal):
             self.time_above += TICK_SECONDS
             self.current_streak += TICK_SECONDS
             self.longest_streak = max(self.longest_streak, self.current_streak)
@@ -67,8 +72,8 @@ def recorded_score(session: dict) -> tuple[str, str, float | None] | None:
 
 def shamatha_transition(active: bool, above: bool, streak: int, enter_ticks: int = 3,
                         exit_ticks: int = 3) -> tuple[bool, int]:
-    """The SHAMATHA pill's debounced crossing -> (active, streak): a partial streak resets the moment the score crosses
-    back, so the pill can't strobe on a single noisy tick at 2 Hz."""
+    """The on-target sign's debounced crossing -> (active, streak): a partial streak resets the moment the score
+    crosses back, so the sign can't strobe on a single noisy tick at 2 Hz."""
     if not active:
         streak = streak + 1 if above else 0
         return (True, 0) if streak >= enter_ticks else (False, streak)

@@ -3,104 +3,10 @@ added but by a decision to leave a rule broken."""
 
 # (text colour, surface, floor): the ratio where it is under the floor, in Dark Blue, Dark Green, Light Cream and Light
 # Green; None where it holds.
-LOW_CONTRAST = {
-    # Muted text: axis values, units, hints under a control, the unpicked tabs.
-    ("TEXT_MUTED", "BG", 3.0): (None, None, 2.58, 2.63),
-    ("TEXT_MUTED", "BG", 4.5): (3.15, 3.02, 2.58, 2.63),
-    ("TEXT_MUTED", "BG_CARD", 4.5): (2.89, 2.78, 2.9, 2.9),
-    ("TEXT_MUTED", "BG_DARK", 3.0): (None, None, 2.25, 2.33),
-    # A series' name in its line's colour, on the legends and the stats strip.
-    ("ATTENTION", "BG", 4.5): (3.85, 3.69, 3.95, 4.02),
-    ("CUSTOM", "BG", 3.0): (None, None, 2.39, 2.43),
-    ("CUSTOM", "BG", 4.5): (None, None, 2.39, 2.43),
-    ("CUSTOM2", "BG", 4.5): (None, None, 2.16, 2.2),
-    ("CUSTOM3", "BG", 4.5): (None, None, 1.74, 1.78),
-    ("DISTRACTION", "BG", 4.5): (None, None, 3.03, 3.09),
-    ("MEDITATION", "BG", 4.5): (None, None, 1.63, 1.66),
-    ("MED_SCORE", "BG", 4.5): (None, None, 2.52, 2.56),
-    ("SHAMATHA", "BG", 3.0): (None, None, 1.55, 1.58),
-    ("SHAMATHA", "BG", 4.5): (None, None, 1.55, 1.58),
-    ("SINKING", "BG", 4.5): (None, None, 2.44, 2.49),
-    ("SUBTLE", "BG", 4.5): (None, None, 1.29, 1.31),
-    ("WARM2", "BG", 4.5): (None, None, 2.19, 2.23),
-    ("WARM3", "BG", 4.5): (None, None, 2.21, 2.26),
-    # The Session header's meditation state in its colour.
-    ("STATE_DISTRACTED", "BG", 4.5): (None, None, 3.03, 3.09),
-    ("STATE_FOCUS", "BG", 4.5): (None, None, 1.56, 1.59),
-    ("STATE_NEUTRAL", "BG", 4.5): (None, None, 4.02, 4.1),
-    ("STATE_SINKING", "BG", 4.5): (None, None, 2.44, 2.49),
-    ("STATE_SUBTLE", "BG", 4.5): (None, None, 1.29, 1.31),
-    # Status, warning and link text in its role's colour.
-    ("ACCENT", "BG", 4.5): (None, None, 2.57, 2.62),
-    ("ACCENT", "BG_CARD", 3.0): (None, None, 2.88, 2.88),
-    ("CONNECTED", "BG", 4.5): (None, None, 1.73, 1.77),
-    ("DANGER", "BG", 4.5): (3.7, 3.54, 4.47, None),
-    ("DANGER", "BG_CARD", 4.5): (3.4, 3.27, None, None),
-    ("DEVICE_IDLE", "BG", 4.5): (None, None, 3.02, 3.0),
-    ("DISCONNECTED", "BG", 4.5): (3.43, 3.29, 4.43, None),
-    ("PRIMARY", "BG_CARD", 4.5): (None, None, 4.07, 3.38),
-    ("PRIMARY", "BG_DARK", 3.0): (None, None, None, 2.72),
-    ("WARM", "BG", 3.0): (None, None, 2.44, 2.48),
-    ("WARM", "BG", 4.5): (None, None, 2.44, 2.48),
-    # A field's hint (Kivy's default grey) and a label chip's text on its fill.
-    ("#212129", "PRIMARY_DIM", 4.5): (None, 3.97, None, None),
-    ("#808080", "BG_INPUT", 4.5): (4.34, 4.16, 3.65, 3.63),
-    ("#f5f5fa", "PRIMARY", 4.5): (None, None, 3.89, None),
-}
+LOW_CONTRAST: dict = {}
 
 # (view, class, height in dp when under 48 else 0, whether narrower than 48 dp).
-SMALL_CONTROLS = {
-    ("bottom nav", "_NavTab", 46, False),
-    ("crash dialog", "StyledButton", 44, False),
-    ("diagnostic dialog", "StyledButton", 44, False),
-    ("history", "FoldChevron", 44, True),
-    ("history", "StyledButton", 0, True),
-    ("history", "StyledButton", 28, False),
-    ("history", "StyledButton", 28, True),
-    ("history", "StyledButton", 40, False),
-    ("history", "StyledButton", 44, True),
-    ("label list", "CenteredTextInput", 40, False),
-    ("label list", "StyledButton", 40, False),
-    ("label list", "StyledButton", 40, True),
-    ("label list", "StyledButton", 44, False),
-    ("session", "StyledButton", 21, False),
-    ("session", "StyledButton", 28, False),
-    ("session", "StyledButton", 44, False),
-    ("session", "StyledButton", 44, True),
-    ("session", "ThemedTextInput", 44, False),
-    ("session", "_DurationPickerButton", 44, True),
-    ("session detail", "FoldChevron", 28, True),
-    ("session detail", "Slider", 34, False),
-    ("session detail", "StyledButton", 24, False),
-    ("session detail", "StyledButton", 28, False),
-    ("session detail", "StyledButton", 30, False),
-    ("session detail", "StyledButton", 32, False),
-    ("session detail", "StyledButton", 38, False),
-    ("session detail", "StyledButton", 44, False),
-    ("session detail", "_HeaderCell", 22, False),
-    ("session detail", "_HeaderCell", 22, True),
-    ("settings", "CenteredTextInput", 36, False),
-    ("settings", "CenteredTextInput", 36, True),
-    ("settings", "CenteredTextInput", 40, False),
-    ("settings", "CenteredTextInput", 44, False),
-    ("settings", "CheckBox", 32, False),
-    ("settings", "CheckBox", 36, False),
-    ("settings", "Slider", 32, False),
-    ("settings", "Slider", 36, False),
-    ("settings", "Slider", 44, False),
-    ("settings", "StyledButton", 26, False),
-    ("settings", "StyledButton", 26, True),
-    ("settings", "StyledButton", 28, False),
-    ("settings", "StyledButton", 32, False),
-    ("settings", "StyledButton", 32, True),
-    ("settings", "StyledButton", 34, False),
-    ("settings", "StyledButton", 36, False),
-    ("settings", "StyledButton", 36, True),
-    ("settings", "StyledButton", 38, False),
-    ("settings", "StyledButton", 40, False),
-    ("settings", "StyledButton", 44, False),
-    ("settings", "StyledButton", 44, True),
-}
+SMALL_CONTROLS: set = set()
 
 # One-line texts with a capital inside that no name or acronym explains.
 TITLE_CASE = {
@@ -157,7 +63,7 @@ TITLE_CASE = {
     "Time at Levels (session detail)",
     "Timer End Sound (optional)",
     "Try Another Threshold (session detail)",
-    "Use Mock Data (uncheck for real device)",
+    "Use Mock Data (off for a real headset)",
     "User Profile",
     "User Profiles",
     "name (default Custom 1)",
@@ -167,8 +73,18 @@ TITLE_CASE = {
 
 # Texts that fit their box at the Normal size and outgrow it at the largest (test_text_size.py): the Session header's
 # thirds, which can't grow, under a headset's name and the longer meditation states.
-OUTGROWN_AT_LARGEST = {
-    "Gross Distraction",
-    "Subtle Distraction",
-    "[Mock headset]",
+OUTGROWN_AT_LARGEST: set = set()
+
+# Texts cut to their width at the largest size that are whole at Normal (test_text_size.py), each a line that stays
+# one line by design: a History row's title and stats line (the rows are recycled at one height, the title beside the
+# rename and delete buttons; the detail page shows both whole) and the label filter's button (its width capped; the
+# picker shows the name whole).
+CUT_AT_LARGEST = {
+    "2026-10-01 07:30 - Mock",
+    "2026-10-02 07:30 - Mock",
+    "2026-10-03 07:30 - Mock",
+    "Shamatha 70 · 20m 00s · Streak 4m 30s",
+    "Shamatha 80 · 20m 00s · Streak 4m 30s",
+    "Shamatha 90 · 20m 00s · Streak 4m 30s",
+    "After a long…",
 }

@@ -182,10 +182,11 @@ def test_a_fold_tapped_closed_keeps_its_header_where_it_was(settings):
     fold = _fold(settings, "Custom Formula")
     _tap_header(settings, fold)  # open, its header at the top
     acc = settings._accordion
-    view.scroll_y = 1 - (acc.top - fold.top - dp(220)) / (acc.height - view.height)  # its header 220 dp down
+    # Its header 180 dp down the 300 dp view: clear of the jump circles over the view's bottom.
+    view.scroll_y = 1 - (acc.top - fold.top - dp(180)) / (acc.height - view.height)
     _frames()
     before = _header_below_top(settings, fold)
-    assert before == pytest.approx(dp(220), abs=1)
+    assert before == pytest.approx(dp(180), abs=1)
     _tap_header(settings, fold)
     assert fold._collapsed
     assert _header_below_top(settings, fold) == pytest.approx(before, abs=1)

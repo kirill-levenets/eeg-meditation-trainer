@@ -126,8 +126,8 @@ class DetailGraphs:
     placeholder in its place; the legend marks the series the session was scored on."""
 
     def __init__(self, layout) -> None:
-        self._tabs = ChoiceToggle(list(TABS), "metrics", self.show_tab, button={"font_size": F.SMALL, "height": dp(30)},
-                                  size_hint_y=None, height=dp(30), spacing=S.GAP_SM)
+        self._tabs = ChoiceToggle(list(TABS), "metrics", self.show_tab, button={"font_size": F.SMALL},
+                                  size_hint_y=None, height=S.TOUCH, spacing=S.GAP_SM)
         layout.add_widget(self._tabs)
         self._area = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(200))  # one graph at a time
         layout.add_widget(self._area)

@@ -5,12 +5,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from kivy.metrics import dp
-from kivy.uix.checkbox import CheckBox
 
 from app.config import APP
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import checkbox_row, open_sound_picker, source_label
-from app.ui.theme import C, F, ThemedLabel, fit_height_to_text, text_fills_box
+from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_text, text_fills_box
+from app.ui.widgets.check_box import ThemedCheckBox
 from app.ui.widgets.styled_button import StyledButton
 
 
@@ -47,7 +47,7 @@ class SourcePicker:
         text_fills_box(label)
         section.add_widget(label)
         self.button = StyledButton(text=source_label(self.source, self.path), font_size=F.SMALL, bg_color=C.BG_CARD,
-                                   text_color=C.TEXT, size_hint_y=None, height=dp(36))
+                                   text_color=C.TEXT, size_hint_y=None, height=S.TOUCH)
         self.button.bind(on_release=lambda *_a: open_sound_picker(spec.title, spec.options, self._apply))
         section.add_widget(self.button)
 
@@ -83,15 +83,15 @@ class AudioSection:
         fit_height_to_text(desc)
         section.add_widget(desc)
         test_btn = StyledButton(text="Test Audio", font_size=F.H3, bold=True, bg_color=C.PRIMARY, size_hint_y=None,
-                                height=dp(40))
+                                height=S.TOUCH)
         test_btn.bind(on_release=lambda *_a: self.on_test_audio())
         section.add_widget(test_btn)
         self.feedback = SourcePicker(section, FEEDBACK, lambda s, p: self.on_feedback_source_change(s, p))
         # Above-threshold reward channel (issue #12): a second sound that rises as the score climbs above the threshold.
         self.reward = SourcePicker(section, REWARD, lambda s, p: self.on_reward_source_change(s, p))
-        self.alerts: dict[str, CheckBox] = {}
+        self.alerts: dict[str, ThemedCheckBox] = {}
         for key, text in ALERTS:
-            row, box = checkbox_row(text, dp(36), active=key == "disconnect_alert" and APP.DISCONNECT_ALERT_ENABLED)
+            row, box = checkbox_row(text, active=key == "disconnect_alert" and APP.DISCONNECT_ALERT_ENABLED)
             box.bind(active=lambda _box, on, k=key: self.on_alert_toggle(k, on))
             section.add_widget(row)
             self.alerts[key] = box

@@ -65,7 +65,8 @@ The header shows the headset, the start and elapsed time, and the current state,
 A marker before the headset's name shows its connection: a green dot while it is connected, between sessions too (the app keeps the connection for the next Start);
 a red dot while a session records on it (a paused session shows green); an amber ring while a Start or a session connects or reconnects to it; a grey ring when it isn't connected.
 In demo mode (Use Mock Data) the dot is green, red while a session records: the demo headset is always there.
-When your shamatha score holds at or above the threshold, the state turns into a bold **SHAMATHA** badge on a green pill; it reverts when you drop below (after a short delay, so it doesn't flicker).
+When the metric the session is scored on (the one that drives the sound) holds at or above its target, the state turns into a bold badge on a green pill: **SHAMATHA** for the shamatha score, **On target** for another metric.
+It reverts when you drop below (after a short delay, so it doesn't flicker) and goes out while the session is paused.
 
 **Scrolling and zooming:** drag sideways on a graph to scroll back through up to 3 hours.
 Pinch (Android) or the mouse wheel (desktop) zooms the time axis.
@@ -374,7 +375,7 @@ Loading a program switches to Program mode.
 ### Device
 
 - The connection status and mode.
-- **Use Mock Data**: simulated EEG (demo mode); untick it for a real headset.
+- **Use Mock Data (off for a real headset)**: simulated EEG (demo mode); switch it off for a real headset.
 - **Scan Paired Devices** lists the paired Bluetooth devices, each with its name and address: every MindWave has the same Bluetooth name.
 - Tap a device to use it; this also turns Mock Data off.
   The row of the headset in use is filled, and the connected one shows a Bluetooth sign (with Mock Data on, none is marked).
@@ -389,7 +390,7 @@ Loading a program switches to Program mode.
 - A slider from 20 to 180 (−/+ by 5), with presets 50, 80, 100, 130 and 160.
 - It sets the dashed line on the graphs, the time above threshold and the feedback sound's target.
 - Moving it during a session changes the threshold once the slider stays put for half a second (a drag is one change, at the value it stops on).
-  The feedback sound, Time Above Threshold, Longest Streak and the **SHAMATHA** badge follow it, and the graph's dashed line steps at the change, live and later in History.
+  The feedback sound, Time Above Threshold, Longest Streak and the on-target badge (**SHAMATHA** or **On target**) follow it, and the graph's dashed line steps at the change, live and later in History.
   The session keeps each threshold it ran with.
 - With no session running, a new threshold clears the last session from the Session screen (its graphs, numbers, timer and state; it stays in History) and shows the new line.
   In Program mode the program sets the targets, so moving it changes neither: the line stays at the program's first target, which the next session starts with.

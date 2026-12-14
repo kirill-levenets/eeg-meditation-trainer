@@ -70,7 +70,7 @@ class ModalPanel(BoxLayout):
 
 
 POPUP_MAX_HEIGHT = 0.85  # a popup's share of the window at most: past it, its content scrolls
-_ROW_H = dp(44)  # a list popup's row that brings no height
+_ROW_H = S.TOUCH  # a list popup's row that brings no height
 
 
 class ThemedPopup(ThemedMixin, Popup):
@@ -180,7 +180,7 @@ def make_message_popup(title, message, buttons, *, width_hint=0.85, auto_dismiss
     label.texture_update()
     label.height = label.texture_size[1]
     fit_height_to_text(label)
-    btn_row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+    btn_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=dp(8))
     for btn in buttons:
         btn_row.add_widget(btn)
     return make_scroll_popup(title, [label], footer=btn_row, width_hint=width_hint, auto_dismiss=auto_dismiss)

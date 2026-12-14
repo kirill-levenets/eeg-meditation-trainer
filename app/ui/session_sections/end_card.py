@@ -15,7 +15,6 @@ from app.ui.theme import (
     S,
     ThemedLabel,
     ThemedTextInput,
-    fit_to_width,
     fit_width_to_text,
     text_fills_box,
 )
@@ -63,7 +62,7 @@ class EndCard(ModalScrim):
                                       foreground_color=C.TEXT, background_color=C.BG_INPUT, cursor_color=C.PRIMARY)
         self.save_notes_btn = StyledButton(text="Save notes", bg_color=C.PRIMARY, bg_pressed=C.PRIMARY_DIM,
                                            size_hint_x=None, width=dp(110))
-        self._save_holder = AnchorLayout(anchor_x="right", size_hint_y=None, height=S.BTN_H)
+        self._save_holder = AnchorLayout(anchor_x="right", size_hint_y=None, height=S.TOUCH)
         self._save_holder.add_widget(self.save_notes_btn)
         self._notes_box.add_widget(self._notes)
         self._notes_box.add_widget(self._save_holder)
@@ -73,7 +72,7 @@ class EndCard(ModalScrim):
 
     def _build_buttons(self) -> BoxLayout:
         """Delete, low-emphasis and kept apart from OK: it is the one destructive action here."""
-        buttons = BoxLayout(size_hint_y=None, height=S.BTN_H, spacing=S.GAP)
+        buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         self.delete_btn = StyledButton(text="Delete session", icon=Icons.DELETE, bg_color=C.BG_CARD,
                                        text_color=C.DANGER, size_hint_x=None, width=dp(150))
         self.ok_btn = StyledButton(text="OK", icon=Icons.CHECK, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM,
@@ -104,15 +103,15 @@ class EndCard(ModalScrim):
             self._host.add_widget(self)
 
     def _fit_title(self, *_a) -> None:
-        """"Session saved · <name>" on one line over two columns, else the name on a line of its own under it; a name
-        too long for its line is cut with an ellipsis, so the title never takes more lines than that."""
+        """"Session saved · <name>" over two columns, else the name on a line of its own under it; a name too long for
+        its line wraps."""
         title, name = self._title, self._session_title
         if not name:
             title.text = "Session saved"
         elif self._in_two_columns(title.width):  # the title spans the card's inside, as the columns do
-            title.text = fit_to_width(f"Session saved · {name}", title.font_size, title.width, title.bold)
+            title.text = f"Session saved · {name}"
         else:
-            title.text = "Session saved\n" + fit_to_width(name, title.font_size, title.width, title.bold)
+            title.text = f"Session saved\n{name}"
 
     @staticmethod
     def _make_row() -> tuple[tuple[BoxLayout], ThemedLabel, ThemedLabel]:
@@ -155,7 +154,7 @@ class EndCard(ModalScrim):
 
     @staticmethod
     def _notes_h() -> float:
-        return F.box(44)  # two lines of the notes field's text, at any text size
+        return max(F.box(44), S.TOUCH)  # two lines of the notes field's text at any text size, a field's floor
 
     def hide(self) -> None:
         if self.parent is not None:

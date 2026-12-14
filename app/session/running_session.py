@@ -22,7 +22,7 @@ from app.session.live_mirror import LiveMirror
 from app.session.manager import SessionManager, SessionState, start_stamp
 from app.session.program_run import ProgramRun
 from app.session.recorder import RecordedTick, SessionRecorder
-from app.session.scoring import shamatha_transition, sound_metric
+from app.session.scoring import on_target, shamatha_transition, sound_metric
 from app.session.session_config import SessionConfig
 from app.session.session_events import (
     Connected,
@@ -277,6 +277,7 @@ class RunningSession:
             return
         if self.manager.state == SessionState.RUNNING:
             self.manager.pause()
+            run.shamatha_active, run.shamatha_streak = False, 0  # a pause scores nothing: the sign goes out with it
             self._emit(run, Paused())
             logger.info("Session paused")
         elif self.manager.state == SessionState.PAUSED:
@@ -424,8 +425,7 @@ class RunningSession:
         raw_sample = self.stream.read_sample()  # may wait on the reader's lock
         if self._outlived(run):
             return
-        base = self.manager.threshold  # read once, so the engine and the pill are given the same value
-        metrics = self.engine.process_sample(raw_sample, base)
+        metrics = self.engine.process_sample(raw_sample, self.manager.threshold)
         self.watch.check_sample(run, raw_sample)
         run.tick_count += 1
         _log_tick(run, raw_sample, metrics)
@@ -445,7 +445,7 @@ class RunningSession:
             self._audio.update_sinking(metrics.get("sinking", 0))
             self._audio.update_subtle_distraction(metrics.get("subtle_distraction", 0))
         self.mirror.record(tick)  # kept even while the screen is locked
-        self._show_tick(run, tick, mark, base)
+        self._show_tick(run, tick, mark)
         if self.timer.tick(APP.UPDATE_FREQUENCY):  # a pure counter, no UI
             self._finish(run, "timer")
             return
@@ -479,15 +479,17 @@ class RunningSession:
         run.scored_key = key
         return key
 
-    def _show_tick(self, run: SessionRun, tick: RecordedTick, mark: str | None, base: float) -> None:
-        """Queue the tick's Session screen update for the main thread, unless the screen is locked; the SHAMATHA pill
-        crosses at the base threshold."""
+    def _show_tick(self, run: SessionRun, tick: RecordedTick, mark: str | None) -> None:
+        """Queue the tick's Session screen update for the main thread, unless the screen is locked; the on-target sign
+        follows what the tick was scored on, against its target, as the time above and the streaks do."""
         metrics, score = tick.metrics, tick.score
         elapsed_fmt = self.manager.elapsed_formatted
         # Debounced: only the change is dispatched, so the chip can't restyle every tick.
         sham_prev = run.shamatha_active
+        if score["score_key"] != run.sign_key:  # another metric from here (a program's segment): its own crossing
+            run.sign_key, run.shamatha_active, run.shamatha_streak = score["score_key"], False, 0
         run.shamatha_active, run.shamatha_streak = shamatha_transition(
-            sham_prev, metrics.get("shamatha_score", 0.0) >= base, run.shamatha_streak)
+            run.shamatha_active, on_target(score["score_value"], score["score_target"]), run.shamatha_streak)
         sham_changed = run.shamatha_active != sham_prev
         # N minutes locked at 2 Hz would queue ~120·N full graph redraws, which froze the screen at the unlock.
         if self.ui_paused:

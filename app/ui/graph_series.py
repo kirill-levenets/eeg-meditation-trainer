@@ -76,14 +76,14 @@ class GraphSeries:
         for key in graph.series_keys():
             if key in PROGRAM_FORMULA_KEYS and key not in listed_program_lines:
                 continue  # program-controlled: listed only while its program runs and computes it, or a detail shows it
-            btn = StyledButton(height=dp(44))
+            btn = StyledButton(height=S.TOUCH)
             _show_row(btn, graph, key)
             btn.bind(on_release=lambda b, k=key: self._toggle(graph, k, b))
             if is_live and key in FORMULA_KEYS:
-                row = BoxLayout(orientation="horizontal", spacing=S.GAP_SM, height=dp(44), size_hint_y=None)
+                row = BoxLayout(orientation="horizontal", spacing=S.GAP_SM, height=S.TOUCH, size_hint_y=None)
                 btn.size_hint_x = 1
                 choose_btn = StyledButton(
-                    text="Choose…", height=dp(44), size_hint_x=None, width=dp(90),
+                    text="Choose…", height=S.TOUCH, size_hint_x=None, width=dp(90),
                     bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
                 )
                 slot_idx = FORMULA_KEYS.index(key)
@@ -94,7 +94,7 @@ class GraphSeries:
             else:
                 rows.append(btn)
         # Neutral, not a fill: a green Close (PRIMARY) collided with the green "selected" pills on the green palettes.
-        close_btn = cancel_button("Close", height=dp(44))
+        close_btn = cancel_button("Close", height=S.TOUCH)
         popup = make_scroll_popup("Graph series", rows, footer=close_btn)
         close_btn.bind(on_release=lambda *_a: popup.dismiss())
         popup.bind(on_dismiss=lambda *_a: self.persist(graph))
@@ -123,12 +123,12 @@ class GraphSeries:
             for entry in formulas:
                 row_btn = StyledButton(
                     text=entry.get("name", entry.get("formula", "")[:30]),
-                    height=dp(44),
+                    height=S.TOUCH,
                     bg_color=C.BG_CARD, text_color=C.TEXT,
                 )
                 row_btn.bind(on_release=lambda _b, e=entry: _choose(e))
                 rows.append(row_btn)
-        cancel_btn = cancel_button(height=dp(44))
+        cancel_btn = cancel_button(height=S.TOUCH)
         inner_popup = make_scroll_popup("Choose saved formula", rows, footer=cancel_btn, width_hint=0.8)
         cancel_btn.bind(on_release=lambda *_a: inner_popup.dismiss())
         inner_popup.open()

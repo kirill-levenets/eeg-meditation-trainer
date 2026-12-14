@@ -28,8 +28,9 @@ class SessionRun:
         # The tick.
         self.tick_count = 0
         self.pending_marker = False  # a marker tapped, for the next recorded tick
-        self.shamatha_active = False
+        self.shamatha_active = False  # the on-target sign
         self.shamatha_streak = 0
+        self.sign_key = ""  # the metric the sign's crossing is counted on: none until a tick is scored, when it is out
         self.scored_key: str | None = None  # the series the live legend marks as scored
         self.noise_detector = None  # power-line noise, on a headset session
         self.bt_connected_notified = False  # the headset's link as the watch last followed it

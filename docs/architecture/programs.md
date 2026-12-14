@@ -23,7 +23,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Program shows EXACTLY its metric set, the whole session.**
   The live graph catalog (`graph_kinds.METRICS_COLORS`/`METRICS_SCALES`, `series_names.SERIES_NAMES`) carries `"meditation_score"` (colour `C.MED_SCORE`, scale 100, label `"Meditation"`), so a "Meditation" segment is plottable;
   it defaults to **hidden** (the first-run `FIRST_RUN_LIVE_SERIES`, through `GraphSeries.restore`'s `key in sel`).
-  It also carries **three** program-custom lines, `PROGRAM_FORMULA_KEYS = ("program_formula","program_formula_2","program_formula_3")` (colours `C.WARM`/`C.WARM2`/`C.WARM3`, scale 200), one per **distinct** custom formula in a program.
+  It also carries **three** program-custom lines, `PROGRAM_FORMULA_KEYS = ("program_formula","program_formula_2","program_formula_3")` (colours `C.PROGRAM`/`C.PROGRAM2`/`C.PROGRAM3`, scale 200), one per **distinct** custom formula in a program.
   `program_plan(prog)` (`app/session/session_program.py`, with `PROGRAM_FORMULA_KEYS`) returns `(program_keys, custom_slots, segment_keys)`:
   the set of series to show, the `(slot_key, custom_dict)` for each distinct custom (capped at 3), and the metric key each segment drives (a built-in key or its custom's slot).
   The set is exactly the segments' keys, so a segment with no formula (a record from outside the editor) shows the Shamatha line it drives, and a program always shows at least one line.
@@ -59,7 +59,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Settings and pickers
 
-- Settings Timer / Program swap: `TimerSection._mode_box` holds either `_simple_box`, which has the Enable-Timer checkbox (a program forces the timer on), or the program editor's box (`TimerSection.editor`, a `ProgramEditor` in `settings_sections/program_editor.py`); the other is detached from the tree.
+- Settings Timer / Program swap: `TimerSection._mode_box` holds either `_simple_box`, which has the Enable Timer switch (a program forces the timer on), or the program editor's box (`TimerSection.editor`, a `ProgramEditor` in `settings_sections/program_editor.py`); the other is detached from the tree.
   The editor's Loaded line shows `"Loaded: <name>"` (`ProgramEditor.show_name`) for the program loaded (`ProgramEditor.show(segments, name)`, which rebuilds the rows and reports nothing) or just saved.
   The rows are one `SegmentRow` each, in insertion order, top to bottom: its cells (minutes, metric, target, end cue, feedback) and their pickers, and `segment()`, the segment as a program stores it.
 - `ProgramSettings.sync_picker` syncs the Session screen's duration picker (`DurationPicker.refresh`, `session_sections/duration_picker.py`): a large `"P"` in program mode with a loaded program, else the duration.

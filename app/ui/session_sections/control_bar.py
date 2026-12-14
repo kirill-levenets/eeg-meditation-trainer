@@ -19,11 +19,12 @@ class ControlBar(BoxLayout):
     on_mark = Hook()
 
     def __init__(self) -> None:
-        super().__init__(size_hint_y=None, height=S.BTN_H + dp(4), spacing=S.GAP, padding=[S.GAP, 0])
+        super().__init__(size_hint_y=None, height=S.TOUCH + dp(4), spacing=S.GAP, padding=[S.GAP, 0])
         self.start = StyledButton(text="Start", icon=Icons.PLAY, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM,
                                   vertical=True)
         self.duration = DurationPicker()
-        start_cluster = BoxLayout(orientation="horizontal", spacing=dp(1), size_hint_y=None, height=S.BTN_H)
+        start_cluster = BoxLayout(orientation="horizontal", spacing=S.GAP, size_hint_y=None, height=S.TOUCH)
+        start_cluster.bind(minimum_width=start_cluster.setter("size_hint_min_x"))  # both its controls at full size
         start_cluster.add_widget(self.start)
         start_cluster.add_widget(self.duration.button)
         self.add_widget(start_cluster)

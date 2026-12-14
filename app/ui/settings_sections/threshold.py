@@ -5,12 +5,11 @@ from collections.abc import Callable
 
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.slider import Slider
 
 from app.config import METRICS
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import checkbox_row
-from app.ui.theme import C, F, S, ThemedLabel, text_fills_box
+from app.ui.theme import C, F, S, ThemedLabel, TouchSlider, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
@@ -30,10 +29,10 @@ class ThresholdSlider:
 
     def __init__(self, section) -> None:
         self._lock: Callable[[], bool] | None = None
-        slider_row = BoxLayout(size_hint_y=None, height=dp(44), spacing=S.GAP_SM)
-        minus_btn = StyledButton(text="−", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=dp(48))
-        plus_btn = StyledButton(text="+", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=dp(48))
-        self._slider = Slider(min=20, max=180, value=METRICS.MEDITATION_THRESHOLD_DEFAULT, step=1, size_hint_x=1)
+        slider_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
+        minus_btn = StyledButton(text="−", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
+        plus_btn = StyledButton(text="+", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
+        self._slider = TouchSlider(min=20, max=180, value=METRICS.MEDITATION_THRESHOLD_DEFAULT, step=1, size_hint_x=1)
         self._value_label = ThemedLabel(text=str(METRICS.MEDITATION_THRESHOLD_DEFAULT), font_size=F.H2, bold=True,
                                         color=C.TEXT, size_hint_x=None, width=dp(48))
         self._slider.bind(value=self._on_slider_value)
@@ -92,16 +91,15 @@ class MetricPicker:
         section.add_widget(heading)
         self._radios = {}
         for key, display_name in METRIC_OPTIONS.items():
-            row, radio = checkbox_row(display_name, dp(32), group="audio_metric", active=(key == "shamatha_score"))
+            row, radio = checkbox_row(display_name, group="audio_metric", active=(key == "shamatha_score"))
             radio.bind(active=lambda _radio, active, k=key: active and self.on_metric_change(k))
             section.add_widget(row)
             self._radios[key] = radio
-        index_row = BoxLayout(size_hint_y=None, height=dp(32), spacing=S.GAP)
+        index_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         index_row.add_widget(ThemedLabel(text="    Slot:", font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_x=0.25,
                                          halign="left", valign="middle"))
         self._slot_toggle = ChoiceToggle([(0, "1"), (1, "2"), (2, "3")], 0, self._on_slot_chosen,
-                                         button={"font_size": F.SMALL, "size_hint_y": None, "height": dp(28)},
-                                         size_hint_x=0.75, spacing=S.GAP)
+                                         button={"font_size": F.SMALL}, size_hint_x=0.75, spacing=S.GAP)
         index_row.add_widget(self._slot_toggle)
         section.add_widget(index_row)
 

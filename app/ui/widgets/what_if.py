@@ -10,13 +10,12 @@ from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
-from kivy.uix.slider import Slider
 from kivy.uix.widget import Widget
 
 from app.session.what_if import ScoredTicks, Segment, Stats, line_steps, rescore
 from app.ui.formatting import format_duration
 from app.ui.hooks import Hook, wire
-from app.ui.theme import C, F, S, ThemedLabel, fit_width_to_text, text_fills_box
+from app.ui.theme import C, F, S, ThemedLabel, TouchSlider, fit_height_to_text, fit_width_to_text, text_fills_box
 from app.ui.widgets.folds import Fold, FoldChevron
 from app.ui.widgets.styled_button import StyledButton
 
@@ -24,9 +23,8 @@ _ROW_H = dp(20)
 
 
 def _secondary(text: str = "") -> ThemedLabel:
-    label = ThemedLabel(text=text, font_size=F.SMALL, color=C.TEXT_SECONDARY, halign="left", valign="middle",
-                        shorten=True, shorten_from="right", size_hint_y=None, height=_ROW_H)
-    text_fills_box(label)
+    label = ThemedLabel(text=text, font_size=F.SMALL, color=C.TEXT_SECONDARY, halign="left", size_hint_y=None)
+    fit_height_to_text(label)  # a line too long for its row wraps
     return label
 
 
@@ -49,14 +47,14 @@ class _SegmentControl(BoxLayout):
         self.title = _secondary(title) if title else None
         self.stats = _secondary() if title else None
 
-        row = BoxLayout(size_hint_y=None, height=dp(40), spacing=S.GAP_SM)
-        minus = StyledButton(text="−", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=dp(44))
-        plus = StyledButton(text="+", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=dp(44))
+        row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP_SM)
+        minus = StyledButton(text="−", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
+        plus = StyledButton(text="+", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
         minus.bind(on_release=lambda *_a: self.step(-5))
         plus.bind(on_release=lambda *_a: self.step(5))
         # Room for every value and recorded target in `reach`: a formula can go below 0 or past the usual 180.
-        self.slider = Slider(step=1, min=min(0, math.floor(min(reach, default=0)), math.floor(segment.target)),
-                             max=max(180, math.ceil(max(reach, default=0)), math.ceil(segment.target)))
+        self.slider = TouchSlider(step=1, min=min(0, math.floor(min(reach, default=0)), math.floor(segment.target)),
+                                  max=max(180, math.ceil(max(reach, default=0)), math.ceil(segment.target)))
         self.slider.bind(value=self._on_slider)
         self.value_label = ThemedLabel(text="", font_size=F.H3, bold=True, color=C.TEXT, size_hint_x=None,
                                        width=dp(56))
@@ -129,16 +127,15 @@ class WhatIfPanel(BoxLayout):
 
     def _build_header(self) -> BoxLayout:
         """The title, its chevron right after it (History's fold), and Reset, which stays in reach while folded."""
-        header = BoxLayout(size_hint_y=None, height=dp(28), spacing=S.GAP_SM)
+        header = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP_SM)
         self._title = ThemedLabel(text="Try another threshold", font_size=F.SMALL, bold=True,
                                   color=C.TEXT_SECONDARY, size_hint_x=None)
         fit_width_to_text(self._title)
-        self._btn_collapse = FoldChevron(size_hint_y=None, height=dp(28))
+        self._btn_collapse = FoldChevron()
         self._fold = Fold(self._btn_collapse, lambda _folded: self._show(self._content))
         wire(self._fold, on_change=lambda folded: self.on_collapse(folded))
         self._btn_reset = StyledButton(text="Reset", font_size=F.SMALL, bg_color=C.BG_CARD,
-                                       text_color=C.TEXT_SECONDARY, size_hint=(None, None), width=dp(64),
-                                       height=dp(28))
+                                       text_color=C.TEXT_SECONDARY, size_hint_x=None, width=dp(64))
         self._btn_reset.bind(on_release=lambda *_a: self.reset())
         for w in (self._title, self._btn_collapse, Widget(), self._btn_reset):
             header.add_widget(w)

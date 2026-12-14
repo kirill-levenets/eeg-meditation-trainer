@@ -1,7 +1,7 @@
 from kivy.core.window import Window
 from kivy.metrics import dp
 
-from app.ui.live_session import _GRAPH_MIN_FIXED, LiveSessionScreen, _graph_height
+from app.ui.live_session import _BODY_TOP, _GRAPH_MIN_FIXED, LiveSessionScreen, _graph_height
 from app.ui.theme import TEXT_SIZES, F, S
 from tests._app import settle
 
@@ -16,7 +16,7 @@ def _reflowed(viewport_h: float) -> LiveSessionScreen:
 
 def test_reflow_assigns_graph_height_from_scroll():
     screen = _reflowed(900.0)
-    leftover = 900.0 - screen.stats.height - screen.controls.height - S.GAP_SM * 2
+    leftover = 900.0 - screen.stats.height - screen.controls.height - GAPS
     assert leftover >= _GRAPH_MIN_FIXED and screen.graphs.area.height == leftover  # tall enough: the graph takes what is left
 
 
@@ -26,7 +26,7 @@ def test_reflow_respects_floor_on_small_scroll():
 
 # ── The height on its own: what the page leaves, the viewport, or the floor ──
 
-GAPS = 2 * S.GAP_SM  # the body's two gaps, between the graph, the stats and the controls
+GAPS = 2 * S.GAP_SM + _BODY_TOP  # the body's two gaps, between the graph, the stats and the controls, and its top
 
 
 def test_a_tall_viewport_gives_the_graph_what_the_page_leaves():

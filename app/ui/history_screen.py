@@ -35,7 +35,6 @@ from app.ui.widgets.styled_button import StyledButton
 
 NO_LABEL = "no label"  # the label filter's key for the sessions that carry none
 _LABEL_BUTTON_MAX = dp(150)  # a long label's name is cut in the button: the heading beside it keeps its room
-_BAR_ROW_H = dp(40)  # a row of Select mode's buttons
 
 
 def empty_list_text(day_picked: bool, labels_picked: bool) -> str:
@@ -43,6 +42,8 @@ def empty_list_text(day_picked: bool, labels_picked: bool) -> str:
     if labels_picked:
         return "No sessions on this day match the label filter" if day_picked else "No sessions match the label filter"
     return "No sessions on this day" if day_picked else "No sessions yet"
+
+_BAR_GAP = S.GAP  # between the select bar's buttons and its rows: a finger's room (ui-design.md, rule 3)
 
 
 class HistoryScreen(Screen):
@@ -100,50 +101,49 @@ class HistoryScreen(Screen):
     def _build_date_row(self) -> None:
         """The list heading, then Show All while a day is picked, the label filter, and Select outside select mode
         (_sync_date_row)."""
-        self._date_row = BoxLayout(size_hint_y=None, height=dp(28), spacing=S.GAP)
+        self._date_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         self._date_label = ThemedLabel(text="Tap a day to see sessions", font_size=F.BODY, color=C.TEXT_SECONDARY,
                                        halign="left", valign="middle")
         self._date_row.add_widget(self._date_label)
         self._btn_show_all = StyledButton(text="Show All", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
-                                          font_size=F.SMALL, size_hint_x=None, width=dp(80), height=dp(28), bold=False)
+                                          font_size=F.SMALL, size_hint_x=None, width=dp(80), bold=False)
         self._btn_show_all.bind(on_release=lambda *a: self._reset_filter())
         self._btn_select = StyledButton(text="Select", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
-                                        font_size=F.SMALL, size_hint_x=None, width=dp(72), height=dp(28), bold=False)
+                                        font_size=F.SMALL, size_hint_x=None, width=dp(72), bold=False)
         self._btn_select.bind(on_release=lambda *a: self.set_select_mode(True))
         self._btn_label = StyledButton(text="Label", icon=Icons.MENU_DOWN, bg_color=C.BG_CARD,
-                                       text_color=C.TEXT_SECONDARY, font_size=F.SMALL, size_hint_x=None, height=dp(28),
-                                       bold=False)
+                                       text_color=C.TEXT_SECONDARY, font_size=F.SMALL, size_hint_x=None, bold=False)
         self._btn_label.bind(on_release=lambda *a: self.on_label_filter())
         F.add_listener(self._fit_label_button)
         self._fit_label_button()
         for btn in (self._btn_show_all, self._btn_label, self._btn_select):
             self._date_row.add_widget(btn)
-        fit_row_to_text(self._date_row, self._date_label, dp(28))  # centres the buttons, attached or not
+        fit_row_to_text(self._date_row, self._date_label, S.TOUCH)  # centres the buttons, attached or not
         self._sync_date_row()
         self._root.add_widget(self._date_row)
 
     def _build_select_bar(self) -> None:
         """Select mode's actions (issue #7): RevealBox detaches them when hidden, so they can't eat taps meanwhile."""
-        self._select_bar = RevealBox(_BAR_ROW_H, orientation="vertical", spacing=S.GAP_SM)
-        self._select_rows = (BoxLayout(spacing=S.GAP_SM), BoxLayout(spacing=S.GAP_SM))
+        self._select_bar = RevealBox(S.TOUCH, orientation="vertical", spacing=_BAR_GAP)
+        self._select_rows = (BoxLayout(spacing=_BAR_GAP), BoxLayout(spacing=_BAR_GAP))
         self._bar_rows: list[tuple] | None = None  # the buttons of each row laid out
-        self._btn_export = StyledButton(text="Export 0", bg_color=C.ACCENT, font_size=F.SMALL, height=_BAR_ROW_H)
+        self._btn_export = StyledButton(text="Export 0", bg_color=C.ACCENT, font_size=F.SMALL)
         self._btn_export.disabled = True
         self._btn_export.bind(on_release=lambda *a: self.export_selected())
-        self._btn_delete = StyledButton(text="Delete 0", bg_color=C.DANGER, font_size=F.SMALL, height=_BAR_ROW_H)
+        self._btn_delete = StyledButton(text="Delete 0", bg_color=C.DANGER, font_size=F.SMALL)
         self._btn_delete.disabled = True
         self._btn_delete.bind(on_release=lambda *a: self.delete_selected())
-        self._btn_label_selected = StyledButton(text="Label 0", bg_color=C.PRIMARY, font_size=F.SMALL, height=_BAR_ROW_H)
+        self._btn_label_selected = StyledButton(text="Label 0", bg_color=C.PRIMARY, font_size=F.SMALL)
         self._btn_label_selected.disabled = True
         self._btn_label_selected.bind(on_release=lambda *a: self.label_selected())
-        self._btn_combine = StyledButton(text="Combine 0", bg_color=C.PRIMARY, font_size=F.SMALL, height=_BAR_ROW_H)
+        self._btn_combine = StyledButton(text="Combine 0", bg_color=C.PRIMARY, font_size=F.SMALL)
         self._btn_combine.disabled = True
         self._btn_combine.bind(on_release=lambda *a: self.combine_selected())
         self._btn_select_all = StyledButton(text="Select all", bg_color=C.BG_CARD, text_color=C.TEXT,
-                                            font_size=F.SMALL, height=_BAR_ROW_H)
+                                            font_size=F.SMALL)
         self._btn_select_all.bind(on_release=lambda *a: self.session_list.select_all())
         self._btn_cancel = StyledButton(text="Cancel", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
-                                        font_size=F.SMALL, height=_BAR_ROW_H)
+                                        font_size=F.SMALL)
         self._btn_cancel.bind(on_release=lambda *a: self.set_select_mode(False))
         self._select_buttons = (self._btn_export, self._btn_label_selected, self._btn_combine, self._btn_delete,
                                 self._btn_select_all, self._btn_cancel)
@@ -154,7 +154,7 @@ class HistoryScreen(Screen):
 
     def _lay_out_select_bar(self, *_a) -> None:
         """One row while each button holds its text on one line, else the four actions over Select all and Cancel."""
-        buttons, gap = self._select_buttons, S.GAP_SM
+        buttons, gap = self._select_buttons, _BAR_GAP
         share = (self._select_bar.width - gap * (len(buttons) - 1)) / len(buttons)
         rows = [buttons] if all(b.fits_on_one_line(share) for b in buttons) else [buttons[:4], buttons[4:]]
         if rows == self._bar_rows:  # a button is never moved under a finger for nothing
@@ -165,7 +165,7 @@ class HistoryScreen(Screen):
         for row, part in zip(self._select_rows, rows):
             for button in part:
                 row.add_widget(button)
-        self._select_bar.set_content(*self._select_rows[:len(rows)], height=len(rows) * (_BAR_ROW_H + gap) - gap)
+        self._select_bar.set_content(*self._select_rows[:len(rows)], height=len(rows) * (S.TOUCH + gap) - gap)
 
     @property
     def chart_collapsed(self) -> bool:

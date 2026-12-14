@@ -49,7 +49,7 @@ from app.ui.widgets.popups import ThemedPopup
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
 from tests._app import drop_dead_widgets, settle
-from tests._design_inventory import OUTGROWN_AT_LARGEST
+from tests._design_inventory import CUT_AT_LARGEST, OUTGROWN_AT_LARGEST
 from tests._views import ALERTS, LONG_NAME, PICK, WIDE_SCORE, check_views
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"  # the source tree, from wherever pytest runs
@@ -150,8 +150,8 @@ def _fits(text: str, font_size: float, width: float, padding: float, bold: bool 
 
 def test_narrow_buttons_keep_their_text_on_one_line_at_the_largest_size():
     """Their sides narrow to make room (a fixed 12 dp left a 40 dp button 16 dp), and their text grows no further than
-    their width allows: History's Cal / 14d (40 dp), a duration preset (eight across a 360 dp phone) and a program
-    segment's End cue / Feedback columns."""
+    their width allows: History's Cal / 14d (the touch floor), a duration preset (four across a 360 dp phone) and a
+    program segment's End cue / Feedback columns."""
     F.set_scale(LARGEST)
     history = HistoryScreen()
     history.chart_area.set_view_mode("bars")  # Cal unselected: drawn regular, and measured so
@@ -162,7 +162,8 @@ def test_narrow_buttons_keep_their_text_on_one_line_at_the_largest_size():
     column = 0.16 * (dp(360) - 2 * S.PAGE_PAD - 5 * S.GAP_SM)
     end_cue = row.end_cue_button
     cal, bars = history.chart_area._toggle_col.buttons["calendar"], history.chart_area._toggle_col.buttons["bars"]
-    for btn, width in ((cal, dp(40)), (bars, dp(40)), (preset, dp(38)),
+    preset_cell = (dp(360) - 2 * S.PAGE_PAD - 3 * S.GAP_SM) / 4
+    for btn, width in ((cal, S.TOUCH), (bars, S.TOUCH), (preset, preset_cell),
                        (end_cue, column), (row.feedback_button, column)):
         btn.size_hint_x, btn.width = None, width
         assert _fits(btn.text, btn._label.font_size, width, btn.padding[0], btn._label.bold), btn.text
@@ -232,7 +233,7 @@ def test_a_swapped_icon_is_measured_for_the_padding():
 
 def test_a_row_keeps_its_label_centred_beside_its_controls_and_grows_when_it_wraps(phone):
     rows = []
-    for text in ("Use Mock Data", "Use Mock Data (uncheck for real device) " * 3):
+    for text in ("Use Mock Data", "Use Mock Data (off for a real headset) " * 3):
         row = BoxLayout(size_hint_y=None, height=dp(36))
         check = Widget(size_hint=(0.15, None), height=dp(36))
         label = ThemedLabel(text=text, size_hint_x=0.85)
@@ -306,7 +307,8 @@ def test_the_history_heading_takes_the_rows_room_up_to_the_label_filter(phone):
     assert label.right == pytest.approx(history._btn_label.x - row.spacing, abs=1)
     one_line = CoreLabel(text="Ag", font_size=label.font_size)
     one_line.refresh()
-    assert label.height == pytest.approx(2 * one_line.texture.size[1], abs=4) == pytest.approx(row.height, abs=1)
+    assert label.height == pytest.approx(2 * one_line.texture.size[1], abs=4)
+    assert row.height == pytest.approx(max(label.height, S.TOUCH), abs=1)
     for button in (history._btn_label, history._btn_select):
         assert button.center_y == pytest.approx(label.center_y, abs=1)
 
@@ -480,6 +482,29 @@ def _outgrown(root, where: str) -> set[tuple[str, str]]:
             if needed_h > inner_h + 1.5 or (not w.multiline and needed_w > inner_w + 1.5):
                 out.add((where, text))
     return out
+
+
+def _cut(root, where: str) -> set[tuple[str, str]]:
+    """(where, text) of each label whose text is cut to its width: by Kivy's `shorten` (its text whole, only drawn
+    cut) or by `fit_to_width` (its text ends in the ellipsis)."""
+    out = set()
+    for w in root.walk():
+        if isinstance(w, Label) and w.text.strip() and w.width > 1:
+            room = w.width - w.padding[0] - w.padding[2]
+            if w.text.endswith("\u2026") or (w.shorten and text_width(w.text, w.font_size, w.bold, w.font_name) > room + 1.5):
+                out.add((where, w.text))
+    return out
+
+
+def test_no_text_is_cut_at_the_largest_size_that_is_whole_at_normal(phone):
+    """Rule 1 of ui-design.md: a larger size wraps a text or grows its box, but for #182's inventory of texts cut by
+    design (a list row's one line)."""
+    found = {}
+    for scale in (1.0, LARGEST):
+        F.set_scale(scale)
+        found[scale] = set().union(*check_views(phone, _cut))
+    cut = found[LARGEST] - found[1.0]
+    assert {text for _where, text in cut} == CUT_AT_LARGEST, sorted(cut)
 
 
 def test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal(phone):

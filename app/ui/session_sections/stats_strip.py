@@ -6,8 +6,10 @@ from app.session.manager import NO_SCORE, LiveScore
 from app.ui.formatting import format_duration
 from app.ui.hooks import Hook
 from app.ui.session_labels import average_text
-from app.ui.theme import C, Card, F, ThemedLabel, text_fills_box
+from app.ui.theme import C, Card, F, S, ThemedLabel, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
+
+_TOGGLE_GAP = dp(2)  # between LIVE and AVG
 
 
 def _format_stats_slots(mode: str, name: str, score: LiveScore) -> tuple[list[str], list[str]]:
@@ -29,7 +31,9 @@ class StatsStrip(Card):
     on_mode = Hook()  # the view picked: "live" or "aggregate"
 
     def __init__(self, graph) -> None:
-        super().__init__(orientation="horizontal", size_hint_y=None, height=dp(64), bg_color=C.BG_CARD)
+        # As tall as LIVE over AVG at the touch floor each.
+        super().__init__(orientation="horizontal", size_hint_y=None, height=2 * (S.TOUCH + S.GAP_SM) + _TOGGLE_GAP,
+                         padding=(S.CARD_PAD, S.GAP_SM), bg_color=C.BG_CARD)
         self._graph = graph
         self._last_score = NO_SCORE  # kept for the LIVE / AVG switch
         self._scored_key: str | None = None  # the series it was scored on, named until the readout clears
@@ -38,8 +42,8 @@ class StatsStrip(Card):
         for slot in range(3):
             box = BoxLayout(orientation="vertical")
             title = ThemedLabel(font_size=F.TINY, color=C.TEXT_MUTED, size_hint_y=0.4)
-            if slot == 0:  # the metric's name: a long formula name is cut, not run into the next slot
-                title.shorten, title.shorten_from, title.halign, title.valign = True, "right", "center", "middle"
+            if slot == 0:  # the metric's name: a long formula name wraps in its slot, not run into the next one
+                title.halign, title.valign = "center", "middle"
                 text_fills_box(title)
             value = ThemedLabel(font_size=F.capped(F.H2), bold=True, color=C.TEXT, size_hint_y=0.6)  # "59m 59s"
             box.add_widget(title)
@@ -51,7 +55,7 @@ class StatsStrip(Card):
         self._mode = "live"
         self._toggle = ChoiceToggle([("live", "LIVE"), ("aggregate", "AVG")], "live", self._choose_mode,
                                     button={"size_hint_y": 1, "font_size": F.capped(F.SMALL)},
-                                    orientation="vertical", size_hint_x=None, width=dp(56), spacing=dp(2))
+                                    orientation="vertical", size_hint_x=None, width=dp(56), spacing=_TOGGLE_GAP)
         self.add_widget(self._toggle)
         self._render()
 
