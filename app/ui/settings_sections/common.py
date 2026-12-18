@@ -151,7 +151,7 @@ class SavedList(BoxLayout):
         self.add_widget(self._none)
 
     def fill(self, entries: list[dict], label: Callable, on_load: Callable, on_delete: Callable) -> None:
-        """One row per entry: its name loads it, X deletes it."""
+        """One row per entry: its name loads it, its bin deletes it."""
         self.clear_widgets()
         if not entries:
             self.add_widget(self._none)
