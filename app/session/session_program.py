@@ -9,7 +9,7 @@ from app.metrics.custom_formula import CustomFormulaEvaluator, compile_formula
 _MINUTES_CEILING = 10**6  # far past any real segment (the editor takes any whole number); keeps the timing finite
 
 
-def _stored_minutes(seg: dict) -> int:
+def stored_minutes(seg: dict) -> int:
     """A segment's minutes as stored, clamped to the ceiling; 0 (not runnable) for a missing, non-numeric or infinite
     value."""
     try:
@@ -20,7 +20,7 @@ def _stored_minutes(seg: dict) -> int:
 
 
 def _minutes(seg: dict) -> int:
-    return max(1, _stored_minutes(seg))
+    return max(1, stored_minutes(seg))
 
 
 def segment_target(seg: dict) -> int:
@@ -39,7 +39,7 @@ class SessionProgram:
     def __init__(self, segments) -> None:
         self._segments = [
             s for s in (segments or [])
-            if isinstance(s, dict) and _stored_minutes(s) > 0
+            if isinstance(s, dict) and stored_minutes(s) > 0
         ]
 
     def __bool__(self) -> bool:

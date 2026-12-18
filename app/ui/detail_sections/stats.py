@@ -3,7 +3,7 @@ from kivy.metrics import dp
 from kivy.uix.gridlayout import GridLayout
 
 from app.ui.theme import C, F, S, ThemedLabel, fit_width_to_text, text_fills_box
-from app.ui.widgets.rows import StatRows
+from app.ui.widgets.rows import STAT_GRID_SPACING, StatRows
 
 
 def _row() -> tuple[tuple[ThemedLabel, ThemedLabel], ThemedLabel, ThemedLabel]:
@@ -18,7 +18,7 @@ def _row() -> tuple[tuple[ThemedLabel, ThemedLabel], ThemedLabel, ThemedLabel]:
 
 def stats_rows(layout) -> StatRows:
     """The grid, built into `layout`, its title column and value column one row per stat."""
-    grid = GridLayout(cols=2, size_hint_y=None, spacing=dp(4), padding=dp(4))
+    grid = GridLayout(cols=2, size_hint_y=None, spacing=STAT_GRID_SPACING, padding=dp(4))
     rows = StatRows(grid, _row, dp(20))
     rows.show([])
     layout.add_widget(grid)

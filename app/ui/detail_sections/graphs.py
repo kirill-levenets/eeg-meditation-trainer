@@ -127,7 +127,7 @@ class DetailGraphs:
 
     def __init__(self, layout) -> None:
         self._tabs = ChoiceToggle(list(TABS), "metrics", self.show_tab, button={"font_size": F.SMALL},
-                                  size_hint_y=None, height=S.TOUCH, spacing=S.GAP_SM)
+                                  size_hint_y=None, height=S.TOUCH)
         layout.add_widget(self._tabs)
         self._area = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(200))  # one graph at a time
         layout.add_widget(self._area)

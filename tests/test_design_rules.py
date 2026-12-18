@@ -7,6 +7,7 @@ import functools
 import gc
 import itertools
 import math
+import pathlib
 import re
 
 import pytest
@@ -28,6 +29,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.checkbox import CheckBox
 from kivy.uix.label import Label
+from kivy.uix.layout import Layout
 from kivy.uix.relativelayout import RelativeLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.slider import Slider
@@ -39,9 +41,22 @@ from app.ui import raw_eeg_screen
 from app.ui import theme as theme_module
 from app.ui.graph_kinds import BAND_POWER, METRICS
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
-from app.ui.theme import TEXT_FLOOR, THEMES, C, Card, F, ThemedLabel, _contrast, fill_background, with_contrast
+from app.ui.theme import (
+    TEXT_FLOOR,
+    THEMES,
+    C,
+    Card,
+    F,
+    Icons,
+    S,
+    ThemedLabel,
+    _contrast,
+    fill_background,
+    with_contrast,
+)
 from app.ui.widgets.accordion import _AccordionSection
 from app.ui.widgets.bottom_nav import BottomNav
+from app.ui.widgets.check_box import ThemedCheckBox
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.popups import ModalScrim, paint_panel
 from app.ui.widgets.rows import PresetRow
@@ -424,6 +439,39 @@ def test_a_control_is_at_least_48_dp_each_way_but_for_the_known_sizes(phone):
     assert set().union(*check_views(phone, _small_controls)) == SMALL_CONTROLS
 
 
+def _empty_at_kivys_default(root, where: str) -> set[tuple]:
+    """(view, class) of each layout with no children at Kivy's default 100 px: one sized to its children that never
+    had one."""
+    return {(_view(where), type(w).__name__) for w in root.walk()
+            if isinstance(w, Layout) and not w.children and w.size_hint_y is None and w.height == 100 and shown(w)}
+
+
+def test_an_empty_list_takes_no_room(phone):
+    """Rule 22's blank: an empty program's segments and Device's unscanned headsets kept 100 px each."""
+    assert set().union(*check_views(phone, _empty_at_kivys_default)) == set()
+    sources = [f for f in (pathlib.Path(__file__).resolve().parents[1] / "app" / "ui").rglob("*.py")
+               if f.name != "theme.py"]
+    assert len(sources) > 50
+    by_hand = [str(f) for f in sources if re.search(r"minimum_height\s*=\s*[\w.]+\.setter\(\s*[\"']height", f.read_text())]
+    assert not by_hand, f"size a layout to its children through theme.fit_height_to_children: {by_hand}"
+
+
+def _deletes(root, where: str) -> set[tuple]:
+    """Each delete shown: an icon-only bin, or a button that says X."""
+    return {(_view(where), w) for w in root.walk() if isinstance(w, StyledButton) and shown(w)
+            and (w.icon == Icons.DELETE and not w.text or w.text.strip() in {"X", "x", "\u2715", "\u00d7"})}
+
+
+def test_every_rows_delete_looks_the_same(phone):
+    """A row's delete was a bin in History and the label list, an X on a tint for profiles and an X on a card for
+    saved programs, formulas and segments: one control, one look (`delete_button`)."""
+    found = set().union(*check_views(phone, _deletes))
+    assert {where for where, _w in found} >= {"settings", "history", "label list"}
+    looks = {(w.text, w.icon, C._roles[w]["bg_color"], C._roles[w]["text_color"], w.tonal, w.width) for _where, w in found}
+    [(_text, icon, fill, colour, tonal, width)] = looks
+    assert (icon, fill, colour, tonal, width) == (Icons.DELETE, "DANGER", "DANGER", True, S.TOUCH)
+
+
 def _window_box(widget) -> tuple[float, float, float, float]:
     left, bottom = widget.to_window(widget.x, widget.y)
     return left, bottom, left + widget.width, bottom + widget.height
@@ -468,9 +516,11 @@ def _apart(a, b) -> float:
 
 def _one_choice(a, b) -> bool:
     """Two options of one choice (a toggle's segments, a row of presets, the nav's tabs, the accordion's sections, one of
-    which is open): they may touch, as Material's segmented buttons, navigation bar and lists do, a wrong one undone by
-    the next tap."""
+    which is open, a radio group's buttons): they may touch, as Material's segmented buttons, navigation bar and lists
+    do, a wrong one undone by the next tap."""
     if a.parent is b.parent and isinstance(a.parent, (ChoiceToggle, PresetRow, BottomNav)):
+        return True
+    if isinstance(a, ThemedCheckBox) and isinstance(b, ThemedCheckBox) and a.group and a.group == b.group:
         return True
     sections = a.parent, b.parent
     return (all(isinstance(at, _AccordionSection) for at in sections) and a is a.parent._header
@@ -734,14 +784,23 @@ def test_neighbouring_controls_closer_than_a_fingers_room_are_found(phone, gap, 
 
 def test_one_choices_options_and_a_control_under_a_surface_are_not_neighbours(phone):
     toggle = ChoiceToggle([("a", "One"), ("b", "Two")], "a", lambda *_a: None, button={}, size_hint_y=None,
-                          height=dp(48), spacing=dp(2))
+                          height=dp(48))
     covered = StyledButton(text="Under", size_hint=(None, None), size=(dp(100), dp(48)), pos=(0, dp(100)))
     surface = ModalScrim(size_hint=(None, None), size=(dp(200), dp(100)), pos=(0, dp(90)))  # the end card's
     surface.add_widget(StyledButton(text="Over", size_hint=(None, None), size=(dp(100), dp(48))))
-    for widget in (toggle, covered, surface):
+    radios = [ThemedCheckBox(group="metric", size_hint=(None, None), size=(dp(48), dp(48)), pos=(dp(250), y))
+              for y in (dp(200), dp(248))]  # one radio group, touching
+    for widget in (toggle, covered, surface, *radios):
         phone.add_widget(widget)
     settle()
     assert _crowded(phone, "settings section 1") == set()
+
+
+def test_radios_of_two_groups_are_neighbours(phone):
+    for group, y in (("one", dp(200)), ("two", dp(248))):
+        phone.add_widget(ThemedCheckBox(group=group, size_hint=(None, None), size=(dp(48), dp(48)), pos=(dp(250), y)))
+    settle()
+    assert _crowded(phone, "settings section 1") == {("settings", "ThemedCheckBox", "ThemedCheckBox", 0)}
 
 
 @pytest.mark.parametrize(("text", "capitals"), [

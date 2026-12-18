@@ -5,8 +5,10 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Session screen
 
-- **Session screen** (`live_session.py`): its parts in `session_sections/`, built by the screen and reached as its attributes, and the alert line under the header (as tall as its alert, 0 without one):
-  `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill, and the profile's badge, whose height it takes),
+- **Session screen** (`live_session.py`): its parts in `session_sections/`, built by the screen and reached as its attributes, and a warning over the graph:
+  a low headset battery, mains noise, or why a check ended the session (`show_alert`) lies on a panel over the top of the graph, a finger's room under the view switch, and moves nothing: a line in the page's flow pushed the graph down mid-session;
+  a tap puts it away (it covers the graph's corner buttons), and the next warning or the next start decides again;
+  `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill, and the profile's badge; as tall as the badge, the headset's name or the tallest state name at the state's width (`_fit_height`), so a state change mid-session never moves the page),
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or Raw EEG, the waveform, the band power and its legend, behind their switch, inline, no separate screen; the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
   `stats` (`StatsStrip`), `controls` (`ControlBar`: Start with `duration`, the `DurationPicker` beside it, Pause, Stop, Mark; `show_running` / `show_paused` / `show_idle`, and a hook per tap),
   `end_card` (`EndCard`, the session-end card with quick notes) and `connect_overlay` (`ConnectOverlay`: the `LoadingOverlay` with Cancel, and Retry once the connection failed).
@@ -75,7 +77,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Custom Formula has **three named slots** (Formula 1/2/3, named Custom 1–3 by default), one `FormulaSlot` each (`FormulaSection.slots`): name input, expression input, Apply, Save, and per-slot status.
   In Threshold, a `[1][2][3]` button group below the "Custom Formula" audio-metric radio selects which slot drives the audio (`MetricPicker.on_formula_index` → `AudioMetric.on_formula_index`).
   **Timer / Program** has a **Simple | Program** toggle: Simple = single duration + Enable Timer switch;
-  Program = the segment editor (`ProgramEditor`, `settings_sections/program_editor.py`: one `SegmentRow` per segment, with duration, formula, target, end-cue picker (Chime/Warble), feedback-source picker);
+  Program = the segment editor (`ProgramEditor`, `settings_sections/program_editor.py`: a table, one `SegmentRow` per segment: duration, formula, target, end cue (Chime/Warble) and feedback source, edited in its `SegmentDialog`);
   with it the loaded-program line and the saved-programs library (save/load/delete named programs).
   The toggle swaps `_simple_box` or the editor's box into `_mode_box` via `clear_widgets()`/`add_widget()`: a zero-height disabled container still lets children overflow and swallow taps, so the inactive box must be fully detached.
 - **Locked-screen sessions** (Settings → Device, Android):

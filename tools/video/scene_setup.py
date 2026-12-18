@@ -21,7 +21,7 @@ W, H = scene.WIDTH, scene.HEIGHT
 def steps(d, app):
     yield d.show_cursor(W * 0.55, H * 0.30)
     yield 0.8
-    picker = d.need(where=lambda w: type(w).__name__ == "_DurationPickerButton")
+    picker = d.need(where=lambda w: type(w).__name__ == "ControlBar").duration.button
     yield from d.say(t("setup.duration"), picker)
     yield from d.tap(picker)
     yield 1.0

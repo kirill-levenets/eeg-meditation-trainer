@@ -113,7 +113,8 @@ def test_upright_the_table_is_under_the_chart_and_sideways_beside_it(history):
     assert h.chart_area._totals.parent is h.chart_area
     h._root.width = dp(732)
     assert h.chart_area._totals.parent is h.chart_area._side_col  # under the chart's period row, beside the chart
-    assert list(reversed(h.chart_area._graph_row.children)) == [h.chart_area._graph_wrap, h.chart_area._side_col, h.chart_area._toggle_col]
+    assert list(reversed(h.chart_area._graph_row.children)) == [h.chart_area._graph_wrap, h.chart_area._side_col]
+    assert h.chart_area._view_toggle.parent is h.chart_area._period_row  # Cal / 14d ends the period row
     h._root.width = dp(360)
     assert h.chart_area._totals.parent is h.chart_area
 

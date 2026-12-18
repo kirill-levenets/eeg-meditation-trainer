@@ -10,7 +10,17 @@ from app.logger import logger
 from app.ui.device_labels import MAX_DEVICE_ALIAS, device_row_text
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import checkbox_row
-from app.ui.theme import C, F, Icons, S, ThemedLabel, fit_height_to_text, message_label, text_fills_box
+from app.ui.theme import (
+    C,
+    F,
+    Icons,
+    S,
+    ThemedLabel,
+    fit_height_to_children,
+    fit_height_to_text,
+    message_label,
+    text_fills_box,
+)
 from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.styled_button import StyledButton
 
@@ -65,13 +75,13 @@ class DeviceSection:
     def _build_device_list(self, section) -> None:
         """Scan, and the paired devices it found."""
         self._bt_section = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
-        self._bt_section.bind(minimum_height=self._bt_section.setter("height"))
+        fit_height_to_children(self._bt_section)
         self._scan_btn = StyledButton(text="Scan Paired Devices", font_size=F.BODY, bg_color=C.PRIMARY_DIM,
                                       size_hint_y=None, height=S.TOUCH)
         self._scan_btn.bind(on_release=self._on_scan_pressed)
         self._bt_section.add_widget(self._scan_btn)
         self._bt_device_list = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
-        self._bt_device_list.bind(minimum_height=self._bt_device_list.setter("height"))
+        fit_height_to_children(self._bt_device_list)
         self._bt_section.add_widget(self._bt_device_list)
         section.add_widget(self._bt_section)
 
@@ -85,7 +95,7 @@ class DeviceSection:
     def _build_power_box(self) -> None:
         """What may close a locked session; attached by show_power_state, so off Android it never shows."""
         self._power_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP_SM)
-        self._power_box.bind(minimum_height=self._power_box.setter("height"))
+        fit_height_to_children(self._power_box)
         title = ThemedLabel(text="Locked-screen sessions", font_size=F.BODY, bold=True, color=C.TEXT,
                             size_hint_y=None, halign="left")
         fit_height_to_text(title)

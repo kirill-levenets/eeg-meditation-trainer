@@ -3,16 +3,22 @@ the diagnostic dialog and toasts are drawn on the same panel, in the active them
 
 import ast
 import gc
+import math
 import pathlib
+import re
 from unittest.mock import MagicMock
 
 import pytest
 from kivy.base import EventLoop
 from kivy.core.window import Window
+from kivy.graphics import Line
 from kivy.metrics import dp
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.textinput import TextInput
+from kivy.uix.widget import Widget
 
 from app import android_jni
 from app.ui.detail_sections.export import show_export_result
@@ -27,14 +33,17 @@ from app.ui.theme import (
     THEMES,
     C,
     Card,
+    S,
     ThemedColor,
     ThemedLabel,
+    ThemedTextInput,
     _contrast,
+    painted_inset,
     readable_fg,
 )
 from app.ui.widgets.popups import ModalPanel, ThemedPopup, make_message_popup, make_scroll_popup
 from app.ui.widgets.styled_button import StyledButton
-from tests._app import on_window
+from tests._app import on_window, settle
 from tests._shared_screens import SharedScreens, sections
 from tests.test_theme_switch import _own_instructions, stale_colours
 
@@ -198,7 +207,6 @@ def end_card():
 def test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar(end_card):
     # A just-saved session always has its metric: Metric and Threshold make it the tallest card. Above the bottom bar
     # a landscape phone has 360 dp less the bar: OK and Save notes show without scrolling.
-    from app.ui.theme import S
     screen = end_card(_LANDSCAPE)
     assert len(screen.end_card._stats.rows) == 6
     panel = next(w for w in screen.end_card.walk(restrict=True) if isinstance(w, ModalPanel))
@@ -252,7 +260,6 @@ def test_the_end_cards_title_follows_the_width_and_the_session(end_card):
 
 
 def test_a_landscape_phone_shows_the_stats_beside_the_notes(end_card):
-    from app.ui.theme import S
     screen = end_card(_LANDSCAPE)
     card, notes, save = screen.end_card._stats_card, screen.end_card._notes, screen.end_card.save_notes_btn
     c, n, s = _win(card), _win(notes), _win(save)
@@ -373,38 +380,258 @@ def test_the_app_selected_states_are_readable(theme, screens):
     live.graphs.show_view("raw")
     live.graphs.show_view("metrics")
     hist.chart_area.set_view_mode("bars")
-    for btn in (live.graphs.toggle.buttons["metrics"], hist.chart_area._toggle_col.buttons["bars"], sett.theme._toggle.buttons[theme]):
+    for btn in (live.graphs.toggle.buttons["metrics"], hist.chart_area._view_toggle.buttons["bars"], sett.theme._toggle.buttons[theme]):
         assert _contrast(btn.text_color, btn.bg_color) == pytest.approx(_auto_glyph_contrast(btn.bg_color)), btn.text
 
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
-def test_starts_timer_part_draws_its_text_as_start_does(theme, screens):
-    """The timer length or "P" beside Start, and its chevron: the glyph Start's own text takes, enabled or not."""
+def test_starts_timer_part_is_a_tint_of_starts_colour_and_greys_with_it(theme, screens):
+    """The timer length or "P" beside Start: a dropdown tinted with Start's colour, so Start stays the bar's one fill;
+    disabled, both grey alike."""
     C.set_theme(theme)
     live = screens(LiveSessionScreen)
     pill, start = live.controls.duration.button, live.controls.start
     try:
         with on_window(live):  # as the app shows it: a theme change reaches a screen as it is attached
-            for disabled in (False, True):
-                pill.disabled = start.disabled = disabled
-                _pump()
-                for label in (pill._text_label, pill._chevron_label):
-                    assert list(label.color) == pytest.approx(list(start._label.color)), (disabled, label.text)
+            assert pill.tonal and list(pill.bg_color)[:3] == pytest.approx(list(start.bg_color)[:3])
+            pill.disabled = start.disabled = True
+            _pump()
+            assert list(pill._label.color) == pytest.approx(list(start._label.color))
     finally:
         pill.disabled = start.disabled = False
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
-def test_an_outlined_button_keeps_its_card_fill_while_pressed(theme):
-    """Its text is often the border's colour (a switch's unchosen side, a profile's X): a fill of that colour hid it."""
+@pytest.mark.parametrize("role", ["PRIMARY", "DANGER", "ACCENT"])
+def test_a_tonal_buttons_text_reads_on_its_tint_pressed_or_not(theme, role):
+    """Its text is in its fill's colour (a row's pencil and bin, a profile's X): on that colour's tint over a card or
+    the screen, the text reaches the body text's floor."""
     C.set_theme(theme)
-    btn = StyledButton(text="AVG", outline=True, bg_color=C.TEXT_SECONDARY, text_color=C.TEXT_SECONDARY)
-    btn.state = "down"
-    fill = next(i for i in btn.canvas.before.children if type(i).__name__ in ("Color", "ThemedColor"))
-    assert list(fill.rgba)[:3] == pytest.approx(list(C.BG_CARD)[:3])
-    assert _contrast(btn._label.color, fill.rgba) >= 3.0
+    color = getattr(C, role)
+    btn = StyledButton(text="Delete", tonal=True, bg_color=color, text_color=color)
+    for state in ("normal", "down"):
+        btn.state = state
+        fill = next(i for i in btn.canvas.before.children if type(i).__name__ in ("Color", "ThemedColor"))
+        for surface in (C.BG_CARD, C.BG):
+            tint = [c * fill.a + s * (1 - fill.a) for c, s in zip(fill.rgb, surface[:3], strict=True)]
+            assert _contrast(btn._label.color, tint) >= TEXT_FLOOR - 0.01, (state, surface)
 
+
+def test_a_button_is_drawn_40_dp_tall_in_its_touch_box_and_a_tonal_one_deepens_pressed():
+    """Rule 3 of ui-design.md: a 48 dp box to touch, a 40 dp shape to see; a row across the screen fills its box. A
+    tonal button's tint is 12 % of its colour at rest and 22 % pressed."""
+    from kivy.graphics import RoundedRectangle
+
+    from app.ui.theme import S
+
+    def drawn(btn) -> tuple:
+        rect = next(i for i in btn.canvas.before.children if isinstance(i, RoundedRectangle))
+        return tuple(rect.pos), tuple(rect.size)
+
+    width = dp(100)
+    assert drawn(StyledButton(text="Save", size_hint_x=None, width=width, pos=(0, 0))) == (
+        (0, dp(4)), (width, S.TOUCH - dp(8)))
+    assert drawn(StyledButton(text="Device", fills_box=True, size_hint_x=None, width=width, pos=(0, 0))) == (
+        (0, 0), (width, S.TOUCH))
+    tonal = StyledButton(text="Delete", tonal=True, bg_color=C.DANGER, text_color=C.DANGER)
+    alphas = []
+    for state in ("normal", "down"):
+        tonal.state = state
+        alphas.append(next(i for i in tonal.canvas.before.children if type(i).__name__ in ("Color", "ThemedColor")).a)
+    assert alphas == pytest.approx([0.12, 0.22])
+
+
+def test_the_file_choosers_size_column_is_as_wide_as_its_text(tmp_path):
+    """Kivy's fixed 100 px wrapped "14 MB" at the phone's density."""
+    from app.ui.theme import S, text_width
+    from app.ui.widgets.popups import ThemedFileChooser
+
+    with open(tmp_path / "meditation.db", "wb") as backup:
+        backup.truncate(14 * 1024 * 1024)
+    chooser = ThemedFileChooser(path=str(tmp_path), filters=["*.db"], size_hint=(None, None), size=(600, 400))
+    Window.add_widget(chooser)
+    try:
+        _pump()
+        node = next(n for n in chooser.walk(restrict=True) if getattr(n, "path", "").endswith("meditation.db"))
+        size = next(w for w in node.walk(restrict=True) if isinstance(w, Label) and w.size_hint_x is None)
+        assert size.text == "14 MB"
+        assert size.width == pytest.approx(text_width(size.text, size.font_size, font_name=size.font_name) + S.GAP)
+    finally:
+        Window.remove_widget(chooser)
+
+
+def test_a_text_field_is_flat_inside_an_edge_that_marks_the_focus():
+    """Its fill is within 1.1:1 of every surface: the edge, 1 dp in the muted text colour, shows where it is, and 2 dp
+    in the primary colour that it takes the typing."""
+    from app.ui.theme import S, ThemedTextInput
+
+    field = ThemedTextInput()
+    assert (field.background_normal, field.background_active) == ("", "")
+    assert list(field.padding) == [S.GAP, S.GAP + dp(4)] * 2  # the text S.GAP inside the fill painted 4 dp in
+
+    def edge() -> tuple:
+        colour = next(i for i in field._edge.children if isinstance(i, ThemedColor))
+        line = next(i for i in field._edge.children if type(i).__name__ == "Line")
+        return colour.role, line.width
+
+    assert edge() == ("TEXT_MUTED", dp(1) / 2)  # 1 dp: a Line's stroke is twice its width
+    Window.add_widget(field)
+    try:
+        field.focus = True
+        assert edge() == ("PRIMARY", dp(2) / 2)
+        field.focus = False
+        assert edge() == ("TEXT_MUTED", dp(1) / 2)
+    finally:
+        Window.remove_widget(field)
+
+
+def _level_sides(points: list[float]) -> bool:
+    """Whether an outline's four sides, from each corner's last point to the next one's first, are exactly level."""
+    from app.ui.theme import _ARC_STEPS
+
+    xy = list(zip(points[::2], points[1::2], strict=True))
+    per_corner = _ARC_STEPS + 1
+    if len(xy) != 4 * per_corner:
+        return False
+    ends = [(xy[k * per_corner + _ARC_STEPS], xy[((k + 1) % 4) * per_corner]) for k in range(4)]
+    return all(abs(b[0] - a[0]) < 1e-9 or abs(b[1] - a[1]) < 1e-9 for a, b in ends)
+
+
+def test_an_outlines_straight_sides_are_exactly_level_and_its_corners_round():
+    """Kivy's own rounded_rectangle left a side 0.015 px out of level on a phone, which shaded the edge in two tones."""
+    from app.ui.theme import rounded_outline
+
+    x, y, w, h, r = 45.0, 1000.0, 990.0, 110.16, 8.0
+    points = rounded_outline(x, y, w, h, r)
+    assert _level_sides(points)
+    xy = list(zip(points[::2], points[1::2], strict=True))
+    assert {round(py, 6) for _px, py in xy if x + r <= _px <= x + w - r} == {round(y + h, 6), round(y, 6)}
+    corners = ((x + w - r, y + h - r), (x + r, y + h - r), (x + r, y + r), (x + w - r, y + r))
+    assert all(any(math.hypot(px - cx, py - cy) == pytest.approx(r) for cx, cy in corners) for px, py in xy)
+    assert rounded_outline(x, y, 0, h, r) == rounded_outline(x, y, w, -5, r) == []  # no area, no stroke
+    sources = list((pathlib.Path(__file__).resolve().parents[1] / "app").rglob("*.py"))
+    assert len(sources) > 100
+    drawn_by_kivy = [str(f) for f in sources if re.search(r"rounded_rectangle\s*=", f.read_text())]
+    assert not drawn_by_kivy, f"draw an outline through theme.outline: {drawn_by_kivy}"
+
+
+def test_every_outline_is_a_closed_level_stroke_of_the_width_it_asks_for():
+    """The text field's edge, the modal panel's border (after a resize too), the switch and the press ring."""
+    from kivy.graphics import Line
+
+    from app.ui.theme import S, ThemedTextInput
+    from app.ui.widgets.check_box import ThemedCheckBox
+    from app.ui.widgets.popups import paint_panel
+
+    def lines(canvas) -> list:
+        found = []
+        for instruction in canvas.children:
+            if isinstance(instruction, Line):
+                found.append(instruction)
+            elif hasattr(instruction, "children"):
+                found += lines(instruction)
+        return found
+
+    field = ThemedTextInput(size=(dp(200), S.TOUCH))
+    panel = Widget(size=(dp(300), dp(200)))
+    paint_panel(panel)
+    panel.size = (dp(320), dp(240))
+    switch = ThemedCheckBox(size=(dp(52), S.TOUCH))
+    switch.active = False
+    pressed = StyledButton(text="Save", size=(dp(120), S.TOUCH))
+    pressed._ring_alpha = 1.0
+    pressed._redraw()
+    def drawn_by(widget) -> list:
+        return lines(widget.canvas.before) + lines(widget.canvas) + lines(widget.canvas.after)
+
+    drawn = {"edge": drawn_by(field), "panel": drawn_by(panel), "switch": drawn_by(switch), "ring": drawn_by(pressed)}
+    for where, found in drawn.items():
+        assert found, where
+        for line in found:
+            assert line.close and line.force_custom_drawing_method, where
+            assert _level_sides(list(line.points)), where
+
+
+@pytest.mark.parametrize(("focus", "rows"), [(False, 1), (True, 2)])
+def test_a_text_fields_edge_is_drawn_1_dp_and_2_dp_focused_at_this_density(focus, rows):
+    """At 1 px per dp the focused edge asks for width 1.0, which Kivy draws as a 1 px line unless told otherwise."""
+    assert dp(1) == 1  # the test runner's density: the case that hid the focused edge's second pixel
+    holder = FloatLayout(size_hint=(None, None), size=(260, 100), pos=(0, 0))
+    field = ThemedTextInput(size_hint=(None, None), size=(200, 48), pos=(20.25, 20.25))  # off the pixel grid's ties
+    holder.add_widget(field)
+    Window.add_widget(holder)
+    try:
+        field.focus = focus
+        _pump()
+        texture = holder.export_as_image().texture
+        width, pixels = texture.width, texture.pixels  # RGBA rows, the top one first: its painted bottom at 75.75
+        edge = [round(255 * v) for v in (C.PRIMARY if focus else C.TEXT_MUTED)[:3]]
+
+        def edge_coloured(y: int) -> bool:
+            start = 4 * (y * width + 120)
+            return sum(abs(a - b) for a, b in zip(pixels[start:start + 3], edge, strict=True)) < 30
+
+        assert sum(edge_coloured(y) for y in range(70, 90)) == rows
+    finally:
+        field.focus = False
+        Window.remove_widget(holder)
+
+
+
+def test_a_text_field_is_painted_as_tall_as_a_button_beside_it():
+    """A row's controls share their painted top and bottom: a field's fill and edge, 40 dp in its 48 dp box."""
+    box = {"size_hint": (None, None), "size": (dp(200), dp(48)), "pos": (dp(10), dp(30))}
+    field, button = ThemedTextInput(**box), StyledButton(text="Go", **box)
+    painted = button.painted()
+    assert painted[3] == dp(40)
+    assert (*field._fill.pos, *field._fill.size) == pytest.approx(painted)
+    edge = next(i for i in field._edge.children if isinstance(i, Line))
+    assert (min(edge.points[1::2]), max(edge.points[1::2])) == pytest.approx((painted[1], painted[1] + painted[3]))
+
+
+def test_only_a_box_at_the_touch_floor_or_taller_is_painted_inside_its_margins():
+    """A control holds the floor, but a box under it (its minimum taken off) is painted whole, never inverted."""
+    assert [painted_inset(h) for h in (dp(6), S.TOUCH - 1, S.TOUCH, dp(64))] == [0, 0, dp(4), dp(4)]
+
+
+def test_a_modal_panel_is_as_tall_as_what_it_holds():
+    """The end card and the loading overlay take their content's height as it grows: Kivy's 100 px default cut or
+    padded them."""
+    panel = ModalPanel(title="Saved")
+    panel.add_widget(Widget(size_hint_y=None, height=dp(300)))
+    settle()
+    first = panel.height
+    assert first == panel.minimum_height > dp(300)
+    panel.add_widget(Widget(size_hint_y=None, height=dp(50)))
+    settle()
+    assert panel.height == panel.minimum_height >= first + dp(50)
+
+
+def test_a_text_fields_fill_shows_no_other_widgets_texture():
+    """A shape put in a canvas without its texture binding draws with the last texture bound: a button's text drawn
+    before the field showed inside its fill."""
+    start = C._name
+    C.set_theme("Light Green")  # its field fill stands apart from the surface
+    holder = FloatLayout(size_hint=(None, None), size=(300, 100), pos=(0, 0))
+    holder.add_widget(StyledButton(text="Shamatha", size_hint=(None, None), size=(120, 48), pos=(0, 20)))
+    holder.add_widget(ThemedTextInput(size_hint=(None, None), size=(150, 48), pos=(140, 20)))
+    Window.add_widget(holder)
+    try:
+        _pump()
+        texture = holder.export_as_image().texture
+        width, pixels = texture.width, texture.pixels  # RGBA rows, the top one first: the fill from row 36 to 76
+        fill = [round(255 * v) for v in C.BG_INPUT[:3]]
+
+        def filled(rows: range) -> list[bool]:
+            return [sum(abs(pixels[4 * (y * width + x) + c] - fill[c]) for c in range(3)) < 6
+                    for y in rows for x in range(150, 280)]
+
+        assert all(filled(range(40, 72)))
+        assert not any(filled(range(32, 35))) and not any(filled(range(78, 80)))  # its box past the painted fill
+    finally:
+        Window.remove_widget(holder)
+        C.set_theme(start)
 
 def test_a_list_popup_is_as_tall_as_its_rows_capped():
     from app.ui.theme import S
@@ -422,7 +649,6 @@ def test_a_list_popup_is_as_tall_as_its_rows_capped():
 
 
 def test_a_popup_without_a_height_is_as_tall_as_its_content_capped():
-    from kivy.uix.boxlayout import BoxLayout
     content = BoxLayout(orientation="vertical", size_hint_y=None)
     content.bind(minimum_height=content.setter("height"))
     content.add_widget(ThemedLabel(text="Welcome", size_hint_y=None, height=dp(48)))
@@ -449,7 +675,7 @@ def _accent_buttons_with_unreadable_text(root) -> list[str]:
     neutral = {tuple(round(x, 3) for x in getattr(C, r)[:3]) for r in _NEUTRAL}
     bad = []
     for w in root.walk(restrict=True):
-        if not isinstance(w, StyledButton) or w.disabled or w.outline or w.bg_color[3] == 0:
+        if not isinstance(w, StyledButton) or w.disabled or w.tonal or w.bg_color[3] == 0:
             continue
         fill = w._get_bg()
         if tuple(round(x, 3) for x in fill[:3]) in neutral:

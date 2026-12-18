@@ -6,7 +6,7 @@ from kivy.clock import Clock
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 
-from app.ui.theme import C, F, Icons, S
+from app.ui.theme import C, F, Icons, S, fit_height_to_children
 from app.ui.widgets.styled_button import StyledButton
 
 
@@ -24,7 +24,7 @@ class ThemedAccordion(BoxLayout):
         kwargs.setdefault("size_hint_y", None)
         super().__init__(**kwargs)
         self._sections = []
-        self.bind(minimum_height=self.setter("height"))
+        fit_height_to_children(self)
 
     def add_section(self, title, collapsed=True, icon=""):
         section = _AccordionSection(title=title, collapsed=collapsed, icon=icon,
@@ -70,7 +70,7 @@ class _AccordionSection(BoxLayout):
         kwargs.setdefault("orientation", "vertical")
         kwargs.setdefault("size_hint_y", None)
         super().__init__(**kwargs)
-        self.bind(minimum_height=self.setter("height"))
+        fit_height_to_children(self)
         self._collapsed = collapsed
         self._accordion = accordion
 
@@ -83,6 +83,7 @@ class _AccordionSection(BoxLayout):
             text_color=C.TEXT_SECONDARY,
             font_size=F.H3,
             height=S.TOUCH,
+            fills_box=True,  # a row across the screen: the headings touch, one surface
             bold=True,
         )
         self._header.bind(on_release=self._toggle)
@@ -94,9 +95,9 @@ class _AccordionSection(BoxLayout):
             orientation="vertical",
             size_hint_y=None,
             spacing=S.GAP,
-            padding=[S.GAP_SM, S.GAP],  # its controls a finger's room from the headers (ui-design.md, rule 3)
+            padding=[S.PAGE_PAD, S.GAP],  # the screen's margin; a finger's room from the headings (ui-design.md, rule 3)
         )
-        self._content.bind(minimum_height=self._content.setter("height"))
+        fit_height_to_children(self._content)
         if not collapsed:
             super().add_widget(self._content)
 

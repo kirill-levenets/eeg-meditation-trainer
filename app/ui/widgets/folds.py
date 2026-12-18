@@ -6,7 +6,7 @@ from kivy.uix.boxlayout import BoxLayout
 
 from app.ui.hooks import Hook
 from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import BARE, StyledButton
 
 
 class FoldChevron(StyledButton):
@@ -14,7 +14,7 @@ class FoldChevron(StyledButton):
     At the touch floor's width (an icon-only StyledButton narrower than ~36 dp would crop its glyph to a tick)."""
 
     def __init__(self, **kwargs) -> None:
-        super().__init__(text="" if ICONS_AVAILABLE else "Hide", icon=Icons.CHEVRON_DOWN, bg_color=C.BG_CARD,
+        super().__init__(text="" if ICONS_AVAILABLE else "Hide", icon=Icons.CHEVRON_DOWN, bg_color=BARE,
                          text_color=C.TEXT_SECONDARY, font_size=F.SMALL, size_hint_x=None, width=S.TOUCH, **kwargs)
 
     def show_folded(self, folded: bool) -> None:

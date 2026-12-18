@@ -26,6 +26,7 @@ from app.ui.history_sections.session_list import _checkbox_glyph
 from app.ui.hooks import wire
 from app.ui.live_session import LiveSessionScreen
 from app.ui.settings_screen import SettingsScreen
+from app.ui.settings_sections.program_editor import ProgramEditor
 from app.ui.theme import F
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
@@ -86,6 +87,9 @@ def _settings_states(screen):
     yield "", None
     for k, section in enumerate(screen._accordion._sections):
         yield f" section {k}", section.open
+    # Before any program: a list that never had a row.
+    yield " empty program", lambda: (screen.timer.show_mode("program"), screen.timer.editor.show([], ""),
+                                     screen.timer.editor.show_saved([]), _open(screen, "Timer / Program"))
     yield " program", lambda: (screen.timer.show_mode("program"), screen.timer.editor.show(PROGRAM, ""),
                                _open(screen, "Timer / Program"))
     yield " profiles", lambda: (screen.profile.show_users([{"id": 1, "name": "Mock"}, {"id": 2, "name": "Second mock"}], 1),
@@ -172,6 +176,15 @@ def _label_list():
     return content
 
 
+def _segment_dialog():
+    """A program segment's dialog content, out of its popup: a saved formula's name."""
+    editor = ProgramEditor(lambda: [])
+    editor.show(PROGRAM, "")
+    content = editor.rows[1].edit().popup.content
+    content.parent.remove_widget(content)
+    return content
+
+
 def _label_list_states(content):
     yield "", None
     yield " a label renamed", lambda: content.picker._start_rename(2)
@@ -209,6 +222,7 @@ VIEWS = [
                                      callback=lambda *_a: None), _only_state),
     ("crash dialog", lambda: _crash_dialog(True), _only_state),
     ("label list", _label_list, _label_list_states),
+    ("segment dialog", _segment_dialog, _only_state),
     ("diagnostic dialog", lambda: _crash_dialog(False), _only_state),
 ]
 

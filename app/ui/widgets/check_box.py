@@ -4,7 +4,7 @@ from kivy.graphics import Color, Ellipse, Line, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.checkbox import CheckBox
 
-from app.ui.theme import C, ThemedColor, TouchTarget, readable_fg
+from app.ui.theme import C, ThemedColor, TouchTarget, outline, readable_fg, stroke
 
 TRACK_W, TRACK_H = 36, 20  # dp: a switch's track
 RING = 20  # dp: a radio button's ring
@@ -46,13 +46,13 @@ class ThemedCheckBox(TouchTarget, CheckBox):
             Ellipse(pos=(x + w - h / 2 - knob / 2, self.center_y - knob / 2), size=(knob, knob))
         else:
             ThemedColor(C.TEXT_SECONDARY, alpha=self._alpha())
-            Line(rounded_rectangle=(x, y, w, h, h / 2), width=dp(STROKE) / 2)
+            outline((x, y, w, h), h / 2, dp(STROKE))
             Ellipse(pos=(x + h / 2 - knob / 2, self.center_y - knob / 2), size=(knob, knob))
 
     def _draw_radio(self) -> None:
         ring = dp(RING)
         ThemedColor(C.PRIMARY if self.active else C.TEXT_SECONDARY, alpha=self._alpha())
-        Line(circle=(self.center_x, self.center_y, ring / 2 - dp(STROKE) / 2), width=dp(STROKE) / 2)
+        Line(circle=(self.center_x, self.center_y, ring / 2 - dp(STROKE) / 2), **stroke(dp(STROKE)))
         if self.active:
             dot = ring / 2
             Ellipse(pos=(self.center_x - dot / 2, self.center_y - dot / 2), size=(dot, dot))

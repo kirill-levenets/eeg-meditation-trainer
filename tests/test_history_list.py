@@ -428,6 +428,6 @@ def test_a_history_view_tapped_goes_to_the_profiles_settings():
     screen = HistoryScreen()
     flow = _flow(screen)
     wire(screen.chart_area, on_view_mode_change=flow.on_view_mode_change)  # as build() does
-    next(b for b in screen.chart_area._toggle_col.walk() if getattr(b, "text", None) == "14d").dispatch("on_release")
+    next(b for b in screen.chart_area._view_toggle.walk() if getattr(b, "text", None) == "14d").dispatch("on_release")
     assert screen.chart_area.view_mode == "bars"
     flow._ctx.setting_changed.assert_called_once_with("history_view_mode")  # written by the settings, held by the screen

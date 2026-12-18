@@ -10,8 +10,17 @@ from kivy.uix.scrollview import ScrollView
 from app.logger import logger
 from app.ui.formatting import format_count
 from app.ui.hooks import Hook, is_wired, wire
-from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, message_label, text_wraps_at_width
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.theme import (
+    C,
+    CenteredTextInput,
+    F,
+    S,
+    ThemedLabel,
+    fit_height_to_children,
+    message_label,
+    text_wraps_at_width,
+)
+from app.ui.widgets.styled_button import StyledButton, delete_button
 
 
 def _show_only(panel, *widgets) -> None:
@@ -33,15 +42,15 @@ class _ProfileList(BoxLayout):
     _MAX_ROWS = 5
 
     def __init__(self, make_row: Callable[[dict], BoxLayout]) -> None:
-        super().__init__(orientation="vertical", size_hint_y=None, height=0, spacing=S.GAP)
-        self.bind(minimum_height=self.setter("height"))
+        super().__init__(orientation="vertical", size_hint_y=None, spacing=S.GAP)
+        fit_height_to_children(self)
         self._make_row = make_row
         self.header = ThemedLabel(text="Existing profiles (0)", font_size=F.SMALL, color=C.TEXT_SECONDARY,
                                   size_hint_y=None, height=dp(22), halign="left", valign="middle")
         text_wraps_at_width(self.header)
         self.scroll = ScrollView(size_hint_y=None, height=dp(0))
         self.rows = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
-        self.rows.bind(minimum_height=self.rows.setter("height"))
+        fit_height_to_children(self.rows)
         self.scroll.add_widget(self.rows)
 
     def show(self, users: list[dict], query: str) -> None:
@@ -68,8 +77,8 @@ class _NamePrompt(BoxLayout):
     on_change_name = Hook()
 
     def __init__(self) -> None:
-        super().__init__(orientation="vertical", size_hint_y=None, height=0, spacing=dp(4))
-        self.bind(minimum_height=self.setter("height"))
+        super().__init__(orientation="vertical", size_hint_y=None, spacing=dp(4))
+        fit_height_to_children(self)
         self.offered: int | None = None  # the profile the name belongs to, while it is offered
         self.label = message_label(dp(4.5), font_size=F.SMALL, color=C.DANGER, halign="left")  # a line: 22 dp
         # The name is in the line above: in the button, a long one would be cut at a larger text size.
@@ -121,7 +130,7 @@ class UserPickerForm(BoxLayout):
 
     def __init__(self, **kwargs) -> None:
         super().__init__(orientation="vertical", spacing=S.GAP, size_hint_y=None, **kwargs)
-        self.bind(minimum_height=self.setter("height"))
+        fit_height_to_children(self)
         self._users: list[dict] = []
         self._list = _ProfileList(self._make_user_row)
         self.add_widget(self._list)
@@ -181,8 +190,7 @@ class UserPickerForm(BoxLayout):
         btn.bind(on_release=lambda *a, _uid=uid: self.on_pick(_uid))
         row.add_widget(btn)
         if is_wired(self, "on_delete"):
-            del_btn = StyledButton(text="X", bg_color=C.DANGER, text_color=C.DANGER, font_size=F.SMALL,
-                                   size_hint_x=None, width=S.TOUCH, bold=False, outline=True)
+            del_btn = delete_button()
             del_btn.bind(on_release=lambda *a, _uid=uid: self.on_delete(_uid))
             row.add_widget(del_btn)
         return row

@@ -74,9 +74,8 @@ class EndCard(ModalScrim):
         """Delete, low-emphasis and kept apart from OK: it is the one destructive action here."""
         buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         self.delete_btn = StyledButton(text="Delete session", icon=Icons.DELETE, bg_color=C.BG_CARD,
-                                       text_color=C.DANGER, size_hint_x=None, width=dp(150))
-        self.ok_btn = StyledButton(text="OK", icon=Icons.CHECK, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM,
-                                   size_hint_x=None, width=dp(120))
+                                       text_color=C.DANGER, hugs=True)
+        self.ok_btn = StyledButton(text="OK", icon=Icons.CHECK, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, hugs=True)
         buttons.add_widget(self.delete_btn)
         buttons.add_widget(Widget())
         buttons.add_widget(self.ok_btn)
@@ -116,11 +115,12 @@ class EndCard(ModalScrim):
     @staticmethod
     def _make_row() -> tuple[tuple[BoxLayout], ThemedLabel, ThemedLabel]:
         row = BoxLayout(size_hint_y=None, height=dp(22))
-        # The label takes its text's width and the value the rest: a Metric value can be longer than its label.
-        label = ThemedLabel(text="", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=None)
+        # The label takes its text's width and the value the rest: a Metric value can be longer than its label. Both
+        # capped: the card, stats, notes and its buttons, stays within a phone's screen.
+        label = ThemedLabel(text="", font_size=F.capped(F.BODY), color=C.TEXT_SECONDARY, size_hint_x=None)
         fit_width_to_text(label, S.GAP)
-        value = ThemedLabel(text="-", font_size=F.BODY, bold=True, color=C.TEXT, halign="right", valign="middle",
-                            shorten=True, shorten_from="right")
+        value = ThemedLabel(text="-", font_size=F.capped(F.BODY), bold=True, color=C.TEXT, halign="right",
+                            valign="middle", shorten=True, shorten_from="right")
         text_fills_box(value)
         row.add_widget(label)
         row.add_widget(value)

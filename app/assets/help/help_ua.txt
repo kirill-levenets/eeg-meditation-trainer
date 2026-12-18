@@ -338,12 +338,14 @@ Simple | Program. «Enable Timer» видно лише в
 закінчується останній сегмент, зі звуком кінця
 таймера.
 
-Рядок сегмента: Min (його тривалість), Metric
-(Shamatha / Meditation / NS Attention / NS
-Meditation / збережена власна формула), Target,
-End cue (Chime або Warble), Feedback (Default /
-Rain / Tone / Custom file...; Default бере
-налаштування Audio) і X, щоб його видалити.
+Кожен сегмент — рядок таблиці: Min (його
+тривалість), Metric (Shamatha / Meditation / NS
+Attention / NS Meditation / збережена власна
+формула), Target, End cue (Chime або Warble),
+Feedback (Default / Rain / Tone / Custom
+file...; Default бере налаштування Audio).
+Натисніть сегмент, щоб змінити його; його кошик
+його видаляє.
 
 Рядки додає «+ Add Segment». Збережіть усю
 програму під назвою; повторне збереження під
@@ -417,7 +419,7 @@ Save не зберігає формулу з помилкою й показує
 бібліотеці, перезаписується лише після
 підтвердження. Saved Formulas під слотами — ваша
 бібліотека: торкніться формули, щоб поставити її
-в перший порожній слот, або її X, щоб видалити.
+в перший порожній слот, або її кошик, щоб видалити.
 Export to .txt записує формули бібліотеки, по
 одній у рядку, у Documents/EEGMeditation.
 

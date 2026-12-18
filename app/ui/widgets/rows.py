@@ -125,6 +125,11 @@ class PresetRow(BoxLayout):
                 btn.bold = False
 
 
+# A session detail's stats grid and its what-if results: the gap between a title and its value, and between rows, so
+# the values read as a column of their own and the two grids' values line up.
+STAT_GRID_SPACING = (S.GAP, dp(4))  # with the title's own S.GAP, 12 dp between the texts
+
+
 class StatRows:
     """A session's (title, value) rows in `container`, as tall as its lines: the row widgets come from `make_row` as
     needed and are kept, since a session that saved no metric has one threshold row where the others have two.

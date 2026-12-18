@@ -9,7 +9,17 @@ from app.logger import logger
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import checkbox_row, open_sound_picker, source_label
 from app.ui.settings_sections.program_editor import ProgramEditor
-from app.ui.theme import C, F, S, ThemedLabel, TouchSlider, text_fills_box
+from app.ui.theme import (
+    C,
+    F,
+    S,
+    ThemedLabel,
+    TouchSlider,
+    fit_height_to_children,
+    fit_width_to_text,
+    text_fills_box,
+    text_width,
+)
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
@@ -30,13 +40,13 @@ class TimerSection:
         row.add_widget(ThemedLabel(text="Mode:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=0.25,
                                    halign="left", valign="middle"))
         self._mode_toggle = ChoiceToggle([("simple", "Simple"), ("program", "Program")], "simple", self._on_mode_chosen,
-                                         button={"font_size": F.SMALL}, size_hint_x=0.75, spacing=S.GAP)
+                                         button={"font_size": F.SMALL}, size_hint_x=0.75)
         row.add_widget(self._mode_toggle)
         section.add_widget(row)
         # Holds the mode's controls alone: the other mode's are detached, since a hidden box's children would still
         # overflow it and take taps meant for the controls around it.
         self._mode_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP_SM)
-        self._mode_box.bind(minimum_height=self._mode_box.setter("height"))
+        fit_height_to_children(self._mode_box)
         section.add_widget(self._mode_box)
         self._simple_box = self._build_simple()
         self.show_mode("simple")
@@ -44,16 +54,17 @@ class TimerSection:
     def _build_simple(self) -> BoxLayout:
         """Enable Timer (Program mode always times), the duration slider and its presets."""
         box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
-        box.bind(minimum_height=box.setter("height"))
+        fit_height_to_children(box)
         enable_row, self._enable_box = checkbox_row("Enable Timer", active=False)
         box.add_widget(enable_row)
         row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        label = ThemedLabel(text="Duration:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=0.25, halign="left",
-                            valign="middle")
-        text_fills_box(label)
-        self._slider = TouchSlider(min=1, max=120, value=20, step=1, size_hint_x=0.55)
-        self._minutes_label = ThemedLabel(text="20 min", font_size=F.BODY, bold=True, color=C.TEXT, size_hint_x=0.2)
+        label = ThemedLabel(text="Duration:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=None)
+        fit_width_to_text(label)
+        self._slider = TouchSlider(min=1, max=120, value=20, step=1)
+        self._minutes_label = ThemedLabel(text="20 min", font_size=F.BODY, bold=True, color=C.TEXT, size_hint_x=None)
         self._slider.bind(value=lambda _slider, value: setattr(self._minutes_label, "text", f"{int(value)} min"))
+        F.add_listener(self._fit_minutes)
+        self._fit_minutes()
         row.add_widget(label)
         row.add_widget(self._slider)
         row.add_widget(self._minutes_label)
@@ -63,6 +74,10 @@ class TimerSection:
             box.add_widget(PresetRow(items=list(_PRESETS[i:i + per_row]), cells=per_row,
                                      callback=lambda v: setattr(self._slider, "value", v)))
         return box
+
+    def _fit_minutes(self, *_args) -> None:
+        """The minutes as wide as their widest, so the slider keeps its width as it moves."""
+        self._minutes_label.width = text_width(f"{int(self._slider.max)} min", F.BODY, bold=True) + S.GAP_SM
 
     def show_mode(self, mode: str) -> None:
         """The mode on its toggle, with its controls (nothing reported)."""

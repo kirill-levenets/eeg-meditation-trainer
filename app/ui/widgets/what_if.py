@@ -15,8 +15,19 @@ from kivy.uix.widget import Widget
 from app.session.what_if import ScoredTicks, Segment, Stats, line_steps, rescore
 from app.ui.formatting import format_duration
 from app.ui.hooks import Hook, wire
-from app.ui.theme import C, F, S, ThemedLabel, TouchSlider, fit_height_to_text, fit_width_to_text, text_fills_box
+from app.ui.theme import (
+    C,
+    F,
+    S,
+    ThemedLabel,
+    TouchSlider,
+    fit_height_to_children,
+    fit_height_to_text,
+    fit_width_to_text,
+    text_fills_box,
+)
 from app.ui.widgets.folds import Fold, FoldChevron
+from app.ui.widgets.rows import STAT_GRID_SPACING
 from app.ui.widgets.styled_button import StyledButton
 
 _ROW_H = dp(20)
@@ -40,7 +51,7 @@ class _SegmentControl(BoxLayout):
     def __init__(self, segment: Segment, reach: list[float], on_value: Callable[["_SegmentControl", int], None],
                  title: str = "") -> None:
         super().__init__(orientation="vertical", size_hint_y=None, spacing=dp(2))
-        self.bind(minimum_height=self.setter("height"))
+        fit_height_to_children(self)
         self.recorded = segment.target
         self._on_value = on_value
         self._setting = False  # a value set by the panel itself is not a what-if
@@ -91,7 +102,7 @@ class WhatIfPanel(BoxLayout):
 
     def __init__(self, on_threshold: Callable[[list[tuple[int, float]] | None], None], **kwargs) -> None:
         super().__init__(orientation="vertical", size_hint_y=None, spacing=dp(4), **kwargs)
-        self.bind(minimum_height=self.setter("height"))
+        fit_height_to_children(self)
         self._on_threshold = on_threshold  # the graph's line: its steps, or None for the recorded line
         self._ticks: ScoredTicks | None = None
         self._overrides: list[float | None] = []  # per segment; None: as recorded
@@ -101,11 +112,11 @@ class WhatIfPanel(BoxLayout):
         self.add_widget(self._build_header())
         self._note = _secondary()
         self._segments_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
-        self._segments_box.bind(minimum_height=self._segments_box.setter("height"))
+        fit_height_to_children(self._segments_box)
         self._results = self._build_results()
         self._total_title = _secondary()  # a program's or a set's totals, under its segments' own
         self._controls = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(4))
-        self._controls.bind(minimum_height=self._controls.setter("height"))
+        fit_height_to_children(self._controls)
         for w in (self._note, self._segments_box, self._results):
             self._controls.add_widget(w)
         self._message = ThemedLabel(text="", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_y=None,
@@ -144,8 +155,8 @@ class WhatIfPanel(BoxLayout):
     def _build_results(self) -> GridLayout:
         """Time above threshold and the longest streak at the thresholds set: the detail's stats grid's padding and
         spacing, so the values line up under its values."""
-        results = GridLayout(cols=2, size_hint_y=None, height=2 * _ROW_H + dp(4), spacing=dp(4),
-                             padding=(dp(4), 0, dp(4), 0))
+        results = GridLayout(cols=2, size_hint_y=None, height=2 * _ROW_H + STAT_GRID_SPACING[1],
+                             spacing=STAT_GRID_SPACING, padding=(dp(4), 0, dp(4), 0))
 
         def row(text: str) -> ThemedLabel:
             # As the session detail's stats rows: the title takes its text's width, the value the rest.

@@ -7,7 +7,7 @@ from kivy.metrics import dp
 
 from app import android_jni
 from app.logger import logger
-from app.ui.theme import C, Divider, F, ThemedLabel, fit_height_to_text, text_wraps_at_width
+from app.ui.theme import C, Divider, F, ThemedLabel, fit_height_to_text
 
 HELP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "assets", "help")
 _HELP_FILE_LANG = {"uk": "ua"}  # the help files' suffix where it isn't the ISO 639 code
@@ -63,8 +63,8 @@ class HelpSection:
     def __init__(self, section) -> None:
         for title, text in load_help_topics(help_language()):
             title_label = ThemedLabel(text=f"[b]{title}[/b]", markup=True, font_size=F.BODY, color=C.PRIMARY,
-                                      size_hint_y=None, height=dp(24), halign="left")
-            text_wraps_at_width(title_label)
+                                      size_hint_y=None, halign="left")
+            fit_height_to_text(title_label)
             section.add_widget(title_label)
             body = ThemedLabel(text=text, font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_y=None, halign="left",
                                valign="top")

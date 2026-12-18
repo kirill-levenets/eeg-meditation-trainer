@@ -76,9 +76,9 @@ TITLE_CASE = {
 OUTGROWN_AT_LARGEST: set = set()
 
 # Texts cut to their width at the largest size that are whole at Normal (test_text_size.py), each a line that stays
-# one line by design: a History row's title and stats line (the rows are recycled at one height, the title beside the
-# rename and delete buttons; the detail page shows both whole) and the label filter's button (its width capped; the
-# picker shows the name whole).
+# one line by design: a History row's title, stats and notes lines (the rows are recycled at one height, beside the
+# rename and delete buttons; the detail page shows them whole), the label filter's button (its width capped; the
+# picker shows the name whole) and a session's label chip (never wider than its row; the label list shows it whole).
 CUT_AT_LARGEST = {
     "2026-10-01 07:30 - Mock",
     "2026-10-02 07:30 - Mock",
@@ -86,5 +86,7 @@ CUT_AT_LARGEST = {
     "Shamatha 70 · 20m 00s · Streak 4m 30s",
     "Shamatha 80 · 20m 00s · Streak 4m 30s",
     "Shamatha 90 · 20m 00s · Streak 4m 30s",
-    "After a long…",
+    "Calm start, drowsy after ten minutes.",
+    "After a lon…",
+    "A label far too long to fit on one chi…",
 }

@@ -9,7 +9,7 @@ from kivy.uix.boxlayout import BoxLayout
 from app.config import METRICS
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import checkbox_row
-from app.ui.theme import C, F, S, ThemedLabel, TouchSlider, text_fills_box
+from app.ui.theme import C, F, S, ThemedLabel, TouchSlider, fit_height_to_children, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
@@ -90,16 +90,19 @@ class MetricPicker:
         text_fills_box(heading)
         section.add_widget(heading)
         self._radios = {}
+        radios = BoxLayout(orientation="vertical", size_hint_y=None)  # one choice's options touch (ui-design.md, rule 3)
+        fit_height_to_children(radios)
         for key, display_name in METRIC_OPTIONS.items():
             row, radio = checkbox_row(display_name, group="audio_metric", active=(key == "shamatha_score"))
             radio.bind(active=lambda _radio, active, k=key: active and self.on_metric_change(k))
-            section.add_widget(row)
+            radios.add_widget(row)
             self._radios[key] = radio
+        section.add_widget(radios)
         index_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         index_row.add_widget(ThemedLabel(text="    Slot:", font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_x=0.25,
                                          halign="left", valign="middle"))
         self._slot_toggle = ChoiceToggle([(0, "1"), (1, "2"), (2, "3")], 0, self._on_slot_chosen,
-                                         button={"font_size": F.SMALL}, size_hint_x=0.75, spacing=S.GAP)
+                                         button={"font_size": F.SMALL}, size_hint_x=0.75)
         index_row.add_widget(self._slot_toggle)
         section.add_widget(index_row)
 

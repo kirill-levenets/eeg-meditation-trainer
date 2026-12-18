@@ -2,7 +2,7 @@
 popups built on them."""
 
 from kivy.core.window import Window
-from kivy.graphics import Line, RoundedRectangle
+from kivy.graphics import RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
@@ -11,7 +11,21 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 from kivy.uix.scrollview import ScrollView
 
-from app.ui.theme import C, Divider, F, S, ThemedColor, ThemedLabel, ThemedMixin, fill_background, fit_height_to_text
+from app.ui.theme import (
+    C,
+    Divider,
+    F,
+    S,
+    ThemedColor,
+    ThemedLabel,
+    ThemedMixin,
+    fill_background,
+    fit_height_to_children,
+    fit_height_to_text,
+    outline,
+    rounded_outline,
+    text_width,
+)
 from app.ui.widgets.styled_button import StyledButton, cancel_button
 
 
@@ -22,11 +36,11 @@ def paint_panel(widget) -> None:
         ThemedColor(C.BG)
         fill = RoundedRectangle(pos=widget.pos, size=widget.size, radius=[S.RADIUS])
         ThemedColor(C.BORDER)
-        edge = Line(rounded_rectangle=[widget.x, widget.y, widget.width, widget.height, S.RADIUS], width=1)
+        edge = outline((*widget.pos, *widget.size), S.RADIUS, dp(1))
 
     def _place(*_a):
         fill.pos, fill.size = widget.pos, widget.size
-        edge.rounded_rectangle = [widget.x, widget.y, widget.width, widget.height, S.RADIUS]
+        edge.points = rounded_outline(widget.x, widget.y, widget.width, widget.height, S.RADIUS)
 
     widget.bind(pos=_place, size=_place)
 
@@ -58,7 +72,7 @@ class ModalPanel(BoxLayout):
         kwargs.setdefault("padding", _MODAL_PAD)
         kwargs.setdefault("spacing", S.GAP)
         super().__init__(**kwargs)
-        self.bind(minimum_height=self.setter("height"))
+        fit_height_to_children(self)
         paint_panel(self)
         self.title_label = None
         if title:
@@ -130,6 +144,8 @@ class ThemedFileChooser(FileChooserListView):
         for w in node.walk(restrict=True):
             if isinstance(w, Label):
                 w.color = C.TEXT
+                if w.size_hint_x is None:  # the size: Kivy's 100 px wrapped "14 MB" on a dense screen
+                    w.width = text_width(w.text, w.font_size, font_name=w.font_name) + S.GAP
         super().on_entry_added(node, parent)
 
 
@@ -139,7 +155,7 @@ def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss
     or one that changes while it is open, is shown whole (a widget with no height that isn't a layout, which sizes
     itself, takes _ROW_H). Returns the Popup."""
     inner = BoxLayout(orientation="vertical", spacing=S.GAP_SM, size_hint_y=None)
-    inner.bind(minimum_height=inner.setter("height"))
+    fit_height_to_children(inner)
     for w in rows:
         _fix_height(w)
         inner.add_widget(w)

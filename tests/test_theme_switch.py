@@ -29,7 +29,7 @@ from app.ui.theme import (
 from app.ui.widgets.band_totals import BandTotalsView
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.rows import PresetRow
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import BARE, StyledButton
 from tests import _app
 from tests._app import drop_dead_widgets
 from tests._shared_screens import SharedScreens, sections
@@ -617,4 +617,5 @@ def test_the_theme_selector_shows_the_active_theme_however_it_was_applied():
     selected = {name for name, btn in s.theme._toggle.buttons.items() if btn.bold}
     assert selected == {"Light Cream"}
     assert _rgb(s.theme._toggle.buttons["Light Cream"].bg_color) == _rgb(THEMES["Light Cream"]["PRIMARY"])
-    assert _rgb(s.theme._toggle.buttons["Dark Blue"].bg_color) == _rgb(THEMES["Light Cream"]["TEXT_SECONDARY"])
+    unchosen = s.theme._toggle.buttons["Dark Blue"]
+    assert list(unchosen.bg_color) == BARE and _rgb(unchosen.text_color) == _rgb(THEMES["Light Cream"]["TEXT"])

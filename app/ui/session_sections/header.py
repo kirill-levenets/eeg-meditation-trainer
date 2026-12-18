@@ -14,6 +14,7 @@ from app.ui.theme import (
     ThemedLabel,
     fit_height_to_text,
     readable_fg,
+    text_height,
     text_width,
     with_contrast,
 )
@@ -77,6 +78,13 @@ class HeadsetLabel(ThemedLabel):
         self._hole.pos, self._hole.size = (cx - hole / 2, cy - hole / 2), (hole, hole)
 
 
+# Every state the status label names, by the colour role it shows in; SHAMATHA and On target are the on-target sign's.
+_STATE_ROLES = {"Stable Focus": "STATE_FOCUS", "Subtle Distraction": "STATE_SUBTLE",
+                "Gross Distraction": "STATE_DISTRACTED", "Sinking": "STATE_SINKING", "Neutral": "STATE_NEUTRAL",
+                "IDLE": "TEXT_SECONDARY"}
+_STATE_TEXTS = (*_STATE_ROLES, "SHAMATHA", "On target")
+
+
 class SessionHeader(BoxLayout):
     """Three status lines in a row: the headset, the clock, the state; the profile's badge at its end."""
 
@@ -84,7 +92,8 @@ class SessionHeader(BoxLayout):
         super().__init__(size_hint_y=None, spacing=S.GAP_SM)
         self.profile_badge = ProfileBadge()
         self.profile_badge.bind(height=self._fit_height)  # it follows the text size
-        # The headset's and the state's names wrap in their thirds ("Gross / Distraction"), the header growing.
+        # The headset's and the state's names wrap in their thirds ("Gross / Distraction"), the header as tall as
+        # the headset's name or the tallest state name (_fit_height).
         self._device_label = HeadsetLabel(
             text=f"[{MOCK_LABEL}]",
             size_hint=(1 / 3, None),
@@ -109,8 +118,8 @@ class SessionHeader(BoxLayout):
             pos_hint={"center_y": 0.5},
         )
         fit_height_to_text(self._state_label)
-        for label in (self._device_label, self._state_label):
-            label.bind(height=self._fit_height)
+        self._device_label.bind(height=self._fit_height)
+        self._state_label.bind(width=self._fit_height, font_size=self._fit_height, height=self._fit_height)
         # "In shamatha" chip — a rounded pill drawn behind the status text, sized to
         # the text and toggled via set_shamatha(). Alpha 0 = hidden.
         with self._state_label.canvas.before:
@@ -132,8 +141,11 @@ class SessionHeader(BoxLayout):
         self._fit_height()
 
     def _fit_height(self, *_args) -> None:
-        """As tall as the badge, or as a name where it wraps: the clock's text is capped and fits."""
-        self.height = max(self.profile_badge.height, self._state_label.height, self._device_label.height)
+        """As tall as the badge, the headset's name, or the tallest state name at the state's width, so a state change
+        never moves the page under it, and the text shown whole (one off the list too); the clock's is capped and fits."""
+        state = self._state_label
+        tallest = max(text_height(text, state.font_size, state.width, bold=True) for text in _STATE_TEXTS)
+        self.height = max(self.profile_badge.height, tallest, state.height, self._device_label.height)
 
     def update_timer(self, text: str) -> None:
         if self._start_time:
@@ -159,15 +171,7 @@ class SessionHeader(BoxLayout):
     def _apply_state_style(self, state: str) -> None:
         self._state_label.text = state
         self._state_label.bold = False
-        color_map = {
-            "Stable Focus": C.STATE_FOCUS,
-            "Subtle Distraction": C.STATE_SUBTLE,
-            "Gross Distraction": C.STATE_DISTRACTED,
-            "Sinking": C.STATE_SINKING,
-            "Neutral": C.STATE_NEUTRAL,
-            "IDLE": C.TEXT_SECONDARY,
-        }
-        self._state_label.color = color_map.get(state, C.STATE_NEUTRAL)
+        self._state_label.color = getattr(C, _STATE_ROLES.get(state, "STATE_NEUTRAL"))
 
     def update_state(self, state: str) -> None:
         self._last_state = state

@@ -24,7 +24,7 @@ from app.ui.session_labels import (
     set_title,
     what_if_text,
 )
-from app.ui.theme import C, F, Icons, S, ThemedLabel, fill_background, fit_height_to_text
+from app.ui.theme import C, F, Icons, S, ThemedLabel, fill_background, fit_height_to_children, fit_height_to_text
 from app.ui.widgets.profile_badge import ProfileBadge, top_row
 from app.ui.widgets.scroll_jump import rest_at
 from app.ui.widgets.styled_button import StyledButton
@@ -48,7 +48,7 @@ class DiaryScreen(Screen):
         root = BoxLayout(orientation="vertical", padding=S.PAGE_PAD, spacing=S.GAP)
         fill_background(root, C.BG)
         page = BoxLayout(orientation="vertical", padding=dp(8), spacing=dp(8), size_hint_y=None)
-        page.bind(minimum_height=page.setter("height"))
+        fit_height_to_children(page)
         back = StyledButton(text="Back", icon=Icons.CHEVRON_LEFT, font_size=F.BODY, size_hint=(None, None),
                             width=dp(90), height=S.TOUCH, bg_color=C.BG_CARD, text_color=C.PRIMARY, bold=False)
         back.bind(on_release=lambda *_a: self.on_back())
@@ -68,7 +68,7 @@ class DiaryScreen(Screen):
         self.labels = LabelChips()
         # A session's notes, or a set's sessions in their place; Save Notes, or a set's Ungroup.
         self._notes_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
-        self._notes_box.bind(minimum_height=self._notes_box.setter("height"))
+        fit_height_to_children(self._notes_box)
         self.notes = SessionNotes(self._notes_box, self.labels)
         wire(self.notes, on_save=self._save_notes)
         self.members = SetMembers()

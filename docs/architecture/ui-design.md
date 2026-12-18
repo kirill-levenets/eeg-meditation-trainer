@@ -44,7 +44,8 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
    A graph's lines stay told apart once drawn to read: any two at least 10 apart in CIEDE2000 in every theme, past the scale's "perceptible at a glance" (2 to 10), since a light theme's darker lines bring hues together.
    *Check:* `tests/test_design_rules.py`, each text against the fill drawn under it, and each pair of a graph's lines.
 3. A control is at least 48 dp in each direction, Android's minimum touch target (the HIG's default for a phone is 44 pt and its minimum 28 pt), and neighbouring controls leave room for a finger between them: 8 dp, Material's spacing for touch targets.
-   The options of one choice may touch, as Material's segmented buttons, navigation bar and lists do, since a wrong one is undone by the next tap: a toggle's segments, a row of presets, the bottom tabs, the Settings sections (one open at a time).
+   The 48 dp is the box a finger hits; the shape drawn in it may be smaller, as Material's 40 dp buttons sit in 48 dp targets: a button or a text field is drawn 40 dp tall, 4 dp in from its box's top and bottom (`theme.painted_inset`), so a row of controls reads lighter than its touch boxes and shares one top and bottom.
+   The options of one choice may touch, as Material's segmented buttons, navigation bar and lists do, since a wrong one is undone by the next tap: a toggle's segments, a row of presets, the bottom tabs, the Settings sections (one open at a time), the radio buttons of one group.
    *Check:* `tests/test_design_rules.py`, in dp, for the size and the room, a graph's corner buttons too.
 4. Nothing is said by colour alone: a state shown in colour also has a word or a shape, and the feedback sound has a visual double (the SHAMATHA badge, the line's colour).
    *Check:* review.

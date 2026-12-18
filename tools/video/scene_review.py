@@ -120,7 +120,7 @@ def session(d, shots):
     yield from d.tap(d.nav("Session"))
     yield 1.0
     yield from shots("idle")
-    yield from d.tap(d.need(where=lambda w: type(w).__name__ == "_DurationPickerButton"))
+    yield from d.tap(d.need(where=lambda w: type(w).__name__ == "ControlBar").duration.button)
     yield 1.0
     yield from shots("duration_picker")
     yield from d.tap(in_popup(d, "10 min"))

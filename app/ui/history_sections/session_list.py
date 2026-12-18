@@ -33,12 +33,13 @@ from app.ui.theme import (
     Icons,
     S,
     ThemedLabel,
+    fit_height_to_children,
     fit_height_to_text,
     text_fills_box,
 )
 from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.scroll_jump import ScrollJump, rest_at
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import StyledButton, delete_button
 
 
 class _StableScrollView(ScrollView):
@@ -104,9 +105,9 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         info.add_widget(self._stats_label)
         # Rename + delete are drawn only: the list's router hit-tests the strip (see SessionList._list_touch_down).
         self._actions = BoxLayout(orientation="horizontal", size_hint_x=None, width=_ACTIONS_W, spacing=_ACTIONS_GAP)
-        for icon, color in ((Icons.PENCIL, C.PRIMARY), (Icons.DELETE, C.DANGER)):
-            self._actions.add_widget(StyledButton(text="", icon=icon, bg_color=color, text_color=color,
-                                                  font_size=F.SMALL, size_hint_y=1, bold=False, outline=True))
+        self._actions.add_widget(StyledButton(text="", icon=Icons.PENCIL, bg_color=C.PRIMARY, text_color=C.PRIMARY,
+                                              font_size=F.SMALL, size_hint_y=1, bold=False, tonal=True))
+        self._actions.add_widget(delete_button(size_hint_y=1))
         for w in (score_bar, info, self._actions):
             self._card.add_widget(w)
         self.add_widget(self._card)
@@ -176,7 +177,7 @@ class _SessionRecycleView(_StableScrollView, RecycleView):
         self.owner = owner
         rows = RecycleBoxLayout(orientation="vertical", size_hint_y=None, default_size=(None, _ROW_H),
                                 default_size_hint=(1, None), spacing=S.GAP, padding=[0, S.GAP_SM])
-        rows.bind(minimum_height=rows.setter("height"))
+        fit_height_to_children(rows)
         self.add_widget(rows)
         self.viewclass = _SessionRow  # stored on the layout manager, so only once there is one
 

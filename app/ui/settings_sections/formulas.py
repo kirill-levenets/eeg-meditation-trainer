@@ -7,8 +7,8 @@ from kivy.uix.boxlayout import BoxLayout
 
 from app.metrics.formula_slots import FORMULA_KEYS
 from app.ui.hooks import Hook
-from app.ui.settings_sections.common import fill_saved_list, saved_formula_label, saved_list_box
-from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, fit_height_to_text, text_fills_box
+from app.ui.settings_sections.common import SavedList, saved_formula_label
+from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, fit_height_to_text, message_label, text_fills_box
 from app.ui.widgets.styled_button import StyledButton
 
 _EXAMPLES = ("Examples:\n"
@@ -61,9 +61,7 @@ class FormulaSlot:
             button.bind(on_release=lambda _w, act=action: act())
             buttons.add_widget(button)
         section.add_widget(buttons)
-        self._status = ThemedLabel(text="", font_size=F.SMALL, size_hint_y=None, height=dp(20), color=C.ACCENT,
-                                   halign="left")
-        text_fills_box(self._status)
+        self._status = message_label(0, font_size=F.SMALL, color=C.ACCENT, halign="left")  # no room until it says
         section.add_widget(self._status)
 
     @property
@@ -101,7 +99,7 @@ class FormulaSection:
         self.slots = [FormulaSlot(section, i, lambda i=i: self._apply(i), lambda i=i: self._save(i))
                       for i in range(len(FORMULA_KEYS))]
         section.add_widget(self._saved_header())
-        self._saved_box = saved_list_box()
+        self._saved_box = SavedList("None yet: a formula's Save keeps it here.")
         section.add_widget(self._saved_box)
         section.add_widget(_text(_EXAMPLES, F.BODY, C.TEXT_MUTED, valign="top"))
         section.add_widget(_text(_REFERENCE, F.SMALL, C.TEXT_MUTED, valign="top"))
@@ -130,8 +128,8 @@ class FormulaSection:
     def show_saved(self, formulas: list[dict]) -> None:
         """The saved formulas: [{name, formula}, ...]."""
         self.saved = list(formulas)
-        fill_saved_list(self._saved_box, formulas, saved_formula_label, lambda i: self.on_load_formula(i),
-                        lambda i: self.on_delete_formula(i))
+        self._saved_box.fill(formulas, saved_formula_label, lambda i: self.on_load_formula(i),
+                             lambda i: self.on_delete_formula(i))
 
 
 def _text(text: str, font_size, color, **kwargs) -> ThemedLabel:

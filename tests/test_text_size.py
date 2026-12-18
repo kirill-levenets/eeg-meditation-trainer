@@ -43,17 +43,17 @@ from app.ui.theme import (
     text_width,
 )
 from app.ui.toast import show_toast
-from app.ui.widgets.band_totals import _BAND_ROW_H, _W_NAME, BandTotalsView
+from app.ui.widgets.band_totals import _BAND_ROW_H, _W_NAME, BANDS, BandTotalsView
 from app.ui.widgets.folds import FoldChevron
 from app.ui.widgets.popups import ThemedPopup
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
 from tests._app import drop_dead_widgets, settle
 from tests._design_inventory import CUT_AT_LARGEST, OUTGROWN_AT_LARGEST
-from tests._views import ALERTS, LONG_NAME, PICK, WIDE_SCORE, check_views
+from tests._views import ALERTS, LONG_NAME, PICK, WIDE_SCORE, _open, check_views
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"  # the source tree, from wherever pytest runs
-ROLES = {"DISPLAY": 48, "H1": 22, "H2": 16, "H3": 14, "BODY": 13, "SMALL": 11, "TINY": 9}
+ROLES = {"DISPLAY": 48, "H1": 22, "H2": 16, "H3": 14, "BODY": 14, "SMALL": 12, "TINY": 11}
 LARGEST = max(scale for scale, _name in TEXT_SIZES)
 
 
@@ -95,7 +95,7 @@ def test_every_font_role_follows_the_scale():
 
 def test_widgets_built_after_the_scale_take_it_even_by_default():
     F.set_scale(1.2)
-    assert StyledButton(text="x").font_size == pytest.approx(dp(13) * 1.2)
+    assert StyledButton(text="x").font_size == pytest.approx(dp(ROLES["BODY"]) * 1.2)
     assert ThemedLabel(text="x").font_size == pytest.approx(dp(15) * 1.2)  # Kivy's own default size, 15
     assert ThemedTextInput().font_size == pytest.approx(dp(15) * 1.2)
 
@@ -150,21 +150,14 @@ def _fits(text: str, font_size: float, width: float, padding: float, bold: bool 
 
 def test_narrow_buttons_keep_their_text_on_one_line_at_the_largest_size():
     """Their sides narrow to make room (a fixed 12 dp left a 40 dp button 16 dp), and their text grows no further than
-    their width allows: History's Cal / 14d (the touch floor), a duration preset (four across a 360 dp phone) and a
-    program segment's End cue / Feedback columns."""
+    their width allows: History's Cal / 14d (the touch floor) and a duration preset (four across a 360 dp phone)."""
     F.set_scale(LARGEST)
     history = HistoryScreen()
     history.chart_area.set_view_mode("bars")  # Cal unselected: drawn regular, and measured so
     preset = PresetRow(items=[("1h30", 90)]).children[0]
-    settings = SettingsScreen()
-    settings.timer.editor.add_segment({"minutes": 10, "target": 60, "formula": "shamatha_score", "end_sound": "warble"})
-    row = settings.timer.editor.rows[-1]
-    column = 0.16 * (dp(360) - 2 * S.PAGE_PAD - 5 * S.GAP_SM)
-    end_cue = row.end_cue_button
-    cal, bars = history.chart_area._toggle_col.buttons["calendar"], history.chart_area._toggle_col.buttons["bars"]
+    cal, bars = history.chart_area._view_toggle.buttons["calendar"], history.chart_area._view_toggle.buttons["bars"]
     preset_cell = (dp(360) - 2 * S.PAGE_PAD - 3 * S.GAP_SM) / 4
-    for btn, width in ((cal, S.TOUCH), (bars, S.TOUCH), (preset, preset_cell),
-                       (end_cue, column), (row.feedback_button, column)):
+    for btn, width in ((cal, S.TOUCH), (bars, S.TOUCH), (preset, preset_cell)):
         btn.size_hint_x, btn.width = None, width
         assert _fits(btn.text, btn._label.font_size, width, btn.padding[0], btn._label.bold), btn.text
 
@@ -183,13 +176,13 @@ def test_a_capped_size_grows_with_the_text_size_up_to_its_cap(phone):
     phone.add_widget(capped)
     phone.add_widget(free)
     F.set_scale(1.1)
-    assert capped.font_size == pytest.approx(dp(11) * 1.1)
+    assert capped.font_size == pytest.approx(dp(ROLES["SMALL"]) * 1.1)
     F.set_scale(LARGEST)
-    assert capped.font_size == pytest.approx(dp(11) * F.CAPPED_MAX)
-    assert free.font_size == pytest.approx(dp(11) * LARGEST)
-    assert F.capped(F.TINY) == pytest.approx(dp(9) * F.CAPPED_MAX)  # read at the size in use, like a role
+    assert capped.font_size == pytest.approx(dp(ROLES["SMALL"]) * F.CAPPED_MAX)
+    assert free.font_size == pytest.approx(dp(ROLES["SMALL"]) * LARGEST)
+    assert F.capped(F.TINY) == pytest.approx(dp(ROLES["TINY"]) * F.CAPPED_MAX)  # read at the size in use, like a role
     F.set_scale(1.0)
-    assert capped.font_size == pytest.approx(dp(11))
+    assert capped.font_size == pytest.approx(dp(ROLES["SMALL"]))
 
 
 def test_an_icon_and_text_button_leaves_room_for_both_and_the_gap_between():
@@ -218,10 +211,10 @@ def test_the_timer_pill_holds_every_timer_on_one_line(scale):
     """Every length the slider sets (1 to 120 min), no timer and a program's P: the pill is as wide as its text."""
     F.set_scale(scale)
     screen = LiveSessionScreen()
-    pill, label = screen.controls.duration.button, screen.controls.duration.button._text_label
+    pill = screen.controls.duration.button
     for timer in [(False, 20, False), (True, 20, True), *((True, minutes, False) for minutes in range(1, 121))]:
         screen.controls.duration.refresh(*timer)
-        assert text_width(label.text, label.font_size, label.bold, label.font_name) <= pill.width - dp(1), label.text
+        assert pill.fits_on_one_line(pill.width), pill.text
 
 
 def test_a_swapped_icon_is_measured_for_the_padding():
@@ -313,6 +306,25 @@ def test_the_history_heading_takes_the_rows_room_up_to_the_label_filter(phone):
         assert button.center_y == pytest.approx(label.center_y, abs=1)
 
 
+def test_the_history_heading_goes_over_its_buttons_while_a_word_of_it_would_break_beside_them(phone):
+    """At the largest size on a 360 dp phone a picked day's "session)" is wider than the room Show All, Label and
+    Select leave: the heading goes over them, whole; at the normal size it is back beside them."""
+    F.set_scale(LARGEST)
+    history = HistoryScreen()
+    phone.add_widget(history)
+    history.load_sessions([{"id": 1, "date_time": "2026-10-03T07:30:00", "duration": 600, "avg_shamatha": 60,
+                            "session_name": "Mock 1"}])
+    history._on_day_tap("2026-10-03")
+    settle()
+    label, row = history._date_label, history._date_row
+    assert label.text.endswith("(1 session)") and history._btn_show_all.parent is row
+    assert label.parent is not row and label.y >= row.top - 1 and label.width == pytest.approx(row.width)
+    assert _broken_words(history, "history") == set()
+    F.set_scale(1.0)
+    settle()
+    assert label.parent is row and label.right <= history._btn_show_all.x
+
+
 def test_applying_the_size_in_use_redoes_nothing():
     calls = []
 
@@ -363,7 +375,7 @@ def test_picking_a_size_applies_it_at_once(phone):
     wire(screen.display, on_text_size=picked.append)
     screen.display._text_size_presets.children[0].dispatch("on_release")  # Larger (children run right to left)
     assert picked == [LARGEST] and F.SCALE == LARGEST
-    assert label.font_size == pytest.approx(dp(11) * LARGEST)
+    assert label.font_size == pytest.approx(dp(ROLES["SMALL"]) * LARGEST)
 
 
 def test_the_picker_shows_the_size_in_use_whoever_set_it():
@@ -384,17 +396,17 @@ def test_a_change_reaches_every_text_already_built_on_the_window_or_as_it_is_nex
     popup = ThemedPopup(title="t")
     phone.add_widget(label)
     F.set_scale(1.2)
-    assert label.font_size == pytest.approx(dp(11) * 1.2)
-    assert field.font_size == pytest.approx(dp(13))  # off the window: nothing of it re-rendered yet
+    assert label.font_size == pytest.approx(dp(ROLES["SMALL"]) * 1.2)
+    assert field.font_size == pytest.approx(dp(ROLES["BODY"]))  # off the window: nothing of it re-rendered yet
     for widget in (field, default, button):
         phone.add_widget(widget)
     popup.open(animation=False)
     popup.dismiss(animation=False)
-    assert label.font_size == pytest.approx(dp(11) * 1.2)
-    assert field.font_size == pytest.approx(dp(13) * 1.2)
+    assert label.font_size == pytest.approx(dp(ROLES["SMALL"]) * 1.2)
+    assert field.font_size == pytest.approx(dp(ROLES["BODY"]) * 1.2)
     assert default.font_size == pytest.approx(dp(15) * 1.2)
-    assert button._label.font_size == pytest.approx(dp(13) * 1.2)
-    assert button._icon_label.font_size == pytest.approx(dp(13) * 1.2 + dp(4))
+    assert button._label.font_size == pytest.approx(dp(ROLES["BODY"]) * 1.2)
+    assert button._icon_label.font_size == pytest.approx(dp(ROLES["BODY"]) * 1.2 + dp(4))
     assert popup.title_size == pytest.approx(dp(14) * 1.2)
 
 
@@ -409,7 +421,7 @@ def test_a_size_not_from_the_roles_stays_fixed():
 def test_a_size_read_before_a_change_is_used_at_the_size_in_use():
     small = F.SMALL
     F.set_scale(1.2)
-    assert ThemedLabel(text="x", font_size=small).font_size == pytest.approx(dp(11) * 1.2)
+    assert ThemedLabel(text="x", font_size=small).font_size == pytest.approx(dp(ROLES["SMALL"]) * 1.2)
 
 
 def test_a_change_redraws_the_graphs(phone):
@@ -438,6 +450,21 @@ def test_the_band_table_takes_the_new_size_in_the_rows_it_has(phone):
     assert name_column.parent.height == pytest.approx(dp(_BAND_ROW_H) * 1.2)
 
 
+def test_the_band_table_holds_its_widest_names_ranges_and_totals_at_the_largest_size(phone):
+    """At the session detail's width on a phone: "Gamma 2", "7.5–11.75 Hz" and a total of "999.99M" whole, each in
+    its column."""
+    F.set_scale(LARGEST)
+    try:
+        view = BandTotalsView(size_hint_x=None, width=dp(360) - 2 * S.PAGE_PAD)
+        phone.add_widget(view)
+        view.set_totals(dict.fromkeys(BANDS, 999_990_000.0))
+        settle()
+        assert "999.99M" in {w.text for w in view.walk() if isinstance(w, Label)}
+        assert _outgrown(view, "bands") | _cut(view, "bands") == set()
+    finally:
+        F.set_scale(1.0)
+
+
 # ---- every screen ----
 
 
@@ -459,15 +486,22 @@ def _text_size_needed(label: Label) -> tuple[float, float]:
 
 
 def _outgrown(root, where: str) -> set[tuple[str, str]]:
-    """(where, text) of each label whose text its box cuts, or whose box reaches past its parent's (a chart's axis
-    label past the chart's edge is cut off). A line's height has room above and below its letters: a box up to 0.3 em
-    shorter cuts only that. Sizes are whole pixels: 1.5 px either way is rounding."""
+    """(where, text) of each label whose text its box cuts, a button's text past the shape drawn inside its touch box,
+    or whose box reaches past its parent's (a chart's axis label past the chart's edge is cut off). A line's height has
+    room above and below its letters: a box up to 0.3 em shorter cuts only that. Sizes are whole pixels: 1.5 px either
+    way is rounding."""
     out = set()
     for w in root.walk():
         if isinstance(w, Label) and w.text.strip() and w.width > 1 and w.height > 1:
             needed_w, needed_h = _text_size_needed(w)
             if needed_h > w.height + 0.3 * w.font_size + 1.5 or needed_w > w.width + 1.5:
                 out.add((where, w.text))
+            if isinstance(w.parent, StyledButton):  # its text is centred on its label
+                _x, shape_y, _w, shape_h = w.parent.painted()
+                slack = 0.15 * w.font_size + 1.5
+                if (w.center_y - needed_h / 2 < shape_y - slack
+                        or w.center_y + needed_h / 2 > shape_y + shape_h + slack):
+                    out.add((where, w.text))
             parent = w.parent
             if parent is not None and parent is not root and not isinstance(parent, ScrollView) and (
                     w.top > parent.top + 1.5 or w.y < parent.y - 1.5):
@@ -560,21 +594,19 @@ def test_no_message_set_after_its_screen_is_built_is_cut(phone, scale):
 
 
 def test_a_message_that_goes_leaves_no_room(phone):
-    """Without its message, the Session screen's alert line, Settings › Device's banner and the profile name prompt
-    are 0 tall, as they were before it came."""
-    session, settings = LiveSessionScreen(), SettingsScreen()
-    phone.add_widget(session)
-    session.show_alert(ALERTS[0])
+    """Without its message, Settings › Device's banner and the profile name prompt are 0 tall, as they were before it
+    came."""
+    settings = SettingsScreen()
+    phone.add_widget(settings)
     settings.device.focus_device_section(PICK)
     settings.profile.picker.show_duplicate_error(2, LONG_NAME)
     settle()
-    boxes = (session._alert_label, settings.device._device_picker_banner, settings.profile.picker._prompt)
+    boxes = (settings.device._device_picker_banner, settings.profile.picker._prompt)
     assert all(box.height > 0 for box in boxes)
-    session.hide_alert()
     settings.device.clear_picker_banner()
     settings.profile.picker.clear()
     settle()
-    assert [box.height for box in boxes] == [0, 0, 0]
+    assert [box.height for box in boxes] == [0, 0]
 
 
 
@@ -591,6 +623,22 @@ def test_the_stats_bars_titles_and_values_keep_to_their_thirds(phone):
         settle()
         for label in screen.stats._titles[1:] + screen.stats._values:
             assert _text_size_needed(label)[0] <= label.width + 1.5, (mode, label.text, label.width)
+
+def test_a_segments_long_metric_name_keeps_to_one_line_of_its_column(phone):
+    """A saved formula's name is as long as it was typed: on a 360 dp phone at the largest size its column cuts it on
+    the one line every value of the table takes."""
+    F.set_scale(LARGEST)
+    screen = SettingsScreen()
+    phone.clear_widgets()
+    phone.add_widget(screen)
+    screen.timer.show_mode("program")
+    screen.timer.editor.show([{"minutes": 10, "target": 60, "formula": {"name": LONG_NAME, "formula": "alpha1"}}], "")
+    _open(screen, "Timer / Program")
+    settle()
+    minutes, metric = screen.timer.editor.rows[0]._cells.children[:-3:-1]
+    assert text_width(metric.text, metric.font_size, metric.bold, metric.font_name) > metric.width  # too long for it
+    assert _text_size_needed(metric)[1] == _text_size_needed(minutes)[1]
+
 
 def _layout(root, where: str) -> list[tuple]:
     """Each widget's kind, text, font and size, in tree order."""

@@ -61,7 +61,12 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 - Settings Timer / Program swap: `TimerSection._mode_box` holds either `_simple_box`, which has the Enable Timer switch (a program forces the timer on), or the program editor's box (`TimerSection.editor`, a `ProgramEditor` in `settings_sections/program_editor.py`); the other is detached from the tree.
   The editor's Loaded line shows `"Loaded: <name>"` (`ProgramEditor.show_name`) for the program loaded (`ProgramEditor.show(segments, name)`, which rebuilds the rows and reports nothing) or just saved.
-  The rows are one `SegmentRow` each, in insertion order, top to bottom: its cells (minutes, metric, target, end cue, feedback) and their pickers, and `segment()`, the segment as a program stores it.
+  The rows are one `SegmentRow` each, in insertion order, top to bottom: its values (minutes, metric, target, end cue, feedback) and `segment()`, the segment as a program stores it.
+  The segments are a table: one line of column names (`_column_header`), then a line per segment, its values as text over one button (`SegmentRow`) beside the shared delete button; the header and the rows build their columns by one function (`_columns`, shares in `_COLUMNS`), so each name sits over its values.
+  Five fields and a delete button at the touch floor left each field under 48 dp on a 360 dp phone; text needs less, and the columns hold their names and the built-in values at the largest text size.
+  A tap on a segment opens its fields in a `SegmentDialog`: Done puts them in its row (`SegmentRow.put`, which reports the edit), any other close leaves the row as it was.
+  The header, the rows and the Total line come with the first row and go with the last (`ProgramEditor._show_rows`); with none, one line says "No segments yet: add one below.", over + Add Segment (design rule 22).
+  Saved Programs, like Settings › Custom Formula's Saved Formulas, is a `common.SavedList`: a row per entry, or with none a line saying what puts one there.
 - `ProgramSettings.sync_picker` syncs the Session screen's duration picker (`DurationPicker.refresh`, `session_sections/duration_picker.py`): a large `"P"` in program mode with a loaded program, else the duration.
   It re-syncs on entering the Session screen, on profile load and on each mode change, program load or duration pick.
   The duration popup's `"Programs…"` button (`"Program: <name>"` once one is loaded) lists the saved programs, the loaded one highlighted, and loads the one picked (`ProgramSettings.on_load`);

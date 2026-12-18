@@ -12,7 +12,7 @@ from kivy.uix.floatlayout import FloatLayout
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections.session_list import _SessionRow
 from app.ui.hooks import wire
-from app.ui.theme import ICONS_AVAILABLE, Icons, S
+from app.ui.theme import ICONS_AVAILABLE, TEXT_SIZES, F, Icons, S
 from tests._app import KIVY_CLOCK, popups
 
 
@@ -121,8 +121,16 @@ def test_the_select_bar_is_one_row_while_each_button_holds_its_name_on_one_line(
         _frames()
         assert _bar_rows(h) == [one[0][:4], one[0][4:]]
         assert h._select_bar.height == pytest.approx(2 * S.TOUCH + h._select_bar.spacing)
+        F.set_scale(max(scale for scale, _name in TEXT_SIZES))  # "Combine 0" doesn't fit a quarter of it either
+        _frames()
+        assert _bar_rows(h) == [one[0][:3], one[0][3:]]
+        holder.width = dp(200)  # too narrow for three to a row: two, the fewest it takes
+        _frames()
+        assert _bar_rows(h) == [one[0][:2], one[0][2:4], one[0][4:]]
+        F.set_scale(1.0)
         holder.width = dp(700)
         _frames()
         assert _bar_rows(h) == one and h._select_bar.height == pytest.approx(S.TOUCH)
     finally:
+        F.set_scale(1.0)
         Window.remove_widget(holder)

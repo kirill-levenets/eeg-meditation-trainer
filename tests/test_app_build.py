@@ -26,7 +26,7 @@ def test_the_built_app_restores_its_profile_and_the_hooks_reach_their_flows(buil
     app = build_app(last_used("me"))
     uid = app._current_user_id
     assert uid is not None and not app._gate.shown() and not app._bottom_nav.disabled
-    tap(app._history_screen.chart_area._toggle_col, "14d")  # History -> HistoryFlow -> the profile's setting
+    tap(app._history_screen.chart_area._view_toggle, "14d")  # History -> HistoryFlow -> the profile's setting
     assert app._db.get_user_setting(uid, "history_view_mode") == "bars"
     audio = app._settings_screen.audio
     audio.alerts["sinking_alert"].active = True  # Settings -> the settings store, through the real descriptors

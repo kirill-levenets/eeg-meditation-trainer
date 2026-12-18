@@ -18,7 +18,8 @@ class FoldSection:
 
     def __init__(self, layout, title: str, body) -> None:
         self._header = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP_SM)
-        self._title = label = ThemedLabel(text=title, font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_x=None)
+        self._title = label = ThemedLabel(text=title, font_size=F.SMALL, bold=True, color=C.TEXT_SECONDARY,
+                                          size_hint_x=None)  # as the what-if's title: the page's sections alike
         fit_width_to_text(label)
         self.chevron = FoldChevron()
         self._fold = Fold(self.chevron, lambda folded: fold_away(layout, self._holder, self._header, folded))

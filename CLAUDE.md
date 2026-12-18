@@ -61,7 +61,7 @@ Read it before changing that subsystem.
 - `app/session/` — `manager.py` `SessionManager` (Start/Pause/Resume/Stop, accrual), `scoring.py` `GoalAccrual`, `session_program.py` (timed segments), `timer_state.py`, `what_if.py` (threshold recompute), `level_bands.py` (the time in each 10-point band), `session_config.py` `SessionConfig` (what a Start read), `session_events.py` (what a running session tells the screen);
   `session_set.py` `SessionSet` (a set's numbers).
   `session_run.py` `SessionRun` (one Start: its phase and per-run state), `recorder.py` `SessionRecorder` (the running session's checkpoints).
-  `app/session/running_session.py` `RunningSession` (the app's `_session`) — the parts a session runs on (manager, recorder, engine, its own formula lines, program run, timer, watch, BT wait, wake lock), what it is scored on and saved as, and its run's runner thread.
+  `app/session/running_session.py` `RunningSession` (the app's `_session`) — the parts a session runs on, what it is scored on and saved as, and its run's runner thread.
   `app/session/program_run.py` `ProgramRun` — the running program: segment stepping on the session's runner, its live-graph lines.
   `live_mirror.py` `LiveMirror` (the live graphs' data, kept by the runner through a screen lock; `LiveGraphs.load_mirror` reloads from its snapshot).
   Nothing in `app/session/` imports Kivy or `app.ui` at import time, directly or through its imports (`tests/test_session_package.py`): a session's screen work goes out as events.
@@ -82,7 +82,7 @@ Read it before changing that subsystem.
   `app/ui/navigation.py` `Navigation` — which screen shows (a tab, `ctx.switch_screen`) and the back key's way back. → [app-platform](docs/architecture/app-platform.md#android-back-button)
   `app/ui/audio_metric.py` `AudioMetric` — the profile's choice of the metric that drives the sound, its Settings controls, their lock while a session is scored on it. → [metrics-scoring](docs/architecture/metrics-scoring.md#scoring)
 - `app/ui/theme.py` — palette `C`/`F`/`S`, the themed label and text input, text fitting, contrast;
-  `app/ui/widgets/` — the widgets built on it: `styled_button.py`, `popups.py` (popups, file chooser, in-screen modal card), `folds.py`, `accordion.py`, `label_picker.py`, `scroll_jump.py`, `bottom_nav.py`, `rows.py`, `profile_badge.py`, `check_box.py`, legends, overlays;
+  `app/ui/widgets/` — its widgets: `styled_button.py`, `popups.py` (popups, file chooser, modal card), `folds.py`, `accordion.py`, `label_picker.py`, `scroll_jump.py`, `bottom_nav.py`, `rows.py`, `profile_badge.py`, `check_box.py`, `table.py`, legends, overlays;
   `app/ui/formatting.py` — durations and counts as text.
   `app/ui/hooks.py` — `Hook`/`wire()`: the handlers the app plugs into a widget. → [ui-theme](docs/architecture/ui-theme.md)
 - `app/ui/raw_eeg_screen.py` — `ScrollableGraphWidget`, the one time-series graph class, built from a `GraphKind` (`graph_kinds.py`: the app's three); `graph_set.py` `GraphSet` (the app's six graphs: zoom groups, line width, corner buttons);
@@ -97,7 +97,7 @@ Read it before changing that subsystem.
   `shown_session.py` `ShownSession` (the session the screen shows: its graphs' mirror, its end card, the screen's part of every session event and of a resume),
   `settings_screen.py` (its folds, each a section in `settings_sections/`), `device_labels.py` → [live-session-and-settings](docs/architecture/live-session-and-settings.md);
   `history_screen.py` (its parts in `history_sections/`: charts, chart area, session list), `period_totals.py`, `history_flow.py` `HistoryFlow` (what the app does with History's rows), `labels_flow.py` `LabelsFlow` (the label filter and list), `sets_flow.py` `SetsFlow` (sets) → [history](docs/architecture/history.md);
-  `diary_screen.py` (session detail; its parts in `detail_sections/`: stats, band power, time at levels, notes or a set's sessions, labels, graphs, the export dialog), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it) → [session-detail](docs/architecture/session-detail.md);
+  `diary_screen.py` (session detail; its parts in `detail_sections/`), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it) → [session-detail](docs/architecture/session-detail.md);
   `session_labels.py` → [session](docs/architecture/session.md)
 - `app/crash_handler.py`, `app/logger.py`, `app/android_jni.py`, `app/ui/kivy_providers.py` (the Kivy providers the app picks itself),
   `app/keep_awake.py` `KeepAwake` (a session's wake lock, screen-on flag and foreground service) → [app-platform](docs/architecture/app-platform.md)
@@ -191,7 +191,7 @@ The linked file explains the mechanism.
 - Decorative strokes (press ring, graph glyphs, borders) contrast with the surface they are drawn on (`C.TEXT`), not the element's fill; text on a fill uses `readable_fg(fill)`.
   Check all four themes; a screen follows the [design rules](docs/architecture/ui-design.md) (`tests/test_design_rules.py`).
 - Roboto in this build has no arrows or geometric triangles (`→`, `↑↓`, `▶` render as tofu): use `›`, `»`, or MDI `Icons` font markup; `tests/test_help.py` checks the help files against the font.
-- Kivy holds a lambda strongly (`Clock.schedule_once`: until it runs; `bind`: as long as the object it is bound on) and a bound method weakly:
+- Kivy holds a lambda strongly (`Clock.schedule_once`: until it runs; `bind`: while its object lives) and a bound method weakly:
   hand a method to anything that outlives the widget (the Clock, `Window`, a global cache), or the widget lives as long as that.
   Anything Kivy caches globally (RecycleView rows) holds its owner by `weakref`. → [history](docs/architecture/history.md#session-list)
 - A ScrollView whose content changes while the user may be scrolling needs `_StableScrollView`'s bounds override;
@@ -231,7 +231,7 @@ a `Hook` on its class, plugged in with `wire()` and called when used, never read
 · Session delete `HistoryFlow.delete_sessions(ids)`
 · notes `HistoryFlow.save_notes`, labels `LabelsFlow` / `db.labels`
 · confirm `popups.confirm_popup` (`ctx.confirm`), several choices `choice_popup`
-· save under a unique name, and delete a saved formula or program `settings_sections.common.SavedNames`
+· save under a unique name, and delete a saved formula or program `settings_sections.common.SavedNames`, listed by `SavedList`
 · whether a formula can run `custom_formula.compile_formula`
 · a saved session's formula lines `formula_slots.session_formulas`
 · a saved session's program `session_program.recorded_plan`
@@ -240,18 +240,19 @@ a `Hook` on its class, plugged in with `wire()` and called when used, never read
 · list picker `make_scroll_popup`
 · sound source picker `settings_sections.common.open_source_picker`, a sound's with its Custom file `open_sound_picker`
 · sound file `open_audio_file_chooser`
-· Cancel/Close `cancel_button()`
+· Cancel/Close `cancel_button()`, a minor action `text_button()`, a row's delete `delete_button()`
+· a table's cell `table.table_cell`
 · toast `_toast`
-· modal surface `paint_panel`
+· modal surface `paint_panel`, outline `theme.outline`
 · screen background `fill_background`
 · fold button `folds.FoldChevron`
 · a switch between views `widgets.choice_toggle.ChoiceToggle`, an option's switch or a radio `checkbox_row`
 · a long list's jump to its top or end `widgets.scroll_jump.ScrollJump`
 · a screen's top row with the profile's badge `profile_badge.top_row` / `title_row`
-· label height `fit_height_to_text`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
+· label height `fit_height_to_text`, a layout's `fit_height_to_children`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
 · label width `fit_width_to_text`, text cut to a width `theme.fit_to_width`
 · row height `fit_row_to_text`
-· text width `theme.text_width`
+· text width `theme.text_width`, height `text_height`
 · count with its noun `formatting.format_count`
 · a colour that must read on a surface `theme.with_contrast`
 · inline rename `rows.RenameRow`
