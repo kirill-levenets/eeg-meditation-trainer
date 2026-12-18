@@ -220,6 +220,19 @@ def test_the_end_cards_notes_field_shows_two_lines_of_its_text_whole(end_card, s
         F.set_scale(1.0)
 
 
+def test_a_card_turned_to_two_columns_at_the_largest_size_gives_the_notes_field_the_room(end_card):
+    """One column made Save notes two lines of the field tall; turned, it is a button again under a taller field."""
+    F.set_scale(max(size for size, _name in TEXT_SIZES))
+    try:
+        card = end_card(_PORTRAIT).end_card
+        tall = card.save_notes_btn.height
+        card = end_card(_LANDSCAPE).end_card
+        assert tall > S.TOUCH == card.save_notes_btn.height
+        assert card._notes.minimum_height <= card._notes.height
+    finally:
+        F.set_scale(1.0)
+
+
 def test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar(end_card):
     # A just-saved session always has its metric: Metric and Threshold make it the tallest card. Above the bottom bar
     # a landscape phone has 360 dp less the bar: OK and Save notes show without scrolling.
