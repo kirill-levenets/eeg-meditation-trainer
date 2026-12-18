@@ -9,8 +9,8 @@ from app.ui.theme import C, Card, F, S, ThemedLabel, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
 
 # A slot's text grows less than the rest: three slots beside LIVE / AVG hold "Segment avg" over "59m 59s" on a 360 dp
-# phone at the largest size (tests/test_text_size.py).
-_TITLE_CAP, _VALUE_CAP = 1.2, 1.1
+# phone at the largest size, at any pixel density (tests/test_text_size.py).
+_TITLE_CAP, _VALUE_CAP = 1.15, 1.1
 
 
 def _format_stats_slots(mode: str, name: str, score: LiveScore) -> tuple[list[str], list[str]]:
