@@ -25,10 +25,21 @@ from app.ui.session_labels import (
     set_stats_line,
     set_title,
 )
-from app.ui.theme import ICONS_AVAILABLE, C, Card, F, Icons, S, ThemedLabel, fit_height_to_text, text_fills_box
+from app.ui.theme import (
+    ICONS_AVAILABLE,
+    C,
+    Card,
+    F,
+    Icons,
+    S,
+    ThemedLabel,
+    fit_height_to_children,
+    fit_height_to_text,
+    text_fills_box,
+)
 from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.scroll_jump import ScrollJump, rest_at
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import StyledButton, delete_button
 
 
 class _StableScrollView(ScrollView):
@@ -52,7 +63,8 @@ class _StableScrollView(ScrollView):
 
 _ROW_H = dp(56)
 _LINE_H = dp(20)  # a labels or notes line under the stats
-_RENAME_H = dp(40)  # the inline editor under a row being renamed
+_ACTIONS_GAP = S.GAP  # a finger's room between rename and delete (ui-design.md, rule 3)
+_ACTIONS_W = 2 * S.TOUCH + _ACTIONS_GAP  # rename and delete, at the touch floor each
 
 
 def _checkbox_glyph(selected: bool) -> str:
@@ -92,10 +104,10 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         info.add_widget(self._name_label)
         info.add_widget(self._stats_label)
         # Rename + delete are drawn only: the list's router hit-tests the strip (see SessionList._list_touch_down).
-        self._actions = BoxLayout(orientation="horizontal", size_hint_x=None, width=dp(80), spacing=dp(2))
-        for icon, color in ((Icons.PENCIL, C.PRIMARY), (Icons.DELETE, C.DANGER)):
-            self._actions.add_widget(StyledButton(text="", icon=icon, bg_color=color, text_color=color,
-                                                  font_size=F.SMALL, size_hint_y=1, bold=False, outline=True))
+        self._actions = BoxLayout(orientation="horizontal", size_hint_x=None, width=_ACTIONS_W, spacing=_ACTIONS_GAP)
+        self._actions.add_widget(StyledButton(text="", icon=Icons.PENCIL, bg_color=C.PRIMARY, text_color=C.PRIMARY,
+                                              font_size=F.SMALL, size_hint_y=1, bold=False, tonal=True))
+        self._actions.add_widget(delete_button(size_hint_y=1))
         for w in (score_bar, info, self._actions):
             self._card.add_widget(w)
         self.add_widget(self._card)
@@ -164,8 +176,8 @@ class _SessionRecycleView(_StableScrollView, RecycleView):
         super().__init__(**kwargs)
         self.owner = owner
         rows = RecycleBoxLayout(orientation="vertical", size_hint_y=None, default_size=(None, _ROW_H),
-                                default_size_hint=(1, None), spacing=S.GAP_SM, padding=[0, S.GAP_SM])
-        rows.bind(minimum_height=rows.setter("height"))
+                                default_size_hint=(1, None), spacing=S.GAP, padding=[0, S.GAP_SM])
+        fit_height_to_children(rows)
         self.add_widget(rows)
         self.viewclass = _SessionRow  # stored on the layout manager, so only once there is one
 
@@ -257,7 +269,7 @@ class SessionList(BoxLayout):
             "notes": notes,
             "color": colour,
             "card_h": card_h,
-            "height": card_h + (_RENAME_H if key == self._renaming else 0),
+            "height": card_h + (RenameRow.HEIGHT if key == self._renaming else 0),
         }
 
     def _show_items(self) -> None:
@@ -314,7 +326,7 @@ class SessionList(BoxLayout):
     # ── Inline rename: one editor, shown under the row being renamed ──
 
     def _build_rename_row(self) -> None:
-        self._rename_row = RenameRow(self._do_rename, height=_RENAME_H, padding=[dp(10), dp(2)])
+        self._rename_row = RenameRow(self._do_rename, padding=[dp(10), S.GAP, dp(10), S.GAP_SM])
         self._rename_input = self._rename_row.input
         self._rename_focus_check = Clock.create_trigger(self._drop_rename_focus_if_hidden)
 
@@ -374,9 +386,9 @@ class SessionList(BoxLayout):
                 return False
             entry = self._entry(view.key)
             set_id = entry.id if isinstance(entry, SessionSet) else None
-            actions_left = view.right - dp(80)
+            actions_left = view.right - _ACTIONS_W
             if touch.x >= actions_left:
-                if touch.x < actions_left + dp(40):
+                if touch.x < actions_left + S.TOUCH + _ACTIONS_GAP / 2:
                     self._toggle_rename(view.key)
                 elif set_id is not None:
                     self.on_delete_set(set_id)

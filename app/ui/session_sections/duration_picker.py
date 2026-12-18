@@ -1,22 +1,16 @@
 """The Session screen's duration picker: Start's companion button showing the session's length (its minutes, ∞ for
 none, P for a program), and its popup of presets and saved programs."""
-from kivy.graphics import Color, RoundedRectangle
 from kivy.metrics import dp
-from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 
 from app.ui.hooks import Hook
 from app.ui.theme import (
-    ICONS_AVAILABLE,
     C,
     F,
     Icons,
     S,
     ThemedLabel,
-    dimmed_fg,
-    readable_fg,
-    text_fills_box,
-    text_width,
+    fit_height_to_children,
 )
 from app.ui.widgets.popups import make_scroll_popup
 from app.ui.widgets.styled_button import StyledButton, cancel_button
@@ -32,111 +26,6 @@ _DURATION_PRESETS = [
     ("2 h", 120),
     ("Free", None),
 ]
-_PRESET_H = dp(44)  # a preset's button
-
-
-class _DurationPickerButton(BoxLayout):
-    """Compact 2-row duration picker: text on top, chevron on bottom.
-
-    Press feedback via on_touch_down/up; uses a callback for activation.
-    """
-
-    def __init__(self, on_release=None, **kwargs):
-        super().__init__(**kwargs)
-        self.orientation = "vertical"
-        self.padding = 0
-        self.spacing = 0
-        self._on_release = on_release
-        self._pressed = False
-
-        self._text_label = ThemedLabel(
-            text="",
-            font_size=F.capped(F.TINY),  # the bottom bar's width is fixed
-            bold=True,
-            color=C.TEXT,
-            halign="center",
-            valign="middle",
-            size_hint_y=0.55,
-        )
-        text_fills_box(self._text_label)
-        F.add_listener(self._fit_width)
-        self._fit_width()
-
-        self._chevron_label = ThemedLabel(
-            text=Icons.MENU_DOWN if ICONS_AVAILABLE else "v",
-            font_name="Icons" if ICONS_AVAILABLE else "Roboto",
-            font_size=F.SMALL,
-            color=C.TEXT,
-            halign="center",
-            valign="middle",
-            size_hint_y=0.45,
-        )
-        text_fills_box(self._chevron_label)
-        self.add_widget(self._text_label)
-        self.add_widget(self._chevron_label)
-
-        self.bind(size=self._redraw, pos=self._redraw, disabled=self._redraw)
-        C.add_listener(self._redraw)
-        self._redraw()
-
-    @property
-    def text(self) -> str:
-        return self._text_label.text
-
-    @text.setter
-    def text(self, value: str) -> None:
-        self._text_label.text = value
-        self._fit_width()
-
-    def _fit_width(self, *_args) -> None:
-        """As wide as its text on one line ("105m"), at least 20 dp at the text size in use."""
-        label = self._text_label
-        self.width = max(F.box(20, F.CAPPED_MAX),
-                         text_width(label.text, label.font_size, label.bold, label.font_name) + dp(4))
-
-    def set_label(self, text: str, large: bool = False) -> None:
-        """Set the button text; `large` bumps the font (used for the program 'P')."""
-        self._text_label.font_size = F.capped(F.H3 if large else F.TINY)
-        self._text_label.text = text
-        self._fit_width()
-
-    def _redraw(self, *args) -> None:
-        self.canvas.before.clear()
-        if self.disabled:
-            bg = C.BG_CARD
-        elif self._pressed:
-            bg = C.ACCENT_DIM
-        else:
-            bg = C.ACCENT
-        with self.canvas.before:
-            Color(*bg)
-            RoundedRectangle(pos=self.pos, size=self.size, radius=[S.RADIUS])
-        # The glyph Start's own text takes on the same fill: a pressed fill keeps it, as a StyledButton's does.
-        label_color = dimmed_fg(bg) if self.disabled else readable_fg(C.ACCENT)
-        for label in (self._text_label, self._chevron_label):
-            label.color = label.disabled_color = label_color
-
-    def on_touch_down(self, touch):
-        if self.collide_point(*touch.pos):
-            if self.disabled:
-                return True
-            self._pressed = True
-            self._redraw()
-            touch.grab(self)
-            return True
-        return super().on_touch_down(touch)
-
-    def on_touch_up(self, touch):
-        if touch.grab_current is self:
-            touch.ungrab(self)
-            was_inside = self.collide_point(*touch.pos)
-            self._pressed = False
-            self._redraw()
-            if was_inside and self._on_release is not None:
-                self._on_release(self)
-            return True
-        return super().on_touch_up(touch)
-
 
 
 class DurationPicker:
@@ -146,26 +35,23 @@ class DurationPicker:
     on_preset = Hook()  # a duration preset picked: minutes, or None for no timer
 
     def __init__(self) -> None:
-        self.button = _DurationPickerButton(
-            size_hint_x=None,
-            size_hint_y=None,
-            height=S.BTN_H,
-            on_release=self._open_popup,
-        )
-        self.button.text = "\u221e"  # updated by refresh
+        # A dropdown on Start's colour, tinted: Start stays the bar's one strong fill. The bar's width is fixed.
+        self.button = StyledButton(text="\u221e", icon=Icons.MENU_DOWN, bg_color=C.ACCENT, text_color=C.ACCENT,
+                                   tonal=True, font_size=F.capped(F.SMALL), hugs=True, padding=[S.GAP_SM, 0])
+        self.button.bind(on_release=self._open_popup)
         self._timer_enabled = False
         self._timer_minutes = 0
         self._program_active = False
         self._popup = None
         self._programs: list = []  # the saved programs the "Programs…" picker offers
         self._program_name: str = ""  # the loaded program's (button + highlight)
+        self._apply_label()
 
     def _preset_button(self, label: str, minutes: int | None) -> StyledButton:
         """A preset's button, filled when it is the duration set (None: no timer)."""
         chosen = minutes == self._timer_minutes if self._timer_enabled else minutes is None
         btn = StyledButton(text=label, bg_color=C.ACCENT if chosen else C.BG_CARD,
-                           text_color=None if chosen else C.TEXT_SECONDARY, bold=chosen, size_hint_y=None,
-                           height=_PRESET_H)
+                           text_color=None if chosen else C.TEXT_SECONDARY, bold=chosen)
         btn.bind(on_release=lambda _b: self._pick_preset(minutes))
         return btn
 
@@ -173,10 +59,10 @@ class DurationPicker:
         """The presets: the timed ones two to a row, Free (no timer) across under them, then Programs."""
         timed = [(lbl, v) for lbl, v in _DURATION_PRESETS if v is not None]
         free = [(lbl, v) for lbl, v in _DURATION_PRESETS if v is None]
+        grid = GridLayout(cols=2, spacing=S.GAP_SM, size_hint_y=None)
+        fit_height_to_children(grid)
         grid_rows = (len(timed) + 1) // 2  # its height now, for the popup's: its layout gives it a frame later
-        grid = GridLayout(cols=2, spacing=S.GAP_SM, size_hint_y=None,
-                          height=grid_rows * _PRESET_H + (grid_rows - 1) * S.GAP_SM)
-        grid.bind(minimum_height=grid.setter("height"))
+        grid.height = grid_rows * S.TOUCH + (grid_rows - 1) * S.GAP_SM
         for lbl, v in timed:
             grid.add_widget(self._preset_button(lbl, v))
         rows = [grid]
@@ -189,7 +75,7 @@ class DurationPicker:
                   if self._program_name else "Programs…"),
             bg_color=C.PRIMARY_DIM,
             size_hint_y=None,
-            height=dp(44),
+            height=S.TOUCH,
         )
         programs_btn.bind(on_release=lambda *_a: self._open_program_picker())
         rows.append(programs_btn)
@@ -225,11 +111,11 @@ class DurationPicker:
                     bg_color=C.ACCENT if is_current else C.BG_CARD,
                     text_color=None if is_current else C.TEXT_SECONDARY,
                     bold=is_current,
-                    size_hint_y=None, height=dp(44),
+                    size_hint_y=None, height=S.TOUCH,
                 )
                 btn.bind(on_release=lambda _b, idx=i: _pick(idx))
                 rows.append(btn)
-        cancel = cancel_button(size_hint_y=None, height=dp(44))
+        cancel = cancel_button(size_hint_y=None, height=S.TOUCH)
         popup = make_scroll_popup("Choose program", rows, footer=cancel)
         cancel.bind(on_release=lambda *_a: popup.dismiss())
         popup.open()
@@ -251,10 +137,12 @@ class DurationPicker:
         # Program mode owns the timer (its total drives the countdown) — show a
         # large "P" instead of a duration so the user sees a program will run.
         if self._program_active:
-            self.button.set_label("P", large=True)
+            text = "P"
         elif not self._timer_enabled:
-            self.button.set_label("∞")
+            text = "∞"
         elif self._timer_minutes >= 60 and self._timer_minutes % 60 == 0:
-            self.button.set_label(f"{self._timer_minutes // 60}h")
+            text = f"{self._timer_minutes // 60}h"
         else:
-            self.button.set_label(f"{self._timer_minutes}m")
+            text = f"{self._timer_minutes}m"
+        self.button.font_size = F.capped(F.H3 if self._program_active else F.SMALL)
+        self.button.text = text

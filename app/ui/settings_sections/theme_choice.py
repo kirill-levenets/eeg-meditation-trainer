@@ -1,6 +1,5 @@
 """Settings → Theme: the four colour themes, the active one marked whoever applied it."""
 
-from kivy.metrics import dp
 
 from app.ui.hooks import Hook
 from app.ui.theme import THEMES, C, F, S
@@ -14,8 +13,7 @@ class ThemeSection:
 
     def __init__(self, section) -> None:
         self._toggle = ChoiceToggle([(name, name) for name in THEMES], C.theme_name, self._on_select,
-                                    button={"font_size": F.TINY, "height": dp(34)},
-                                    size_hint_y=None, height=dp(36), spacing=S.GAP_SM)
+                                    button={"font_size": F.TINY}, size_hint_y=None, height=S.TOUCH)
         section.add_widget(self._toggle)
         C.add_listener(self._show_active)
 

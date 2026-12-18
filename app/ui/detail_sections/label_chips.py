@@ -3,10 +3,10 @@ label list."""
 from kivy.uix.stacklayout import StackLayout
 
 from app.ui.hooks import Hook
-from app.ui.theme import C, F, S, fit_to_width, text_width
+from app.ui.theme import C, F, S, fit_height_to_children, fit_to_width, text_width
 from app.ui.widgets.styled_button import StyledButton
 
-_CHIP_H = 28  # dp at the normal text size (F.box)
+_CHIP_H = 28  # dp its text needs at the normal text size (F.box); a chip is at least S.TOUCH
 
 
 class LabelChips(StackLayout):
@@ -17,9 +17,10 @@ class LabelChips(StackLayout):
     def __init__(self, **kwargs) -> None:
         kwargs.setdefault("orientation", "lr-tb")
         kwargs.setdefault("size_hint_y", None)
-        kwargs.setdefault("spacing", S.GAP_SM)
+        kwargs.setdefault("spacing", S.GAP)  # a finger's room between chips (ui-design.md, rule 3)
         super().__init__(**kwargs)
-        self.bind(minimum_height=self.setter("height"), width=self._render)  # a chip is never wider than the row
+        fit_height_to_children(self)
+        self.bind(width=self._render)  # a chip is never wider than the row
         self.names: list[str] = []
         F.add_listener(self._render)
         self._render()
@@ -31,15 +32,15 @@ class LabelChips(StackLayout):
     def _render(self, *_a) -> None:
         self.clear_widgets()
         for name in self.names:
-            self.add_widget(self._chip(name, outline=False))
-        self.add_widget(self._chip("+ Label", outline=True))
+            self.add_widget(self._chip(name, add=False))
+        self.add_widget(self._chip("+ Label", add=True))
 
-    def _chip(self, text: str, outline: bool) -> StyledButton:
+    def _chip(self, text: str, add: bool) -> StyledButton:
         font = F.SMALL
-        text = fit_to_width(text, font, max(self.width - 2 * S.BTN_PAD, 0), bold=outline)
-        chip = StyledButton(text=text, font_size=font, bg_color=C.PRIMARY if outline else C.PRIMARY_DIM,
-                            text_color=C.PRIMARY if outline else None, outline=outline, bold=outline,
-                            size_hint=(None, None), height=F.box(_CHIP_H))
-        chip.width = text_width(text, chip.font_size, bold=outline) + 2 * S.BTN_PAD
+        text = fit_to_width(text, font, max(self.width - 2 * S.BTN_PAD, 0), bold=add)
+        chip = StyledButton(text=text, font_size=font, bg_color=C.PRIMARY if add else C.PRIMARY_DIM,
+                            text_color=C.PRIMARY if add else None, tonal=add, bold=add,
+                            size_hint=(None, None), height=max(F.box(_CHIP_H), S.TOUCH))
+        chip.width = text_width(text, chip.font_size, bold=add) + 2 * S.BTN_PAD
         chip.bind(on_release=lambda *_a: self.on_edit())
         return chip

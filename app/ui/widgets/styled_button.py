@@ -1,8 +1,9 @@
-"""The app's button: a rounded fill that shifts when pressed, its glyph colour readable on it, an optional icon."""
+"""The app's button: a rounded fill that shifts when pressed, its glyph colour readable on it, an optional icon.
+Its box is the touch target; at the touch floor the shape is painted 40 dp tall inside it (Material's 40 in 48)."""
 
 from kivy.animation import Animation
 from kivy.clock import Clock
-from kivy.graphics import Color, Line, RoundedRectangle
+from kivy.graphics import Color, RoundedRectangle
 from kivy.metrics import dp
 from kivy.properties import BooleanProperty, ListProperty, NumericProperty, StringProperty
 from kivy.uix.behaviors import ButtonBehavior
@@ -11,21 +12,29 @@ from kivy.uix.label import Label
 
 from app.ui.theme import (
     ICONS_AVAILABLE,
+    TEXT_FLOOR,
     C,
     F,
+    Icons,
     S,
     ThemedMixin,
+    TouchTarget,
     dimmed_fg,
+    outline,
+    painted_inset,
     readable_fg,
     text_fills_box,
     text_width,
     text_wraps_at_width,
+    with_contrast,
 )
 
 _SPARE = dp(1)  # each side's spare beyond the text: a text that just fits wraps on some screens
+BARE = [0, 0, 0, 0]  # a fill that paints nothing: the surface shows through (a text button, a switch's unchosen side)
+_TONAL, _TONAL_DOWN = 0.12, 0.22  # a tonal button's fill: its colour's share over the surface, at rest and pressed
 
 
-class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
+class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
     """Rounded button with press color shift. Replaces default Kivy Button.
 
     Usage:
@@ -39,7 +48,8 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
     font_size = NumericProperty(0)  # F.BODY unless given; its text and icon follow it (_follow_font_size)
     bold = BooleanProperty(True)
     icon = StringProperty("")  # optional left-side icon text
-    outline = BooleanProperty(False)  # draw border instead of fill
+    tonal = BooleanProperty(False)  # its colour at a tint as the fill, the text in the colour: less weight than a fill
+    fills_box = BooleanProperty(False)  # painted over its whole box: a row across the screen, such as a fold's heading
     circle = BooleanProperty(False)  # corners of half its height: an icon-only button floating over content
     _ring_alpha = NumericProperty(0.0)  # press-ring opacity: snaps on at press, fades on release
 
@@ -48,7 +58,8 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
 
     def __init__(self, **kwargs):
         kwargs.setdefault("size_hint_y", None)
-        kwargs.setdefault("height", S.BTN_H)
+        if "size" not in kwargs:  # Kivy sets a height given beside it after it
+            kwargs.setdefault("height", S.TOUCH)
         kwargs.setdefault("bg_color", C.PRIMARY)
         kwargs.setdefault("font_size", F.BODY)
         vertical = kwargs.pop("vertical", False)
@@ -56,6 +67,7 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
         self._halign = kwargs.pop("halign", "center")
         self._icon_slot = kwargs.pop("icon_slot", False)  # the icon's room kept without one: a glyph that comes and goes
         self._grows = kwargs.pop("grows", False)  # the text wraps and the button is as tall as it, at least `height`
+        self._hugs = kwargs.pop("hugs", False)  # as wide as its text (and icon) on one line, at least S.TOUCH
         # AUTO while text_color is None (the default; assign None to return to it): the light or dark glyph with the
         # higher contrast against THIS button's bg, re-picked whenever the bg changes. A palette text_color (C.X)
         # follows the theme through ThemedMixin; any other is fixed. A selected state is an accent fill + AUTO.
@@ -83,11 +95,18 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
             disabled=self._on_disabled,
             _ring_alpha=self._redraw,
             circle=self._redraw,
+            fills_box=self._redraw,
+            tonal=self._redraw,
             font_size=self._follow_font_size,
         )
         if self._fits_padding:
             self.bind(width=self._fit_padding, text=self._fit_padding, bold=self._fit_padding, icon=self._fit_padding)
             self._fit_padding()
+        if self._hugs:
+            self.size_hint_x = None
+            self._label.bind(text=self._hug, font_size=self._hug, bold=self._hug)  # read after the button's own
+            self.bind(icon=self._hug)
+            self._hug()
         self._redraw()
         C.add_listener(self._repaint)
 
@@ -128,7 +147,8 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
         return label
 
     def _text_font(self) -> float:
-        return float(F.TINY) if self._vertical and self.icon else self.font_size  # a plain Label takes a plain size
+        # Under its icon in a bar of fixed width (the session's controls); a plain Label takes a plain size.
+        return float(F.capped(F.TINY)) if self._vertical and self.icon else self.font_size
 
     def _follow_font_size(self, *_args) -> None:
         """The text and icon take the button's font, as a text size change re-applies it."""
@@ -158,6 +178,14 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
         """BTN_PAD sides, narrower (to BTN_PAD_NARROW) on a button too narrow for its text on one line."""
         side = (self.width - self._one_line_width()) / 2 - _SPARE
         self.padding = [max(S.BTN_PAD_NARROW, min(S.BTN_PAD, side)), 0]
+
+    def natural_width(self) -> float:
+        """The width that holds its text (and icon) on one line with its full sides (its own, when it was given them)."""
+        side = S.BTN_PAD if self._fits_padding else self.padding[0]
+        return self._one_line_width() + 2 * (side + _SPARE)
+
+    def _hug(self, *_args) -> None:
+        self.width = max(S.TOUCH, self.natural_width())
 
     def fits_on_one_line(self, width: float) -> bool:
         """Whether a button `width` wide holds its text on one line, its sides at their narrowest."""
@@ -217,7 +245,7 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
         self._confirm_ev = None
 
     def _repaint(self, *_args) -> None:
-        """A fill change (AUTO's glyph colour follows it) or a theme switch (the disabled and outline fills and the press
+        """A fill change (AUTO's glyph colour follows it) or a theme switch (the disabled fill and the press
         ring come from the palette): the glyph colour again, then the drawing."""
         self._apply_role_text()
         self._redraw()
@@ -248,43 +276,49 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
             return [c * 0.7 for c in self.bg_color[:3]] + [self.bg_color[3]]
         return self.bg_color
 
+    def painted(self) -> tuple[float, float, float, float]:
+        """The painted shape (x, y, width, height): 4 dp in from the top and bottom of a box at the touch floor or
+        taller, the whole box for a row (fills_box), a circle, or a box under the floor."""
+        inset = 0 if self.fills_box or self.circle else painted_inset(self.height)
+        return self.x, self.y + inset, self.width, self.height - 2 * inset
+
     def _radius(self) -> float:
-        return min(self.width, self.height) / 2 if self.circle else S.RADIUS
+        _x, _y, width, height = self.painted()
+        return min(width, height) / 2 if self.circle else S.RADIUS
 
     def _redraw(self, *args):
         self.canvas.before.clear()
-        bg = self._get_bg()
+        x, y, w, h = self.painted()
+        radius = self._radius()
         with self.canvas.before:
-            if self.outline:
-                # Pressed, the fill stays the card (the text is often the border's colour) and the border thickens.
-                down = self.state == "down"
-                Color(*C.BG_CARD)
-                RoundedRectangle(pos=self.pos, size=self.size, radius=[self._radius()])
-                Color(*(self.bg_color if down else bg)[:3], 1.0 if down else 0.8)
-                Line(
-                    rounded_rectangle=[
-                        self.x, self.y, self.width, self.height, self._radius(),
-                    ],
-                    width=2.0 if down else 1.2,
-                )
+            if self.tonal and not self.disabled:
+                Color(*self.bg_color[:3], _TONAL_DOWN if self.state == "down" else _TONAL)
             else:
-                Color(*bg)
-                RoundedRectangle(pos=self.pos, size=self.size, radius=[self._radius()])
+                Color(*self._get_bg())
+            RoundedRectangle(pos=(x, y), size=(w, h), radius=[radius])
             # Press ring (issue #33): edge-visible cue that lingers on release. Colour
             # contrasts with the surrounding surface, not the fill (see _ring_rgb).
             if self._ring_alpha > 0 and not self.disabled:
                 Color(*self._ring_rgb(), self._ring_alpha)
-                Line(
-                    rounded_rectangle=[self.x, self.y, self.width, self.height, self._radius()],
-                    width=dp(2),
-                )
+                outline((x, y, w, h), radius, dp(4))
         self._paint_glyphs()
+
+    def _glyph_color(self) -> list[float]:
+        """The text colour; on a tonal button, as near it as reads at TEXT_FLOOR on its pressed tint over a card and
+        over the screen, the two surfaces a button sits on."""
+        if not self.tonal:
+            return list(self.text_color)
+        rgb = tuple(self.text_color[:3])
+        for surface in (C.BG_CARD, C.BG):
+            tint = [c * _TONAL_DOWN + s * (1 - _TONAL_DOWN) for c, s in zip(self.bg_color[:3], surface[:3], strict=True)]
+            rgb = with_contrast(rgb, tint, TEXT_FLOOR)
+        return [*rgb, 1.0]
 
     def _paint_glyphs(self, *_args) -> None:
         """The one writer of the text and icon colour: the glyph colour, or on a disabled button 60 % of the readable one
         on its grey fill, legible (~4:1) without reading as live; pressed, only the fill dims. A disabled Label draws
         disabled_color, so both are set."""
-        fg = dimmed_fg(self._get_bg()) if self.disabled else list(self.text_color)
+        fg = dimmed_fg(self._get_bg()) if self.disabled else self._glyph_color()
         for label in (self._label, self._icon_label):
             if label is not None:
                 label.color = label.disabled_color = fg
@@ -304,6 +338,23 @@ class StyledButton(ThemedMixin, ButtonBehavior, BoxLayout):
             Animation.cancel_all(self, "_ring_alpha")
             self._ring_alpha = 0.0
         self._redraw()
+
+
+def text_button(text: str, **kwargs) -> StyledButton:
+    """A low-emphasis action: its text (and icon) alone, no shape until pressed; a view's secondary actions."""
+    kwargs.setdefault("bg_color", BARE)
+    kwargs.setdefault("text_color", C.TEXT_SECONDARY)
+    kwargs.setdefault("font_size", F.SMALL)
+    kwargs.setdefault("bold", False)
+    return StyledButton(text=text, **kwargs)
+
+
+def delete_button(**kwargs) -> StyledButton:
+    """A row's delete: the bin on a tonal danger fill, one look wherever a row can be deleted."""
+    kwargs.setdefault("size_hint_x", None)
+    kwargs.setdefault("width", S.TOUCH)
+    return StyledButton(text="" if ICONS_AVAILABLE else "X", icon=Icons.DELETE, bg_color=C.DANGER, text_color=C.DANGER,
+                        tonal=True, bold=False, font_size=F.SMALL, **kwargs)
 
 
 def cancel_button(text: str = "Cancel", **kwargs) -> StyledButton:

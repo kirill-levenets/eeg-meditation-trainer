@@ -10,23 +10,32 @@ from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
-from kivy.uix.slider import Slider
 from kivy.uix.widget import Widget
 
 from app.session.what_if import ScoredTicks, Segment, Stats, line_steps, rescore
 from app.ui.formatting import format_duration
 from app.ui.hooks import Hook, wire
-from app.ui.theme import C, F, S, ThemedLabel, fit_width_to_text, text_fills_box
+from app.ui.theme import (
+    C,
+    F,
+    S,
+    ThemedLabel,
+    TouchSlider,
+    fit_height_to_children,
+    fit_height_to_text,
+    fit_width_to_text,
+    text_fills_box,
+)
 from app.ui.widgets.folds import Fold, FoldChevron
+from app.ui.widgets.rows import STAT_GRID_SPACING
 from app.ui.widgets.styled_button import StyledButton
 
 _ROW_H = dp(20)
 
 
 def _secondary(text: str = "") -> ThemedLabel:
-    label = ThemedLabel(text=text, font_size=F.SMALL, color=C.TEXT_SECONDARY, halign="left", valign="middle",
-                        shorten=True, shorten_from="right", size_hint_y=None, height=_ROW_H)
-    text_fills_box(label)
+    label = ThemedLabel(text=text, font_size=F.SMALL, color=C.TEXT_SECONDARY, halign="left", size_hint_y=None)
+    fit_height_to_text(label)  # a line too long for its row wraps
     return label
 
 
@@ -42,21 +51,21 @@ class _SegmentControl(BoxLayout):
     def __init__(self, segment: Segment, reach: list[float], on_value: Callable[["_SegmentControl", int], None],
                  title: str = "") -> None:
         super().__init__(orientation="vertical", size_hint_y=None, spacing=dp(2))
-        self.bind(minimum_height=self.setter("height"))
+        fit_height_to_children(self)
         self.recorded = segment.target
         self._on_value = on_value
         self._setting = False  # a value set by the panel itself is not a what-if
         self.title = _secondary(title) if title else None
         self.stats = _secondary() if title else None
 
-        row = BoxLayout(size_hint_y=None, height=dp(40), spacing=S.GAP_SM)
-        minus = StyledButton(text="−", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=dp(44))
-        plus = StyledButton(text="+", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=dp(44))
+        row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP_SM)
+        minus = StyledButton(text="−", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
+        plus = StyledButton(text="+", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
         minus.bind(on_release=lambda *_a: self.step(-5))
         plus.bind(on_release=lambda *_a: self.step(5))
         # Room for every value and recorded target in `reach`: a formula can go below 0 or past the usual 180.
-        self.slider = Slider(step=1, min=min(0, math.floor(min(reach, default=0)), math.floor(segment.target)),
-                             max=max(180, math.ceil(max(reach, default=0)), math.ceil(segment.target)))
+        self.slider = TouchSlider(step=1, min=min(0, math.floor(min(reach, default=0)), math.floor(segment.target)),
+                                  max=max(180, math.ceil(max(reach, default=0)), math.ceil(segment.target)))
         self.slider.bind(value=self._on_slider)
         self.value_label = ThemedLabel(text="", font_size=F.H3, bold=True, color=C.TEXT, size_hint_x=None,
                                        width=dp(56))
@@ -93,7 +102,7 @@ class WhatIfPanel(BoxLayout):
 
     def __init__(self, on_threshold: Callable[[list[tuple[int, float]] | None], None], **kwargs) -> None:
         super().__init__(orientation="vertical", size_hint_y=None, spacing=dp(4), **kwargs)
-        self.bind(minimum_height=self.setter("height"))
+        fit_height_to_children(self)
         self._on_threshold = on_threshold  # the graph's line: its steps, or None for the recorded line
         self._ticks: ScoredTicks | None = None
         self._overrides: list[float | None] = []  # per segment; None: as recorded
@@ -103,11 +112,11 @@ class WhatIfPanel(BoxLayout):
         self.add_widget(self._build_header())
         self._note = _secondary()
         self._segments_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
-        self._segments_box.bind(minimum_height=self._segments_box.setter("height"))
+        fit_height_to_children(self._segments_box)
         self._results = self._build_results()
         self._total_title = _secondary()  # a program's or a set's totals, under its segments' own
         self._controls = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(4))
-        self._controls.bind(minimum_height=self._controls.setter("height"))
+        fit_height_to_children(self._controls)
         for w in (self._note, self._segments_box, self._results):
             self._controls.add_widget(w)
         self._message = ThemedLabel(text="", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_y=None,
@@ -129,16 +138,15 @@ class WhatIfPanel(BoxLayout):
 
     def _build_header(self) -> BoxLayout:
         """The title, its chevron right after it (History's fold), and Reset, which stays in reach while folded."""
-        header = BoxLayout(size_hint_y=None, height=dp(28), spacing=S.GAP_SM)
+        header = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP_SM)
         self._title = ThemedLabel(text="Try another threshold", font_size=F.SMALL, bold=True,
                                   color=C.TEXT_SECONDARY, size_hint_x=None)
         fit_width_to_text(self._title)
-        self._btn_collapse = FoldChevron(size_hint_y=None, height=dp(28))
+        self._btn_collapse = FoldChevron()
         self._fold = Fold(self._btn_collapse, lambda _folded: self._show(self._content))
         wire(self._fold, on_change=lambda folded: self.on_collapse(folded))
         self._btn_reset = StyledButton(text="Reset", font_size=F.SMALL, bg_color=C.BG_CARD,
-                                       text_color=C.TEXT_SECONDARY, size_hint=(None, None), width=dp(64),
-                                       height=dp(28))
+                                       text_color=C.TEXT_SECONDARY, size_hint_x=None, width=dp(64))
         self._btn_reset.bind(on_release=lambda *_a: self.reset())
         for w in (self._title, self._btn_collapse, Widget(), self._btn_reset):
             header.add_widget(w)
@@ -147,8 +155,8 @@ class WhatIfPanel(BoxLayout):
     def _build_results(self) -> GridLayout:
         """Time above threshold and the longest streak at the thresholds set: the detail's stats grid's padding and
         spacing, so the values line up under its values."""
-        results = GridLayout(cols=2, size_hint_y=None, height=2 * _ROW_H + dp(4), spacing=dp(4),
-                             padding=(dp(4), 0, dp(4), 0))
+        results = GridLayout(cols=2, size_hint_y=None, height=2 * _ROW_H + STAT_GRID_SPACING[1],
+                             spacing=STAT_GRID_SPACING, padding=(dp(4), 0, dp(4), 0))
 
         def row(text: str) -> ThemedLabel:
             # As the session detail's stats rows: the title takes its text's width, the value the rest.

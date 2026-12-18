@@ -11,7 +11,7 @@ from app.ui.history_sections import common
 from app.ui.history_sections.charts import CalendarHeatmap, DayChart, Last14DaysBars
 from app.ui.hooks import Hook, wire
 from app.ui.period_totals import ALL_TIME, period_text, periods_around, session_day
-from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedLabel, text_fills_box
+from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedLabel, fit_height_to_children, fit_height_to_text
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.styled_button import StyledButton
 
@@ -30,18 +30,20 @@ class ChartArea(BoxLayout):
     on_day_tap = Hook()  # a day tapped on the chart: "YYYY-MM-DD"
     on_view_mode_change = Hook()  # the user picked "calendar" or "bars"
 
-    _PERIOD_H = dp(28)
-    _TOTALS_ROW_H = dp(20)
-    _TOTALS_BESIDE_W = dp(290)  # its widest texts: "September 2025" and three "Best streak" columns
-    # Beside the chart once the page fits the heatmap at its smallest cells next to the table and the Cal / 14d
-    # buttons: ~670 dp, which a landscape phone of ~730 has; narrower, under the chart.
+    _PERIOD_H = S.TOUCH  # the period row: its buttons' height
+    _TOTALS_ROW_GAP = dp(4)  # a row's room over its text: the table's rows were 20 dp at the Normal size
+    # The period row's four buttons around "17 Aug – 16 Dec", over the table's "September 2025" and three "Best streak"
+    # columns.
+    _TOTALS_BESIDE_W = dp(330)
+    # Beside the chart once the page fits the heatmap at its smallest cells next to the table: ~670 dp, which a
+    # landscape phone of ~730 has; narrower, under the chart.
     _TOTALS_BESIDE_FROM = (2 * S.PAGE_PAD + CalendarHeatmap.LEFT_MARGIN
                            + CalendarHeatmap.WEEKS_VISIBLE * (CalendarHeatmap.CELL_SIZE + CalendarHeatmap.CELL_GAP)
-                           + _TOTALS_BESIDE_W + dp(40) + 2 * dp(4))
+                           + _TOTALS_BESIDE_W + S.GAP)
 
     def __init__(self) -> None:
         super().__init__(orientation="vertical", size_hint_y=None, spacing=S.GAP)
-        self.bind(minimum_height=self.setter("height"))
+        fit_height_to_children(self)
         self._sessions: list[dict] = []  # its screen's, given at every change
         self._picked: str | None = None  # the day the list is filtered to: the totals are around it
         self._view_mode = "calendar"
@@ -49,11 +51,11 @@ class ChartArea(BoxLayout):
         self._first_day: datetime.date | None = None  # the first session's: paging back stops once it is shown
         self._drawn_for: datetime.date | None = None  # the "today" the chart and the totals were last drawn for
 
-        # The chart row: the chart (heatmap OR bars, one parented at a time) under the period row, the Cal / 14d
-        # buttons on the right; its height follows the chart (_fit_graph_row).
+        # The chart row: the chart (heatmap OR bars, one parented at a time) under the period row, which ends in the
+        # Cal / 14d switch; its height follows the chart (_fit_graph_row).
         self._graph_row = BoxLayout(orientation="horizontal", size_hint_y=None,
-                                    height=Last14DaysBars.HEIGHT + self._PERIOD_H, spacing=dp(4))
-        self._graph_wrap = BoxLayout(orientation="vertical", size_hint_x=1)
+                                    height=Last14DaysBars.HEIGHT + self._PERIOD_H + S.GAP, spacing=S.GAP)
+        self._graph_wrap = BoxLayout(orientation="vertical", size_hint_x=1, spacing=S.GAP)
         self._build_period_row()
         self._heatmap = CalendarHeatmap()
         self._bars = Last14DaysBars()  # built but NOT parented until the user toggles to the bars view
@@ -63,31 +65,29 @@ class ChartArea(BoxLayout):
             chart.bind(height=self._on_active_widget_height)
         self._graph_wrap.add_widget(self._heatmap)
         self._graph_row.add_widget(self._graph_wrap)
-        self._toggle_col = ChoiceToggle([("calendar", "Cal"), ("bars", "14d")], "calendar", self._on_toggle_pressed,
-                                        button={"font_size": F.SMALL}, orientation="vertical", size_hint_x=None,
-                                        width=dp(40), spacing=dp(4))
-        self._graph_row.add_widget(self._toggle_col)
+        self._view_toggle = ChoiceToggle([("calendar", "Cal"), ("bars", "14d")], "calendar", self._on_toggle_pressed,
+                                        button={"font_size": F.SMALL}, size_hint_x=None, width=2 * S.TOUCH)
+        self._period_row.add_widget(self._view_toggle)
         self.add_widget(self._graph_row)
         self._build_totals()
         # Sideways: the period row and the table beside the chart, the row over the table.
         self._side_col = BoxLayout(orientation="vertical", size_hint=(None, None), width=self._TOTALS_BESIDE_W,
                                    pos_hint={"top": 1})
-        self._side_col.bind(minimum_height=self._side_col.setter("height"))
+        fit_height_to_children(self._side_col)
         self.place_for(0)  # upright until its page has a width
         self._update_period_row()
         self._update_totals()
 
     def _build_period_row(self) -> None:
-        self._period_row = BoxLayout(size_hint_y=None, height=self._PERIOD_H, spacing=dp(4))
-        # 40 dp: an icon-only StyledButton narrower than ~36 dp crops its glyph (see FoldChevron). The glyph is the
+        self._period_row = BoxLayout(size_hint_y=None, height=self._PERIOD_H, spacing=S.GAP)
+        # The glyph is the
         # rows' pencil blue: a disabled button greys it, where a grey one would look the same either way.
         self._btn_prev, self._btn_next = (
             StyledButton(text="" if ICONS_AVAILABLE else fallback, icon=icon, bg_color=C.BG_CARD,
-                         text_color=C.PRIMARY, font_size=F.SMALL, size_hint_x=None, width=dp(40),
-                         height=self._PERIOD_H)
+                         text_color=C.PRIMARY, font_size=F.SMALL, size_hint_x=None, width=S.TOUCH)
             for icon, fallback in ((Icons.CHEVRON_LEFT, "‹"), (Icons.CHEVRON_RIGHT, "›")))
         self._period_label = StyledButton(text="", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
-                                          font_size=F.SMALL, bold=False, height=self._PERIOD_H)
+                                          font_size=F.SMALL, bold=False)
         self._btn_prev.bind(on_release=lambda *a: self.shift_period(-1))
         self._btn_next.bind(on_release=lambda *a: self.shift_period(1))
         self._period_label.bind(on_release=lambda *a: self._set_period(0))  # back to today
@@ -97,14 +97,15 @@ class ChartArea(BoxLayout):
     def _build_totals(self) -> None:
         """The Day / Week / Month / All time totals table, built once: _update_totals fills its cells."""
         def cell(text: str = "", first: bool = False, muted: bool = False) -> ThemedLabel:
+            # A text wider than its column wraps ("Best / streak"), its row as tall as its tallest cell.
             label = ThemedLabel(text=text, font_size=F.SMALL, color=C.TEXT_SECONDARY if muted else C.TEXT,
-                                halign="left" if first else "right", valign="middle", shorten=True,
-                                shorten_from="right", size_hint_x=1.5 if first else 1.0)
-            text_fills_box(label)
+                                halign="left" if first else "right", size_hint=(1.5 if first else 1.0, None))
+            fit_height_to_text(label, self._TOTALS_ROW_GAP)
             return label
 
-        self._totals = GridLayout(cols=4, size_hint_y=None, height=5 * self._TOTALS_ROW_H, spacing=(dp(6), 0),
-                                  row_default_height=self._TOTALS_ROW_H, row_force_default=True, pos_hint={"top": 1})
+        self._totals = GridLayout(cols=4, size_hint_y=None, spacing=(dp(6), 0), pos_hint={"top": 1})
+        fit_height_to_children(self._totals)
+        self._totals.bind(height=lambda *_a: self._fit_graph_row())
         self._totals_header = [cell(text, first=not text, muted=True)
                                for text in ("", "Total", "On target", "Best streak")]
         self._totals_rows = [[cell(first=True), cell(), cell(), cell()] for _ in range(4)]
@@ -206,13 +207,10 @@ class ChartArea(BoxLayout):
             if chart.parent is not None:
                 self._graph_wrap.remove_widget(chart)
         self._update_period_row()  # the same period end, the other view's window
-        if mode == "calendar":
-            self._heatmap.height = self._heatmap.fitted_height()
-            self._graph_wrap.add_widget(self._heatmap)
-        else:
-            self._bars.height = Last14DaysBars.HEIGHT
-            self._graph_wrap.add_widget(self._bars)
-        self._toggle_col.show(mode)
+        chart = self._active_chart()
+        chart.height = CalendarHeatmap.height_for(self._graph_wrap.width)  # where it will be, with no stale frame
+        self._graph_wrap.add_widget(chart)
+        self._view_toggle.show(mode)
         self._active_chart().redraw()  # it didn't draw while off screen
         self._fit_graph_row()
         self._cascade_layout()
@@ -223,8 +221,8 @@ class ChartArea(BoxLayout):
 
     def place_for(self, page_width: float) -> None:
         """Upright, the period row over the chart and the table under it. Sideways, where under the chart the list had
-        no room, both beside it: the chart is taller than the table, which leaves the row the room over it. It follows
-        the page's width, folded away too, so the area comes back laid out for the page it returns to."""
+        no room, both beside it, the row over the table. It follows the page's width, folded away too, so the area
+        comes back laid out for the page it returns to."""
         beside = page_width >= self._TOTALS_BESIDE_FROM
         if self._totals.parent is (self._side_col if beside else self):
             return
@@ -234,7 +232,7 @@ class ChartArea(BoxLayout):
         if beside:
             self._side_col.add_widget(self._period_row)
             self._side_col.add_widget(self._totals)
-            self._graph_row.add_widget(self._side_col, index=1)  # between the chart and the Cal / 14d buttons
+            self._graph_row.add_widget(self._side_col, index=0)  # right of the chart
         else:
             self._graph_wrap.add_widget(self._period_row, index=len(self._graph_wrap.children))  # over the chart
             self.add_widget(self._totals)  # under the chart
@@ -247,8 +245,11 @@ class ChartArea(BoxLayout):
         self._fit_graph_row()
 
     def _fit_graph_row(self) -> None:
-        """The chart's height, plus the period row's where it sits over the chart."""
-        height = self._active_chart().height + (self._PERIOD_H if self._period_row.parent is self._graph_wrap else 0)
+        """The chart's height, plus the period row's where it sits over the chart; beside it, the row over the table
+        where they are the taller (the bars at the touch floor's row)."""
+        chart = self._active_chart().height
+        over = self._period_row.parent is self._graph_wrap
+        height = chart + self._PERIOD_H + S.GAP if over else max(chart, self._PERIOD_H + self._totals.height)
         if height != self._graph_row.height:
             self._graph_row.height = height
             self._cascade_layout()

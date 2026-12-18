@@ -2,10 +2,9 @@
 Save."""
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.slider import Slider
 
 from app.ui.hooks import Hook
-from app.ui.theme import C, F, S, ThemedLabel, ThemedTextInput, fit_height_to_text
+from app.ui.theme import C, F, S, ThemedLabel, ThemedTextInput, TouchSlider, fit_height_to_text
 from app.ui.widgets.styled_button import StyledButton
 
 
@@ -32,15 +31,15 @@ class SessionNotes:
         layout.add_widget(self.notes_input)
         layout.add_widget(_field_label("Labels:"))
         layout.add_widget(labels)
-        mood_row = BoxLayout(size_hint_y=None, height=dp(34), spacing=S.GAP)
+        mood_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         mood_row.add_widget(ThemedLabel(text="Mood:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=0.2))
-        self.mood_slider = Slider(min=1, max=5, value=3, step=1, size_hint_x=0.6)
+        self.mood_slider = TouchSlider(min=1, max=5, value=3, step=1, size_hint_x=0.6)
         mood_value = ThemedLabel(text="3", font_size=F.H3, bold=True, color=C.TEXT, size_hint_x=0.2)
         self.mood_slider.bind(value=lambda _slider, value: setattr(mood_value, "text", str(int(value))))
         mood_row.add_widget(self.mood_slider)
         mood_row.add_widget(mood_value)
         layout.add_widget(mood_row)
-        self.save_button = StyledButton(text="Save Notes", bg_color=C.PRIMARY, bg_pressed=C.PRIMARY_DIM, height=dp(38))
+        self.save_button = StyledButton(text="Save Notes", bg_color=C.PRIMARY, bg_pressed=C.PRIMARY_DIM)
         self.save_button.bind(on_release=lambda *_a: self._save(**self._fields()))  # what the screen shows, mood too
         self._saved: dict | None = None  # the fields as shown or last saved
 

@@ -1,13 +1,16 @@
 """The Session screen's stats strip: three slots on the metric the session is scored on, and the LIVE / AVG switch."""
-from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.session.manager import NO_SCORE, LiveScore
 from app.ui.formatting import format_duration
 from app.ui.hooks import Hook
 from app.ui.session_labels import average_text
-from app.ui.theme import C, Card, F, ThemedLabel, text_fills_box
+from app.ui.theme import C, Card, F, S, ThemedLabel, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
+
+# A slot's text grows less than the rest: three slots beside LIVE / AVG hold "Segment avg" over "59m 59s" on a 360 dp
+# phone at the largest size, at any pixel density (tests/test_text_size.py).
+_TITLE_CAP, _VALUE_CAP = 1.15, 1.1
 
 
 def _format_stats_slots(mode: str, name: str, score: LiveScore) -> tuple[list[str], list[str]]:
@@ -29,7 +32,9 @@ class StatsStrip(Card):
     on_mode = Hook()  # the view picked: "live" or "aggregate"
 
     def __init__(self, graph) -> None:
-        super().__init__(orientation="horizontal", size_hint_y=None, height=dp(64), bg_color=C.BG_CARD)
+        # One control tall: LIVE and AVG side by side at the touch floor. The slots touch, their text centred in them.
+        super().__init__(orientation="horizontal", size_hint_y=None, height=S.TOUCH + 2 * S.GAP_SM,
+                         padding=(S.GAP_SM, S.GAP_SM), spacing=0, bg_color=C.BG_CARD)
         self._graph = graph
         self._last_score = NO_SCORE  # kept for the LIVE / AVG switch
         self._scored_key: str | None = None  # the series it was scored on, named until the readout clears
@@ -37,11 +42,11 @@ class StatsStrip(Card):
         self._values: list[ThemedLabel] = []
         for slot in range(3):
             box = BoxLayout(orientation="vertical")
-            title = ThemedLabel(font_size=F.TINY, color=C.TEXT_MUTED, size_hint_y=0.4)
-            if slot == 0:  # the metric's name: a long formula name is cut, not run into the next slot
-                title.shorten, title.shorten_from, title.halign, title.valign = True, "right", "center", "middle"
+            title = ThemedLabel(font_size=F.capped(F.TINY, _TITLE_CAP), color=C.TEXT_MUTED, size_hint_y=0.4)
+            if slot == 0:  # the metric's name: a long formula name wraps in its slot, not run into the next one
+                title.halign, title.valign = "center", "middle"
                 text_fills_box(title)
-            value = ThemedLabel(font_size=F.capped(F.H2), bold=True, color=C.TEXT, size_hint_y=0.6)  # "59m 59s"
+            value = ThemedLabel(font_size=F.capped(F.H2, _VALUE_CAP), bold=True, color=C.TEXT, size_hint_y=0.6)
             box.add_widget(title)
             box.add_widget(value)
             self._titles.append(title)
@@ -51,7 +56,7 @@ class StatsStrip(Card):
         self._mode = "live"
         self._toggle = ChoiceToggle([("live", "LIVE"), ("aggregate", "AVG")], "live", self._choose_mode,
                                     button={"size_hint_y": 1, "font_size": F.capped(F.SMALL)},
-                                    orientation="vertical", size_hint_x=None, width=dp(56), spacing=dp(2))
+                                    size_hint_x=None, width=2 * S.TOUCH)
         self.add_widget(self._toggle)
         self._render()
 

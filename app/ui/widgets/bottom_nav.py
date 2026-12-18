@@ -6,7 +6,7 @@ from kivy.properties import BooleanProperty, StringProperty
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 
-from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedColor, ThemedLabel, text_fills_box
+from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedColor, ThemedLabel, TouchTarget, text_fills_box
 
 
 class BottomNav(BoxLayout):
@@ -24,7 +24,7 @@ class BottomNav(BoxLayout):
 
     def __init__(self, tabs, callback=None, **kwargs):
         kwargs.setdefault("size_hint_y", None)
-        kwargs.setdefault("height", S.NAV_H)
+        kwargs.setdefault("height", S.TOUCH)
         kwargs.setdefault("spacing", 0)
         super().__init__(orientation="horizontal", **kwargs)
         self._callback = callback
@@ -68,7 +68,7 @@ class BottomNav(BoxLayout):
             tab.active = (key == self.active_tab)
 
 
-class _NavTab(ButtonBehavior, BoxLayout):
+class _NavTab(TouchTarget, ButtonBehavior, BoxLayout):
     """Single tab in the bottom nav."""
 
     active = BooleanProperty(False)

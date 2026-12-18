@@ -90,11 +90,14 @@ def test_a_missing_band_is_a_zero_share_row():
     assert set(shares) == set(BANDS)
 
 
-def test_format_power_scales_to_k_and_m():
+def test_format_power_scales_to_k_m_g_and_t_so_a_summed_total_keeps_to_seven_characters():
     assert format_power(0.0) == "0"
     assert format_power(830.0) == "830"
     assert format_power(12345.0) == "12.3K"
     assert format_power(4_210_000.0) == "4.21M"
+    assert format_power(999_990_000.0) == "999.99M"
+    assert format_power(4_000_000_000.0) == "4.00G"  # an hour's delta at 2 Hz sums to billions
+    assert format_power(120_800_000_000_000.0) == "120.80T"
 
 
 def test_get_session_band_totals_sums_raw_bands(tmp_path):

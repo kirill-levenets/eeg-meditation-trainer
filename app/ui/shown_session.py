@@ -63,6 +63,7 @@ class ShownSession:
             case Paused():
                 screen.controls.show_paused()
                 screen.header.set_recording(False)
+                screen.header.set_shamatha(False)
             case Resumed():
                 screen.controls.show_running()
                 screen.header.set_recording(True)
@@ -93,6 +94,7 @@ class ShownSession:
         screen.graphs.metrics.add_point(tick.metrics, threshold=tick.target, scored=tick.score_key)  # coloured from this point
         screen.stats.update(tick.live)
         screen.header.update_state(tick.metrics.get("state", "Neutral"))
+        screen.header.set_scored(tick.score_key)
         if tick.shamatha is not None:
             screen.header.set_shamatha(tick.shamatha)
         if tick.scored is not None:
@@ -171,7 +173,9 @@ class ShownSession:
         if self.mirror.last_metrics:  # no tick yet: the readout still shows the start's
             self._live_screen.stats.update(self._session.manager.live_score())
             self._live_screen.header.update_state(self.mirror.last_state)
-            self._live_screen.header.set_shamatha(self._session.run.shamatha_active)
+            run = self._session.run
+            self._live_screen.header.set_scored(run.sign_key)  # it may have changed while the screen was locked
+            self._live_screen.header.set_shamatha(run.shamatha_active)
         self._live_screen.header.update_timer(self._session.manager.elapsed_formatted)
         logger.info(f"on_resume: refresh complete in {time.monotonic() - started:.3f}s")
 

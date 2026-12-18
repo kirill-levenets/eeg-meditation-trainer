@@ -10,8 +10,17 @@ from kivy.uix.scrollview import ScrollView
 from app.logger import logger
 from app.ui.formatting import format_count
 from app.ui.hooks import Hook, is_wired, wire
-from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, message_label, text_wraps_at_width
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.theme import (
+    C,
+    CenteredTextInput,
+    F,
+    S,
+    ThemedLabel,
+    fit_height_to_children,
+    message_label,
+    text_wraps_at_width,
+)
+from app.ui.widgets.styled_button import StyledButton, delete_button
 
 
 def _show_only(panel, *widgets) -> None:
@@ -23,7 +32,7 @@ def _show_only(panel, *widgets) -> None:
             panel.add_widget(w)
 
 
-_ROW_H = dp(40)  # a profile's row
+_ROW_H = S.TOUCH  # a profile's row
 
 
 class _ProfileList(BoxLayout):
@@ -33,15 +42,15 @@ class _ProfileList(BoxLayout):
     _MAX_ROWS = 5
 
     def __init__(self, make_row: Callable[[dict], BoxLayout]) -> None:
-        super().__init__(orientation="vertical", size_hint_y=None, height=0, spacing=dp(2))
-        self.bind(minimum_height=self.setter("height"))
+        super().__init__(orientation="vertical", size_hint_y=None, spacing=S.GAP)
+        fit_height_to_children(self)
         self._make_row = make_row
         self.header = ThemedLabel(text="Existing profiles (0)", font_size=F.SMALL, color=C.TEXT_SECONDARY,
                                   size_hint_y=None, height=dp(22), halign="left", valign="middle")
         text_wraps_at_width(self.header)
         self.scroll = ScrollView(size_hint_y=None, height=dp(0))
-        self.rows = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(2))
-        self.rows.bind(minimum_height=self.rows.setter("height"))
+        self.rows = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
+        fit_height_to_children(self.rows)
         self.scroll.add_widget(self.rows)
 
     def show(self, users: list[dict], query: str) -> None:
@@ -54,7 +63,7 @@ class _ProfileList(BoxLayout):
             return
         self.header.text = f"Matches ({len(matching)})" if q else f"Existing profiles ({len(matching)})"
         # A spacing per row taller than its rows: a scroll view its content's height keeps the swipe meant for Settings.
-        self.scroll.height = min(len(matching), self._MAX_ROWS) * (_ROW_H + dp(2))
+        self.scroll.height = min(len(matching), self._MAX_ROWS) * (_ROW_H + S.GAP)
         _show_only(self, self.header, self.scroll)
         for user in matching:
             self.rows.add_widget(self._make_row(user))
@@ -68,8 +77,8 @@ class _NamePrompt(BoxLayout):
     on_change_name = Hook()
 
     def __init__(self) -> None:
-        super().__init__(orientation="vertical", size_hint_y=None, height=0, spacing=dp(4))
-        self.bind(minimum_height=self.setter("height"))
+        super().__init__(orientation="vertical", size_hint_y=None, spacing=dp(4))
+        fit_height_to_children(self)
         self.offered: int | None = None  # the profile the name belongs to, while it is offered
         self.label = message_label(dp(4.5), font_size=F.SMALL, color=C.DANGER, halign="left")  # a line: 22 dp
         # The name is in the line above: in the button, a long one would be cut at a larger text size.
@@ -78,7 +87,7 @@ class _NamePrompt(BoxLayout):
                                         font_size=F.SMALL, bold=False)
         self.use_existing.bind(on_release=lambda *_a: self._use())
         self.change_name.bind(on_release=lambda *_a: self._change())
-        self._buttons = BoxLayout(size_hint_y=None, height=dp(38), spacing=S.GAP_SM)
+        self._buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         self._buttons.add_widget(self.use_existing)
         self._buttons.add_widget(self.change_name)
 
@@ -120,8 +129,8 @@ class UserPickerForm(BoxLayout):
     on_delete = Hook()  # (user_id): its row's X
 
     def __init__(self, **kwargs) -> None:
-        super().__init__(orientation="vertical", spacing=S.GAP_SM, size_hint_y=None, **kwargs)
-        self.bind(minimum_height=self.setter("height"))
+        super().__init__(orientation="vertical", spacing=S.GAP, size_hint_y=None, **kwargs)
+        fit_height_to_children(self)
         self._users: list[dict] = []
         self._list = _ProfileList(self._make_user_row)
         self.add_widget(self._list)
@@ -142,7 +151,7 @@ class UserPickerForm(BoxLayout):
         self._name_input.bind(on_text_validate=lambda *a: self._on_create_pressed())
         self._name_input.bind(focus=self._on_input_focus_change)
         self._name_input.bind(text=self._on_input_text_change)
-        row = BoxLayout(size_hint_y=None, height=dp(44), spacing=S.GAP_SM)
+        row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         row.add_widget(self._name_input)
         row.add_widget(self._create_btn)
         return row
@@ -175,14 +184,13 @@ class UserPickerForm(BoxLayout):
         """A profile's row: its name (and session count), picked by a tap, and its delete button."""
         uid = user["id"]
         count = self.on_count(uid)
-        row = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=dp(4))
+        row = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=S.GAP)
         btn = StyledButton(text=f"{user['name']} ({format_count(count, 'session')})" if count is not None
                            else user["name"], bg_color=C.BG_CARD, text_color=C.TEXT, font_size=F.BODY, bold=False)
         btn.bind(on_release=lambda *a, _uid=uid: self.on_pick(_uid))
         row.add_widget(btn)
         if is_wired(self, "on_delete"):
-            del_btn = StyledButton(text="X", bg_color=C.DANGER, text_color=C.DANGER, font_size=F.SMALL,
-                                   size_hint_x=None, width=dp(36), bold=False, outline=True)
+            del_btn = delete_button()
             del_btn.bind(on_release=lambda *a, _uid=uid: self.on_delete(_uid))
             row.add_widget(del_btn)
         return row

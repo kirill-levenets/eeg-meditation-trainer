@@ -12,7 +12,7 @@ from kivy.uix.floatlayout import FloatLayout
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections.session_list import _SessionRow
 from app.ui.hooks import wire
-from app.ui.theme import ICONS_AVAILABLE, Icons
+from app.ui.theme import ICONS_AVAILABLE, TEXT_SIZES, F, Icons, S
 from tests._app import KIVY_CLOCK, popups
 
 
@@ -62,7 +62,7 @@ def test_a_sets_row_opens_the_set_and_its_actions_rename_and_delete_it(history):
     assert opened == [5] and sessions == []
     _tap(row, row.right - dp(60))  # the pencil
     assert history.session_list._renaming == ("set", 5) and history.session_list._rename_input.text == "2 sessions"
-    _tap(_row(history, ("set", 5)), row.right - dp(20))  # the bin
+    _tap(_row(history, ("set", 5))._card, row.right - dp(20))  # the bin, on the card: the open editor is under it
     assert [p.title for p in popups()] == ["Delete set"]
     popups()[0].dismiss()
     for _ in range(60):
@@ -120,9 +120,17 @@ def test_the_select_bar_is_one_row_while_each_button_holds_its_name_on_one_line(
         holder.width = dp(360)  # a phone's: "Combine 0" doesn't fit a sixth of it
         _frames()
         assert _bar_rows(h) == [one[0][:4], one[0][4:]]
-        assert h._select_bar.height == pytest.approx(2 * dp(40) + h._select_bar.spacing)
+        assert h._select_bar.height == pytest.approx(2 * S.TOUCH + h._select_bar.spacing)
+        F.set_scale(max(scale for scale, _name in TEXT_SIZES))  # "Combine 0" doesn't fit a quarter of it either
+        _frames()
+        assert _bar_rows(h) == [one[0][:3], one[0][3:]]
+        holder.width = dp(200)  # too narrow for three to a row: two, the fewest it takes
+        _frames()
+        assert _bar_rows(h) == [one[0][:2], one[0][2:4], one[0][4:]]
+        F.set_scale(1.0)
         holder.width = dp(700)
         _frames()
-        assert _bar_rows(h) == one and h._select_bar.height == pytest.approx(dp(40))
+        assert _bar_rows(h) == one and h._select_bar.height == pytest.approx(S.TOUCH)
     finally:
+        F.set_scale(1.0)
         Window.remove_widget(holder)

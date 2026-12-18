@@ -91,8 +91,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **The threshold in force** (#83):
   `SessionManager` scores a tick against `start_segment`'s target (a program segment), else `_threshold`, which `set_threshold(value)` and `start(threshold)` move.
   `start()` without one keeps it, which is how a session that waited for the headset starts with a threshold changed during the wait; `threshold_used` stays the Start value (the row's).
-  `SessionManager` is the threshold's one owner: the engine (`process_sample(raw, threshold)`: the state, subtle distraction) and the SHAMATHA pill read its base (`threshold`) on each tick;
-  the sound reads the tick's target (`AudioEngine.update(score, threshold)` with `score["score_target"]`: a segment's, else the base), so a segment crossing moves the sound through the tick it is scored on and `ProgramRun` writes only `start_segment`.
+  `SessionManager` is the threshold's one owner: the engine (`process_sample(raw, threshold)`: the state, subtle distraction) reads its base (`threshold`) on each tick;
+  the sound and the on-target sign read the tick's target (`AudioEngine.update(score, threshold)` with `score["score_target"]`: a segment's, else the base; the sign `scoring.on_target(score_value, score_target)`, the test the time above and the streaks use), so a segment crossing moves the sound through the tick it is scored on and `ProgramRun` writes only `start_segment`.
   `SessionControls.put_threshold_in_force(value)` is the one place the Settings threshold takes effect: `SessionManager.set_threshold` and the graph's scalar line.
   `SessionControls._start` calls it directly, with a program's first target (a runner still finishing the last session must not block it).
   The slider's settle and the registry's profile load go through `SessionControls.apply_threshold(value)`, which puts the value in force for a running simple session and does nothing while a program runs (`program_run.active`);

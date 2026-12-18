@@ -7,7 +7,17 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.ui.device_labels import MOCK_LABEL
-from app.ui.theme import C, F, S, ThemedLabel, readable_fg, with_contrast
+from app.ui.theme import (
+    C,
+    F,
+    S,
+    ThemedLabel,
+    fit_height_to_text,
+    readable_fg,
+    text_height,
+    text_width,
+    with_contrast,
+)
 from app.ui.widgets.profile_badge import ProfileBadge
 
 
@@ -20,6 +30,7 @@ class HeadsetLabel(ThemedLabel):
         super().__init__(**kwargs)
         self._link = "off"  # "off" | "connecting" | "connected"
         self._recording = False
+        self.halign = "left"  # after its marker; a name too long for its third wraps, the header growing with it
         with self.canvas.after:  # a ring is its disc with a hole in the screen's colour, a dot one in its own colour
             self._paint = Color(1, 1, 1, 1)
             self._disc = Ellipse(size=(0, 0))
@@ -53,7 +64,7 @@ class HeadsetLabel(ThemedLabel):
 
     def _fit_padding(self, *_args) -> None:
         diameter, gap = self._marker_size()
-        self.padding = [diameter + gap, 0, 0, 0]  # the marker sits in it: centred with the name as one
+        self.padding = [diameter + gap, 0, 0, 0]  # the marker sits in it
 
     def _draw(self, *_args) -> None:
         shape, role = self.marker
@@ -61,10 +72,17 @@ class HeadsetLabel(ThemedLabel):
         self._paint.rgba = (*with_contrast(C.resolve(getattr(C, role)), bg), 1)
         self._hole_paint.rgba = self._paint.rgba if shape == "dot" else bg
         diameter, _gap = self._marker_size()
-        cx, cy = self.center_x - self.texture_size[0] / 2 + diameter / 2, self.center_y
+        cx, cy = self.x + diameter / 2, self.center_y  # in the left padding, at the middle of a wrapped name
         self._disc.pos, self._disc.size = (cx - diameter / 2, cy - diameter / 2), (diameter, diameter)
         hole = diameter - 2 * max(1.0, diameter * 0.16)
         self._hole.pos, self._hole.size = (cx - hole / 2, cy - hole / 2), (hole, hole)
+
+
+# Every state the status label names, by the colour role it shows in; SHAMATHA and On target are the on-target sign's.
+_STATE_ROLES = {"Stable Focus": "STATE_FOCUS", "Subtle Distraction": "STATE_SUBTLE",
+                "Gross Distraction": "STATE_DISTRACTED", "Sinking": "STATE_SINKING", "Neutral": "STATE_NEUTRAL",
+                "IDLE": "TEXT_SECONDARY"}
+_STATE_TEXTS = (*_STATE_ROLES, "SHAMATHA", "On target")
 
 
 class SessionHeader(BoxLayout):
@@ -74,13 +92,16 @@ class SessionHeader(BoxLayout):
         super().__init__(size_hint_y=None, spacing=S.GAP_SM)
         self.profile_badge = ProfileBadge()
         self.profile_badge.bind(height=self._fit_height)  # it follows the text size
-        self._fit_height()
+        # The headset's and the state's names wrap in their thirds ("Gross / Distraction"), the header as tall as
+        # the headset's name or the tallest state name (_fit_height).
         self._device_label = HeadsetLabel(
             text=f"[{MOCK_LABEL}]",
-            size_hint_x=1 / 3,
+            size_hint=(1 / 3, None),
             color=C.DEVICE_IDLE,
             font_size=F.capped(F.SMALL),  # a status line
+            pos_hint={"center_y": 0.5},
         )
+        fit_height_to_text(self._device_label)
         self._timer_label = ThemedLabel(
             text="00:00",
             size_hint_x=1 / 3,
@@ -89,29 +110,42 @@ class SessionHeader(BoxLayout):
             color=C.TEXT,
         )
         self._start_time: str = ""  # the session's start "HH:MM", shown before its elapsed time
+        self._scored = "shamatha_score"  # what the session is scored on: the on-target sign says which
         self._state_label = ThemedLabel(
-            size_hint_x=1 / 3,
+            size_hint=(1 / 3, None),
             font_size=F.capped(F.BODY),
+            halign="center",
+            pos_hint={"center_y": 0.5},
         )
+        fit_height_to_text(self._state_label)
+        self._device_label.bind(height=self._fit_height)
+        self._state_label.bind(width=self._fit_height, font_size=self._fit_height, height=self._fit_height)
         # "In shamatha" chip — a rounded pill drawn behind the status text, sized to
         # the text and toggled via set_shamatha(). Alpha 0 = hidden.
         with self._state_label.canvas.before:
-            self._shamatha_bg = Color(*C.SHAMATHA[:3], 0)
+            self._shamatha_bg = Color(0, 0, 0, 0)  # its alpha is the toggle: painted by _paint_shamatha alone
             self._shamatha_rect = RoundedRectangle(radius=[dp(9)])
+        C.add_listener(self._paint_shamatha)
         self._show_idle_state()
-        self._state_label.bind(
+        self._state_label.bind(  # its text too: it wraps at its width, so a new text may leave the texture's size
             pos=self._position_shamatha_chip,
             size=self._position_shamatha_chip,
             texture_size=self._position_shamatha_chip,
+            text=self._position_shamatha_chip,
+            bold=self._position_shamatha_chip,
         )
         self.add_widget(self._device_label)
         self.add_widget(self._timer_label)
         self.add_widget(self._state_label)
         self.add_widget(self.profile_badge)
+        self._fit_height()
 
     def _fit_height(self, *_args) -> None:
-        """As tall as the badge: the status lines' text is capped and fits in it."""
-        self.height = self.profile_badge.height
+        """As tall as the badge, the headset's name, or the tallest state name at the state's width, so a state change
+        never moves the page under it, and the text shown whole (one off the list too); the clock's is capped and fits."""
+        state = self._state_label
+        tallest = max(text_height(text, state.font_size, state.width, bold=True) for text in _STATE_TEXTS)
+        self.height = max(self.profile_badge.height, tallest, state.height, self._device_label.height)
 
     def update_timer(self, text: str) -> None:
         if self._start_time:
@@ -137,15 +171,7 @@ class SessionHeader(BoxLayout):
     def _apply_state_style(self, state: str) -> None:
         self._state_label.text = state
         self._state_label.bold = False
-        color_map = {
-            "Stable Focus": C.STATE_FOCUS,
-            "Subtle Distraction": C.STATE_SUBTLE,
-            "Gross Distraction": C.STATE_DISTRACTED,
-            "Sinking": C.STATE_SINKING,
-            "Neutral": C.STATE_NEUTRAL,
-            "IDLE": C.TEXT_SECONDARY,
-        }
-        self._state_label.color = color_map.get(state, C.STATE_NEUTRAL)
+        self._state_label.color = getattr(C, _STATE_ROLES.get(state, "STATE_NEUTRAL"))
 
     def update_state(self, state: str) -> None:
         self._last_state = state
@@ -154,22 +180,35 @@ class SessionHeader(BoxLayout):
         if not self._shamatha_active:
             self._apply_state_style(state)
 
+    def set_scored(self, key: str) -> None:
+        """The metric the session is scored on now; the sign shown follows it."""
+        if key != self._scored:
+            self._scored = key
+            if self._shamatha_active:
+                self.set_shamatha(True)
+
     def set_shamatha(self, active: bool) -> None:
-        """Toggle the 'in shamatha' emphasis on the status label (main thread)."""
+        """The on-target sign on the status label (main thread): the scored metric holds at or above its target.
+        SHAMATHA when that metric is the shamatha score, else "On target": SHAMATHA would say a state it didn't
+        measure."""
         self._shamatha_active = active
         if active:
-            self._state_label.text = "SHAMATHA"
+            self._state_label.text = "SHAMATHA" if self._scored == "shamatha_score" else "On target"
             self._state_label.bold = True
-            self._state_label.color = readable_fg(C.SHAMATHA)
-            self._shamatha_bg.rgb = C.SHAMATHA[:3]
-            self._shamatha_bg.a = 1
         else:
-            self._shamatha_bg.a = 0
             self._apply_state_style(self._last_state)
+        self._paint_shamatha()
+
+    def _paint_shamatha(self) -> None:
+        """The chip in the theme's SHAMATHA, shown while the sign is lit, its text in the glyph that reads on it; on every
+        switch too."""
+        self._shamatha_bg.rgba = (*C.SHAMATHA[:3], 1.0 if self._shamatha_active else 0.0)
+        if self._shamatha_active:
+            self._state_label.color = readable_fg(C.SHAMATHA)
 
     def _position_shamatha_chip(self, *_args) -> None:
-        lbl = self._state_label
-        tw, th = lbl.texture_size
+        lbl = self._state_label  # its texture is as wide as the label: it wraps at its width
+        tw, th = min(text_width(lbl.text, lbl.font_size, lbl.bold), lbl.width), lbl.texture_size[1]
         w = tw + dp(16)
         h = th + dp(6)
         cx = lbl.x + lbl.width / 2

@@ -3,12 +3,11 @@
 from kivy.core.window import Keyboard, Window
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.slider import Slider
 
 from app.ui.hooks import Hook
 from app.ui.line_colours import LINE_COLOURS, MONO, GradientStrip
 from app.ui.line_colours import OPTIONS as LINE_OPTIONS
-from app.ui.theme import TEXT_SIZES, C, F, S, ThemedLabel, fit_row_to_text, text_fills_box
+from app.ui.theme import TEXT_SIZES, C, F, S, ThemedLabel, TouchSlider, fit_row_to_text, text_fills_box
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
 
@@ -66,7 +65,7 @@ class DisplaySection:
         self._heading(section, "Scored line colours:")
         per_row = 3  # a grid: the last row's buttons in its middle cells
         self._line_colour_rows = [PresetRow(items=[(label, name) for name, label in LINE_OPTIONS[i:i + per_row]],
-                                            callback=self._on_line_colours_pressed, height=dp(34), cells=per_row)
+                                            callback=self._on_line_colours_pressed, cells=per_row)
                                   for i in range(0, len(LINE_OPTIONS), per_row)]
         for row in self._line_colour_rows:
             for name, btn in row.buttons().items():
@@ -78,10 +77,11 @@ class DisplaySection:
 
     def _build_line_width(self, section) -> None:
         """Line width: a slider and presets."""
-        lw_row = BoxLayout(size_hint_y=None, height=dp(36), spacing=S.GAP)
-        lw_label = ThemedLabel(text="Line Width:", font_size=F.BODY, color=C.TEXT, size_hint_x=0.3, halign="left")
+        lw_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
+        lw_label = ThemedLabel(text="Line Width:", font_size=F.BODY, color=C.TEXT, size_hint_x=0.3, halign="left",
+                               valign="middle")
         text_fills_box(lw_label)
-        self._line_width_slider = Slider(min=0.5, max=4.0, value=1.2, step=0.1, size_hint_x=0.5)
+        self._line_width_slider = TouchSlider(min=0.5, max=4.0, value=1.2, step=0.1, size_hint_x=0.5)
         self._line_width_value = ThemedLabel(text="1.2", font_size=F.BODY, bold=True, color=C.TEXT, size_hint_x=0.2)
         self._line_width_slider.bind(value=self._on_line_width_slider)
         for widget in (lw_label, self._line_width_slider, self._line_width_value):
@@ -92,24 +92,24 @@ class DisplaySection:
 
     def _build_rotation(self, section) -> None:
         self._rotate_btn = StyledButton(text="Rotate Screen (0\u00b0)", font_size=F.BODY, bg_color=C.PRIMARY_DIM,
-                                        size_hint_y=None, height=dp(36))
+                                        size_hint_y=None, height=S.TOUCH)
         self._rotate_btn.bind(on_release=self._on_rotate_pressed)
         section.add_widget(self._rotate_btn)
 
     def _build_marker_hotkey(self, section) -> None:
         """The marker hotkey: its key, picked by pressing it, and Clear."""
-        marker_row = BoxLayout(size_hint_y=None, height=dp(36), spacing=S.GAP)
+        marker_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         marker_lbl = ThemedLabel(text="Marker Hotkey:", font_size=F.BODY, color=C.TEXT, size_hint_x=0.35,
                                  halign="left", valign="middle")
         self._marker_hotkey_btn = StyledButton(text="m", font_size=F.BODY, bold=True, bg_color=C.BG_CARD,
-                                               text_color=C.PRIMARY, size_hint_x=0.35, size_hint_y=None, height=dp(36))
+                                               text_color=C.PRIMARY, size_hint_x=0.35)
         self._marker_hotkey_btn.bind(on_release=self._on_marker_hotkey_pressed)
         self._marker_hotkey_clear = StyledButton(text="Clear", font_size=F.SMALL, bg_color=C.BG_CARD,
-                                                 text_color=C.DANGER, size_hint_x=0.3, size_hint_y=None, height=dp(36))
+                                                 text_color=C.DANGER, size_hint_x=0.3)
         self._marker_hotkey_clear.bind(on_release=self._on_marker_hotkey_clear)
         for widget in (marker_lbl, self._marker_hotkey_btn, self._marker_hotkey_clear):
             marker_row.add_widget(widget)
-        fit_row_to_text(marker_row, marker_lbl, dp(36))
+        fit_row_to_text(marker_row, marker_lbl, S.TOUCH)
         section.add_widget(marker_row)
 
     @property

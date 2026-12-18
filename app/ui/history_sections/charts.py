@@ -97,6 +97,13 @@ class DayChart(Widget):
     def _draw(self) -> None:
         raise NotImplementedError
 
+    def _fit_height(self) -> None:
+        """Before a draw, as tall as the calendar at this width (the chart row follows it): setting it draws again,
+        which the draw's clear wipes, so a resize leaves one set of cells and labels."""
+        new_height = CalendarHeatmap.height_for(self.width)
+        if abs(self.height - new_height) > 0.5:
+            self.height = new_height
+
     def _clear(self) -> None:
         """Before a draw: no cells, and its labels to be given their texts again."""
         self.canvas.before.clear()  # the labels draw within `canvas`, which a clear would take them out of
@@ -157,24 +164,24 @@ class CalendarHeatmap(DayChart):
     def step(cls, end: datetime.date, direction: int) -> datetime.date:
         return end + datetime.timedelta(weeks=cls.WEEKS_VISIBLE * direction)
 
-    def _compute_cell_size(self) -> float:
-        """Cell size that fills the available width given WEEKS_VISIBLE columns,
-        clamped to [CELL_SIZE, CELL_MAX] so the heatmap stays a reasonable
-        height on wide windows."""
-        avail = max(self.width - self.LEFT_MARGIN, dp(10))
-        cell = avail / self.WEEKS_VISIBLE - self.CELL_GAP
-        return max(self.CELL_SIZE, min(cell, self.CELL_MAX))
+    @classmethod
+    def cell_size_for(cls, width: float) -> float:
+        """Cell size that fills `width` with WEEKS_VISIBLE columns, clamped to [CELL_SIZE, CELL_MAX] so the heatmap
+        stays a reasonable height on wide windows."""
+        avail = max(width - cls.LEFT_MARGIN, dp(10))
+        return max(cls.CELL_SIZE, min(avail / cls.WEEKS_VISIBLE - cls.CELL_GAP, cls.CELL_MAX))
 
-    def fitted_height(self) -> float:
-        """Seven rows of cells at the size the width gives, under the month labels."""
-        return 7 * (self._compute_cell_size() + self.CELL_GAP) + self.TOP_MARGIN
+    @classmethod
+    def height_for(cls, width: float) -> float:
+        """Seven rows of cells at the size `width` gives, under the month labels: the 14-day bars' height too, so a
+        switch between the two charts moves nothing under them."""
+        return 7 * (cls.cell_size_for(width) + cls.CELL_GAP) + cls.TOP_MARGIN
+
+    def _compute_cell_size(self) -> float:
+        return self.cell_size_for(self.width)
 
     def _draw(self) -> None:
-        # The height first, at the cell size the width gives (the chart row follows it): setting it draws again, which
-        # the clear after it wipes, so a resize leaves one set of cells and labels.
-        new_height = self.fitted_height()
-        if abs(self.height - new_height) > 0.5:
-            self.height = new_height
+        self._fit_height()
         self._clear()
         start, last = self._shown_window()
         cell = self._compute_cell_size()
@@ -249,6 +256,7 @@ class Last14DaysBars(DayChart):
         return end + datetime.timedelta(days=cls.DAYS * direction)
 
     def _draw(self) -> None:
+        self._fit_height()
         self._clear()
         if self.width < 10 or self.height < 10:
             return

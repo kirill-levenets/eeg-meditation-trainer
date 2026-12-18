@@ -78,7 +78,7 @@ def _custom_file(button, monkeypatch):
 def test_every_sound_picker_opens_the_system_picker_for_audio(phone, monkeypatch):
     screen = SettingsScreen()
     screen.timer.editor.show([{"minutes": 10, "target": 50, "formula": "shamatha_score"}], "")
-    segment = screen.timer.editor.rows[0]
+    segment = screen.timer.editor.rows[0].edit()
     for button, picked in ((screen.audio.feedback.button, lambda: screen.audio.feedback.path),
                            (screen.audio.reward.button, lambda: screen.audio.reward.path),
                            (screen.timer_sound.button, lambda: screen.timer_sound.path),

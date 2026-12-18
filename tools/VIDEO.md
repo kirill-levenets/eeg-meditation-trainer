@@ -70,12 +70,15 @@ The shots are `ROOT/shots/PART_NN_stop__theme__size.png`, a part's stops numbere
 The run changes its copy of the database (a session, a label, a set) and exports a CSV into its scratch home, never `ROOT/demo_db/end.db`.
 The alert is staged, shown by the screen's own call, since the simulated headset reports no battery or noise; everything else is reached by taps.
 The app runs as on the desktop, so a dialog that differs on Android (the export's file chooser, Android's own file picker for Restore) shows its desktop form.
+A stop is opened once and its eight shots retheme it in place, so a part drawn by Kivy's own widgets keeps the theme and size it was opened in:
+the desktop file chooser's names stay white in the light themes, while a chooser opened in one draws them in its text colour (`tests/test_modal_style.py`).
 A page taller than the screen is shot a screen at a time, the later shots named `..._p2`, `_p3` (a larger text makes more of them); a Settings section stops at three, which cuts only the help's text.
 The shots are not committed.
 
 ## Publish
 
 The videos are never committed: a re-recording would add its whole size to the history.
+They are re-recorded when a release is built, so they show the app as released; a change to the UI waits for that.
 They are the files of the `demo-video` release, which the Pages workflow (`.github/workflows/pages.yml`) copies into the site when it deploys: on a push to master that changes `site/`, or run by hand.
 
 The first time, in this order (the workflow fails without the release, and GitHub refuses the deploy until Pages is on):

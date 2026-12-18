@@ -41,9 +41,12 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
    text of 18 dp up at the Normal size, bold text and glyphs reach 3:1, in all four themes: the HIG's table ([accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), [color](https://developer.apple.com/design/human-interface-guidelines/color)), which holds bold text of any size to 3:1 where WCAG's level AA asks 4.5:1 under 14 pt.
    The ratio is computed from the colours drawn (WCAG's formula, as `readable_fg` and `with_contrast` compute it), never estimated from a screenshot.
    A disabled control's text is not held to a ratio, as WCAG holds none.
-   *Check:* `tests/test_design_rules.py`, each text against the fill drawn under it.
-3. A control is at least 48 dp in each direction, Android's minimum touch target (the HIG's default for a phone is 44 pt and its minimum 28 pt), and neighbouring controls leave room for a finger between them.
-   *Check:* `tests/test_design_rules.py` for the size, in dp; review for the room between.
+   A graph's lines stay told apart once drawn to read: any two at least 10 apart in CIEDE2000 in every theme, past the scale's "perceptible at a glance" (2 to 10), since a light theme's darker lines bring hues together.
+   *Check:* `tests/test_design_rules.py`, each text against the fill drawn under it, and each pair of a graph's lines.
+3. A control is at least 48 dp in each direction, Android's minimum touch target (the HIG's default for a phone is 44 pt and its minimum 28 pt), and neighbouring controls leave room for a finger between them: 8 dp, Material's spacing for touch targets.
+   The 48 dp is the box a finger hits; the shape drawn in it may be smaller, as Material's 40 dp buttons sit in 48 dp targets: a button or a text field is drawn 40 dp tall, 4 dp in from its box's top and bottom (`theme.painted_inset`), so a row of controls reads lighter than its touch boxes and shares one top and bottom.
+   The options of one choice may touch, as Material's segmented buttons, navigation bar and lists do, since a wrong one is undone by the next tap: a toggle's segments, a row of presets, the bottom tabs, the Settings sections (one open at a time), the radio buttons of one group.
+   *Check:* `tests/test_design_rules.py`, in dp, for the size and the room, a graph's corner buttons too.
 4. Nothing is said by colour alone: a state shown in colour also has a word or a shape, and the feedback sound has a visual double (the SHAMATHA badge, the line's colour).
    *Check:* review.
 5. Motion is brief and never the only carrier of a meaning.
@@ -123,18 +126,23 @@ the Session, History, Settings and session detail screens in their states, the b
   A field's text and hint are read against its background colour.
   A text scrolled out of view is measured on what its scroller is on.
   A disabled text is not measured, nor one the user can't see: faded out, or in a box of 1 dp or less.
-- **Control size** takes a control to be a Kivy button, text field, slider, switch or checkbox, or a widget whose touch handling is the app's own, and its size to be its box.
+  The graph's own text, drawn on its canvas with no label, has a test of its own: `test_a_graphs_own_text_reaches_its_floor_on_the_graph_in_every_theme`.
+- **Control size** takes a control to be a Kivy button, text field, slider, switch or checkbox, or a widget whose touch handling is the app's own, and its size to be its box;
+  a control must also lie inside its row's box, which a row shorter than its controls breaks ([ui-theme](ui-theme.md#widgets)).
+  The graph draws its corner buttons on its canvas, with no widget: `test_a_graphs_corner_buttons_are_at_the_touch_floor_and_apart`.
+- **Room between controls** measures each pair of controls a finger can reach, the larger of their gaps across and along:
+  at any scroll when they scroll together, else as seen now (one scrolled out of view is not measured);
+  a control under a surface drawn over it (the end card: a widget that takes touches and holds controls) is not reachable, a control inside another is part of it, and a button floating over a scroller (the jump to a list's end) has what scrolls under it moved by the user.
 - **Sentence case** reads every one-line text, a field's hint included.
   Its names are the test's `NAMES`; a new product or proper name is added there.
 
 Each test compares what it finds with its list in `tests/_design_inventory.py`, #182's inventory of what breaks a rule today on those views;
-the texts `tests/test_text_size.py` finds outgrowing their box at the largest size are listed there too.
+the texts `tests/test_text_size.py` finds outgrowing their box or cut to their width at the largest size are listed there too.
 A fix removes its entry, and the test fails until it does; a new violation fails the test, and is fixed, not added.
 The lists group violations by what a fix changes: a colour pair, a size in a view, a text.
 So a new text in a pair already listed, or a new button of a size already listed in its view, passes until that entry is fixed.
 
 What the tests don't see is a review's:
 a popup that isn't among the views (a confirmation, a picker, the export dialog);
-text drawn on a canvas with no label (a graph's axis values, a chart's numbers);
 a label that colours part of its text with a markup tag, which fails the contrast test until it can read one;
 a capital the sentence-case test lets pass: a word in capitals reads as an acronym (LIVE, AVG), and a text with a sentence's end (`.`, `?`, `!`) as a message.

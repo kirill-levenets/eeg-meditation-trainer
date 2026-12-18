@@ -62,7 +62,7 @@ def _settled() -> None:
     KIVY_CLOCK.advance(UserSettings.SETTLE_S)
 
 
-def test_the_shamatha_pill_crosses_at_the_base_in_force(fresh_app, monkeypatch):
+def test_the_sign_crosses_at_the_base_in_force(fresh_app, monkeypatch):
     fed = _simple(fresh_app, monkeypatch, threshold=50)
     calm = {**tick_metrics(), "shamatha_score": 60.0}
     for _ in range(3):  # three ticks above the base of 50: the pill comes on
@@ -74,7 +74,7 @@ def test_the_shamatha_pill_crosses_at_the_base_in_force(fresh_app, monkeypatch):
     assert not fresh_app._session.run.shamatha_active
 
 
-def test_the_sound_and_the_engine_read_the_ticks_target_and_the_base(fresh_app, monkeypatch):
+def test_the_sound_and_the_sign_read_the_ticks_target_and_the_engine_the_base(fresh_app, monkeypatch):
     # A segment's target reaches the sound through the tick it is scored on; the engine's state keeps the base.
     app_ = fresh_app
     fed = _program(app_, monkeypatch, [{"minutes": 1, "formula": "shamatha_score", "target": 70},
@@ -88,7 +88,67 @@ def test_the_sound_and_the_engine_read_the_ticks_target_and_the_base(fresh_app, 
     between = {**tick_metrics(), "shamatha_score": 65.0}  # above the segment's 60, below the base's 70
     for _ in range(3):
         fed.tick(metrics=between)
-    assert not app_._session.run.shamatha_active  # the pill keeps the base, not a segment's target
+    assert app_._session.run.shamatha_active  # the sign follows the target the tick is scored on, not the base
+
+
+def test_a_segment_scored_on_another_metric_counts_the_signs_crossing_anew(fresh_app, monkeypatch):
+    fed = _program(fresh_app, monkeypatch, [{"minutes": 1, "formula": "shamatha_score", "target": 60},
+                                             {"minutes": 1, "formula": "meditation_score", "target": 70}])
+    header = fresh_app._live_screen.header
+    for _ in range(3):
+        fed.tick(metrics={**tick_metrics(), "shamatha_score": 90.0, "meditation_score": 10.0})
+    assert header._shamatha_active and header._state_label.text == "SHAMATHA"
+    fresh_app._session.manager._start_time -= 61  # the next tick is in the meditation segment, far under its target
+    fed.tick(metrics={**tick_metrics(), "shamatha_score": 90.0, "meditation_score": 10.0})
+    assert not header._shamatha_active
+
+
+def test_a_new_segments_metric_lights_the_sign_after_its_own_three_ticks(fresh_app, monkeypatch):
+    fed = _program(fresh_app, monkeypatch, [{"minutes": 1, "formula": "shamatha_score", "target": 60},
+                                             {"minutes": 1, "formula": "meditation_score", "target": 70}])
+    header = fresh_app._live_screen.header
+    for shamatha in (90.0, 90.0, 90.0, 40.0, 40.0):  # lit, then two of the three ticks under it that put it out
+        fed.tick(metrics={**tick_metrics(), "shamatha_score": shamatha, "meditation_score": 90.0})
+    assert header._shamatha_active
+    fresh_app._session.manager._start_time -= 61  # the meditation segment, above its target from its first tick
+    for _ in range(2):
+        fed.tick(metrics={**tick_metrics(), "shamatha_score": 40.0, "meditation_score": 90.0})
+        assert not header._shamatha_active
+    fed.tick(metrics={**tick_metrics(), "shamatha_score": 40.0, "meditation_score": 90.0})
+    assert header._shamatha_active and header._state_label.text == "On target"
+
+
+def test_the_sign_follows_the_metric_the_session_is_scored_on_and_says_on_target(fresh_app, monkeypatch):
+    reload_with(fresh_app, threshold="70", audio_metric="native_meditation")
+    fed = FedSession(fresh_app, monkeypatch)
+    header = fresh_app._live_screen.header
+    for _ in range(3):  # shamatha above the threshold, the scored metric under it: no sign
+        fed.tick(metrics={**tick_metrics(), "shamatha_score": 90.0, "native_meditation": 50.0})
+    assert not header._shamatha_active
+    for _ in range(3):
+        fed.tick(metrics={**tick_metrics(), "shamatha_score": 10.0, "native_meditation": 80.0})
+    assert header._shamatha_active and header._state_label.text == "On target"
+
+
+def test_a_pause_puts_the_sign_out_and_a_resume_lights_it_again_only_after_its_ticks(fresh_app, monkeypatch):
+    fed = _simple(fresh_app, monkeypatch, threshold=50)
+    header = fresh_app._live_screen.header
+    calm = {**tick_metrics(), "shamatha_score": 60.0}
+    for _ in range(3):
+        fed.tick(metrics=calm)
+    assert header._shamatha_active and header._state_label.text == "SHAMATHA"
+    for _ in range(2):  # under it, not yet long enough to put it out: two of the three ticks it waits for
+        fed.tick(metrics={**calm, "shamatha_score": 40.0})
+    assert header._shamatha_active
+    fresh_app._controls.toggle_pause()
+    _frames()
+    assert not header._shamatha_active and not fresh_app._session.run.shamatha_active
+    fresh_app._controls.toggle_pause()  # resumed
+    for _ in range(2):
+        fed.tick(metrics=calm)
+    assert not header._shamatha_active  # held above for 1 s only
+    fed.tick(metrics=calm)
+    assert header._shamatha_active
 
 
 # ---- one path applies the threshold ----

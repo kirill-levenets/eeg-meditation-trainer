@@ -1,6 +1,7 @@
 from kivy.clock import Clock
 
 from app.ui.hooks import wire
+from app.ui.theme import Icons
 from app.ui.widgets.styled_button import StyledButton
 from app.ui.widgets.user_picker import UserPickerForm
 
@@ -143,9 +144,9 @@ def test_rows_show_a_count_and_a_delete_only_with_those_hooks_wired():
     deleted = []
     wire(form, on_count=lambda uid: uid * 2, on_delete=deleted.append)
     form.redraw()
-    buttons = {w.text: w for w in form._list.rows.walk(restrict=True) if isinstance(w, StyledButton)}
-    assert set(buttons) == {"Eve (6 sessions)", "X"}
-    buttons["X"].dispatch("on_release")
+    buttons = [w for w in form._list.rows.walk(restrict=True) if isinstance(w, StyledButton)]
+    assert [(b.text, b.icon) for b in buttons] == [("Eve (6 sessions)", ""), ("", Icons.DELETE)]
+    buttons[1].dispatch("on_release")
     assert deleted == [3]
 
 

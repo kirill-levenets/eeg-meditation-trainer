@@ -10,9 +10,11 @@
    Programs…, then press Start
 5. The app auto-detects and connects
 6. Meditate! Audio feedback guides you
-7. When your shamatha score holds at or above
-   your threshold, the status (top right) lights
-   up as a green "SHAMATHA" badge
+7. When the metric that drives the sound holds
+   at or above its target, the status (top right)
+   lights up as a green badge: "SHAMATHA" for the
+   shamatha score, "On target" for another
+   metric; a pause puts it out
 8. Time above threshold (On target in the stats
    row's AVG) and the streak (Streak) count the
    metric that drives the sound (Settings >
@@ -22,7 +24,7 @@
    uses its segments' metrics instead)
 9. Moving the threshold during a session changes
    it once the slider rests for half a second:
-   the sound, the stats and the SHAMATHA badge
+   the sound, the stats and the on-target badge
    follow it, and the graph's dashed line steps
    there. In a program the segments set the
    targets: the threshold is locked until it
@@ -317,12 +319,13 @@ target and the sound switch to the next
 segment's. The session stops when the last
 segment ends, with the timer's end sound.
 
-Each segment row: Min (its length), Metric
-(Shamatha / Meditation / NS Attention / NS
-Meditation / a saved custom formula), Target,
-End cue (Chime or Warble), Feedback (Default /
-Rain / Tone / Custom file...; Default uses the
-Audio setting), and X to remove it.
+Each segment is a line of a table: Min (its
+length), Metric (Shamatha / Meditation / NS
+Attention / NS Meditation / a saved custom
+formula), Target, End cue (Chime or Warble),
+Feedback (Default / Rain / Tone / Custom
+file...; Default uses the Audio setting). Tap a
+segment to edit it; its bin removes it.
 
 Add rows with "+ Add Segment". Save the whole
 program by name; re-saving under the same name
@@ -393,7 +396,7 @@ Save refuses a formula with an error and shows
 the error under its slot, and a name already in
 the library asks before overwriting it. Saved
 Formulas below the slots is your library: tap one
-to put it in the first empty slot, or its X to
+to put it in the first empty slot, or its bin to
 delete it. Export to .txt writes the library's
 formulas, one per line, to
 Documents/EEGMeditation.

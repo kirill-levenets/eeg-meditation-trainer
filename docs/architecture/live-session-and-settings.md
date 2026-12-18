@@ -5,24 +5,27 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Session screen
 
-- **Session screen** (`live_session.py`): its parts in `session_sections/`, built by the screen and reached as its attributes, and the alert line under the header (as tall as its alert, 0 without one):
-  `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill, and the profile's badge, whose height it takes),
+- **Session screen** (`live_session.py`): its parts in `session_sections/`, built by the screen and reached as its attributes, and a warning over the graph:
+  a low headset battery, mains noise, or why a check ended the session (`show_alert`) lies on a panel over the top of the graph, a finger's room under the view switch, and moves nothing: a line in the page's flow pushed the graph down mid-session;
+  a tap puts it away (it covers the graph's corner buttons), and the next warning or the next start decides again;
+  `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill, and the profile's badge; as tall as the badge, the headset's name or the tallest state name at the state's width (`_fit_height`), so a state change mid-session never moves the page),
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or Raw EEG, the waveform, the band power and its legend, behind their switch, inline, no separate screen; the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
   `stats` (`StatsStrip`), `controls` (`ControlBar`: Start with `duration`, the `DurationPicker` beside it, Pause, Stop, Mark; `show_running` / `show_paused` / `show_idle`, and a hook per tap),
   `end_card` (`EndCard`, the session-end card with quick notes) and `connect_overlay` (`ConnectOverlay`: the `LoadingOverlay` with Cancel, and Retry once the connection failed).
   The screen keeps what spans them: the training mark (`set_training_series`: legend and stats strip), the start time (header and graph) and `clear_readout`.
-  The header's headset label (`HeadsetLabel`) draws a marker before the name, in the label's left padding so the two centre as one: a grey ring not connected, an amber ring connecting, a green dot connected, a red dot recording.
+  The header's headset label (`HeadsetLabel`) draws a marker before the name, in the label's left padding, the name left-aligned after it: a grey ring not connected, an amber ring connecting, a green dot connected, a red dot recording.
+  The headset's and the state's names wrap in their thirds of the header, which grows to the taller of them and the badge.
   The link comes from `Headset.show_selected`, recording from the session's `Connected`, `Paused`, `Resumed` and the teardown (`set_recording`); ring or dot tells the link without its colour, and the colour is the role's `with_contrast` on `C.BG`, repainted on a theme switch.
   A ring is a disc with a hole in the screen's colour, a dot the same hole in its own colour: Kivy keeps drawing an `Ellipse` resized to 0 in its last shape.
   `end_card.show(sid, stats, title=)` fills the card: Duration, the `session_score_rows` rows, Time Above Threshold and Longest Streak, 22 dp lines with no gap (`_set_rows`: `rows.StatRows`, the session detail's too, attaches as many pooled rows as the session has).
   `_arrange` lays it out by the card's width, re-run on every width change, so a phone turned with the card open re-flows it with the typed notes kept:
   from 520 dp inside the card (a landscape phone, ~670) two columns, the stats left and the notes field over **Save notes** right (the field takes the stats' height less Save notes, a few lines);
-  else one column, the stats over the notes field, two lines of its text tall (`_notes_h`, `F.box(44)`: Save notes' height at the normal text size), with Save notes beside it;
+  else one column, the stats over the notes field, two lines of its text and its padding tall (`_notes_h`, `ThemedTextInput.lines_tall`, re-read when its line height changes), with Save notes beside it as tall;
   Delete and OK under both.
   The title follows the arrangement by the same rule, `_in_two_columns`, applied to its own width, which spans the card's inside (`_fit_title`, so it can't depend on which of the two width changes Kivy dispatches first):
   `Session saved · <session_title>` on one line over two columns, the name on a line of its own under `Session saved` over one, either cut with an ellipsis to its line (`_cut_to_width`), never wrapped further.
   Bottom-bar action buttons (Start/Pause/Stop/Mark) put the icon over the text (`StyledButton(vertical=True)`).
-  Adaptive landscape layout: `_graph_height` gives the graph what the page leaves it under the stats and the controls when that is at least `dp(380)` (the desktop's default 800x600 window leaves 390), else the viewport's height, the page scrolling (never under `dp(240)`).
+  Adaptive landscape layout: `_graph_height` gives the graph what the page leaves it under the stats and the controls when that is at least `dp(320)` (the desktop's default 800x600 window leaves at least 320 at every text size), else the viewport's height, the page scrolling (never under `dp(240)`).
   The bottom bar lives inside the body ScrollView.
 - **The Session screen shows one profile's session.**
   `ShownSession` (`app/ui/shown_session.py`, the app's `_shown`) is that session: its `owner` is the profile whose session the screen shows (graphs, readout, end card), set at Start (`take`), cleared when the start never became a session (a Cancel, a wait's give-up) (the Start already emptied the display).
@@ -41,17 +44,20 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A program's segments are scored on different metrics, so its AVG average is the running segment's ("Segment avg"); the time above and the streaks are the whole session's, as on the end card.
   The bar reads `SessionManager.live_score()`, running totals, not `compute_statistics`, which walks every tick and runs only at a checkpoint or the save.
   LIVE / AVG is a `ChoiceToggle` (both positions shown, the chosen one filled); the choice persists per profile as the `stats_view_mode` setting.
-  Values are `F.capped(F.H2)` so "59m 59s" keeps to its third; only the first title, a metric's name, is cut with an ellipsis.
+  Values are `F.capped(F.H2)` so "59m 59s" keeps to its third; only the first title, a metric's name, wraps in its slot.
+  The bar is as tall as LIVE over AVG at the touch floor (48 dp each), so its slots have room for that title's second line.
   `test_the_stats_bars_titles_and_values_keep_to_their_thirds` checks every other title and every value at the largest size, at 1 and at 2.75 px per dp.
-- **Shamatha-reached status emphasis** (issue #13): while the live `shamatha_score` holds at/above the session threshold the header status label becomes a bold `SHAMATHA` on a green `C.SHAMATHA` rounded pill;
+- **The on-target sign** (issue #13, #186): while the metric the session is scored on holds at/above the tick's target (`scoring.on_target`, as the time above and the streaks count it; debounced over 3 ticks each way, `shamatha_transition`) the header status label becomes a bold sign on a green `C.SHAMATHA` rounded pill:
+  `SHAMATHA` when that metric is the shamatha score, else "On target" (`header.set_scored`, from each tick's `score_key`), since SHAMATHA would name a state the session didn't measure;
   otherwise it shows the classified state.
+  A pause puts it out (the run's debounce state too), so a resume lights it only after its 3 ticks;
+  a tick scored on another metric than the last (a program's next segment, `SessionRun.sign_key`) starts the crossing anew, and an unlock names the sign for the metric its locked ticks were scored on.
   The pill is a `Color`+`RoundedRectangle` in the header's `_state_label.canvas.before` sized to the text (`_position_shamatha_chip`, bound to the label's `texture_size`).
   `header.set_shamatha(active)` toggles its alpha and the text/`readable_fg(C.SHAMATHA)` colour; `update_state` records `_last_state` but skips restyling while the chip is active, so the tick stream can't overwrite it.
   Crossing is detected by the pure `scoring.shamatha_transition(active, above, streak, enter_ticks=3, exit_ticks=3)` on the session's runner (debounced: 3 ticks / 1.5 s each way against 2 Hz noise);
   only the *change* is dispatched to `set_shamatha`.
-  Gated on the threshold in force, not per-segment program targets: a program's start puts its first segment's target in force (`SessionControls.put_threshold_in_force`), and that gates the pill for the whole run.
   Reset at session start/stop and re-synced on Android resume.
-  The pill's `Color` stays a plain instruction (its alpha is the on/off toggle; a `ThemedColor` would reset it on a switch): `C.SHAMATHA` is the same in every palette, so it needs no repaint.
+  The pill's `Color` is a plain instruction, painted only by `_paint_shamatha` (a `C.add_listener`), its alpha the on/off toggle: a light theme draws `C.SHAMATHA` darker, with light text on it, so a switch while it is lit repaints both.
 
 ## Settings screen
 
@@ -70,8 +76,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Graph series are picked on the graph (the series picker); `graph_series.FIRST_RUN_LIVE_SERIES` is only the first-run default set.
   Custom Formula has **three named slots** (Formula 1/2/3, named Custom 1–3 by default), one `FormulaSlot` each (`FormulaSection.slots`): name input, expression input, Apply, Save, and per-slot status.
   In Threshold, a `[1][2][3]` button group below the "Custom Formula" audio-metric radio selects which slot drives the audio (`MetricPicker.on_formula_index` → `AudioMetric.on_formula_index`).
-  **Timer / Program** has a **Simple | Program** toggle: Simple = single duration + Enable-Timer checkbox;
-  Program = the segment editor (`ProgramEditor`, `settings_sections/program_editor.py`: one `SegmentRow` per segment, with duration, formula, target, end-cue picker (Chime/Warble), feedback-source picker);
+  **Timer / Program** has a **Simple | Program** toggle: Simple = single duration + Enable Timer switch;
+  Program = the segment editor (`ProgramEditor`, `settings_sections/program_editor.py`: a table, one `SegmentRow` per segment: duration, formula, target, end cue (Chime/Warble) and feedback source, edited in its `SegmentDialog`);
   with it the loaded-program line and the saved-programs library (save/load/delete named programs).
   The toggle swaps `_simple_box` or the editor's box into `_mode_box` via `clear_widgets()`/`add_widget()`: a zero-height disabled container still lets children overflow and swallow taps, so the inactive box must be fully detached.
 - **Locked-screen sessions** (Settings → Device, Android):

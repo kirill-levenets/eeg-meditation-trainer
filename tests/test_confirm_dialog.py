@@ -59,8 +59,8 @@ def test_landscape_dialog_lays_out_every_line(fresh_app, open_dialog, text):
     popup = next(w for w in Window.children if isinstance(w, Popup))
     try:
         label = next(w for w in popup.content.walk() if isinstance(w, Label) and w.text == text)
-        laid_out = " ".join(_laid_out_words(label)).split()
-        assert laid_out == text.split(), "some lines were not laid out"
+        laid_out = "".join(" ".join(_laid_out_words(label)).split())  # a path wider than the dialog breaks anywhere
+        assert laid_out == "".join(text.split()), "some lines were not laid out"
         assert label.height >= label.texture_size[1] - 1, "label is shorter than its text"
         assert popup.height <= Window.height, "dialog taller than the window"
     finally:

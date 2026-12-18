@@ -4,6 +4,7 @@ from kivy.graphics import Color, Line, RoundedRectangle
 from kivy.metrics import dp
 
 from app.ui.theme import C as TC
+from app.ui.theme import S
 from app.ui.touch_utils import touch_in_window_rect
 
 
@@ -66,7 +67,7 @@ class GraphGlyphs:
 
     def _corner_rect(self, right: bool, top: bool):
         """A glyph's rect (x, y, w, h) in a corner of the plot area."""
-        size, margin = dp(44), dp(2)
+        size, margin = S.TOUCH, dp(2)  # a control's touch floor (ui-design.md, rule 3)
         px, py, pw, ph = self._plot_rect()
         return (px + pw - size - margin if right else px + margin, py + ph - size - margin if top else py + margin,
                 size, size)

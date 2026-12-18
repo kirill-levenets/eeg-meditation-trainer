@@ -7,8 +7,8 @@ from kivy.uix.boxlayout import BoxLayout
 
 from app.metrics.formula_slots import FORMULA_KEYS
 from app.ui.hooks import Hook
-from app.ui.settings_sections.common import fill_saved_list, saved_formula_label
-from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, fit_height_to_text, text_fills_box
+from app.ui.settings_sections.common import SavedList, saved_formula_label
+from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, fit_height_to_text, message_label, text_fills_box
 from app.ui.widgets.styled_button import StyledButton
 
 _EXAMPLES = ("Examples:\n"
@@ -45,25 +45,23 @@ class FormulaSlot:
         text_fills_box(header)
         section.add_widget(header)
         self._name_input = CenteredTextInput(text="", hint_text=f"name (default Custom {index + 1})", font_size=F.SMALL,
-                                             size_hint_y=None, height=dp(36), multiline=False,
+                                             size_hint_y=None, height=S.TOUCH, multiline=False,
                                              background_color=C.BG_INPUT, foreground_color=C.TEXT)
         self._name_input.bind(on_text_validate=lambda _w: apply())
         section.add_widget(self._name_input)
         # The hint fits one line on a 360 dp phone at the largest text size.
         self._formula_input = CenteredTextInput(text="", hint_text="e.g. alpha1 / (beta1 + 1)", font_size=F.BODY,
-                                                size_hint_y=None, height=dp(40), multiline=False,
+                                                size_hint_y=None, height=S.TOUCH, multiline=False,
                                                 background_color=C.BG_INPUT, foreground_color=C.TEXT)
         self._formula_input.bind(on_text_validate=lambda _w: apply())
         section.add_widget(self._formula_input)
-        buttons = BoxLayout(size_hint_y=None, height=dp(34), spacing=S.GAP_SM)
+        buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         for text, colour, action in (("Apply", C.PRIMARY, apply), ("Save", C.ACCENT, save)):
-            button = StyledButton(text=text, font_size=F.BODY, bg_color=colour, size_hint_y=None, height=dp(34))
+            button = StyledButton(text=text, font_size=F.BODY, bg_color=colour)
             button.bind(on_release=lambda _w, act=action: act())
             buttons.add_widget(button)
         section.add_widget(buttons)
-        self._status = ThemedLabel(text="", font_size=F.SMALL, size_hint_y=None, height=dp(20), color=C.ACCENT,
-                                   halign="left")
-        text_fills_box(self._status)
+        self._status = message_label(0, font_size=F.SMALL, color=C.ACCENT, halign="left")  # no room until it says
         section.add_widget(self._status)
 
     @property
@@ -101,19 +99,19 @@ class FormulaSection:
         self.slots = [FormulaSlot(section, i, lambda i=i: self._apply(i), lambda i=i: self._save(i))
                       for i in range(len(FORMULA_KEYS))]
         section.add_widget(self._saved_header())
-        self._saved_box = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(0), spacing=dp(2))
+        self._saved_box = SavedList("None yet: a formula's Save keeps it here.")
         section.add_widget(self._saved_box)
         section.add_widget(_text(_EXAMPLES, F.BODY, C.TEXT_MUTED, valign="top"))
         section.add_widget(_text(_REFERENCE, F.SMALL, C.TEXT_MUTED, valign="top"))
 
     def _saved_header(self) -> BoxLayout:
-        header = BoxLayout(size_hint_y=None, height=dp(26), spacing=S.GAP_SM)
+        header = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         label = ThemedLabel(text="Saved Formulas:", font_size=F.SMALL, size_hint_x=0.6, color=C.TEXT_SECONDARY,
-                            halign="left")
+                            halign="left", valign="middle")
         text_fills_box(label)
         header.add_widget(label)
         export = StyledButton(text="Export to .txt", font_size=F.SMALL, bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
-                              size_hint_x=0.4, size_hint_y=None, height=dp(26))
+                              size_hint_x=0.4)
         export.bind(on_release=lambda *_a: self.on_export_formulas())
         header.add_widget(export)
         return header
@@ -130,8 +128,8 @@ class FormulaSection:
     def show_saved(self, formulas: list[dict]) -> None:
         """The saved formulas: [{name, formula}, ...]."""
         self.saved = list(formulas)
-        fill_saved_list(self._saved_box, formulas, saved_formula_label, lambda i: self.on_load_formula(i),
-                        lambda i: self.on_delete_formula(i))
+        self._saved_box.fill(formulas, saved_formula_label, lambda i: self.on_load_formula(i),
+                             lambda i: self.on_delete_formula(i))
 
 
 def _text(text: str, font_size, color, **kwargs) -> ThemedLabel:

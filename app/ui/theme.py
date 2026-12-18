@@ -5,14 +5,16 @@ import colorsys
 import os
 import types
 import weakref
+from math import cos, pi, sin
 
 from kivy.core.text import Label as CoreLabel
 from kivy.core.text import LabelBase
-from kivy.graphics import Color, Rectangle, RoundedRectangle
+from kivy.graphics import BorderImage, Color, InstructionGroup, Line, Rectangle, RoundedRectangle
 from kivy.metrics import dp
 from kivy.properties import ListProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
+from kivy.uix.slider import Slider
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
@@ -85,6 +87,36 @@ class Icons:
     REFRESH = "\U000F0450"
 
 
+# ── Contrast (WCAG) ──────────────────────────────────────────────────
+
+def _rel_luminance(rgba):
+    def _ch(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = rgba[:3]
+    return 0.2126 * _ch(r) + 0.7152 * _ch(g) + 0.0722 * _ch(b)
+
+
+def _contrast(a, b):
+    la, lb = _rel_luminance(a), _rel_luminance(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def with_contrast(rgb, bg, floor: float = 3.0) -> tuple[float, float, float]:
+    """rgb, or as close to it as reaches floor:1 (WCAG) on bg: the same hue and saturation, lighter on a dark bg and
+    darker on a light one."""
+    if _contrast(rgb, bg) >= floor:
+        return tuple(rgb[:3])
+    hue, lightness, saturation = colorsys.rgb_to_hls(*rgb[:3])
+    near, far = lightness, (1.0 if _contrast((1.0, 1.0, 1.0), bg) > _contrast((0.0, 0.0, 0.0), bg) else 0.0)
+    for _ in range(24):  # luminance follows lightness, so halving the gap finds the nearest that reads
+        mid = (near + far) / 2
+        if _contrast(colorsys.hls_to_rgb(hue, mid, saturation), bg) >= floor:
+            far = mid
+        else:
+            near = mid
+    return colorsys.hls_to_rgb(hue, far, saturation)
+
+
 # ── Theme palettes ───────────────────────────────────────────────────
 
 # Metric colors are shared across all themes
@@ -97,10 +129,13 @@ _METRICS = {
     "MEDITATION": (0.35, 0.80, 0.85, 1.0),
     "CUSTOM": (0.90, 0.45, 0.75, 1.0),
     "CUSTOM2": (1.0, 0.50, 0.0, 1.0),
-    "CUSTOM3": (0.40, 0.75, 0.95, 1.0),
+    "CUSTOM3": (0.0, 0.08, 0.60, 1.0),
     "MED_SCORE": (0.30, 0.60, 0.95, 1.0),
-    "WARM2": (0.95, 0.50, 0.55, 1.0),
-    "WARM3": (0.75, 0.55, 0.90, 1.0),
+    # A program's custom-formula lines: picked, as CUSTOM3, to stay apart from every other line in every theme once
+    # drawn readable (test_design_rules.py, ui-design.md rule 4).
+    "PROGRAM": (0.80, 0.0, 0.32, 1.0),
+    "PROGRAM2": (0.46, 0.24, 0.14, 1.0),
+    "PROGRAM3": (0.32, 0.60, 0.0, 1.0),
     "THRESHOLD_LINE": (0.90, 0.30, 0.90, 0.7),
     "STATE_FOCUS": (0.30, 0.85, 0.50, 1.0),
     "STATE_SUBTLE": (0.85, 0.85, 0.30, 1.0),
@@ -206,11 +241,30 @@ _LIGHT_GREEN = {
 
 DEFAULT_THEME = "Dark Blue"
 
+TEXT_FLOOR = 4.5  # WCAG's contrast for body text (ui-design.md, rule 2)
+# The surfaces text and lines are drawn on, and the roles drawn on them as text or a line: a palette gives such a role
+# its hue, and its theme draws it as near that as reads at TEXT_FLOOR on every surface, darker on a light theme.
+_SURFACES = ("BG", "BG_CARD", "BG_INPUT", "GRAPH_BG")
+_ON_SURFACES = (*(role for role in _METRICS if role != "THRESHOLD_LINE"),
+                "TEXT_MUTED", "PRIMARY", "ACCENT", "WARM", "DANGER", "DEVICE_IDLE", "STATE_NEUTRAL")
+
+
+def _readable(palette: dict) -> dict:
+    """The palette with each role drawn on its surfaces brought to TEXT_FLOOR on all of them."""
+    readable = dict(palette)
+    for role in _ON_SURFACES:
+        rgb = palette[role][:3]
+        for surface in _SURFACES:  # each one moves it further from every surface, so it reads on those before too
+            rgb = with_contrast(rgb, palette[surface], TEXT_FLOOR)
+        readable[role] = (*rgb, palette[role][3])
+    return readable
+
+
 THEMES = {
-    "Dark Blue": _DARK_BLUE,
-    "Dark Green": _DARK_GREEN,
-    "Light Cream": _LIGHT_CREAM,
-    "Light Green": _LIGHT_GREEN,
+    "Dark Blue": _readable(_DARK_BLUE),
+    "Dark Green": _readable(_DARK_GREEN),
+    "Light Cream": _readable(_LIGHT_CREAM),
+    "Light Green": _readable(_LIGHT_GREEN),
 }
 
 
@@ -415,9 +469,9 @@ class F:
         "H1": 22,       # screen title
         "H2": 16,       # section header
         "H3": 14,       # subsection / important label
-        "BODY": 13,     # standard text
-        "SMALL": 11,    # secondary info
-        "TINY": 9,      # axis labels, metadata
+        "BODY": 14,     # standard text (Material's body medium)
+        "SMALL": 12,    # secondary info, a button's label (Material's label medium)
+        "TINY": 11,     # axis labels, metadata: the smallest text (Material's label small, Apple's minimum)
     }
     SCALE = 1.0
     CAPPED_MAX = 1.2  # the most a capped text grows: one in a box that can't (a fixed bar, a small toggle)
@@ -497,7 +551,7 @@ TEXT_SIZES: tuple[tuple[float, str], ...] = ((1.0, "Normal"), (1.25, "Large"), (
 
 class S:
     """Spacing and sizing constants (dp)."""
-    PAGE_PAD = dp(12)     # screen edge padding
+    PAGE_PAD = dp(16)     # screen edge padding (Material's margin on a phone)
     BTN_PAD = dp(12)        # a StyledButton's sides, when it is wide enough for its text on one line
     BTN_PAD_NARROW = dp(2)  # ... and the least they shrink to when it isn't (a narrow button at a larger text size)
     CARD_PAD = dp(10)     # inside card padding
@@ -505,10 +559,7 @@ class S:
     GAP_SM = dp(4)        # compact spacing
     GAP_LG = dp(16)       # section spacing
 
-    ROW_H = dp(42)        # standard interactive row height
-    ROW_SM = dp(32)       # compact row
-    BTN_H = dp(44)        # button height
-    NAV_H = dp(46)        # top nav bar height
+    TOUCH = dp(48)        # a control's least size each way, Android's touch target (ui-design.md, rule 3)
     RADIUS = 8            # corner radius (raw px, used in RoundedRectangle)
 
 
@@ -542,11 +593,21 @@ class ThemedMixin:
         return getattr(C, role) if role else list(getattr(self, prop))
 
 
+def _text_size(text: str, font_size: float, bold: bool, font_name: str, wrap_at: float | None) -> tuple[int, int]:
+    """The size `text` takes at this font, on one line or wrapped at `wrap_at`."""
+    core = CoreLabel(text=text, font_size=font_size, bold=bold, font_name=font_name, text_size=(wrap_at, None))
+    core.refresh()
+    return core.texture.size
+
+
 def text_width(text: str, font_size: float, bold: bool = False, font_name: str = "Roboto") -> float:
     """The width `text` takes on one line at this font."""
-    core = CoreLabel(text=text, font_size=font_size, bold=bold, font_name=font_name)
-    core.refresh()
-    return core.texture.size[0]
+    return _text_size(text, font_size, bold, font_name, None)[0]
+
+
+def text_height(text: str, font_size: float, width: float, bold: bool = False) -> float:
+    """The height `text` takes wrapped at `width` at this font."""
+    return _text_size(text, font_size, bold, "Roboto", width)[1]
 
 
 def fit_to_width(text: str, font_size: float, width: float, bold: bool = False) -> str:
@@ -573,15 +634,23 @@ def text_wraps_at_width(label) -> None:
     label.bind(width=lambda w, v: setattr(w, "text_size", (v, None)))
 
 
+def fit_height_to_children(layout) -> None:
+    """As tall as its children from the start: Kivy leaves a layout that has never had one at its default 100 px."""
+    layout.bind(minimum_height=layout.setter("height"))
+    layout.height = layout.minimum_height
+
+
 def fit_height_to_text(label, extra: float = 0) -> None:
     """The label wraps at its width and is as tall as its text (plus `extra`): a fixed height cuts a larger text off."""
     text_wraps_at_width(label)
     label.bind(texture_size=lambda w, v: setattr(w, "height", v[1] + extra))
+    label.height = label.texture_size[1] + extra  # an empty text never changes its texture: Kivy's 100 stood
 
 
 def fit_width_to_text(label, extra: float = 0) -> None:
     """The label is as wide as its one-line text (plus `extra`), following a text size change."""
     label.bind(texture_size=lambda w, ts: setattr(w, "width", ts[0] + extra))
+    label.width = label.texture_size[0] + extra
 
 
 def fit_row_to_text(row, label, min_height: float) -> None:
@@ -610,15 +679,74 @@ def message_label(padding_y: float, **kwargs) -> ThemedLabel:
     return label
 
 
-class ThemedTextInput(ThemedMixin, TextInput):
-    """The app's TextInput: the theme's input colours by default, following theme switches."""
+class TouchTarget:
+    """Mixed in ahead of a control's Kivy class: at least S.TOUCH each way, rule 3 of ui-design.md. A size given by
+    hand is raised to it; a hint's share holds it through size_hint_min, which a layout honours only along its own
+    direction: a row of controls is made S.TOUCH tall, which test_design_rules.py checks."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("size_hint_min", (S.TOUCH, S.TOUCH))
+        super().__init__(**kwargs)
+        self.bind(size=self._hold_floor, size_hint=self._hold_floor)
+        self._hold_floor()
+
+    def _hold_floor(self, *_args) -> None:
+        if self.size_hint_x is None and self.width < S.TOUCH:
+            self.width = S.TOUCH
+        if self.size_hint_y is None and self.height < S.TOUCH:
+            self.height = S.TOUCH
+
+
+_INSET = dp(4)  # the painted shape's distance from the top and bottom of a box at the touch floor
+
+
+def painted_inset(height: float) -> float:
+    """How far in from its top and bottom a control's shape is painted: 4 dp at the touch floor or taller."""
+    return _INSET if height >= S.TOUCH else 0
+
+
+class TouchSlider(TouchTarget, Slider):
+    """Kivy's Slider held to the touch floor."""
+
+
+class ThemedTextInput(TouchTarget, ThemedMixin, TextInput):
+    """The app's TextInput: the theme's input colours by default, following theme switches, on a flat fill inside an
+    edge, both painted as a button's shape is (_draw_edge)."""
 
     def __init__(self, **kwargs):
         kwargs.setdefault("foreground_color", C.TEXT)
         kwargs.setdefault("background_color", C.BG_INPUT)
         kwargs.setdefault("cursor_color", C.PRIMARY)
+        kwargs.setdefault("hint_text_color", C.TEXT_MUTED)  # Kivy's grey reads under 4.5:1 on every theme's field
         kwargs.setdefault("font_size", F.px(15))  # Kivy's own default size, at the text size in use
+        kwargs.setdefault("padding", [S.GAP, S.GAP + _INSET] * 2)  # the text S.GAP inside the painted fill
+        for image in ("background_normal", "background_active", "background_disabled_normal"):
+            kwargs.setdefault(image, "")  # no image: a flat fill, where Kivy's draws a gradient
         super().__init__(**kwargs)
+        self._fill = RoundedRectangle(radius=[S.RADIUS])
+        fill = InstructionGroup()
+        fill.add(self._fill)  # add() binds its texture before it, which insert() doesn't: another's would show
+        kivys_fill = next(i for i in self.canvas.before.children if isinstance(i, BorderImage))  # the whole box
+        self.canvas.before.insert(self.canvas.before.indexof(kivys_fill), fill)  # in the same background_color
+        self.canvas.before.remove(kivys_fill)
+        self._edge = InstructionGroup()
+        self.canvas.after.add(self._edge)
+        self.bind(pos=self._draw_edge, size=self._draw_edge, focus=self._draw_edge)
+        self._draw_edge()
+
+    def _draw_edge(self, *_args) -> None:
+        """Where it is on any surface, which its fill is too close to: a line in the muted text colour (over the 3:1
+        WCAG asks of a control's edge in every theme), in the primary colour and thicker while it takes the typing."""
+        inset = painted_inset(self.height)
+        painted = (self.x, self.y + inset, self.width, self.height - 2 * inset)
+        self._fill.pos, self._fill.size = painted[:2], painted[2:]
+        self._edge.clear()
+        self._edge.add(ThemedColor(C.PRIMARY if self.focus else C.TEXT_MUTED))
+        self._edge.add(outline(painted, S.RADIUS, dp(2 if self.focus else 1)))
+
+    def lines_tall(self, lines: int) -> float:
+        """The height that shows `lines` of its text whole, its padding included: Kivy's minimum_height for them."""
+        return lines * (self.line_height + self.line_spacing) + self.padding[1] + self.padding[3]
 
 
 class ThemedColor(Color):
@@ -662,21 +790,17 @@ _FG_LIGHT = [0.96, 0.96, 0.98, 1]   # near-white glyph for dark backgrounds
 _FG_DARK = [0.13, 0.13, 0.16, 1]    # near-black glyph for light backgrounds
 
 
-def _rel_luminance(rgba):
-    def _ch(c):
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-    r, g, b = rgba[:3]
-    return 0.2126 * _ch(r) + 0.7152 * _ch(g) + 0.0722 * _ch(b)
-
-
-def _contrast(a, b):
-    la, lb = _rel_luminance(a), _rel_luminance(b)
-    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+_FG_WHITE, _FG_BLACK = [1.0, 1.0, 1.0, 1], [0.0, 0.0, 0.0, 1]  # where a mid-tone fill holds the softer two under it
 
 
 def readable_fg(bg):
-    """Light or dark glyph colour, whichever has the higher WCAG contrast with bg."""
-    return _FG_DARK if _contrast(_FG_DARK, bg) >= _contrast(_FG_LIGHT, bg) else _FG_LIGHT
+    """Light or dark glyph colour, whichever has the higher WCAG contrast with bg: the softer near-white or near-black
+    where it reaches TEXT_FLOOR, else pure white or black."""
+    dark = _contrast(_FG_DARK, bg) >= _contrast(_FG_LIGHT, bg)
+    soft = _FG_DARK if dark else _FG_LIGHT
+    if _contrast(soft, bg) >= TEXT_FLOOR:
+        return soft
+    return _FG_BLACK if dark else _FG_WHITE
 
 
 def dimmed_fg(bg) -> list[float]:
@@ -685,20 +809,32 @@ def dimmed_fg(bg) -> list[float]:
     return [tgt[i] * 0.6 + bg[i] * 0.4 for i in range(3)] + [1]
 
 
-def with_contrast(rgb, bg, floor: float = 3.0) -> tuple[float, float, float]:
-    """rgb, or as close to it as reaches floor:1 (WCAG) on bg: the same hue and saturation, lighter on a dark bg and
-    darker on a light one."""
-    if _contrast(rgb, bg) >= floor:
-        return tuple(rgb[:3])
-    hue, lightness, saturation = colorsys.rgb_to_hls(*rgb[:3])
-    near, far = lightness, (1.0 if _contrast((1.0, 1.0, 1.0), bg) > _contrast((0.0, 0.0, 0.0), bg) else 0.0)
-    for _ in range(24):  # luminance follows lightness, so halving the gap finds the nearest that reads
-        mid = (near + far) / 2
-        if _contrast(colorsys.hls_to_rgb(hue, mid, saturation), bg) >= floor:
-            far = mid
-        else:
-            near = mid
-    return colorsys.hls_to_rgb(hue, far, saturation)
+_ARC_STEPS = 12  # per corner: a chord's sagitta r(1 - cos(pi / 48)) stays under 0.1 px up to a 40 px radius
+
+
+def stroke(px: float) -> dict:
+    """A `Line`'s arguments for a stroke `px` thick: a Line strokes twice its width, but width 1.0 as Kivy's 1 px line."""
+    return {"width": px / 2, "force_custom_drawing_method": True}
+
+
+def outline(box: tuple[float, float, float, float], radius: float, px: float) -> Line:
+    """The outline of a rounded `box` (x, y, width, height) `px` thick; move it with `line.points = rounded_outline(...)`."""
+    return Line(points=rounded_outline(*box, radius), close=True, **stroke(px))
+
+
+def rounded_outline(x: float, y: float, w: float, h: float, radius: float) -> list[float]:
+    """The points of a rounded rectangle's outline, its sides exactly level, none for no area: Kivy's
+    `rounded_rectangle` ends each corner a step short, and the slightly sloped side shades unevenly along its length."""
+    if w <= 0 or h <= 0:
+        return []
+    r = min(radius, w / 2, h / 2)
+    points: list[float] = []
+    for cx, cy, start in ((x + w - r, y + h - r, 0.0), (x + r, y + h - r, pi / 2), (x + r, y + r, pi),
+                          (x + w - r, y + r, 3 * pi / 2)):
+        for k in range(_ARC_STEPS + 1):
+            angle = start + k * (pi / 2) / _ARC_STEPS
+            points += [cx + r * cos(angle), cy + r * sin(angle)]
+    return points
 
 
 def fill_background(widget, color: ThemeColor) -> None:

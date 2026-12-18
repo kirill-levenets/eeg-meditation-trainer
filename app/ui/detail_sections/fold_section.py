@@ -17,10 +17,11 @@ class FoldSection:
     on_collapse = Hook()  # the user folded the body (True) or opened it
 
     def __init__(self, layout, title: str, body) -> None:
-        self._header = BoxLayout(size_hint_y=None, height=dp(28), spacing=S.GAP_SM)
-        self._title = label = ThemedLabel(text=title, font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_x=None)
+        self._header = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP_SM)
+        self._title = label = ThemedLabel(text=title, font_size=F.SMALL, bold=True, color=C.TEXT_SECONDARY,
+                                          size_hint_x=None)  # as the what-if's title: the page's sections alike
         fit_width_to_text(label)
-        self.chevron = FoldChevron(size_hint_y=None, height=dp(28))
+        self.chevron = FoldChevron()
         self._fold = Fold(self.chevron, lambda folded: fold_away(layout, self._holder, self._header, folded))
         wire(self._fold, on_change=lambda folded: self.on_collapse(folded))
         for w in (label, self.chevron, Widget()):

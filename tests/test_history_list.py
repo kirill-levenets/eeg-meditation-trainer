@@ -22,6 +22,7 @@ from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections.session_list import _checkbox_glyph, _SessionRow
 from app.ui.hooks import wire
+from app.ui.theme import S
 from tests._context import stub_context
 
 
@@ -240,17 +241,27 @@ def test_a_tap_on_a_row_opens_its_session(history):
 
 
 def test_the_action_strip_renames_and_deletes_its_row(history):
-    asked = []
-    wire(history.session_list, on_delete=lambda ids: asked.append(ids))
+    """The pencil and the bin at the touch floor with a finger's room between them, which each takes half of."""
+    asked, opened = [], []
+    wire(history.session_list, on_delete=lambda ids: asked.append(ids), on_open=opened.append)
     history.load_sessions(_sessions(20))
     _frames()
     sid, view = next(iter(sorted(_views(history).items())))
-    _tap(view, dx=view.width / 2 - dp(20))  # the right half of the 80 dp strip: delete
-    assert asked == [[sid]]
-    _tap(view, dx=view.width / 2 - dp(60))  # the left half: rename
-    _frames()
-    assert history.session_list._renaming == sid
+    pencil_left = view.right - 2 * S.TOUCH - S.GAP
+
+    def tap_at(x: float) -> None:
+        card = _views(history)[sid]._card  # its row now, the card: an open editor under it makes the row taller
+        _tap(card, dx=x - card.center_x)
+
+    tap_at(pencil_left + dp(2))  # the pencil's edge
+    assert history.session_list._renaming == sid and opened == []
     assert history.session_list._rename_row.parent is _views(history)[sid]
+    tap_at(pencil_left + S.TOUCH + S.GAP / 2 - dp(1))  # the gap's half by the pencil: rename again, which closes it
+    assert history.session_list._renaming is None and asked == []
+    tap_at(pencil_left + S.TOUCH + S.GAP / 2 + dp(1))  # the bin's half
+    assert asked == [[sid]]
+    tap_at(pencil_left - dp(2))  # beside the strip: the row
+    assert opened == [sid]
 
 
 def test_a_tap_in_select_mode_toggles_its_row(history):
@@ -417,6 +428,6 @@ def test_a_history_view_tapped_goes_to_the_profiles_settings():
     screen = HistoryScreen()
     flow = _flow(screen)
     wire(screen.chart_area, on_view_mode_change=flow.on_view_mode_change)  # as build() does
-    next(b for b in screen.chart_area._toggle_col.walk() if getattr(b, "text", None) == "14d").dispatch("on_release")
+    next(b for b in screen.chart_area._view_toggle.walk() if getattr(b, "text", None) == "14d").dispatch("on_release")
     assert screen.chart_area.view_mode == "bars"
     flow._ctx.setting_changed.assert_called_once_with("history_view_mode")  # written by the settings, held by the screen

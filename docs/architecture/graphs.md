@@ -93,8 +93,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   It draws in this order: the background, the y axis (`_draw_y_axis`), the border, the threshold and reference line (`_draw_threshold`, its dashes `_add_dashed_line`),
   then, with data in view, the time axis (`_draw_x_axis`), the series (`_draw_lines`, the scored parts last, each end label `_draw_end_label`) the markers (`_draw_markers`) and a set's joins (`_draw_joins`), and the glyphs last;
   `_visible_slices` and `_y_scale` give them the window and the scale.
-  (1) Axis and value labels come from `_LABEL_CACHE`, an LRU of 512 `CoreLabel`s keyed by text, size and colour;
+  (1) Axis and value labels come from `_LABEL_CACHE`, an LRU of 512 white `CoreLabel`s keyed by text and size;
   the `CoreLabel` is kept, not just its texture, because it is the texture's reload observer after an Android GL context loss.
+  Each is drawn under the `Color` `_paint_text(colour)` adds: its colour, or as near it as reads at `TEXT_FLOOR` on the theme's `GRAPH_BG` (`with_contrast`), since this text has no label for the contrast test to read:
+  the axis values and elapsed times in `TEXT_SECONDARY`, the wall-clock row in `TEXT_MUTED`, a line's end value in its line's colour, the threshold's value in the threshold line's
+  (`test_a_graphs_own_text_reaches_its_floor_on_the_graph_in_every_theme`, `tests/test_design_rules.py`).
   (2) The X grid step is `_x_grid_step(graph_w, visible_seconds)`, the smallest of 10 s … 2 h that keeps time labels ≥70 dp apart.
   Each label is `elapsed_clock` (`app/session/manager.py`, the Session timer's too): `MM:SS` under an hour, `H:MM:SS` from one (`75:00` would read as minutes).
   (3) A gradient run (the scored line, over its steps) is one `Mesh`, one draw call per frame:

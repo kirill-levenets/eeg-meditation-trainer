@@ -9,11 +9,11 @@ class ConnectOverlay(LoadingOverlay):
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
-        self.cancel_btn = StyledButton(text="Cancel", size_hint=(0.4, None), height=S.BTN_H,
+        self.cancel_btn = StyledButton(text="Cancel", size_hint=(0.4, None), height=S.TOUCH,
                                        pos_hint={"center_x": 0.5}, bg_color=C.DANGER, bg_pressed=C.DANGER_DIM)
         self._panel.add_widget(self.cancel_btn)
         # Attached only on failure (show_retry): a hidden one left a blank slot in the card.
-        self.retry_btn = StyledButton(text="Retry", size_hint=(0.4, None), height=S.BTN_H,
+        self.retry_btn = StyledButton(text="Retry", size_hint=(0.4, None), height=S.TOUCH,
                                       pos_hint={"center_x": 0.5}, bg_color=C.PRIMARY, bg_pressed=C.PRIMARY_DIM)
 
     def show(self, text: str = "Connecting...") -> None:

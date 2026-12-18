@@ -147,7 +147,7 @@ def test_a_details_chips_show_its_labels_and_change_them(labelled):
     open_detail(labelled, first)
     chips = labelled._diary_screen.labels
     assert chips.names == ["Morning"]
-    tap(chips, "+ Label")
+    chips.children[0].dispatch("on_release")  # "+ Label", the last chip: its text is cut to an app off any window
     assert popups()[0].title == "Labels of this session"
     labelled._labels._pick(labelled.evening)
     assert chips.names == ["Evening", "Morning"]
@@ -230,11 +230,11 @@ def _every_row_shown(app_) -> bool:
 
 def test_the_list_opens_with_all_its_rows(labelled):
     """Its rows size themselves after the popup is built: the popup takes their height, not the box's default."""
-    for name in ("Late", "Walk", "Rain", "Noon"):
+    for name in ("Late", "Walk"):  # as many rows as the test window holds under the popup's cap
         labelled._db.labels.create(labelled._current_user_id, name)
     labelled._history_screen._btn_label.dispatch("on_release")
     frames()
-    assert len(labelled._labels._picker._rows.children) == 8 and _every_row_shown(labelled)
+    assert len(labelled._labels._picker._rows.children) == 6 and _every_row_shown(labelled)
 
 
 def test_the_list_grows_with_the_labels_added_while_it_is_open(labelled):
@@ -278,13 +278,14 @@ def test_the_label_filter_sits_beside_select(labelled):
     screen = labelled._history_screen
     screen._reset_filter()
     screen.set_select_mode(False)
-    order = lambda: list(reversed(screen._date_row.children))
-    assert order() == [screen._date_label, screen._btn_label, screen._btn_select]
+    # The buttons, whether the heading is beside them or over them (it is, on an app off any window: 100 dp wide).
+    order = lambda: [w for w in reversed(screen._date_row.children) if w is not screen._date_label]
+    assert order() == [screen._btn_label, screen._btn_select]
     screen._set_filter("2026-10-03")
-    assert order() == [screen._date_label, screen._btn_show_all, screen._btn_label, screen._btn_select]
+    assert order() == [screen._btn_show_all, screen._btn_label, screen._btn_select]
     screen._reset_filter()
     screen.set_select_mode(True)
-    assert order() == [screen._date_label, screen._btn_label]
+    assert order() == [screen._btn_label]
     screen.set_select_mode(False)
     assert screen._btn_label not in screen._title_row.children
 

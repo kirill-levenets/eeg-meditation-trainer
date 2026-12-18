@@ -87,6 +87,15 @@ def phone():
 
 
 @pytest.fixture(autouse=True)
+def _no_rows_of_earlier_lists():
+    """Kivy caches unused list rows for every list of their class: the app builds one History list, a run many, and a
+    row of an earlier test's list would carry a tree that is never shown again (ui-theme.md)."""
+    views = sys.modules.get("kivy.uix.recycleview.views")  # not imported here: a run of engine tests loads no Kivy
+    if views is not None:
+        views._cached_views.clear()
+
+
+@pytest.fixture(autouse=True)
 def _english_help(monkeypatch):
     """Settings builds its help in the shell's language: every test sees the English one."""
     monkeypatch.setenv("LANGUAGE", "en")

@@ -12,6 +12,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Readable and touchable in every theme and at every text size** (#186):
+  - text reaches 4.5:1 contrast on what it is drawn on in all four themes: the muted text, the series' and states' colours (darker on the light themes, so the graph lines are too), the status and link colours, the fields' hints and the graphs' own numbers;
+  - every control is at least 48 dp each way, as Android asks: the switches, toggles, presets, sliders, fields, the History row's pencil and bin, the bottom tabs; the Session screen's stats bar is taller, and its graph shorter at the desktop's default window;
+  - controls side by side or one over another are 8 dp apart, so a finger meant for one doesn't land on the other:
+    the History row's pencil and bin, Start and the timer length, the select bar, the lists of profiles, headsets, labels, saved formulas and programs, a set's sessions, a section's controls and its heading;
+    a choice's options (a toggle's segments, a row of presets, the bottom tabs) still touch;
+  - a program's lines on the graph and the third custom formula's have new colours, which stay apart from every other line once the light themes draw them darker;
+  - on/off options are switches and the audio metric's choices radio buttons, drawn in the theme's colours instead of Kivy's images, near invisible on the light themes;
+  - at the Larger text size, names wrap instead of running over or being cut: the Session header's headset and state, the session detail's and the saved card's titles, History's totals heading, Try another threshold's lines;
+  - Settings › Device's option reads "Use Mock Data (off for a real headset)".
+  - lighter controls: a button is drawn 40 dp tall within its 48 dp touch area, a view's secondary actions are tinted or plain text, a choice's options sit on one tinted track; text is a step larger (14 dp body) and the page margins 16 dp;
+  - nothing moves the Session screen mid-session: a warning (low headset battery, mains noise) lies over the top of the graph and a tap puts it away, and the header holds the longest state name ("Gross Distraction" in two lines) whatever the state;
+  - History: Cal / 14d sits beside the period's arrows and both charts are one height, so a switch moves nothing under them; the list's heading goes over its buttons when a word of it wouldn't fit beside them; the select bar takes as many rows as its buttons need;
+  - the session detail's Band Power and Time at levels are one table style, Detailed / Grouped spans the table, and the three section titles have one weight;
+  - a program's segments are a table, a line each under one line of column names, and a tap on a segment opens its fields in a dialog;
+  - every row's delete is one button, a bin on a tinted fill (profiles, saved programs and formulas, program segments, History, the label list);
+  - an empty list leaves no blank space (a new program, Settings › Device before a scan): a program with no segments says so in place of its column names, and an empty Saved Programs or Saved Formulas says what puts one there;
+  - text fields are flat with a 1 dp edge in place of Kivy's grey gradient and drawn as tall as a button beside them, and rounded outlines (text fields, dialogs, switches, the press ring) draw in one even shade on a phone; Restore's file list keeps a file's size on one line; an unused formula status takes no room.
+- **The SHAMATHA sign tells the truth** (#186): it lights while the metric the session is scored on holds at or above the target in force, a program segment's included, and reads **On target** when that metric isn't the shamatha score; a pause puts it out.
+  It followed the shamatha score against the Settings threshold whatever the session was scored on, and stayed lit through a pause.
 - Each release also carries the Android APK as `EEG_Meditation_Trainer_android_arm64.apk`, a name without the version, as the desktop downloads have: the page's Android button links it.
 
 ### Fixed

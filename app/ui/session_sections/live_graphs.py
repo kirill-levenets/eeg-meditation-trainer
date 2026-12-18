@@ -23,8 +23,7 @@ class LiveGraphs:
 
     def __init__(self) -> None:
         self.toggle = ChoiceToggle([("metrics", "Metrics"), ("raw", "Raw EEG")], "metrics", self.show_view,
-                                   button={"height": dp(28), "font_size": F.SMALL}, size_hint_y=None, height=dp(28),
-                                   spacing=S.GAP_SM)
+                                   button={"font_size": F.SMALL}, size_hint_y=None, height=S.TOUCH)
         self._training_key: str | None = None  # the series a program segment trains: bold, with », in the legend
         self._metrics_view = BoxLayout(orientation="vertical", spacing=S.GAP_SM)
         self.metrics = ScrollableGraphWidget(METRICS, graph_id="live_metrics", size_hint_y=1)

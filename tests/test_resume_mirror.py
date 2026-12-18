@@ -212,6 +212,18 @@ def test_resume_shows_the_shamatha_pill_the_locked_ticks_lit(fresh_app, monkeypa
     assert fresh_app._live_screen.header._shamatha_active
 
 
+def test_resume_names_the_sign_for_the_metric_the_locked_ticks_were_scored_on(fresh_app, monkeypatch):
+    reload_with(fresh_app, threshold="50", audio_metric="native_meditation")
+    fed = FedSession(fresh_app, monkeypatch)
+    header = fresh_app._live_screen.header
+    header.set_scored("shamatha_score")  # what the screen showed last, before a lock that changed it
+    fresh_app.on_pause()
+    for _ in range(3):
+        fed.tick(metrics={**tick_metrics(10.0), "native_meditation": 80.0})
+    _unlock(fed)
+    assert header._shamatha_active and header._state_label.text == "On target"
+
+
 def test_a_reload_keeps_each_points_colouring():
     """A screen lock's reload redraws the line as it was scored, segment by segment (#113)."""
     mirror = LiveMirror()

@@ -1,7 +1,6 @@
 """The active profile's initial in a circle of its own colour, at the top right of every screen (#121): a mark of whose
 data the screen shows, not a control."""
 from kivy.graphics import Color, Ellipse
-from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
 
@@ -12,7 +11,7 @@ from app.ui.theme import C, F, S, ThemedLabel, fit_width_to_text, readable_fg
 # background, so a profile keeps its colour across themes. A profile's is picked by its id, which no delete changes.
 _COLOURS = ("476F99", "A6580A", "43783B", "945884", "83690D", "3E7571", "BD3389", "866552")
 
-_ROW_MIN = dp(32)  # a Back button's height
+_ROW_MIN = S.TOUCH  # a Back button's height
 
 
 def profile_colour(user_id: int) -> tuple[float, float, float]:

@@ -4,12 +4,10 @@ from kivy.uix.boxlayout import BoxLayout
 
 from app.ui.detail_sections.fold_section import FoldSection
 from app.ui.formatting import format_duration
-from app.ui.theme import C, Divider, F, S, ThemedLabel, text_fills_box
+from app.ui.theme import Divider, F
+from app.ui.widgets.table import CELL_GAP, LINE, W_SHARE, W_VALUE, table_cell
 from app.ui.widgets.what_if import NOT_REPLAYABLE
 
-_ROW_H = 24  # a table line at the normal text size, in dp (F.box)
-_W_TIME = 60  # the widest time, "59m 59s"
-_W_SHARE = 48  # "Share"
 NOTHING_RECORDED = "Nothing was recorded."
 
 
@@ -31,22 +29,19 @@ class LevelTable(BoxLayout):
     def _render(self, *_a) -> None:
         self.clear_widgets()
         total = sum(seconds for _label, seconds in self.rows)
-        self.add_widget(self._line(("Level", "Time", "Share"), C.TEXT_SECONDARY))
+        self.add_widget(self._line(("Level", "Time", "Share"), header=True))
         for label, seconds in self.rows:
             self.add_widget(Divider())
             self.add_widget(self._line((label, format_duration(int(seconds + 0.5)),
-                                        f"{round(100 * seconds / total) if total else 0}%"), C.TEXT))
+                                        f"{round(100 * seconds / total) if total else 0}%"), header=False))
         self.height = sum(child.height for child in self.children)
 
     @staticmethod
-    def _line(texts: tuple[str, str, str], color) -> BoxLayout:
-        row = BoxLayout(size_hint_y=None, height=F.box(_ROW_H), spacing=S.GAP_SM)
-        for text, width, halign in zip(texts, (None, F.box(_W_TIME), F.box(_W_SHARE)), ("left", "right", "right"),
+    def _line(texts: tuple[str, str, str], header: bool) -> BoxLayout:
+        row = BoxLayout(size_hint_y=None, height=F.box(LINE), spacing=CELL_GAP)
+        for text, width, halign in zip(texts, (None, F.box(W_VALUE), F.box(W_SHARE)), ("left", "right", "right"),
                                        strict=True):
-            cell = ThemedLabel(text=text, font_size=F.SMALL, color=color, halign=halign, valign="middle",
-                               size_hint_x=None if width else 1, width=width or 100)
-            text_fills_box(cell)
-            row.add_widget(cell)
+            row.add_widget(table_cell(text, halign, header, size_hint_x=None if width else 1, width=width or 100))
         return row
 
 

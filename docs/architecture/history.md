@@ -7,16 +7,17 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 - **History screen** (`history_screen.py`): the title and its fold with the profile's badge (`profile_badge.title_row`), the chart area, the list heading, the select bar and the session list; its parts are in `history_sections/`.
   The screen owns the sessions History holds (`_sessions`) and the day filter, and gives both to its parts: `ChartArea` (`chart_area.py`, the screen's `chart_area`) and `SessionList` (`session_list.py`, its `session_list`).
-  The chart is `CalendarHeatmap` (GitHub-style, by average shamatha) or `Last14DaysBars` (a bar per day) (`charts.py`), with the Cal / 14d buttons beside it;
+  The chart is `CalendarHeatmap` (GitHub-style, by average shamatha) or `Last14DaysBars` (a bar per day) (`charts.py`), switched by Cal / 14d at the end of the period row;
+  both are as tall as the calendar is at the area's width (`CalendarHeatmap.height_for`), so a switch moves neither the totals nor the list under them;
   what more than one part uses, History's clock and a score's colour (`score_colour`, a day's cell and a session row's bar), is in `common.py`.
   Both take the same `day_avg` dict (`set_data(day_values)`) and the `on_day_tap` hook, so tap-to-filter works in both.
   The per-user setting `history_view_mode` (`"calendar"` | `"bars"`, default `"calendar"`) selects one through `ChartArea.set_view_mode(mode)`.
   **Totals table** (#58): Day / Week / Month rows around the filtered day, or today when none, then an All time row (`period_totals.ALL_TIME`, `date.min`–`date.max`, the same whichever day is shown);
-  columns Total, On target, Best streak.
+  columns Total, On target, Best streak; a heading or value wider than its column wraps ("Best / streak" at the largest text size), its row as tall as its tallest cell.
   `app/ui/period_totals.py` is the pure model:
   `periods_around(day, today)` gives `(label, first day, last day)` for the day, its Monday–Sunday week (the calendar's) and its month, labelled "Wed 7 Oct", "28 Sep – 4 Oct", "October";
   a day or month of another year than today's says which ("Tue 30 Dec 2025", "December 2025").
-  The list heading names a picked day the same way (`day_text(day, today)`, which the day row takes too), "Fri 9 Oct (3 sessions)"; its row grows when the heading wraps at a larger text size (`fit_row_to_text`).
+  The list heading names a picked day the same way (`day_text(day, today)`, which the day row takes too), "Fri 9 Oct (3 sessions)".
   `period_totals(sessions, start, end)` sums `duration` and `time_above_threshold` and takes the max `longest_streak` (a streak doesn't span sessions) over the sessions whose day falls in the range;
   "on target" is each session against its own target, a program's segments and a moved threshold included (recorded since #83).
   Sessions from before #51 measured their time above on Meditation; the sum takes each as stored.
@@ -35,7 +36,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The chevron right after the title, which takes its text's width (`_btn_collapse`, a `folds.FoldChevron` driven by a `folds.Fold`), folds the chart area away by **detaching** it from the page (`fold_away`) and puts it back under `_title_row`;
   the list takes the room, and nothing is hidden in place (a disabled or zero-height widget still takes taps).
   `FoldChevron` is the one fold button, also the session detail's: the accordion's chevrons, down open and right folded (`show_folded` through `StyledButton.set_icon`), "Hide"/"Show" without the icon font;
-  40 dp wide, as an icon-only `StyledButton` narrower than ~36 dp crops its glyph to a tick.
+  It is `S.TOUCH` wide, the touch floor (an icon-only `StyledButton` narrower than ~36 dp would crop its glyph to a tick).
   Folding leaves the tapped day and the totals untouched.
   The state is the per-user registry setting `history_chart_collapsed` (`chart_collapsed` / `set_chart_collapsed` on the screen); the fold's `on_chart_collapse` hook persists it.
   **Multi-select CSV export** (issue #7): a **Select** button enters select mode;
@@ -43,7 +44,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   it re-syncs the rows on screen so each gains a leading checkbox and drops its rename/delete (attached and detached, not hidden in place, which keeps the touch layer clean; no row is rebuilt, see [Session list](#session-list)).
   In select mode the list's `_list_touch_down` router toggles a row's selection on tap, and Select all selects every session in the current filter, including rows never shown.
   A `RevealBox` action bar (Export N / Label N / Combine N / Delete N / Select all / Cancel) is attached only in select mode.
-  It is one row while each button holds its text on one line (`StyledButton.fits_on_one_line`), else the four actions over Select all and Cancel (`_lay_out_select_bar`, again at a width, text size or count change).
+  It takes the fewest rows in which each button holds its text on one line (`StyledButton.fits_on_one_line`): one, the four actions over Select all and Cancel, three to a row, then two (`_lay_out_select_bar`, again at a width, text size or count change).
   **Delete N** (#57) → `delete_selected()` → `_confirm_delete(ids)`, the one confirm for a row's delete (the list's `on_delete` hook) and the selection (one session: its `session_title`; several: the count and the days);
   then `on_delete_sessions(ids, done)`: `done(True)` ends select mode, a failure keeps the selection.
   The confirm is the shared `popups.confirm_popup`, which decides once: Kivy still delivers taps to a popup while it fades out, so a Delete tapped during the fade after Cancel would otherwise delete the selection.
@@ -85,7 +86,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the chart's days, the totals and the list (a picked day's) all take it, so the three always show the same sessions.
   A session shows when it carries any of the picked labels, matched by name (`session["labels"]`, attached by `history_flow.sessions_for_view` from `db.labels.by_session`) with `casefold`, or has none while `NO_LABEL` is picked; no pick shows every session.
   The filter's button sits in the list's heading row, between Show All and Select, next to the list it filters whether the charts are unfolded or not:
-  at the largest text size the heading wraps to two lines beside it, the row grows with it (`fit_row_to_text`) and the buttons stay centred on it.
+  the heading sits beside the buttons while the room they leave holds its widest word, wrapping there with the row as tall as it, else on a line of its own over them (`_place_heading`): beside them a word of it would break mid-word.
   The button always opens the app's list (`on_label_filter`): "Label" with a menu glyph while nothing filters; one label's name, or "2 labels", on the accent while something does, cut to `_LABEL_BUTTON_MAX` (150 dp, `fit_to_width`).
   The heading names the picked labels before the day ("Morning or No label · Fri 9 Oct (2 sessions)"; three: "Morning, Evening or No label").
   A selection keeps only the sessions the filter shows, as for another profile: Export N, Label N and Delete N act on what is listed.
@@ -139,7 +140,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `remove_sessions(ids)` drops the model entries (`_all`, `_sessions`), and `SessionList.replace` gets the rows for the same filters, the selected ids still listed;
   it refreshes the header count and the charts' `day_avg` (`ChartArea.set_sessions`), and keeps the scroll position and any day filter;
   `SessionList.update(key)` re-derives one item (a session's own row or its set's) after a rename opens, closes or saves, or its notes or labels change.
-  Inline rename is one editor (`_rename_row`, a `rows.RenameRow`, with its `_rename_input`) attached to the row whose key is `_renaming`, whose item is `_RENAME_H` taller;
+  Inline rename is one editor (`_rename_row`, a `rows.RenameRow`, with its `_rename_input`) attached to the row whose key is `_renaming`, whose item is `RenameRow.HEIGHT` taller (its controls at the touch floor, 8 dp under the card);
   a row scrolled off screen detaches it (`on_parent(None)`) and its focus drops unless a row takes it back (`_rename_focus_check`), so the editor follows its session with the typed text.
   The pencil focuses it a frame later (`RenameRow.focus_soon`, only if it is still shown): Kivy unfocuses every input a tap didn't land on after that tap's touch-up, so focusing it in the tap leaves no keyboard.
   `load_sessions` keeps only selected ids that are in the new list: another profile's would be exported with it.
@@ -162,7 +163,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `SessionList.show` sets `_shown` even for an empty list (then `_empty_label` shows): a stale `_shown` would let Select show and export the previous profile's sessions.
   The empty list's message comes from History (`empty_list_text`): what filters it, the day, the label filter or both, or "No sessions yet"; it wraps at a larger text size.
   `_log_list_state` logs the session count, the row widgets, list and viewport height, `scroll_y`, the scroll effect's value, bounds and velocity, `chart_h`, `chart_w` and `page_h`, 1 s after a new list (`settled`, cancelled by the next list).
-  `chart_h` is the chart row, the chart's height plus, upright, the period row's (`_PERIOD_H`, 28 dp): the bars' fixed 132 dp, the calendar's width-derived (~150 dp upright).
+  `chart_h` is the chart row, the chart's height plus, upright, the period row's and the gap under it (`_PERIOD_H`, `S.TOUCH`, and `S.GAP`): the bars' fixed 132 dp, the calendar's width-derived (~150 dp upright).
   `chart_w` is the calendar's width: Kivy's default 100, or 0, while the 14-day bars are shown, since the calendar is then detached.
   Kivy's scroll effect rounds a resting position to a whole pixel, so with a list of fractional height its top is within a pixel of `effect_y.max`, not on it.
 - The list sits in a `ScrollJump` ([ui-theme](ui-theme.md)): round arrow buttons over its bottom centre jump to its top or its end, and its `RecycleBoxLayout` gets room at the end so the last row scrolls out from under them.

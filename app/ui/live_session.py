@@ -1,4 +1,4 @@
-"""The Session screen: its parts (`session_sections/`) in order, and the alert line under its header."""
+"""The Session screen: its parts (`session_sections/`) in order, and the warning laid over its graph."""
 from kivy.core.window import Window
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
@@ -12,24 +12,36 @@ from app.ui.session_sections.end_card import EndCard
 from app.ui.session_sections.header import SessionHeader
 from app.ui.session_sections.live_graphs import LiveGraphs
 from app.ui.session_sections.stats_strip import StatsStrip
-from app.ui.theme import C, F, S, fill_background, message_label
+from app.ui.theme import C, F, S, ThemedLabel, TouchTarget, fill_background, fit_height_to_children, fit_height_to_text
+from app.ui.widgets.popups import paint_panel
 
 # From this height the graph fills what the page leaves it; below, the page scrolls. The desktop's default window,
-# 800x600, leaves 390 at every text size: its whole page stays in view.
-_GRAPH_MIN_FIXED = dp(380)
+# 800x600, leaves at least 320 at every text size: its whole page stays in view.
+_GRAPH_MIN_FIXED = dp(320)
 _GRAPH_FLOOR = dp(240)  # never shorter
+_BODY_TOP = S.GAP - S.GAP_SM  # with the page's gap, a finger's room between the view switch and the graph (rule 3)
+
+
+class _AlertPanel(TouchTarget, ThemedLabel):
+    """A warning on a panel over the top of the graph, which it never moves; a tap puts it away."""
+
+    def on_touch_down(self, touch):
+        if self.parent is not None and self.collide_point(*touch.pos):
+            self.parent.remove_widget(self)
+            return True
+        return super().on_touch_down(touch)
 
 
 def _graph_height(viewport_h: float, stats_h: float, bar_h: float) -> float:
     """What the page leaves the graph under the stats and the controls when that is tall enough, else the viewport's
     height, the page scrolling; never under the floor."""
-    left = viewport_h - stats_h - bar_h - 2 * S.GAP_SM  # the body's two gaps
+    left = viewport_h - stats_h - bar_h - 2 * S.GAP_SM - _BODY_TOP  # the body's two gaps and its top
     return max(left if left >= _GRAPH_MIN_FIXED else viewport_h, _GRAPH_FLOOR)
 
 
 class LiveSessionScreen(Screen):
-    """The header, the alert line, the graphs (`graphs`), the stats strip and the controls (`controls`) in a page that
-    scrolls when the screen is short, with the end card and the connecting card over them."""
+    """The header, the graphs (`graphs`), the stats strip and the controls (`controls`) in a page that scrolls when the
+    screen is short, with a warning, the end card and the connecting card over them."""
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -40,20 +52,25 @@ class LiveSessionScreen(Screen):
         fill_background(root, C.BG)
         self.header = SessionHeader()
         root.add_widget(self.header)
-        self._alert_label = message_label(dp(2), font_size=F.SMALL, color=C.WARM, halign="center")  # a line: 18 dp
-        root.add_widget(self._alert_label)
         self.graphs = LiveGraphs()
         root.add_widget(self.graphs.toggle)
         self.stats = StatsStrip(self.graphs.metrics)
         self.controls = ControlBar()
         self._scroll = GraphAwareScrollView(size_hint=(1, 1), do_scroll_x=False)
-        body = BoxLayout(orientation="vertical", size_hint=(1, None), spacing=S.GAP_SM)
-        body.bind(minimum_height=body.setter("height"))
+        body = BoxLayout(orientation="vertical", size_hint=(1, None), spacing=S.GAP_SM, padding=[0, _BODY_TOP, 0, 0])
+        fit_height_to_children(body)
         for part in (self.graphs.area, self.stats, self.controls):
             body.add_widget(part)
         self._scroll.add_widget(body)
         root.add_widget(self._scroll)
         float_root.add_widget(root)
+        self._float_root = float_root
+        self._alert_label = _AlertPanel(font_size=F.SMALL, color=C.WARM, halign="center", size_hint=(None, None),
+                                        padding=(S.GAP, S.GAP_SM))
+        fit_height_to_text(self._alert_label)
+        paint_panel(self._alert_label)
+        self._alert_label.bind(height=self._place_alert)
+        self._scroll.bind(pos=self._place_alert, size=self._place_alert)
         self.end_card = EndCard(float_root)
         self.connect_overlay = ConnectOverlay()
         float_root.add_widget(self.connect_overlay)
@@ -89,9 +106,19 @@ class LiveSessionScreen(Screen):
         self.graphs.metrics.set_start_wall_time(epoch)
 
     def show_alert(self, text: str) -> None:
-        """Show a warning banner below the header, as tall as its text."""
+        """Show a warning over the top of the graph, under the end card and the connecting card, as tall as its text."""
         self._alert_label.text = text
+        if self._alert_label.parent is None:
+            self._float_root.add_widget(self._alert_label, index=len(self._float_root.children) - 1)  # over the page
 
     def hide_alert(self) -> None:
         self._alert_label.text = ""
+        if self._alert_label.parent is not None:
+            self._float_root.remove_widget(self._alert_label)
+
+    def _place_alert(self, *_args) -> None:
+        """Where the graph starts, a finger's room under the view switch, the page's width."""
+        self._alert_label.width = self._scroll.width
+        self._alert_label.x = self._scroll.x
+        self._alert_label.top = self._scroll.top - _BODY_TOP
 

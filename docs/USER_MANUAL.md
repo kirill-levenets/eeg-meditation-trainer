@@ -65,7 +65,8 @@ The header shows the headset, the start and elapsed time, and the current state,
 A marker before the headset's name shows its connection: a green dot while it is connected, between sessions too (the app keeps the connection for the next Start);
 a red dot while a session records on it (a paused session shows green); an amber ring while a Start or a session connects or reconnects to it; a grey ring when it isn't connected.
 In demo mode (Use Mock Data) the dot is green, red while a session records: the demo headset is always there.
-When your shamatha score holds at or above the threshold, the state turns into a bold **SHAMATHA** badge on a green pill; it reverts when you drop below (after a short delay, so it doesn't flicker).
+When the metric the session is scored on (the one that drives the sound) holds at or above its target, the state turns into a bold badge on a green pill: **SHAMATHA** for the shamatha score, **On target** for another metric.
+It reverts when you drop below (after a short delay, so it doesn't flicker) and goes out while the session is paused.
 
 **Scrolling and zooming:** drag sideways on a graph to scroll back through up to 3 hours.
 Pinch (Android) or the mouse wheel (desktop) zooms the time axis.
@@ -135,7 +136,7 @@ On Linux the copy lasts only while the app is open, unless your desktop keeps cl
 
 ## History
 
-The **Cal** and **14d** buttons beside the chart switch its view:
+The **Cal** and **14d** switch at the end of the date row above the chart changes its view:
 
 - **Cal**: a GitHub-style calendar, each day coloured by its average Shamatha; brighter green = better days.
 - **14d**: 14 bars, one per day, as tall as that day's average Shamatha; a day without sessions is a thin stub, so streaks and gaps show.
@@ -238,7 +239,7 @@ Tags typed into earlier versions' Tags field became labels, split at the commas.
 **Save Notes** saves the notes and mood as the screen shows them ("Notes saved").
 Leaving the session (**Back**, another tab, the app going to the background) saves what you changed, and only that, with the same "Notes saved": leaving without a change writes nothing, and it never rates a session you haven't rated.
 
-**Band Power (whole session)** is a sortable table of each band's total power over the session: coloured bars scaled by each band's share of the total, plus Power and % columns, a quick read of where your brainwave energy was concentrated.
+**Band Power (whole session)** is a sortable table of each band's total power over the session: coloured bars scaled by each band's share of the total, plus Power and Share columns, a quick read of where your brainwave energy was concentrated.
 **Detailed / Grouped** switches between the 8 bands and 5 grouped ones (Alpha = Alpha 1 + Alpha 2, Beta = Beta 1 + Beta 2, Gamma = Gamma 1 + Gamma 2).
 Each band's frequency range, as the headset measures it, is in a small line under its name:
 Delta 0.5–2.75 Hz, Theta 3.5–6.75, Alpha 1 7.5–9.25, Alpha 2 10–11.75, Beta 1 13–16.75, Beta 2 18–29.75, Gamma 1 31–39.75, Gamma 2 41–49.75 Hz.
@@ -296,7 +297,7 @@ When the list runs longer than a screen, round arrow buttons at the bottom jump 
 - If the name already exists, two buttons offer **Use existing** (switch to that profile) or **Change name** (back to the field).
   Names are unique and case-sensitive.
 - Each profile has its own sessions, settings, programs and formulas.
-  The **X** on a row deletes that profile, with all its sessions and settings, after a confirmation that says how many sessions go.
+  The bin on a row deletes that profile, with all its sessions and settings, after a confirmation that says how many sessions go.
 - Switching profiles is refused while a session runs or connects ("Session in progress"): the session keeps the settings it started with.
   Stop it first.
 - Switching to another profile clears the last session from the Session screen (it stays in History); if its Session saved card is still open, it closes and keeps the notes you typed.
@@ -334,21 +335,23 @@ If the app can't play the file, the timer ends with the default bell, and **Test
 #### Session Program
 
 In **Program** mode, Enable Timer and the duration give way to an editor of timed segments, run from top to bottom (a program always runs its own timer).
-Each segment row has:
+The segments form a table, a line each under the column names:
 
 - **Min**: its length in minutes
 - **Metric**: what drives the feedback sound and is scored in this segment: Shamatha, Meditation, NS Attention, NS Meditation or any formula saved in your custom-formula library
 - **Target**: the segment's threshold (its part of the dashed line and of the time above target)
 - **End cue**: the sound when the segment ends, **Chime** (default) or **Warble**
 - **Feedback**: the segment's continuous sound: **Default** (the one set in Settings → Audio), **Rain**, **Tone** or **Custom file...**
-- **X**: removes the row
+- the bin: removes the segment
 
-**+ Add Segment** adds a row; **Total** under the rows sums their minutes.
+Tap a segment to edit it: its fields open in a dialog, and **Done** puts them in the table (**Cancel** leaves it as it was).
+**+ Add Segment** adds a segment; **Total** under the table sums their minutes.
+A program with no segments says so above the button; the column names appear with the first segment.
 
 **Saving and loading programs:**
 Type a name and tap **Save** to store the segments in your library.
 Names are unique: saving under a name that exists asks you to confirm the **overwrite**.
-Saved programs are listed below the editor: tap one to **load** it (the app asks first when the current program has unsaved changes), or its **X** to **delete** it (after a confirmation).
+Saved programs are listed below the editor: tap one to **load** it (the app asks first when the current program has unsaved changes), or its bin to **delete** it (after a confirmation).
 **Loaded: \<name\>** at the top of the editor names the program loaded or just saved, and the name field holds that name, so **Save** overwrites it without retyping.
 Each profile has its own library.
 
@@ -374,7 +377,7 @@ Loading a program switches to Program mode.
 ### Device
 
 - The connection status and mode.
-- **Use Mock Data**: simulated EEG (demo mode); untick it for a real headset.
+- **Use Mock Data (off for a real headset)**: simulated EEG (demo mode); switch it off for a real headset.
 - **Scan Paired Devices** lists the paired Bluetooth devices, each with its name and address: every MindWave has the same Bluetooth name.
 - Tap a device to use it; this also turns Mock Data off.
   The row of the headset in use is filled, and the connected one shows a Bluetooth sign (with Mock Data on, none is marked).
@@ -389,7 +392,7 @@ Loading a program switches to Program mode.
 - A slider from 20 to 180 (−/+ by 5), with presets 50, 80, 100, 130 and 160.
 - It sets the dashed line on the graphs, the time above threshold and the feedback sound's target.
 - Moving it during a session changes the threshold once the slider stays put for half a second (a drag is one change, at the value it stops on).
-  The feedback sound, Time Above Threshold, Longest Streak and the **SHAMATHA** badge follow it, and the graph's dashed line steps at the change, live and later in History.
+  The feedback sound, Time Above Threshold, Longest Streak and the on-target badge (**SHAMATHA** or **On target**) follow it, and the graph's dashed line steps at the change, live and later in History.
   The session keeps each threshold it ran with.
 - With no session running, a new threshold clears the last session from the Session screen (its graphs, numbers, timer and state; it stays in History) and shows the new line.
   In Program mode the program sets the targets, so moving it changes neither: the line stays at the program's first target, which the next session starts with.
@@ -447,7 +450,7 @@ Three slots (**Formula 1**, **2** and **3**), each with:
 - **Save**: stores it in your formula library under the slot's name; a formula with an error isn't saved, and the status line shows the error;
   a name already in the library asks before overwriting that formula, as saving a program does
 
-**Saved Formulas** below the slots is your library: tap one to put it into the first empty slot (Formula 1 when all three are in use), or its **X** to delete it (after a confirmation).
+**Saved Formulas** below the slots is your library: tap one to put it into the first empty slot (Formula 1 when all three are in use), or its bin to delete it (after a confirmation).
 A saved formula with an error (one saved before Save checked it) can't go into a slot, from this list or through **Choose…**: the slot and its fields stay as they were, and a message says why.
 **Export to .txt** writes the library's formulas, one per line, to `Documents/EEGMeditation/formulas_user_<n>.txt` (on a computer, `~/Documents/EEGMeditation/`), and a message says where.
 On Android, exporting again keeps the earlier file and names the new one with a number, such as `formulas_user_1 (1).txt`.

@@ -11,8 +11,9 @@ from kivy.uix.widget import Widget
 
 from app.eeg import band_spec
 from app.eeg.band_spec import range_text
-from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedLabel, text_fills_box
+from app.ui.theme import ICONS_AVAILABLE, C, Divider, F, Icons, S, ThemedLabel, TouchTarget, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
+from app.ui.widgets.table import CELL_GAP, W_SHARE, W_VALUE, table_cell
 
 BANDS = list(band_spec.BAND_KEYS)
 GROUPS = list(band_spec.GROUP_KEYS)
@@ -33,11 +34,8 @@ BAND_COLORS = {
 }
 # Sizes that hold text, in dp at the normal text size; the view takes them through F.box as it renders and again at
 # each text size change.
-_ROW_H = 22
 _BAND_ROW_H = 32  # the name, and its range in a smaller line under it
-_W_NAME = 58
-_W_POWER = 60
-_W_PCT = 44
+_W_NAME = 68  # the widest range, "7.5–11.75 Hz", is 66 dp at the normal text size
 
 
 def band_shares(vals: dict[str, float]) -> dict[str, float]:
@@ -80,12 +78,15 @@ def band_rows(
     return rows
 
 
+_POWER_UNITS = ((1e12, "T", 2), (1e9, "G", 2), (1e6, "M", 2), (1e3, "K", 1))  # (from, unit, decimals)
+
+
 def format_power(v: float) -> str:
-    """Compact power magnitude: 4.21M / 12.3K / 830 / 0."""
-    if v >= 1_000_000:
-        return f"{v / 1_000_000:.2f}M"
-    if v >= 1_000:
-        return f"{v / 1_000:.1f}K"
+    """Compact power magnitude, 1.21G / 4.21M / 12.3K / 830 / 0: a session's or a set's summed raw power runs to
+    billions, and the column holds seven characters ("999.99M")."""
+    for start, unit, decimals in _POWER_UNITS:
+        if v >= start:
+            return f"{v / start:.{decimals}f}{unit}"
     return f"{v:.0f}"
 
 
@@ -104,7 +105,7 @@ class Bar(Widget):
         self._rect.size = self.size
 
 
-class _HeaderCell(ButtonBehavior, ThemedLabel):
+class _HeaderCell(TouchTarget, ButtonBehavior, ThemedLabel):
     """A tap-to-sort column header."""
 
     def __init__(self, on_sort, **kwargs):
@@ -121,7 +122,6 @@ class BandTotalsView(BoxLayout):
 
     def __init__(self, on_change=None, **kwargs):
         kwargs.setdefault("orientation", "vertical")
-        kwargs.setdefault("spacing", dp(4))
         kwargs.setdefault("size_hint_y", None)
         super().__init__(**kwargs)
         self.on_change = on_change  # callable(mode, sort_by, descending)
@@ -185,8 +185,10 @@ class BandTotalsView(BoxLayout):
             descending=self._descending,
         )
         self.add_widget(self._build_toggle())
+        self.add_widget(Widget(size_hint_y=None, height=S.GAP))  # a finger's room above the sort headers (rule 3)
         self.add_widget(self._build_header())
         for r in self._rows:
+            self.add_widget(Divider())
             self.add_widget(self._build_row(r))
         self._fit_text_size()
 
@@ -202,12 +204,9 @@ class BandTotalsView(BoxLayout):
         self.height = (sum(child.height for child in self.children) + self.spacing * (len(self.children) - 1)
                        + self.padding[1] + self.padding[3])
 
-    def _build_toggle(self) -> BoxLayout:
-        box = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(24))
-        box.add_widget(ChoiceToggle([("detailed", "Detailed"), ("grouped", "Grouped")], self._mode, self._set_mode,
-                                    button={"font_size": F.SMALL, "height": dp(24)}, size_hint_x=2, spacing=dp(1)))
-        box.add_widget(Widget())  # trailing spacer so the toggle hugs the left
-        return box
+    def _build_toggle(self) -> ChoiceToggle:
+        return ChoiceToggle([("detailed", "Detailed"), ("grouped", "Grouped")], self._mode, self._set_mode,
+                            button={"font_size": F.SMALL}, size_hint_y=None, height=S.TOUCH)
 
     def _header_cell(self, text: str, col: str, width_dp: float, halign: str) -> _HeaderCell:
         active = self._sort_by == col
@@ -226,35 +225,29 @@ class BandTotalsView(BoxLayout):
         return self._box(cell, "width", width_dp)
 
     def _build_header(self) -> BoxLayout:
-        row = self._box(BoxLayout(orientation="horizontal", size_hint_y=None, spacing=S.GAP_SM), "height", _ROW_H)
+        row = BoxLayout(orientation="horizontal", size_hint_y=None, height=S.TOUCH, spacing=CELL_GAP)  # tap to sort
         row.add_widget(self._header_cell("Band", "band", _W_NAME, "left"))
         row.add_widget(Widget())  # share-bar column header (blank)
-        row.add_widget(self._header_cell("Power", "power", _W_POWER, "right"))
-        row.add_widget(self._header_cell("%", "percent", _W_PCT, "right"))
+        row.add_widget(self._header_cell("Power", "power", W_VALUE, "right"))
+        row.add_widget(self._header_cell("Share", "percent", W_SHARE, "right"))
         return row
 
     def _build_row(self, r: dict) -> BoxLayout:
-        row = self._box(BoxLayout(orientation="horizontal", size_hint_y=None, spacing=S.GAP_SM), "height", _BAND_ROW_H)
+        row = self._box(BoxLayout(orientation="horizontal", size_hint_y=None, spacing=CELL_GAP), "height", _BAND_ROW_H)
         name_lbl = self._box(BoxLayout(orientation="vertical", size_hint_x=None), "width", _W_NAME)
-        for text, size, color, key in ((r["name"], F.SMALL, C.TEXT_SECONDARY, None),
-                                       (r["range"], F.TINY, C.TEXT_MUTED, r["key"])):
-            line = ThemedLabel(text=text, font_size=size, color=color, halign="left", valign="middle")
-            text_fills_box(line)
-            name_lbl.add_widget(line)
-            if key:
-                self._range_labels[key] = line
+        name_lbl.add_widget(table_cell(r["name"], "left"))
+        band_range = ThemedLabel(text=r["range"], font_size=F.TINY, color=C.TEXT_MUTED, halign="left", valign="middle")
+        text_fills_box(band_range)
+        name_lbl.add_widget(band_range)
+        self._range_labels[r["key"]] = band_range
 
         track = BoxLayout(orientation="horizontal")
         bar = Bar(BAND_COLORS[r["group"]], size_hint_x=r["share"])
         track.add_widget(bar)
         track.add_widget(Widget(size_hint_x=max(0.0, 1.0 - r["share"])))
 
-        power_lbl = self._box(ThemedLabel(text=format_power(r["total"]), font_size=F.SMALL, color=C.TEXT,
-                                          halign="right", valign="middle", size_hint_x=None), "width", _W_POWER)
-        text_fills_box(power_lbl)
-        pct_lbl = self._box(ThemedLabel(text=f"{round(r['share'] * 100)}%", font_size=F.SMALL, color=C.TEXT,
-                                        halign="right", valign="middle", size_hint_x=None), "width", _W_PCT)
-        text_fills_box(pct_lbl)
+        power_lbl = self._box(table_cell(format_power(r["total"]), "right", size_hint_x=None), "width", W_VALUE)
+        pct_lbl = self._box(table_cell(f"{round(r['share'] * 100)}%", "right", size_hint_x=None), "width", W_SHARE)
         row.add_widget(name_lbl)
         row.add_widget(track)
         row.add_widget(power_lbl)

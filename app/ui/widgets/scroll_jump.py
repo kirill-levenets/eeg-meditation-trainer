@@ -1,7 +1,6 @@
 """A long list's jump to its top or its end: round arrow buttons centred over the bottom of its scroll view."""
 
 from kivy.animation import Animation
-from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.scrollview import ScrollView
@@ -9,7 +8,7 @@ from kivy.uix.scrollview import ScrollView
 from app.ui.theme import C, F, Icons, S
 from app.ui.widgets.styled_button import StyledButton
 
-SIDE = dp(44)  # a circle's diameter: chrome, not text, so it keeps its size at any text size (as its glyph, F.glyph)
+SIDE = S.TOUCH  # a circle's diameter: chrome, not text, so it keeps its size at any text size (as its glyph, F.glyph)
 GAP = S.GAP  # under the circles and between them
 GLIDE_S = 0.6  # a jump's length, whatever the distance (arbitrary: unhurried, still quick)
 
