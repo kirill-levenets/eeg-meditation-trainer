@@ -76,6 +76,7 @@ The shots are not committed.
 ## Publish
 
 The videos are never committed: a re-recording would add its whole size to the history.
+They are re-recorded when a release is built, so they show the app as released; a change to the UI waits for that.
 They are the files of the `demo-video` release, which the Pages workflow (`.github/workflows/pages.yml`) copies into the site when it deploys: on a push to master that changes `site/`, or run by hand.
 
 The first time, in this order (the workflow fails without the release, and GitHub refuses the deploy until Pages is on):
