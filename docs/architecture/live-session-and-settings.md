@@ -20,7 +20,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `end_card.show(sid, stats, title=)` fills the card: Duration, the `session_score_rows` rows, Time Above Threshold and Longest Streak, 22 dp lines with no gap (`_set_rows`: `rows.StatRows`, the session detail's too, attaches as many pooled rows as the session has).
   `_arrange` lays it out by the card's width, re-run on every width change, so a phone turned with the card open re-flows it with the typed notes kept:
   from 520 dp inside the card (a landscape phone, ~670) two columns, the stats left and the notes field over **Save notes** right (the field takes the stats' height less Save notes, a few lines);
-  else one column, the stats over the notes field, two lines of its text tall (`_notes_h`, `F.box(44)`: Save notes' height at the normal text size), with Save notes beside it;
+  else one column, the stats over the notes field, two lines of its text and its padding tall (`_notes_h`, `ThemedTextInput.lines_tall`, re-read when its line height changes), with Save notes beside it as tall;
   Delete and OK under both.
   The title follows the arrangement by the same rule, `_in_two_columns`, applied to its own width, which spans the card's inside (`_fit_title`, so it can't depend on which of the two width changes Kivy dispatches first):
   `Session saved · <session_title>` on one line over two columns, the name on a line of its own under `Session saved` over one, either cut with an ellipsis to its line (`_cut_to_width`), never wrapped further.

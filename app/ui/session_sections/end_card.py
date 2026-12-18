@@ -42,7 +42,8 @@ class EndCard(ModalScrim):
         panel.add_widget(self._build_body())
         self._set_rows([])
         panel.bind(width=self._arrange)
-        F.add_listener(self._arrange)  # the notes field's height follows its text
+        F.add_listener(self._arrange)  # the stats rows' height follows the text size
+        self._notes.bind(line_height=self._arrange)  # and the notes field's, once it has taken its new size
         panel.add_widget(self._build_buttons())
         # As tall as the card when it fits, else the space there is, scrolling the rest: like every popup's cap.
         self._scroll = ScrollView(size_hint=(1, None), do_scroll_x=False)
@@ -146,15 +147,15 @@ class EndCard(ModalScrim):
         if two:
             body.orientation, body.height = "horizontal", card.height
             box.orientation, box.height = "vertical", card.height
-            holder.size_hint_x = 1
+            holder.size_hint_x, holder.height = 1, S.TOUCH
         else:
             body.orientation, body.height = "vertical", card.height + S.GAP + self._notes_h()
             box.orientation, box.height = "horizontal", self._notes_h()
-            holder.size_hint_x, holder.width = None, self.save_notes_btn.width
+            holder.size_hint_x, holder.width, holder.height = None, self.save_notes_btn.width, self._notes_h()
+        self.save_notes_btn.height = holder.height
 
-    @staticmethod
-    def _notes_h() -> float:
-        return max(F.box(44), S.TOUCH)  # two lines of the notes field's text at any text size, a field's floor
+    def _notes_h(self) -> float:
+        return max(self._notes.lines_tall(2), S.TOUCH)  # two lines of its text at any text size, a field's floor
 
     def hide(self) -> None:
         if self.parent is not None:

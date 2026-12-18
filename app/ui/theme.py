@@ -744,6 +744,10 @@ class ThemedTextInput(TouchTarget, ThemedMixin, TextInput):
         self._edge.add(ThemedColor(C.PRIMARY if self.focus else C.TEXT_MUTED))
         self._edge.add(outline(painted, S.RADIUS, dp(2 if self.focus else 1)))
 
+    def lines_tall(self, lines: int) -> float:
+        """The height that shows `lines` of its text whole, its padding included: Kivy's minimum_height for them."""
+        return lines * (self.line_height + self.line_spacing) + self.padding[1] + self.padding[3]
+
 
 class ThemedColor(Color):
     """Canvas Color drawn with a palette colour (C.X) that re-reads its role on every theme switch; alpha= pins

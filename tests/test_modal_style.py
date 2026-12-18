@@ -30,9 +30,11 @@ from app.ui.theme import (
     _FG_DARK,
     _FG_LIGHT,
     TEXT_FLOOR,
+    TEXT_SIZES,
     THEMES,
     C,
     Card,
+    F,
     S,
     ThemedColor,
     ThemedLabel,
@@ -202,6 +204,20 @@ def end_card():
     Window.remove_widget(screen)
     Window.size = old
     _pump()
+
+
+@pytest.mark.parametrize("scale", [1.0, max(size for size, _name in TEXT_SIZES)])
+def test_the_end_cards_notes_field_shows_two_lines_of_its_text_whole(end_card, scale):
+    """Two lines of its text and the padding that sets them inside its painted fill, at any text size: the padding
+    grew and the second line was cut."""
+    F.set_scale(scale)
+    try:
+        notes = end_card(_PORTRAIT).end_card._notes
+        notes.text = "Calm\nthen sleepy"
+        _pump()
+        assert len(notes._lines) == 2 and notes.minimum_height <= notes.height
+    finally:
+        F.set_scale(1.0)
 
 
 def test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar(end_card):
