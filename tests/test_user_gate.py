@@ -23,10 +23,12 @@ from app.ui.settings_screen import SettingsScreen
 from app.ui.startup import resolve_startup_user
 from app.ui.widgets.user_picker import UserPickerForm
 from tests._app import (
+    IDLE,
     frames,
     frames_until,
     popup_titles,
     runner_alive,
+    session_buttons,
     start_connecting,
     start_ticked_by_hand,
 )
@@ -208,7 +210,7 @@ def test_discard_running_session_deletes_partial_row_and_resets_ui(fresh_app):
     assert _session_rows(app) == 0  # orphan removed
     assert app._session.recorder.session_id is None and app._session.recorder._buffer == []
     assert app._session.run is None and not runner_alive(app)
-    assert app._live_screen.controls.stop.disabled and not app._live_screen.controls.start.disabled  # the idle controls
+    assert session_buttons(app) == IDLE
     assert popup_titles() == []  # no end card for a session that is gone
 
 

@@ -17,7 +17,7 @@ With no active user the first-run popup (the user gate) is shown.
   The popup follows its rows' and footer's heights, so a row its layout sizes a frame later (the label list's rows) or one that changes while it is open is shown whole;
   a row widget with no height takes `S.TOUCH` (48 dp), but a layout (one with `minimum_height`) keeps its own, so an empty one stays empty.
   `make_message_popup` is the one message modal, built on it (see **Modals**).
-  Custom widgets: `StyledButton` (rounded, press feedback, MDI icons; `vertical=True` for icon over text, `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow` (`cells=n` centres a short row between empty cells, a grid's last row keeping its button width), `RevealBox`, `BottomNav`.
+  Custom widgets: `StyledButton` (rounded, press feedback, MDI icons; `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow` (`cells=n` centres a short row between empty cells, a grid's last row keeping its button width), `RevealBox`, `BottomNav`.
   A `StyledButton` with `tonal=True` is a tint of its colour with its text in the colour; `text_button(…)` is a view's low-emphasis action, its text alone until pressed.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
   `StyledButton` resolves its text/icon colour by **role**, re-applied on a bg or theme change:
@@ -117,7 +117,8 @@ With no active user the first-run popup (the user gate) is shown.
     the band table's rows and columns, the 14-day chart's margins and label boxes, the saved card's notes field, the Session screen's status line;
     a button whose text changes as well sizes itself to it (`hugs=True`: as wide as its text and icon on one line, at least `S.TOUCH`; the timer length beside Start, "105m", and the saved card's Delete session and OK);
   - a `StyledButton` fits its sides to its text (`_fit_padding`):
-    `S.BTN_PAD` (12 dp) when its text (or icon) fits on one line, narrower down to `S.BTN_PAD_NARROW` (2 dp) when the button is too narrow for it, leaving 2 dp spare;
+    `S.BTN_PAD` (12 dp) when its text (or icon) fits on one line, narrower down to `S.BTN_PAD_NARROW` (2 dp) when the button is too narrow for it, leaving 2 dp spare,
+    and wider when an icon stands beside a centred text, so the two stay together in the middle of a wide button (a row across the screen, `fills_box=True`, keeps its icon at the left, in one column with the rows under it);
     it is measured (`text_width`) once per text, icon, size and weight, and `set_icon` swaps the glyph before `icon` changes, so the sides fit the glyph shown.
     A button whose text wraps (`grows=True`: as tall as its text, at least its `height`) keeps 12 dp sides, since narrower sides only keep a text on one line.
     Fixed 12 dp sides would leave a 40 dp button 16 dp: History's Cal / 14d, the duration presets and a segment's End cue / Feedback would wrap, an icon-only `FoldChevron` would crop its glyph.

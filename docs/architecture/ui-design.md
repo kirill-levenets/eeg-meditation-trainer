@@ -75,6 +75,7 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
 14. Feedback lives in the interface: an inline status, a button's own confirmation (`flash_confirm`) or a toast (`_toast`), not a popup ([feedback](https://developer.apple.com/design/human-interface-guidelines/feedback)).
     *Check:* every message popup (`make_message_popup`, `_info_popup`, `ctx.info`) is a problem the user has to act on.
 15. A confirmation is for an uncommon action that can't be undone, with Cancel; a common one is undone instead ([alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)).
+    Stop is the one common action that keeps its confirmation: undoing it would reopen an ended run, and every ending saves through one path ([session](session.md#persistence)).
     *Check:* every confirmation (`confirm_popup`, `ctx.confirm`, a `choice_popup` that confirms) is for an action with no undo.
 16. No popup at startup but the profile picker, which the app can't be used without (`ProfileGate`);
     a permission or a system setting is asked for at the first use of what needs it, saying why ([onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding), [alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)).

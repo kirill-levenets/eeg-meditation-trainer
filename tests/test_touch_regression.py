@@ -11,6 +11,8 @@ from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.checkbox import CheckBox
 from kivy.uix.textinput import TextInput
 
+from tests._app import KIVY_CLOCK
+
 INTERACTIVE = (ButtonBehavior, CheckBox, TextInput)
 
 
@@ -145,8 +147,10 @@ def test_hidden_session_end_card_leaves_no_invisible_buttons_and_start_stop_take
         screen.end_card.hide()
         _pump()
         assert find_invisible_interactive(screen) == []
-        for btn in (screen.controls.start, screen.controls.stop):
-            btn.disabled = False
+        for show, btn in ((screen.controls.show_idle, screen.controls.start), (screen.controls.show_running, screen.controls.stop)):
+            show()
+            KIVY_CLOCK.advance(1)  # past a double tap on what the button replaced
+            _pump()
             hits = []
             btn.bind(on_release=lambda *_a, b=btn: hits.append(b))
             x, y = btn.to_window(btn.center_x, btn.center_y)

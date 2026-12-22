@@ -14,7 +14,8 @@
    at or above its target, the status (top right)
    lights up as a green badge: "SHAMATHA" for the
    shamatha score, "On target" for another
-   metric; a pause puts it out
+   metric; a pause puts it out and shows
+   "Paused"
 8. Time above threshold (On target in the stats
    row's AVG) and the streak (Streak) count the
    metric that drives the sound (Settings >
@@ -29,6 +30,8 @@
    there. In a program the segments set the
    targets: the threshold is locked until it
    stops
+10. Pause, Stop and Mark show once a session
+   runs; Resume and Stop while it is paused
 
 ## Connection Troubleshooting
 

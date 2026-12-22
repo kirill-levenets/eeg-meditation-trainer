@@ -82,7 +82,9 @@ Markers are saved with the session.
 
 ### Pause / Resume / Stop
 
-- **Pause** stops recording until **Resume**; paused time doesn't count toward the duration.
+The buttons follow the session: before it, **Start** and its length; while it runs, **Pause**, **Stop** and **Mark**; while it is paused, **Resume** and **Stop**.
+
+- **Pause** stops recording until **Resume**; paused time doesn't count toward the duration, and the header reads **Paused**.
 - **Stop** asks **"Stop session?"**: **Stop** saves the session, as the timer's end or a lost signal does; **Cancel** returns to it.
   The session goes on recording while the question is open, so **Cancel** loses nothing.
 

@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The Session screen shows only the buttons the session can use** (#187): before a session, Start and its length; while it runs, Pause, Stop and Mark; while it is paused, Resume and Stop.
+  Before, all five sat in one row, those without a use greyed.
+  One is filled at a time, Start or Stop, and Stop is no longer red: it saves the session, after the same question as before.
+  A paused session says so: the header reads "Paused", and Resume has the play icon.
+- A button's icon stands beside its text in the middle of a wide button (the export's Save), not alone at its left side (#187).
 - **Readable and touchable in every theme and at every text size** (#186):
   - text reaches 4.5:1 contrast on what it is drawn on in all four themes: the muted text, the series' and states' colours (darker on the light themes, so the graph lines are too), the status and link colours, the fields' hints and the graphs' own numbers;
   - every control is at least 48 dp each way, as Android asks: the switches, toggles, presets, sliders, fields, the History row's pencil and bin, the bottom tabs; the Session screen's stats bar is taller, and its graph shorter at the desktop's default window;

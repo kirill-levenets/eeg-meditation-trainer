@@ -17,11 +17,13 @@ from app.session.manager import SessionManager, SessionState
 from app.session.session_run import Phase
 from tests._app import (
     HEADSET,
+    IDLE,
     HeadsetSession,
     calls_of,
     frames,
     popups,
     program_mode,
+    session_buttons,
     start_connecting,
     start_ticked_by_hand,
 )
@@ -94,7 +96,7 @@ def test_stop_after_a_failed_wait_cleans_up_without_offering_to_save(waiting, mo
     waiting.first_data()  # the wait just ended on the writer; the controls still show Stop; nothing was started
     app._controls.stop()
     assert popups() == []  # no "Stop session? It will be saved" for a session that never existed
-    assert not app._live_screen.controls.start.disabled and app._session.run is None
+    assert session_buttons(app) == IDLE and app._session.run is None
 
 
 def test_stop_during_a_running_session_still_asks(fresh_app):
@@ -286,7 +288,7 @@ def test_a_scan_result_for_a_profile_picked_away_ends_the_start(scanning):
     paired.arrive()
     assert app._session.run is None and app._real_stream._device_address is None
     assert app._db.get_user_setting(other, "bt_device_address") is None
-    assert app._live_screen.connect_overlay.opacity == 0 and not app._live_screen.controls.start.disabled
+    assert app._live_screen.connect_overlay.opacity == 0 and session_buttons(app) == IDLE
 
 
 def test_a_wait_tick_that_outlived_its_run_ends_nothing(waiting, monkeypatch):

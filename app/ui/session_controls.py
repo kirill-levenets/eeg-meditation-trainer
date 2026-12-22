@@ -36,6 +36,9 @@ class SessionControls:
     def start(self) -> None:
         """The Start button: the session starts on the mock data or the profile's headset, else its headset is first
         looked for among the paired devices."""
+        if self._session.live():
+            logger.info("Start ignored: a session runs or connects")  # a second finger's on Start, as it lifts
+            return
         uid = self._ctx.user_id()
         if not uid:
             self._shown.update_state("Select a user profile first")
@@ -66,7 +69,7 @@ class SessionControls:
             self._start()
             return
         if mindwaves:
-            self._shown.ready()
+            self._shown.hide_overlay()
             self._headset.ask_to_pick(mindwaves)
         elif devices:
             self._shown.scan_failed("No MindWave found among paired devices.\n"
@@ -100,7 +103,7 @@ class SessionControls:
 
     def retry(self) -> None:
         """The retry screen's Retry: a new Start."""
-        self._shown.ready()
+        self._shown.hide_overlay()
         self.start()
 
     def _undo(self) -> None:

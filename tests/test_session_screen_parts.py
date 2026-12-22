@@ -7,38 +7,10 @@ from kivy.uix.floatlayout import FloatLayout
 
 from app.metrics.series_names import SERIES_NAMES
 from app.ui.diary_screen import DiaryScreen
-from app.ui.hooks import wire
 from app.ui.live_session import LiveSessionScreen
-from app.ui.session_sections.control_bar import ControlBar
 from app.ui.session_sections.end_card import EndCard
 from app.ui.session_sections.live_graphs import LiveGraphs
 from app.ui.theme import THEMES, C
-
-
-def _enabled(bar: ControlBar) -> dict:
-    return {"start": not bar.start.disabled, "duration": not bar.duration.button.disabled,
-            "pause": None if bar.pause.disabled else bar.pause.text, "stop": not bar.stop.disabled,
-            "mark": not bar.mark.disabled}
-
-
-def test_the_controls_take_what_each_state_allows():
-    bar = ControlBar()
-    idle = {"start": True, "duration": True, "pause": None, "stop": False, "mark": False}
-    assert _enabled(bar) == idle
-    bar.show_running()
-    assert _enabled(bar) == {"start": False, "duration": False, "pause": "Pause", "stop": True, "mark": True}
-    bar.show_paused()
-    assert _enabled(bar) == {"start": False, "duration": False, "pause": "Resume", "stop": True, "mark": False}
-    bar.show_idle()
-    assert _enabled(bar) == idle and bar.pause.text == "Pause"
-
-
-def test_each_control_reports_its_tap():
-    bar, tapped = ControlBar(), []
-    wire(bar, **{hook: (lambda h=hook: tapped.append(h)) for hook in ("on_start", "on_pause", "on_stop", "on_mark")})
-    for button in (bar.start, bar.pause, bar.stop, bar.mark):
-        button.dispatch("on_release")
-    assert tapped == ["on_start", "on_pause", "on_stop", "on_mark"]
 
 
 def test_one_view_at_a_time_and_only_its_graphs_draw():

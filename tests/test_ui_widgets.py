@@ -679,9 +679,9 @@ class TestStyledButtonThemeText(unittest.TestCase):
 
 
 class TestStyledButtonIcon(unittest.TestCase):
-    """An icon shows beside the text, above it on a vertical button, or alone on a button with no text."""
+    """An icon shows beside the text, or alone on a button with no text."""
 
-    def test_the_icon_is_beside_above_or_instead_of_the_text(self):
+    def test_the_icon_is_beside_or_instead_of_the_text(self):
         from kivy.metrics import dp
 
         from app.ui.theme import ICONS_AVAILABLE, Icons
@@ -689,14 +689,55 @@ class TestStyledButtonIcon(unittest.TestCase):
         if not ICONS_AVAILABLE:
             self.skipTest("no icon font")
         beside = StyledButton(text="Save", icon=Icons.CHECK)
-        above = StyledButton(text="Stop", icon=Icons.STOP, vertical=True)
         alone = StyledButton(text="", icon=Icons.PENCIL)
         self.assertEqual(beside.children[::-1], [beside._icon_label, beside._label])
         self.assertEqual((beside._icon_label.size_hint_x, beside._icon_label.width), (None, dp(26)))
-        self.assertEqual(above.children[::-1], [above._icon_label, above._label])
-        self.assertEqual((above._icon_label.size_hint_y, above._label.size_hint_y), (0.6, 0.4))
         self.assertEqual(alone.children, [alone._icon_label])
-        self.assertEqual([b._icon_label.text for b in (beside, above, alone)], [Icons.CHECK, Icons.STOP, Icons.PENCIL])
+        self.assertEqual([b._icon_label.text for b in (beside, alone)], [Icons.CHECK, Icons.PENCIL])
+
+    def test_the_icon_and_the_text_stay_together_in_the_middle_of_a_wide_button(self):
+        from kivy.metrics import dp
+
+        from app.ui.theme import ICONS_AVAILABLE, Icons, text_width
+        from app.ui.widgets.styled_button import StyledButton
+        if not ICONS_AVAILABLE:
+            self.skipTest("no icon font")
+        button = StyledButton(text="Start", icon=Icons.PLAY, size_hint=(None, None), width=dp(400))
+        for text in ("Start", "Resume"):  # a new text is centred again
+            button.text = text
+            button.do_layout()
+            word = text_width(text, button.font_size, True)
+            word_left = button._label.center_x - word / 2
+            self.assertLess(word_left - button._icon_label.right, dp(8))
+            self.assertAlmostEqual(button._icon_label.x - button.x, button.right - (word_left + word), delta=dp(4))
+
+    def test_a_text_that_cannot_be_measured_or_is_not_there_widens_no_side(self):
+        """A markup's tags are not its letters, and an icon alone has no text to stand beside."""
+        from kivy.metrics import dp
+
+        from app.ui.theme import ICONS_AVAILABLE, Icons, S
+        from app.ui.widgets.styled_button import StyledButton
+        if not ICONS_AVAILABLE:
+            self.skipTest("no icon font")
+        marked = StyledButton(text="Save", icon=Icons.CHECK, size_hint=(None, None), width=dp(400))
+        marked._label.markup = True
+        marked.text = "[b]Save[/b]"
+        alone = StyledButton(icon=Icons.PENCIL, size_hint=(None, None), width=dp(400))
+        self.assertEqual([marked.padding[0], alone.padding[0]], [S.BTN_PAD, S.BTN_PAD])
+
+    def test_a_rows_icon_stays_at_its_left_side(self):
+        """A fold's heading across the screen, whose arrows make one column down the page, and a left-aligned row."""
+        from kivy.metrics import dp
+
+        from app.ui.theme import ICONS_AVAILABLE, Icons, S
+        from app.ui.widgets.styled_button import StyledButton
+        if not ICONS_AVAILABLE:
+            self.skipTest("no icon font")
+        for kind in ({"fills_box": True}, {"halign": "left"}):
+            for text in ("Audio", "Help & Troubleshooting"):
+                row = StyledButton(text=text, icon=Icons.CHEVRON_RIGHT, size_hint=(None, None), width=dp(400), **kind)
+                row.do_layout()
+                self.assertEqual(row._icon_label.x - row.x, S.BTN_PAD, (kind, text))
 
 
 class TestStyledButtonPressRing(unittest.TestCase):

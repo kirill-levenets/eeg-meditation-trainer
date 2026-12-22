@@ -62,6 +62,8 @@ def _session_states(screen):
         yield f" {state}", lambda state=state: header.update_state(state)
     yield " in shamatha", lambda: header.set_shamatha(True)
     yield " a 105 min timer", lambda: screen.controls.duration.refresh(True, 105)
+    yield " running", screen.controls.show_running
+    yield " paused", lambda: (screen.controls.show_paused(), header.set_shamatha(False), header.update_state("Paused"))
     yield " a filled stats bar", lambda: (screen.graphs.metrics.set_series_name("custom_formula", "Alpha calm, evening"),
                                           screen.set_training_series("custom_formula"), screen.stats.update(WIDE_SCORE))
     yield " its AVG side", lambda: screen.stats.set_mode("aggregate")

@@ -8,7 +8,16 @@ import pytest
 import app.session.running_session as rs
 from app.config import APP
 from app.session.manager import SessionState
-from tests._app import frames, frames_until, popups, runner_alive, start_connecting
+from tests._app import (
+    IDLE,
+    PAUSED,
+    frames,
+    frames_until,
+    popups,
+    runner_alive,
+    session_buttons,
+    start_connecting,
+)
 
 _INTERVAL = 0.05
 _JOIN = 0.5  # the time a command waits for the runner to take it (1 s in the app): a stuck runner's tests wait it out
@@ -69,8 +78,8 @@ def test_a_line_shown_or_hidden_mid_session_reaches_the_session_on_the_runner(ru
 def test_a_paused_session_records_nothing_until_it_resumes(running):
     app = running
     app._controls.toggle_pause()
-    frames_until(lambda: app._live_screen.controls.pause.text == "Resume", 2.0)  # its Paused event reached the screen
-    assert app._live_screen.controls.pause.text == "Resume" and app._session.manager.state == SessionState.PAUSED
+    frames_until(lambda: session_buttons(app) == PAUSED, 2.0)  # its Paused event reached the screen
+    assert session_buttons(app) == PAUSED and app._session.manager.state == SessionState.PAUSED
     recorded = len(app._shown.mirror.metrics)
     time.sleep(6 * _INTERVAL)
     assert len(app._shown.mirror.metrics) == recorded
@@ -99,7 +108,7 @@ def test_the_runner_ends_with_its_run_and_a_late_command_does_nothing(running):
     assert app._session.run is None and not runner_alive(app) and run.phase.name == "ENDED"
     app._controls.toggle_pause()  # a tap that came after the end
     frames()
-    assert app._session.manager.state == SessionState.IDLE and app._live_screen.controls.pause.text == "Pause"
+    assert app._session.manager.state == SessionState.IDLE and session_buttons(app) == IDLE
 
 
 def test_one_failing_tick_does_not_end_the_runner(running, monkeypatch):

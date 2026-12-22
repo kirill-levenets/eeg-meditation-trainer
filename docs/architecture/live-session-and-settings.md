@@ -10,7 +10,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a tap puts it away (it covers the graph's corner buttons), and the next warning or the next start decides again;
   `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill, and the profile's badge; as tall as the badge, the headset's name or the tallest state name at the state's width (`_fit_height`), so a state change mid-session never moves the page),
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or Raw EEG, the waveform, the band power and its legend, behind their switch, inline, no separate screen; the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
-  `stats` (`StatsStrip`), `controls` (`ControlBar`: Start with `duration`, the `DurationPicker` beside it, Pause, Stop, Mark; `show_running` / `show_paused` / `show_idle`, and a hook per tap),
+  `stats` (`StatsStrip`), `controls` (`ControlBar`, a hook per tap; `duration`, its `DurationPicker`),
   `end_card` (`EndCard`, the session-end card with quick notes) and `connect_overlay` (`ConnectOverlay`: the `LoadingOverlay` with Cancel, and Retry once the connection failed).
   The screen keeps what spans them: the training mark (`set_training_series`: legend and stats strip), the start time (header and graph) and `clear_readout`.
   The header's headset label (`HeadsetLabel`) draws a marker before the name, in the label's left padding, the name left-aligned after it: a grey ring not connected, an amber ring connecting, a green dot connected, a red dot recording.
@@ -24,7 +24,14 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Delete and OK under both.
   The title follows the arrangement by the same rule, `_in_two_columns`, applied to its own width, which spans the card's inside (`_fit_title`, so it can't depend on which of the two width changes Kivy dispatches first):
   `Session saved · <session_title>` on one line over two columns, the name on a line of its own under `Session saved` over one, either cut with an ellipsis to its line (`_cut_to_width`), never wrapped further.
-  Bottom-bar action buttons (Start/Pause/Stop/Mark) put the icon over the text (`StyledButton(vertical=True)`).
+  `ControlBar` holds only the buttons the session's state takes, attached or not, never greyed: `show_idle` Start and the duration, `show_running` Pause, Stop and Mark, `show_paused` Resume and Stop.
+  The running ones come with the session (`Connected`): while a Start scans or connects, the idle ones stay behind the connecting card, which takes every tap.
+  `SessionControls.start` ignores a Start while a session runs or connects; during the scan a second one takes the first one's place.
+  One is filled in each state, Start or Stop; Stop isn't red, since it saves the session and red is for what destroys.
+  The buttons take each other's places, so a tap that began before they changed, or within a double tap's time after (`DOUBLE_TAP_S`), presses none of the new ones:
+  the second tap of a double tap on Start would pause the session it started, or ask to stop it;
+  and the page's ScrollView hands a quick tap down only as the finger lifts, so one on Pause as the timer ends the session would press Start, through the end card.
+  A button that left the bar under a held finger reports nothing either (`_report`).
   Adaptive landscape layout: `_graph_height` gives the graph what the page leaves it under the stats and the controls when that is at least `dp(320)` (the desktop's default 800x600 window leaves at least 320 at every text size), else the viewport's height, the page scrolling (never under `dp(240)`).
   The bottom bar lives inside the body ScrollView.
 - **The Session screen shows one profile's session.**
@@ -50,7 +57,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **The on-target sign** (issue #13, #186): while the metric the session is scored on holds at/above the tick's target (`scoring.on_target`, as the time above and the streaks count it; debounced over 3 ticks each way, `shamatha_transition`) the header status label becomes a bold sign on a green `C.SHAMATHA` rounded pill:
   `SHAMATHA` when that metric is the shamatha score, else "On target" (`header.set_scored`, from each tick's `score_key`), since SHAMATHA would name a state the session didn't measure;
   otherwise it shows the classified state.
-  A pause puts it out (the run's debounce state too), so a resume lights it only after its 3 ticks;
+  A pause puts it out (the run's debounce state too) and the status reads "Paused", so a resume shows the last tick's state ("Running" before the first) and lights the sign only after its 3 ticks;
   a tick scored on another metric than the last (a program's next segment, `SessionRun.sign_key`) starts the crossing anew, and an unlock names the sign for the metric its locked ticks were scored on.
   The pill is a `Color`+`RoundedRectangle` in the header's `_state_label.canvas.before` sized to the text (`_position_shamatha_chip`, bound to the label's `texture_size`).
   `header.set_shamatha(active)` toggles its alpha and the text/`readable_fg(C.SHAMATHA)` colour; `update_state` records `_last_state` but skips restyling while the chip is active, so the tick stream can't overwrite it.

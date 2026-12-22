@@ -56,6 +56,7 @@ class ShownSession:
             case Ticked():
                 self._show_tick(event)
             case Connected():
+                screen.controls.show_running()
                 screen.header.update_state("Running")
                 screen.header.set_recording(True)
                 screen.set_start_time(self._session.manager.started_at)
@@ -64,9 +65,12 @@ class ShownSession:
                 screen.controls.show_paused()
                 screen.header.set_recording(False)
                 screen.header.set_shamatha(False)
+                screen.header.update_state("Paused")
             case Resumed():
                 screen.controls.show_running()
                 screen.header.set_recording(True)
+                # Until the next tick's; before the first, no state was measured.
+                screen.header.update_state(self.mirror.last_state if self.mirror.last_metrics else "Running")
             case SegmentStarted(key=key, line_name=line_name):
                 if line_name is not None:  # a custom segment's line: labelled and shown
                     screen.graphs.metrics.set_series_name(key, line_name)
@@ -121,25 +125,17 @@ class ShownSession:
     def scanning(self) -> None:
         """A Start looks for the profile's headset among the paired devices."""
         self._live_screen.connect_overlay.show("Scanning for MindWave...")
-        self._live_screen.controls.show_running()
 
     def found(self, name: str) -> None:
         self._live_screen.connect_overlay.update(f"Found {name}\nConnecting...")
 
     def scan_failed(self, message: str) -> None:
-        """A Start's scan found no headset to start on: the controls idle, and Retry offered with `message`."""
-        self._live_screen.controls.show_idle()
+        """A Start's scan found no headset to start on: Retry offered with `message`."""
         self._live_screen.connect_overlay.show_retry(message)
 
-    def ready(self) -> None:
-        """The idle controls, no overlay: before a Retry's new Start, or while Settings › Device asks which headset."""
-        self._live_screen.controls.show_idle()
-        self._live_screen.connect_overlay.hide()
-
     def starting(self) -> None:
-        """A session's setup: the running controls, no training mark until a program's first segment."""
+        """A session's setup: no training mark until a program's first segment."""
         self._live_screen.set_training_series(None)
-        self._live_screen.controls.show_running()
 
     def show_threshold(self, value: float) -> None:
         """The threshold in force, drawn until the ticks step the line."""

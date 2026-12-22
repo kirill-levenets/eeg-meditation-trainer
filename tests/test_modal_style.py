@@ -415,20 +415,13 @@ def test_the_app_selected_states_are_readable(theme, screens):
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
-def test_starts_timer_part_is_a_tint_of_starts_colour_and_greys_with_it(theme, screens):
-    """The timer length or "P" beside Start: a dropdown tinted with Start's colour, so Start stays the bar's one fill;
-    disabled, both grey alike."""
+def test_starts_timer_part_is_a_tint_of_starts_colour(theme, screens):
+    """The timer length or "P" beside Start: a dropdown tinted with Start's colour, so Start stays the bar's one fill."""
     C.set_theme(theme)
     live = screens(LiveSessionScreen)
     pill, start = live.controls.duration.button, live.controls.start
-    try:
-        with on_window(live):  # as the app shows it: a theme change reaches a screen as it is attached
-            assert pill.tonal and list(pill.bg_color)[:3] == pytest.approx(list(start.bg_color)[:3])
-            pill.disabled = start.disabled = True
-            _pump()
-            assert list(pill._label.color) == pytest.approx(list(start._label.color))
-    finally:
-        pill.disabled = start.disabled = False
+    with on_window(live):  # as the app shows it: a theme change reaches a screen as it is attached
+        assert pill.tonal and list(pill.bg_color)[:3] == pytest.approx(list(start.bg_color)[:3])
 
 
 @pytest.mark.parametrize("theme", list(THEMES))

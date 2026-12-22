@@ -12,7 +12,11 @@ from app.config import APP
 from app.eeg import bt_links
 from app.session.session_run import Phase
 from app.ui.headset import Headset
-from tests._app import popups
+from tests._app import (
+    IDLE,
+    popups,
+    session_buttons,
+)
 from tests._context import stub_context
 from tests._headset import fake_paired
 
@@ -317,7 +321,8 @@ def test_start_with_several_mindwaves_asks_which_in_settings(app, paired):
     paired.arrive()
     assert not _connecting(app) and app._sm.current == "settings"
     assert app._settings_screen.device._device_picker_banner.text.startswith("Found 2 MindWave devices.")
-    assert not app._live_screen.controls.start.disabled  # the idle controls: Start can be pressed again
+    # Start can be pressed again: its idle controls, the scan's card gone.
+    assert session_buttons(app) == IDLE and app._live_screen.connect_overlay.opacity == 0
 
 
 @pytest.mark.parametrize("answer", ["pick", "another profile", "Mock Data"])
@@ -381,7 +386,7 @@ def test_start_with_no_mindwave_paired_says_why(app, paired, monkeypatch, device
     paired.arrive()
     assert not _connecting(app)
     assert app._live_screen.connect_overlay._status.text.startswith(message)
-    assert app._live_screen.connect_overlay.retry_btn.parent is not None and not app._live_screen.controls.start.disabled
+    assert app._live_screen.connect_overlay.retry_btn.parent is not None and session_buttons(app) == IDLE
 
 
 # ---- Settings → Device ----

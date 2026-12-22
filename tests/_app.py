@@ -26,6 +26,7 @@ from app.eeg import bt_links
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.storage.database import DatabaseManager
 from app.ui.line_colours import LINE_COLOURS
+from app.ui.session_sections import control_bar
 from app.ui.theme import C, F
 
 
@@ -75,9 +76,11 @@ class KivyClock:
         self._ahead = 0.0  # how far tests moved the Clock past real time
         self._held: float | None = None  # the Clock's time while `held`
         Clock.time = self.time
-        # They read Python's clock: a touch's times, a double or triple tap's, a flick's speed, a press's least show.
-        for module in (motionevent, doubletap, tripletap, kinetic, scroll_effect, button_behavior):
+        # They read Python's clock: a touch's times, a double or triple tap's, a flick's speed, a press's least show, the
+        # control bar's last change.
+        for module in (motionevent, doubletap, tripletap, kinetic, scroll_effect, button_behavior, control_bar):
             module.time = self.time
+        control_bar.monotonic = self.time
 
     def time(self) -> float:
         return self._real() + self._ahead if self._held is None else self._held
@@ -139,6 +142,16 @@ def on_window(*widgets) -> Iterator[None]:
 
 def tap(parent, label: str) -> None:
     next(w for w in parent.walk() if getattr(w, "text", None) == label).dispatch("on_release")
+
+
+IDLE, RUNNING, PAUSED = ["Start", "duration"], ["Pause", "Stop", "Mark"], ["Resume", "Stop"]
+
+
+def session_buttons(app) -> list[str]:
+    """What the Session screen's control bar holds, left to right (IDLE, RUNNING or PAUSED); the duration picker's button
+    shows the length, so it goes by "duration"."""
+    bar = app._live_screen.controls
+    return ["duration" if button is bar.duration.button else button.text for button in reversed(bar.children)]
 
 
 def tap_profile(app, name: str) -> None:

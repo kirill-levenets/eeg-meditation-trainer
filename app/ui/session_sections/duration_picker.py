@@ -35,9 +35,9 @@ class DurationPicker:
     on_preset = Hook()  # a duration preset picked: minutes, or None for no timer
 
     def __init__(self) -> None:
-        # A dropdown on Start's colour, tinted: Start stays the bar's one strong fill. The bar's width is fixed.
+        # A dropdown on Start's colour, tinted: Start stays the bar's one strong fill.
         self.button = StyledButton(text="\u221e", icon=Icons.MENU_DOWN, bg_color=C.ACCENT, text_color=C.ACCENT,
-                                   tonal=True, font_size=F.capped(F.SMALL), hugs=True, padding=[S.GAP_SM, 0])
+                                   tonal=True, hugs=True)
         self.button.bind(on_release=self._open_popup)
         self._timer_enabled = False
         self._timer_minutes = 0

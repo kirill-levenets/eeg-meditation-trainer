@@ -81,7 +81,7 @@ class HeadsetLabel(ThemedLabel):
 # Every state the status label names, by the colour role it shows in; SHAMATHA and On target are the on-target sign's.
 _STATE_ROLES = {"Stable Focus": "STATE_FOCUS", "Subtle Distraction": "STATE_SUBTLE",
                 "Gross Distraction": "STATE_DISTRACTED", "Sinking": "STATE_SINKING", "Neutral": "STATE_NEUTRAL",
-                "IDLE": "TEXT_SECONDARY"}
+                "IDLE": "TEXT_SECONDARY", "Paused": "TEXT"}
 _STATE_TEXTS = (*_STATE_ROLES, "SHAMATHA", "On target")
 
 

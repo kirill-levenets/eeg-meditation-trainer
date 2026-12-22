@@ -14,11 +14,13 @@ from app.ui.live_session import LiveSessionScreen
 from app.ui.session_controls import SessionControls
 from app.ui.shown_session import ShownSession
 from tests._app import (
+    IDLE,
     FedSession,
     HeadsetSession,
     calls_of,
     frames,
     reload_with,
+    session_buttons,
     start_ticked_by_hand,
     tick_metrics,
 )
@@ -101,17 +103,25 @@ def test_the_session_screens_buttons_reach_its_controls(fresh_app, monkeypatch):
     for name in ("start", "toggle_pause", "stop", "mark", "cancel", "retry"):
         monkeypatch.setattr(app._controls, name, lambda *_a, name=name: pressed.append(name))
     bar, overlay = screen.controls, screen.connect_overlay
-    for button in (bar.start, bar.pause, bar.stop, bar.mark, overlay.cancel_btn, overlay.retry_btn):
+    for button in (bar.start, overlay.cancel_btn, overlay.retry_btn):
         button.dispatch("on_release")
-    assert pressed == ["start", "toggle_pause", "stop", "mark", "cancel", "retry"]
+    bar.show_running()
+    for button in (bar.pause, bar.stop, bar.mark):
+        button.dispatch("on_release")
+    bar.show_paused()
+    bar.resume.dispatch("on_release")
+    bar.show_idle()  # as the next test expects the shared app's
+    assert pressed == ["start", "cancel", "retry", "toggle_pause", "stop", "mark", "toggle_pause"]
 
 
 def test_retry_leaves_the_retry_screen_and_starts_again(fresh_app, monkeypatch):
     app, starts = fresh_app, []
+    app._live_screen.connect_overlay.show()
     app._live_screen.connect_overlay.show_retry("Connection to MWM2 failed.")
+    assert app._live_screen.connect_overlay.opacity == 1
     monkeypatch.setattr(app._controls, "start", lambda: starts.append(True))
     app._controls.retry()
-    assert starts == [True] and app._live_screen.connect_overlay.opacity == 0 and not app._live_screen.controls.start.disabled
+    assert starts == [True] and app._live_screen.connect_overlay.opacity == 0 and session_buttons(app) == IDLE
 
 
 def test_the_shamatha_pill_lights_after_three_ticks_above_the_threshold(fresh_app, monkeypatch):

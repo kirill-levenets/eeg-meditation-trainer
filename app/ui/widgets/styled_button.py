@@ -62,7 +62,6 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
             kwargs.setdefault("height", S.TOUCH)
         kwargs.setdefault("bg_color", C.PRIMARY)
         kwargs.setdefault("font_size", F.BODY)
-        vertical = kwargs.pop("vertical", False)
         padding = kwargs.pop("padding", None)  # fixed sides; by default they fit the text (_fit_padding)
         self._halign = kwargs.pop("halign", "center")
         self._icon_slot = kwargs.pop("icon_slot", False)  # the icon's room kept without one: a glyph that comes and goes
@@ -74,11 +73,9 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         self._auto_text = True
         super().__init__(**kwargs)
         self._apply_role_text()
-        self.orientation = "vertical" if vertical else "horizontal"
-        self.padding = padding if padding is not None else ([dp(2), dp(2)] if vertical else [S.BTN_PAD, 0])
-        self._fits_padding = padding is None and not vertical and not self._grows  # a wrapping text needs no narrower sides
+        self.padding = padding if padding is not None else [S.BTN_PAD, 0]
+        self._fits_padding = padding is None and not self._grows  # a wrapping text needs no narrower sides
         self._fit_measure: tuple = ((), 0.0)  # (what was measured, its one-line width)
-        self._vertical = vertical
         self._build_children()
 
         self._confirming = False
@@ -111,8 +108,8 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         C.add_listener(self._repaint)
 
     def _build_children(self) -> None:
-        """The text label, with the icon beside it, above it (vertical) or instead of it (no text)."""
-        self._label = Label(text=self.text, color=self.text_color, font_size=self._text_font(), bold=self.bold,
+        """The text label, with the icon beside it or instead of it (no text)."""
+        self._label = Label(text=self.text, color=self.text_color, font_size=self.font_size, bold=self.bold,
                             halign=self._halign, valign="middle")
         if self._grows:
             self._least_height = self.height
@@ -124,9 +121,6 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         if (self.icon or (self._icon_slot and self.text)) and ICONS_AVAILABLE:
             if not self.text:
                 self._icon_extra, layout = dp(6), {"centred": True}
-            elif self._vertical:  # icon on top, text under it: the mobile tab-bar convention
-                self._icon_extra, layout = dp(2), {"centred": True, "size_hint_y": 0.6}
-                self._label.size_hint_y = 0.4
             else:
                 self._icon_extra, layout = dp(4), {"centred": False, "size_hint_x": None, "width": dp(26)}
             self._icon_label = self._make_icon_label(**layout)
@@ -146,21 +140,21 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
             text_fills_box(label)
         return label
 
-    def _text_font(self) -> float:
-        # Under its icon in a bar of fixed width (the session's controls); a plain Label takes a plain size.
-        return float(F.capped(F.TINY)) if self._vertical and self.icon else self.font_size
-
     def _follow_font_size(self, *_args) -> None:
         """The text and icon take the button's font, as a text size change re-applies it."""
-        self._label.font_size = self._text_font()
+        self._label.font_size = self.font_size
         if self._icon_label is not None:
             self._icon_label.font_size = self.font_size + self._icon_extra
         if self._fits_padding:
             self._fit_padding()
 
+    def _measures_text(self) -> bool:
+        """Whether a text is shown whose width can be read (a markup's tags would count as letters)."""
+        return self._label.parent is not None and bool(self._label.text) and not self._label.markup
+
     def _one_line_width(self) -> float:
         """The width the text (and icon) take on one line, measured once per text, icon and size."""
-        text_shown = self._label.parent is not None and bool(self._label.text) and not self._label.markup
+        text_shown = self._measures_text()
         key = (self._label.text, self.icon, self._label.font_size, self.bold, text_shown, self.spacing)
         if key != self._fit_measure[0]:
             width = 0.0
@@ -175,9 +169,12 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         return self._fit_measure[1]
 
     def _fit_padding(self, *_args) -> None:
-        """BTN_PAD sides, narrower (to BTN_PAD_NARROW) on a button too narrow for its text on one line."""
+        """BTN_PAD sides, narrower (to BTN_PAD_NARROW) on a button too narrow for its text on one line, wider on one with an
+        icon beside a centred text, so the two stay together in the middle; a row across the screen keeps its icon left."""
         side = (self.width - self._one_line_width()) / 2 - _SPARE
-        self.padding = [max(S.BTN_PAD_NARROW, min(S.BTN_PAD, side)), 0]
+        paired = (self._icon_label is not None and self._measures_text() and self._halign == "center"
+                  and not self.fills_box)
+        self.padding = [max(S.BTN_PAD_NARROW, side if paired else min(S.BTN_PAD, side)), 0]
 
     def natural_width(self) -> float:
         """The width that holds its text (and icon) on one line with its full sides (its own, when it was given them)."""
