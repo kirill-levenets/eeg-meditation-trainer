@@ -84,7 +84,7 @@ def test_combine_makes_one_row_of_the_sessions_and_leaves_select_mode(three, mon
     assert not screen.session_list.select_mode and toasts == ["2 sessions combined into a set"]
     assert _shown(three) == [second, ("set", set_id)]  # the set at its first session's start, below the second
     assert screen._date_label.text == "All sessions (3 sessions)"
-    assert _item(three, ("set", set_id))["name"].endswith(" - 2 sessions")
+    assert _item(three, ("set", set_id))["stats"].startswith("2 sessions · ") and not _item(three, ("set", set_id))["name"]
 
 
 def test_combine_needs_two_sessions_and_not_just_one_sets(three):
@@ -118,7 +118,7 @@ def test_a_set_is_renamed_on_its_page_and_in_history(three):
     detail._save_name()
     frames()
     assert three._db.sets.names(three._current_user_id) == {set_id: "Evening"}
-    assert _item(three, ("set", set_id))["name"].endswith(" - Evening")
+    assert _item(three, ("set", set_id))["name"] == "Evening"
     assert detail._title.text.endswith(" - Evening") and detail._rename.parent is None
 
 

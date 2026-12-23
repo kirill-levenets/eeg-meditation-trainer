@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 import tempfile
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -47,8 +48,8 @@ def app(fresh_app, monkeypatch):
     `workers` until the test runs it."""
     a = fresh_app
     workers = []
-    monkeypatch.setattr(session_detail_flow.threading, "Thread",
-                        lambda target, args=(), **k: MagicMock(start=lambda: workers.append(lambda: target(*args))))
+    monkeypatch.setattr(session_detail_flow, "threading", SimpleNamespace(  # the flow's alone: a History row reads its curve
+        Thread=lambda target, args=(), **k: SimpleNamespace(start=lambda: workers.append(lambda: target(*args)))))
     uid = a._current_user_id
     a.sessions = {"A": _session(a._db, uid, 40, "Morning sit", 100.0),
                   "B": _session(a._db, uid, 60, "Evening sit", 300.0, formula_name="Drowsy")}

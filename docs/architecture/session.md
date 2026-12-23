@@ -50,7 +50,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   One runner per run means each tick is processed once: two writers processed every tick twice (the timer at double speed, `add_metric`'s fixed 0.5 s per call inflating time above threshold, every metric row saved twice).
   UI work goes through `Clock.schedule_once`, which queues while the app is paused and drains on resume; the per-tick graph and stats update is skipped while paused (`RunningSession.ui_paused`) instead ([below](#screen-lock-and-android)).
 - Session names are generated as `"YYYY-MM-DD HH:MM - DeviceName"` (`RunningSession.session_name`: `start_stamp` of `SessionManager.started_at`, then the config's device: the headset's name at Start, or `Mock`); older sessions carry `"HH:MM - DeviceName"`.
-  Neither is shown raw: `app/ui/session_labels.py` (#49) composes what a session is called on screen, for History's rows, the session detail and the end card.
+  Neither is shown raw: `app/ui/session_labels.py` (#49) composes what a session is called on screen, for the session detail, the end card and a set's sessions; [History's rows](history.md#session-list) have texts of their own there (`row_title`, `row_facts`, `row_number`, `given_name`).
   `start_stamp` is the one `YYYY-MM-DD HH:MM` format: the default name is written with it and the title recognises it.
   `session_title` is `"YYYY-MM-DD HH:MM - <label>"`, the date and time parsed from `date_time` (never sliced); an unnamed session gets just the date and time.
   `session_label` is the name without the session's **own** start time (`start_stamp(date_time)` + `" - "`, or `HH:MM - ` in older names, both made with the row's `date_time`), which is what the rename editor edits:

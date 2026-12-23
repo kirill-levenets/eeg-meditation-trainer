@@ -199,6 +199,13 @@ In a long list, round arrow buttons at the
 bottom jump to its top or its end; Settings
 has them too.
 
+A session's row shows its day and time, how
+long it was, its longest streak, a small curve
+of its score over the threshold and its average.
+A program shows the share of the time on target
+instead ("35%"): its segments can use different
+metrics.
+
 Labels group sessions (Morning, After coffee,
 ...): a session can carry several. Label,
 beside Select above the list, opens the label

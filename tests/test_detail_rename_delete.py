@@ -43,9 +43,9 @@ def test_a_rename_reaches_the_title_history_and_the_database(opened):
     detail = opened._diary_screen
     _rename(detail, "  Evening sit ")
     assert detail._title.text.endswith(" - Evening sit") and detail._rename.parent is None
-    assert _row(opened, opened.sid)["name"] == detail._title.text
+    assert _row(opened, opened.sid)["name"] == "Evening sit"
     assert opened._db.get_session(opened.sid)["session_name"] == "Evening sit"
-    assert _row(opened, opened.other)["name"].endswith(" - before it")
+    assert _row(opened, opened.other)["name"] == "before it"
     _pencil(detail).dispatch("on_release")
     assert detail._rename.input.text == "Evening sit"  # the editor opens on the new name
 

@@ -96,7 +96,7 @@ Read it before changing that subsystem.
   · `app/ui/live_session.py` (its parts in `session_sections/`: header, live graphs, stats strip, control bar with the duration picker, end card, connection overlay),
   `shown_session.py` `ShownSession` (the session the screen shows, the screen's part of every session event),
   `settings_screen.py` (its folds, each a section in `settings_sections/`), `device_labels.py` → [live-session-and-settings](docs/architecture/live-session-and-settings.md);
-  `history_screen.py` (its parts in `history_sections/`: charts, chart area, session list), `period_totals.py`, `history_flow.py` `HistoryFlow` (what the app does with History's rows), `labels_flow.py` `LabelsFlow` (the label filter and list), `sets_flow.py` `SetsFlow` (sets) → [history](docs/architecture/history.md);
+  `history_screen.py` (its parts in `history_sections/`), `period_totals.py`, `history_flow.py` `HistoryFlow` (what is done with its rows), `row_curves.py` `RowCurves` (reads the rows' curves), `labels_flow.py` `LabelsFlow` (label filter, list), `sets_flow.py` `SetsFlow` (sets) → [history](docs/architecture/history.md);
   `diary_screen.py` (session detail; its parts in `detail_sections/`), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it) → [session-detail](docs/architecture/session-detail.md);
   `session_labels.py` → [session](docs/architecture/session.md)
 - `app/crash_handler.py`, `app/logger.py`, `app/android_jni.py`, `app/ui/kivy_providers.py` (the Kivy providers the app picks itself),

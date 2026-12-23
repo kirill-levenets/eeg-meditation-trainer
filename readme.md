@@ -71,7 +71,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   History filters its list, chart and totals by any of several labels (or sessions with none), and a label is renamed or deleted from the one label list.
   A totals table under the chart sums the day, week and month around today or the tapped day, and all time: total time, time on target and best streak.
   A chevron folds the chart and the totals away so the list gets the screen.
-  Each session row shows its date and start time, the metric it was scored on with its average, the duration, the longest streak and the first line of its notes.
+  Each session row shows its date and start time, the duration, the longest streak, a small curve of its score over the threshold with its average (a program's share of the time on target), and the first line of its notes.
   Select mode exports or deletes several sessions at once.
 - **Session sets** — Select mode's Combine N puts several sessions on one History row, which filters, exports, labels and deletes as its sessions;
   its detail shows their totals, one graph of them end to end with a dashed line at each join, a what-if slider per session and the sessions themselves, each opened or taken out of the set from there.

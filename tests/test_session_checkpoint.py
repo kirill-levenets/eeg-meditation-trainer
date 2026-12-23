@@ -5,7 +5,7 @@ import sqlite3
 import tempfile
 import threading
 import time
-from unittest.mock import MagicMock
+from types import SimpleNamespace
 
 import pytest
 
@@ -214,7 +214,7 @@ def test_a_failing_checkpoint_on_leave_still_saves_the_settings(fresh_app, monke
 def _backup_inline(monkeypatch, *, after=lambda cb, *a, **k: None) -> None:
     """From here the backup's worker runs in the call (as would any thread started meanwhile); what it queues for the
     main thread goes to `after`."""
-    monkeypatch.setattr(bf.threading, "Thread", lambda target, **k: MagicMock(start=target))
+    monkeypatch.setattr(bf, "threading", SimpleNamespace(Thread=lambda target, **k: SimpleNamespace(start=target)))
     monkeypatch.setattr(bf.Clock, "schedule_once", after)
 
 

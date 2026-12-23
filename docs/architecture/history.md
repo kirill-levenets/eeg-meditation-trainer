@@ -114,7 +114,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The screen keeps them (`_set_names`) and builds the list's rows with `session_set.list_entries(shown, all, names)`: each shown session in no set, and once each set any shown session is in, with all its members (`SessionSet`, Kivy-free, `app/session/session_set.py`), newest first, a set at its first member's start.
   So the label filter and the day filter show a set when any of its sessions passes them, with every session it holds; the charts and totals take `_sessions` as before, each session once.
   The heading's count is of the sessions its rows stand for (`_show_count`), a set's all, as the set's row and Select all count them.
-  A set's row is its first start and its name ("N sessions" while it has none, derived, never stored), and the stats line its sessions add up to (`session_labels.set_stats_line`: their metric, Mixed when they differ, their average by length, the total length, the longest streak within one session), its labels line their labels.
+  A set's row is its first start, the name given to it, and the row its sessions add up to: how many they are, their metric unless it is Shamatha, Mixed when they differ, their average by length, the total length, the longest streak within one session, their curve end to end, their labels.
   In select mode a set's row stands for its sessions: the selection holds session ids, a tap toggles all of them (`SessionList.toggle`), its checkbox is ticked while all are, and Export N, Label N and Delete N act on them.
   **Combine N** (`combine_selected`, `on_combine_sessions`) needs two sessions or more that are not just one set's (`_combinable`).
   A set is renamed and deleted in its [detail](session-detail.md#set-detail); its delete asks Cancel, Ungroup or Delete N (`confirm_delete_set`, `popups.choice_popup`, which decides once as `confirm_popup` does, built on it), Delete N going through the one delete path.
@@ -128,8 +128,10 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Session list
 
 - **The History list is a RecycleView** (#42):
-  `SessionList`'s `_SessionRecycleView` (`_StableScrollView` + `RecycleView`) holds one data item per shown session or set (`_item(entry)`: its key (a session's id, or `("set", id)`), the session ids it stands for, the `session_labels` title, stats line, labels line (`session_labels_line`, in `C.PRIMARY`) and notes line, score colour, `card_h`, `height`);
-  a row grows a line (`_LINE_H`) for its labels and one for its notes, each only when the session has them;
+  `SessionList`'s `_SessionRecycleView` (`_StableScrollView` + `RecycleView`) holds one data item per shown session or set (`_item(entry)`: its key (a session's id, or `("set", id)`), the session ids it stands for, the texts below, score colour, `card_h`, `height`);
+  its head is two lines, a small [score curve](#score-curves) and a number; the name given to it, its labels (`session_labels_line`, in `C.PRIMARY`) and its notes follow at the row's full width, a line (`_LINE_H`) each, only when it has them;
+  the texts are `session_labels`': `row_title` ("Wed 23 Dec · 07:05", the day as the totals name it), `row_facts` (a set's count, the metric or program unless it is Shamatha, the length, the longest streak),
+  `row_number` (the average score; for a program or a Mixed set, which have no one average, the share of the time on target, "35%") and `given_name` (none while the name is the default one, so the headset's name, the same on every row, is only on the session's page);
   it builds `_SessionRow` widgets only for the rows on screen, reused while scrolling.
   So a load, a day filter, Show all or Select/Cancel costs the rows on screen, not a widget tree per session (16 widgets each, seconds on the phone with a few hundred sessions); a load shows no spinner.
   A row only opens its session or, in select mode, selects it: what is done with one session, its rename and its delete, is on its [detail](session-detail.md#detail-screen).
@@ -143,7 +145,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   it refreshes the header count and the charts' `day_avg` (`ChartArea.set_sessions`), and keeps the scroll position and any day filter;
   `SessionList.update(key)` re-derives one item (a session's own row or its set's) after its name, notes or labels change.
   `load_sessions` keeps only selected ids that are in the new list: another profile's would be exported with it.
-  Row height comes from the data, not from measured widgets: `_ROW_H` (two lines) or `_ROW_H_NOTES` (three, when the session has notes; the notes label is detached, not emptied, on a two-line row);
+  Row height comes from the data, not from measured widgets: `_ROW_H` for the head and `_LINE_H` for each line under it (a line the session doesn't have is detached, not emptied);
   every row label is one line, cut with an ellipsis (`shorten`).
   **Kivy's ScrollView rescales an overscroll** (the blank list, rows built and none visible until restart, #56):
   on every content-height change `_update_effect_y_bounds` re-derives the effect's pixel position as `max * scroll_y`, and past an edge `scroll_y` is outside [0, 1];
@@ -166,3 +168,19 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `chart_w` is the calendar's width: Kivy's default 100, or 0, while the 14-day bars are shown, since the calendar is then detached.
   Kivy's scroll effect rounds a resting position to a whole pixel, so with a list of fractional height its top is within a pixel of `effect_y.max`, not on it.
 - The list sits in a `ScrollJump` ([ui-theme](ui-theme.md)): round arrow buttons over its bottom centre jump to its top or its end, and its `RecycleBoxLayout` gets room at the end so the last row scrolls out from under them.
+
+### Score curves
+
+A row's curve (`history_sections/score_curve.py` `ScoreCurve`) is the session's score in `CURVE_POINTS` averages, over the target it was scored against, a set's sessions end to end.
+The line has the scored metric's colour on the graphs (`METRICS_COLORS`), a neutral one for a program or a Mixed set, and the target line the graphs' (`C.THRESHOLD_LINE`).
+Every row with a target up to 100 has one scale, 0 to `CURVE_TOP`, so rows compare; a higher target's is as much over it (`CURVE_HEADROOM`), or a session on it would be drawn at the edge.
+A tick outside the scale counts as its edge before it is averaged, since a formula's one wild tick can be thousands of times the rest.
+A session from before ticks kept their score draws its Shamatha, with no target line.
+
+- **Read off the main thread, once**: a row shown for the first time asks for its curve (`SessionList.curve`, the `on_curve` hook) and draws none until `show_curve` brings it.
+  `RowCurves` (`app/ui/row_curves.py`) reads the last asked first, one thread for as long as there is something to read: after a fling those are the rows on screen.
+  The list keeps every curve read: an ended session's ticks don't change, and History never lists the running one ([session](session.md)).
+  A set's key is its sessions' ids, so a changed set has a curve of its own.
+- **Averaged in SQLite** (`DatabaseManager.get_score_curve`): a query that returned every tick would take the GIL a tick at a time, against the scroll.
+- **The title is never cut for it**: `_SessionRow._fit_curve` gives the curve what the two lines beside it leave, up to `_CURVE_W`;
+  under `_CURVE_MIN_W` the facts are cut instead, and with no such room beside the title either (a narrow phone at the largest text) the row has no curve.

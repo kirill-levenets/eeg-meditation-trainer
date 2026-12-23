@@ -146,7 +146,7 @@ With no active user the first-run popup (the user gate) is shown.
   A text field must hold its text or hint (wrapped when multi-line, from the top down, so no room is allowed).
   A label also mustn't reach past its parent (a chart's axis label).
   `test_no_text_is_cut_at_the_largest_size_that_is_whole_at_normal` fails on a text cut to its width at the largest size and not at the normal, by Kivy's `shorten` or by `fit_to_width`'s ellipsis,
-  but for `CUT_AT_LARGEST` in `tests/_design_inventory.py`: a History row's title and stats line (the rows are recycled at one height; the session detail shows both whole) and the label filter's button (its width capped; its list shows the name whole).
+  but for `CUT_AT_LARGEST` in `tests/_design_inventory.py`: a History row's stats line in select mode (the rows are recycled at one height, the score curve and the checkbox beside it; the session detail shows it whole) and the label filter's button (its width capped; its list shows the name whole).
   `test_the_timer_pill_holds_every_timer_on_one_line` checks every length from 1 to 120 min, no timer and a program's P, at both sizes.
   `test_the_largest_size_also_fits_at_a_phones_pixel_density` (slow) runs those two and the narrow-button test again in a process at 2.75 px per dp, the test phone's:
   a text that just fits at 1 px per dp can wrap there (History's Cal, the 14-day chart's "100", the stat titles).

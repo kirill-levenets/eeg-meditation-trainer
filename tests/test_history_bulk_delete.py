@@ -3,6 +3,7 @@
 import os
 import sqlite3
 import tempfile
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -113,7 +114,8 @@ class _Deferred:
 
     def __init__(self, monkeypatch):
         self.workers, self.main = [], []
-        monkeypatch.setattr(history_flow.threading, "Thread", lambda target, **k: MagicMock(start=lambda: self.workers.append(target)))
+        monkeypatch.setattr(history_flow, "threading", SimpleNamespace(
+            Thread=lambda target, **k: SimpleNamespace(start=lambda: self.workers.append(target))))
 
     def run(self):
         while self.workers or self.main:

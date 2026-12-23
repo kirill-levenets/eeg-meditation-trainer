@@ -55,6 +55,7 @@ from app.ui.navigation import Navigation, ScreenHooks
 from app.ui.power_exemption import PowerExemption
 from app.ui.profiles import ProfileGate, Profiles
 from app.ui.program_settings import ProgramSettings
+from app.ui.row_curves import RowCurves
 from app.ui.session_controls import SessionControls
 from app.ui.session_detail_flow import SessionDetailFlow
 from app.ui.session_settings import SessionSettings
@@ -179,6 +180,7 @@ class EEGMeditationApp(App):
         self._history = HistoryFlow(self._ctx, self._history_screen, self._formulas, self._loading_overlay,
                                     on_sessions_deleted=lambda ids: self._shown.on_sessions_deleted(ids),
                                     on_notes_saved=lambda sid, notes: self._shown.on_notes_saved(sid, notes))
+        self._row_curves = RowCurves(self._ctx, self._history_screen.session_list)
         self._shown = ShownSession(self._ctx, self._live_screen, self._audio, self._history, self._session)
         self._controls = SessionControls(self._ctx, self._session, self._shown, self._session_settings, self._headset,
                                          self._sounds)
@@ -323,7 +325,8 @@ class EEGMeditationApp(App):
         )
         wire(self._diary_screen.labels, on_edit=lambda: self._labels.label_session(self._diary_screen.session_id))
         wire(self._history_screen.session_list, on_open=self._detail.on_session_select,
-             on_open_set=self._detail.on_set_select, on_start=lambda: self._nav.switch("live_session"))
+             on_open_set=self._detail.on_set_select, on_start=lambda: self._nav.switch("live_session"),
+             on_curve=self._row_curves.read)
         wire(self._history_screen.chart_area, on_view_mode_change=self._history.on_view_mode_change)
         wire(self._diary_screen.what_if, on_collapse=lambda _collapsed: self._user_settings.changed("what_if_collapsed"))
 

@@ -34,7 +34,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Session sets** (#162, `app/storage/session_sets.py`, the database's `sets`, a `SetStore`): `session_sets(id, user_id, name)` and `set_members(session_id PRIMARY KEY, set_id)`, so a session is in at most one set;
   created with the other tables at every open, as labels are, so an older database or a restored backup gets them.
   `combine(user_id, ids)` makes one set of the sessions and of every session of the sets they are in: the oldest of those sets, its name kept, else a new one.
-  `rename` stores the name stripped (empty: History shows the derived `<start> - N sessions`); `ungroup` drops the set and keeps its sessions.
+  `rename` stores the name stripped (empty: its page is titled with the derived `<start> - N sessions`); `ungroup` drops the set and keeps its sessions.
   A set never keeps fewer than two sessions: `remove`, `delete_sessions` and `delete_user` go through `forget_sessions` / `forget_user` in their own transaction, which ungroup a set left with one.
   `HistoryFlow.sessions_for_view` puts each session's `set_id` on its row, and History builds the sets from those rows ([history](history.md)).
 - **CSV**: `export_csv(session_ids, formula)` writes the sessions' rows end to end under one header, formula slot 1's `custom_formula` column recomputed on a fresh evaluator per session, so one session's `avg(…)` never reaches into the next.

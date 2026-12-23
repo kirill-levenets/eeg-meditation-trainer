@@ -195,13 +195,17 @@ Tap it again, or **Show All**, to list every session and go back to today's tota
 
 Each row shows:
 - a colour mark for its score
-- **date, start time and name**, e.g. "2026-09-26 14:30 - MindWave Mobile", or "2026-09-26 14:30 - Morning sit" once renamed (the date and time always show, in a day's list too)
-- **score line**: the metric the session was scored on (the one that drove the feedback sound) with its average, the duration and the longest streak above the threshold, e.g. "Shamatha 72 · 25m 00s · Streak 4m 30s".
-  A program session shows the program's name instead of an average, and a streak of 0 is left out.
-  Sessions recorded before the app saved their scored metric show the average Shamatha and the duration ("Shamatha 50 · 15m 00s").
-- **notes**: the first line of the session's notes, if any
+- **date and start time**, e.g. "Sat 26 Sep · 14:30", with the year when it isn't this one
+- the **duration** and the **longest streak** above the threshold, e.g. "25m 00s · Streak 4m 30s" (a streak of 0 is left out).
+  A session scored on another metric than Shamatha, or a program session, starts with its name: "Evening · 25m 00s · Streak 52s".
+- a small **curve** of the score through the session, over a thin line at its threshold, which steps where a program's target changes.
+  Rows with a threshold up to 100 have the same scale, so you can compare them; with a large text size on a narrow phone a row may have no room for it.
+- a **number**: the session's average score, or for a program, whose segments can use different metrics, the share of the time on target ("35%")
+- the **name** you gave the session, its labels, and the first line of its **notes**, if any
 
+Sessions recorded before the app saved their scored metric show their Shamatha: its average and its curve, with no threshold line and no streak.
 Long names and notes are cut with "…" to fit.
+The headset's name is on the session's own page.
 Tap a row to open the session, where you can rename and delete it.
 With no sessions yet, a button there opens the Session screen.
 
@@ -219,7 +223,7 @@ Deleting the session the Session screen still shows clears it from there too.
 ### Session Detail
 
 Tapping a session opens it at once, at its title: its stats and notes are there straight away, and the band power, the time at levels and the graphs show "Loading…" until their data is in.
-Titled like its row, it shows Duration, **Metric**, **Average** and **Threshold** as the Session saved card does, then Time Above Threshold, Longest Streak and Mood Rating.
+Under its date, time and name, it shows Duration, **Metric**, **Average** and **Threshold** as the Session saved card does, then Time Above Threshold, Longest Streak and Mood Rating.
 Sessions recorded before the app saved their scored metric show **Avg Shamatha** and **Threshold Used** in place of Metric, Average and Threshold.
 The **pencil** beside the title renames the session: you edit the name, the date and time stay.
 Under the stats come **Try another threshold**, **Band Power (whole session)**, **Time at levels**, the notes, labels and mood, and three graph tabs (the Metrics legend marks the scored series with **»**):
@@ -277,8 +281,9 @@ In selection mode, tick two or more sessions and tap **Combine N**: they become 
 Ticking a set's row ticks all its sessions, so **Combine N** with a set and other sessions ticked adds them to that set, and with two sets ticked merges them.
 A session is in one set at most.
 
-A set's row starts at its first session's date and time and shows its name, or how many sessions it holds ("2026-09-26 07:00 - 3 sessions").
-Its score line adds its sessions up: their metric and average (weighted by length), or **Mixed** when they were scored on different metrics, their total time and the longest streak in any one of them.
+A set's row starts at its first session's date and time and shows how many sessions it holds, and its name once you give it one.
+It adds its sessions up: their total time, the longest streak in any one of them, their curves one after another and their average (weighted by length);
+when they were scored on different metrics it says **Mixed** and shows the share of the time on target instead of an average.
 The label filter and a picked day show a set when any of its sessions passes them, with all its sessions; the totals still count each session once.
 In selection mode **Export N**, **Label N** and **Delete N** act on a set's sessions.
 

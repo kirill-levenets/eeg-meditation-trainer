@@ -12,15 +12,17 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
 from app.session.session_set import SessionSet, entry_ids
-from app.ui.history_sections.common import score_colour
+from app.ui.history_sections import common
+from app.ui.history_sections.score_curve import ScoreCurve
 from app.ui.hooks import Hook
 from app.ui.session_labels import (
+    given_name,
+    row_facts,
+    row_metric,
+    row_number,
+    row_title,
     session_labels_line,
     session_notes_line,
-    session_stats_line,
-    session_title,
-    set_stats_line,
-    set_title,
 )
 from app.ui.theme import (
     ICONS_AVAILABLE,
@@ -33,6 +35,7 @@ from app.ui.theme import (
     fit_height_to_children,
     fit_height_to_text,
     text_fills_box,
+    text_width,
 )
 from app.ui.widgets.scroll_jump import ScrollJump, rest_at
 from app.ui.widgets.styled_button import StyledButton
@@ -58,7 +61,9 @@ class _StableScrollView(ScrollView):
 
 
 _ROW_H = dp(56)
-_LINE_H = dp(20)  # a labels or notes line under the stats
+_LINE_H = dp(20)  # a name, labels or notes line under the stats
+_CURVE_W = dp(104)  # the score curve's width where the title leaves it that much
+_CURVE_MIN_W = dp(40)  # ... and the least it says something at: a row with less room has none
 
 
 def _checkbox_glyph(selected: bool) -> str:
@@ -67,13 +72,23 @@ def _checkbox_glyph(selected: bool) -> str:
     return "[x]" if selected else "[ ]"
 
 
+def _line(**kwargs) -> ThemedLabel:
+    """One line of a row's text, cut with an ellipsis: a long name or note never wraps out of its row."""
+    label = ThemedLabel(halign="left", valign="middle", shorten=True, shorten_from="right", **kwargs)
+    text_fills_box(label)
+    return label
+
+
 class _SessionRow(RecycleDataViewBehavior, BoxLayout):
-    """One History row, reused for whichever session or set scrolls into it: every refresh sets everything it shows."""
+    """One History row, reused for whichever session or set scrolls into it: every refresh sets everything it shows.
+    Its head is the title over the facts, the score curve and the number; the name, labels and notes run under it."""
 
     def __init__(self, **kwargs):
         super().__init__(orientation="vertical", **kwargs)
         self.key = None  # a session's id, or ("set", its id)
         self.session_ids: frozenset = frozenset()  # the sessions it stands for
+        self._curve_of: tuple[int, ...] = ()  # ... in start order, as their curve runs
+        self._metric = ""  # what that curve is of
         self._card = Card(orientation="horizontal", size_hint_y=None, height=_ROW_H, bg_color=C.BG_CARD,
                           spacing=S.GAP_SM, padding=0)
         self._checkbox = ThemedLabel(font_name="Icons" if ICONS_AVAILABLE else "Roboto", font_size=F.H2,
@@ -83,22 +98,29 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
             self._score_color = Color(1, 1, 1, 1)
             rect = RoundedRectangle(pos=score_bar.pos, size=score_bar.size, radius=[dp(2)])
         score_bar.bind(pos=lambda w, v: setattr(rect, "pos", v), size=lambda w, v: setattr(rect, "size", v))
-        self._info = info = BoxLayout(orientation="vertical", padding=[dp(6), 0])
-        # One line each, cut with an ellipsis: a long name or note never wraps out of its row.
-        self._name_label = ThemedLabel(font_size=F.BODY, color=C.TEXT, halign="left", valign="middle",
-                                       size_hint_y=0.55, shorten=True, shorten_from="right")
-        self._stats_label = ThemedLabel(font_size=F.TINY, color=C.TEXT_MUTED, halign="left", valign="middle",
-                                        size_hint_y=0.45, shorten=True, shorten_from="right")
-        self._labels_label = ThemedLabel(font_size=F.TINY, color=C.PRIMARY, halign="left", valign="middle",
-                                         size_hint_y=0.45, shorten=True, shorten_from="right")
-        self._notes_label = ThemedLabel(font_size=F.TINY, color=C.TEXT_MUTED, halign="left", valign="middle",
-                                        size_hint_y=0.45, shorten=True, shorten_from="right")
-        for label in (self._name_label, self._stats_label, self._labels_label, self._notes_label):
-            text_fills_box(label)
-        info.add_widget(self._name_label)
-        info.add_widget(self._stats_label)
-        for w in (score_bar, info):
-            self._card.add_widget(w)
+        self._title_label = _line(font_size=F.BODY, color=C.TEXT, size_hint_y=0.55)
+        self._stats_label = _line(font_size=F.TINY, color=C.TEXT_MUTED, size_hint_y=0.45)
+        self._curve = ScoreCurve(size_hint_x=None)
+        self._number_label = ThemedLabel(font_size=F.H2, bold=True, color=C.TEXT, halign="right", valign="middle",
+                                         size_hint_x=None)
+        text_fills_box(self._number_label)
+        first_lines = BoxLayout(orientation="vertical")
+        first_lines.add_widget(self._title_label)
+        first_lines.add_widget(self._stats_label)
+        self._head = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=S.GAP)
+        self._head.add_widget(first_lines)
+        self._head.add_widget(self._number_label)
+        self._head.bind(width=self._fit_curve)
+        for label in (self._title_label, self._stats_label, self._number_label):
+            label.bind(font_size=self._fit_curve)  # another text size
+        under = {"font_size": F.TINY, "size_hint_y": None, "height": _LINE_H}
+        self._name_label = _line(color=C.TEXT, **under)
+        self._labels_label = _line(color=C.PRIMARY, **under)
+        self._notes_label = _line(color=C.TEXT_MUTED, **under)
+        self._body = BoxLayout(orientation="vertical", padding=[dp(6), 0, dp(12), 0])
+        self._body.add_widget(self._head)
+        self._card.add_widget(score_bar)
+        self._card.add_widget(self._body)
         self.add_widget(self._card)
 
     def on_parent(self, _row, parent):
@@ -114,23 +136,27 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
     def refresh_view_attrs(self, rv, index, data):
         # Size and position come from the layout; nothing else in the data is a view property.
         self._owner = weakref.ref(rv.owner)  # weak: Kivy keeps unused rows in a global cache, which mustn't keep the list
-        self.key, self.session_ids = data["key"], data["session_ids"]
-        self._name_label.text = data["name"]
+        self.key, self.session_ids = data["key"], frozenset(data["session_ids"])
+        self._curve_of, self._metric = data["session_ids"], data["metric"]
+        self._title_label.text = data["title"]
         self._stats_label.text = data["stats"]
+        self._number_label.text = data["number"]
+        self._name_label.text = data["name"]
         self._labels_label.text = data["labels"]
         self._notes_label.text = data["notes"]
-        lines = [self._name_label, self._stats_label, *(label for label in (self._labels_label, self._notes_label)
-                                                         if label.text)]
-        if list(reversed(self._info.children)) != lines:
-            self._info.clear_widgets()
-            for line in lines:
-                self._info.add_widget(line)
+        parts = [self._head, *(label for label in (self._name_label, self._labels_label, self._notes_label) if label.text)]
+        if list(reversed(self._body.children)) != parts:
+            self._body.clear_widgets()
+            for part in parts:
+                self._body.add_widget(part)
         self._card.height = data["card_h"]
         self._score_color.rgba = data["color"]
         self.sync(rv.owner)
+        self._fit_curve()
 
     def sync(self, owner: "SessionList") -> None:
-        """Show the list's state for this row: select mode, its checkbox (a set's ticked when all its sessions are)."""
+        """Show the list's state for this row: select mode, its checkbox (a set's ticked when all its sessions are), its
+        curve once read."""
         select = owner._select_mode
         if select != (self._checkbox.parent is not None):
             if select:
@@ -140,6 +166,30 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         selected = bool(self.session_ids) and self.session_ids <= owner._selected_ids
         self._checkbox.text = _checkbox_glyph(selected)
         self._checkbox.color = C.ACCENT if selected else C.TEXT_SECONDARY
+        self.show_curve(owner.curve(self._curve_of), self._curve_of)
+
+    def show_curve(self, curve: tuple, session_ids: tuple[int, ...]) -> None:
+        """The curve just read, when it is this row's."""
+        if session_ids == self._curve_of:
+            self._curve.show(curve, self._metric)
+
+    def _fit_curve(self, *_args) -> None:
+        """The curve is as wide as the two lines beside it leave room for, up to _CURVE_W; where that is too little, the
+        facts are cut for it, never the title, and with no room beside the title either the row has no curve. The
+        number's column holds "100%" on every row, so the curves end on one line."""
+        number = self._number_label
+        number.width = max(text_width(text, number.font_size, bold=True) for text in ("100%", number.text))
+        title, facts = (text_width(label.text, label.font_size) for label in (self._title_label, self._stats_label))
+        free = self._head.width - number.width - 2 * self._head.spacing - dp(1)  # its own width rounded down is a cut text
+        room = free - max(title, facts)
+        if room < _CURVE_MIN_W:
+            room = free - title
+        if (room >= _CURVE_MIN_W) != (self._curve.parent is not None):
+            if room >= _CURVE_MIN_W:
+                self._head.add_widget(self._curve, index=1)  # before the number
+            else:
+                self._head.remove_widget(self._curve)
+        self._curve.width = min(room, _CURVE_W)
 
 
 class _SessionRecycleView(_StableScrollView, RecycleView):
@@ -163,12 +213,14 @@ class SessionList(BoxLayout):
     on_open_set = Hook()  # a set's row tapped: its id
     on_start = Hook()  # with no session yet: the way to the first one
     on_selection = Hook()  # the selection changed: how many sessions are selected
+    on_curve = Hook()  # a row shown for the first time: its sessions' ids, for whoever reads its score curve
 
     def __init__(self, **kwargs) -> None:
         super().__init__(orientation="vertical", **kwargs)
         self._shown: list[dict | SessionSet] = []
         self._select_mode = False
         self._selected_ids: set[int] = set()
+        self._curves: dict[tuple[int, ...], tuple] = {}  # each shown row's, () until read; an ended session's stay
         self._empty = BoxLayout(orientation="vertical", size_hint_y=None)
         fit_height_to_children(self._empty)
         self._empty_label = ThemedLabel(font_size=F.BODY, color=C.TEXT_MUTED, size_hint_y=None, halign="center")
@@ -231,18 +283,21 @@ class SessionList(BoxLayout):
         key = _key(entry)
         if isinstance(entry, SessionSet):
             labels = " · ".join(sorted({name for m in entry.members for name in m.get("labels") or []}, key=str.casefold))
-            name, stats, notes = set_title(entry), set_stats_line(entry), ""
-            colour = score_colour(entry.weighted("avg_shamatha") or 0)
+            started, name, notes = entry.date_time, entry.name, ""
+            colour = common.score_colour(entry.weighted("avg_shamatha") or 0)
         else:
             labels, notes = session_labels_line(entry), session_notes_line(entry)
-            name, stats = session_title(entry), session_stats_line(entry)
-            colour = score_colour(entry.get("avg_shamatha", 0) or 0)
-        card_h = _ROW_H + _LINE_H * (bool(labels) + bool(notes))
+            started, name = entry.get("date_time") or "", given_name(entry)
+            colour = common.score_colour(entry.get("avg_shamatha", 0) or 0)
+        card_h = _ROW_H + _LINE_H * (bool(name) + bool(labels) + bool(notes))
         return {
             "key": key,
-            "session_ids": frozenset(entry_ids(entry)),
+            "session_ids": tuple(entry_ids(entry)),
+            "title": row_title(started, common.today()),
+            "number": row_number(entry),
+            "metric": row_metric(entry),
+            "stats": row_facts(entry),
             "name": name,
-            "stats": stats,
             "labels": labels,
             "notes": notes,
             "color": colour,
@@ -258,16 +313,31 @@ class SessionList(BoxLayout):
         elif not empty and self._empty.parent is not None:
             self.remove_widget(self._empty)
 
+    def _views(self) -> list[_SessionRow]:
+        return [view for view in self._rv.layout_manager.children if isinstance(view, _SessionRow)]
+
     def _sync_rows(self) -> None:
-        for view in self._rv.layout_manager.children:
-            if isinstance(view, _SessionRow):
-                view.sync(self)
+        for view in self._views():
+            view.sync(self)
+
+    # ── The rows' score curves ──
+
+    def curve(self, session_ids: tuple[int, ...]) -> tuple:
+        """The sessions' curve, end to end; () until it is read, which the first row to show it asks for."""
+        if session_ids not in self._curves:
+            self._curves[session_ids] = ()
+            self.on_curve(session_ids)
+        return self._curves[session_ids]
+
+    def show_curve(self, session_ids: tuple[int, ...], curve: tuple) -> None:
+        self._curves[session_ids] = curve
+        for view in self._views():
+            view.show_curve(curve, session_ids)
 
     def state_text(self) -> str:
         """Its rows, heights and scroll state, for a device log of where a list ended up (#56)."""
         rv, ey = self._rv, self._rv.effect_y
-        views = sum(1 for w in rv.layout_manager.children if isinstance(w, _SessionRow))
-        return (f"sessions={len(rv.data)} row_widgets={views} list_h={rv.layout_manager.height:.0f} "
+        return (f"sessions={len(rv.data)} row_widgets={len(self._views())} list_h={rv.layout_manager.height:.0f} "
                 f"viewport_h={rv.height:.0f} scroll_y={rv.scroll_y:.3f} effect={ey.value:.1f} "
                 f"bounds=({ey.min:.1f},{ey.max:.1f}) v={ey.velocity:.1f}")
 

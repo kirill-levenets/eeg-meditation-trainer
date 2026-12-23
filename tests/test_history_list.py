@@ -197,7 +197,7 @@ def test_a_row_shows_its_sessions_name_after_reuse(history):
     for y in (1, 0.4, 0):
         _scroll(history, y)
         for sid, view in _views(history).items():
-            assert view._name_label.text.endswith(f" - Session {sid}")
+            assert view._name_label.text == f"Session {sid}"
 
 
 def test_select_all_selects_every_session_in_the_filter_including_rows_never_shown(history):

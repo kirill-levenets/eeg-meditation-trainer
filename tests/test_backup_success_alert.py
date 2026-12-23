@@ -1,6 +1,7 @@
 """A finished backup is announced in a toast that names it: the status line alone went unseen, and a popup would ask for
 a tap with nothing to decide."""
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -33,7 +34,7 @@ def test_a_desktop_backup_says_where_it_was_saved(monkeypatch, tmp_path):
     flow, target = make_flow(), str(tmp_path / "eeg_backup_carl_2026-09-29_17-49.db")
     monkeypatch.setattr(bf._backup, "make_backup", lambda db, path: None)
     monkeypatch.setattr(bf.Clock, "schedule_once", lambda fn, *a: fn(0))
-    monkeypatch.setattr(bf.threading, "Thread", lambda target, daemon: MagicMock(start=target))
+    monkeypatch.setattr(bf, "threading", SimpleNamespace(Thread=lambda target, daemon: SimpleNamespace(start=target)))
     flow._run_backup_async(target)
     assert _said(flow) == f"Backup saved to {tmp_path}/\neeg_backup_carl_2026-09-29_17-49.db"
 

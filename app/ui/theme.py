@@ -5,6 +5,7 @@ import colorsys
 import os
 import types
 import weakref
+from functools import lru_cache
 from math import cos, pi, sin
 
 from kivy.core.text import Label as CoreLabel
@@ -597,8 +598,10 @@ class ThemedMixin:
         return getattr(C, role) if role else list(getattr(self, prop))
 
 
+@lru_cache(maxsize=1024)
 def _text_size(text: str, font_size: float, bold: bool, font_name: str, wrap_at: float | None) -> tuple[int, int]:
-    """The size `text` takes at this font, on one line or wrapped at `wrap_at`."""
+    """The size `text` takes at this font, on one line or wrapped at `wrap_at`; kept, since measuring renders it and a
+    scrolled list's rows ask for the same texts again."""
     core = CoreLabel(text=text, font_size=font_size, bold=bold, font_name=font_name, text_size=(wrap_at, None))
     core.refresh()
     return core.texture.size

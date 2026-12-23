@@ -56,7 +56,8 @@ def test_a_sets_row_opens_the_set_and_a_sessions_its_own(history):
     opened, sessions = [], []
     wire(history.session_list, on_open_set=opened.append, on_open=sessions.append)
     row = _row(history, ("set", 5))
-    assert row._name_label.text == "2026-12-01 18:00 - 2 sessions"
+    assert row._title_label.text.startswith("Tue 1 Dec") and row._title_label.text.endswith(" · 18:00")
+    assert row._stats_label.text == "2 sessions · 20m 00s" and row._name_label.parent is None  # no name given to it
     _tap(row)
     _tap(row, row.right - dp(20))
     assert opened == [5, 5] and sessions == []

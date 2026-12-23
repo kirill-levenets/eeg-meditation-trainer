@@ -20,6 +20,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **What you set for a session is set on the Session screen** (#187):
   - tap **Target** in the stats row to set the threshold, before a session or during it; with no session it shows the next one's;
   - the picker beside Start is the one place for a session's length, with a slider for any length up to 2 hours; Settings › Timer keeps the programs and the end sound, without Enable Timer and its own slider.
+- **A row in History shows how the session went** (#187): a small curve of its score over the threshold, and its average as a number at the end, so sessions compare at a glance.
+  - A program, whose segments can use different metrics, shows the share of the time on target instead ("35%"); it showed no number.
+  - The row starts with the day and time ("Wed 23 Dec · 07:05"); a name you gave has its own line, and the headset's, the same on every row, is on the session's page.
+  - The metric is named only when it isn't Shamatha, and notes take the row's full width.
 - **A session is renamed and deleted on its own page** (#187), a set too: History's rows lose the pencil and the bin, and Select mode still deletes several at once.
 - **Notes and mood have no Save button** (#187): leaving a session's page or closing the saved card saves them, as it already did.
   An unrated session reads "Not rated" instead of 3 on the slider and 0 in the stats, and the slider's ends say what 1 and 5 mean.

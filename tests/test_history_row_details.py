@@ -1,4 +1,5 @@
-"""Each History row shows the session's date and time, its score, duration and longest streak, and its notes (#49)."""
+"""Each History row shows the session's date and time, its length and longest streak, its score as a number and a small
+curve, the name given to it and its notes (#49, #187)."""
 
 import datetime
 
@@ -7,8 +8,13 @@ from kivy.base import EventLoop
 from kivy.metrics import dp
 
 from app.ui.history_screen import HistoryScreen
-from app.ui.history_sections.session_list import _SessionRow
+from app.ui.history_sections import common
+from app.ui.history_sections.session_list import _LINE_H, _SessionRow
 from app.ui.session_labels import (
+    given_name,
+    row_facts,
+    row_number,
+    row_title,
     session_label,
     session_notes_line,
     session_score_rows,
@@ -20,29 +26,37 @@ from tests._app import frames, start_ticked_by_hand
 WHEN = "2026-09-26T14:05:12.993002"  # as stored: ISO with a T and microseconds
 
 
-# ---- line 1: date, time and the name without an auto-generated time ----
+# ---- a page's title: date, time and the name without an auto-generated time; a row's: the day and time alone ----
 
 
-@pytest.mark.parametrize("name, title, label", [
-    ("2026-09-26 14:05 - MindWave Mobile", "2026-09-26 14:05 - MindWave Mobile", "MindWave Mobile"),  # new auto name
-    ("14:05 - MindWave Mobile", "2026-09-26 14:05 - MindWave Mobile", "MindWave Mobile"),  # old auto name
-    ("Morning sit", "2026-09-26 14:05 - Morning sit", "Morning sit"),  # renamed
-    ("", "2026-09-26 14:05", ""),  # unnamed
-    ("06:30 - Before work", "2026-09-26 14:05 - 06:30 - Before work", "06:30 - Before work"),  # a user's own time
+@pytest.mark.parametrize("name, title, label, given", [
+    ("2026-09-26 14:05 - MindWave Mobile", "2026-09-26 14:05 - MindWave Mobile", "MindWave Mobile", False),  # new auto name
+    ("14:05 - MindWave Mobile", "2026-09-26 14:05 - MindWave Mobile", "MindWave Mobile", False),  # old auto name
+    ("Morning sit", "2026-09-26 14:05 - Morning sit", "Morning sit", True),  # renamed
+    ("MindWave Mobile", "2026-09-26 14:05 - MindWave Mobile", "MindWave Mobile", True),  # ... even to the headset's name
+    ("", "2026-09-26 14:05", "", False),  # unnamed
+    ("06:30 - Before work", "2026-09-26 14:05 - 06:30 - Before work", "06:30 - Before work", True),  # a user's own time
     ("2026-09-25 14:05 - Yesterday's note", "2026-09-26 14:05 - 2026-09-25 14:05 - Yesterday's note",
-     "2026-09-25 14:05 - Yesterday's note"),  # another day's stamp is part of the name
+     "2026-09-25 14:05 - Yesterday's note", True),  # another day's stamp is part of the name
 ])
-def test_a_title_is_the_date_and_time_then_the_name_without_its_auto_time(name, title, label):
+def test_a_title_is_the_date_and_time_then_the_name_without_its_auto_time(name, title, label, given):
     session = {"date_time": WHEN, "session_name": name}
     assert session_title(session) == title
     assert session_label(session) == label
+    assert given_name(session) == (label if given else "")  # a row names a session only as the user did
+
+
+def test_a_rows_title_is_the_day_as_the_totals_name_it_and_the_time():
+    assert row_title(WHEN, datetime.date(2026, 12, 23)) == "Sat 26 Sep · 14:05"
+    assert row_title(WHEN, datetime.date(2027, 1, 1)) == "Sat 26 Sep 2026 · 14:05"
+    assert row_title("garbage", datetime.date(2026, 12, 23)) == "garbage"
 
 
 def test_a_title_with_an_unreadable_date_still_shows_it():
     assert session_title({"date_time": "garbage", "session_name": "x"}) == "garbage - x"
 
 
-# ---- line 2: the scored metric and its average, the duration, the streak ----
+# ---- the stats line of a set's session, and a row's facts and number ----
 
 
 def _scored(**kw) -> dict:
@@ -87,7 +101,36 @@ def test_the_score_rows_are_the_metric_its_average_and_threshold_or_the_old_rows
                                                   "duration": 600}])
 def test_the_average_reads_as_on_the_history_row(session):
     average = next(value for label, value in session_score_rows(session) if label in ("Average", "Avg Shamatha"))
-    assert session_stats_line(session).split(" · ")[0].endswith(" " + average)
+    assert session_stats_line(session).split(" · ")[0].endswith(" " + average) and row_number(session) == average
+
+
+def test_a_row_names_what_was_trained_only_when_it_isnt_shamatha():
+    calm = _scored(score_metric_key="custom_formula", score_metric_name="Calm ratio", avg_score=133.0)
+    assert (row_facts(_scored()), row_number(_scored())) == ("25m 00s · Streak 4m 30s", "72")
+    assert (row_facts(calm), row_number(calm)) == ("Calm ratio · 25m 00s · Streak 4m 30s", "133")
+
+
+@pytest.mark.parametrize("on_target, share", [(525, "35%"), (0, "0%"), (1600, "100%")])  # its last one past its length
+def test_a_programs_row_shows_the_share_of_the_time_on_target(on_target, share):
+    program = _scored(score_metric_key="program", score_metric_name="Evening ladder", avg_score=None,
+                      time_above_threshold=on_target)
+    assert row_facts(program) == "Evening ladder · 25m 00s · Streak 4m 30s"
+    assert row_number(program) == share
+
+
+def test_a_row_from_before_the_metric_was_saved_shows_its_shamatha_and_no_streak():
+    legacy = {"score_metric_key": "", "avg_shamatha": 70.0, "duration": 600, "longest_streak": 30}
+    assert (row_facts(legacy), row_number(legacy)) == ("10m 00s", "70")
+    assert row_number({**legacy, "avg_shamatha": None}) == "0"
+
+
+def test_an_average_of_0_is_a_number():
+    assert row_number(_scored(avg_score=0.0)) == "0"
+
+
+def test_a_row_with_nothing_scored_shows_no_number():
+    assert row_number(_scored(avg_score=None, time_above_threshold=0)) == ""
+    assert row_number(_scored(score_metric_key="program", avg_score=None, duration=0)) == ""
 
 
 def test_a_program_session_shows_the_program_name_and_no_average():
@@ -101,7 +144,7 @@ def test_no_streak_and_no_average_are_left_out():
     assert session_stats_line(_scored(avg_score=None, duration=20, longest_streak=None)) == "Shamatha · 20s"
 
 
-# ---- line 3: the first line of the notes ----
+# ---- the notes line: their first line ----
 
 
 @pytest.mark.parametrize("notes, line", [
@@ -149,18 +192,27 @@ def _views(h: HistoryScreen) -> dict:
     return {v.key: v for v in h.session_list._rv.layout_manager.children if isinstance(v, _SessionRow)}
 
 
-def test_a_row_shows_its_three_lines_and_one_without_notes_shows_two(history):
+def test_a_row_shows_its_three_lines_and_one_without_notes_shows_two(history, monkeypatch):
+    monkeypatch.setattr(common, "today", lambda: datetime.date(2026, 12, 23))
     history.load_sessions(_sessions())
     _frames()
     rows = _views(history)
     with_notes, without = rows[1], rows[2]
-    assert with_notes._name_label.text == "2026-09-26 14:05 - MindWave Mobile"
-    assert with_notes._stats_label.text == "Shamatha 72 · 25m 00s · Streak 4m 30s"
+    assert (with_notes._title_label.text, with_notes._number_label.text) == ("Sat 26 Sep · 14:05", "72")
+    assert with_notes._stats_label.text == "25m 00s · Streak 4m 30s"
     assert with_notes._notes_label.text == "Calm, then sleepy" and with_notes._notes_label.parent is not None
-    assert without._name_label.text == "2026-09-25 08:30 - MindWave Mobile"
-    assert without._notes_label.parent is None  # detached, not an empty line
+    assert (without._title_label.text, without._number_label.text) == ("Fri 25 Sep · 08:30", "50")
+    assert without._notes_label.parent is None and without._name_label.parent is None  # detached, not empty lines
     assert with_notes.height > without.height == dp(56)
     assert with_notes._card.height == with_notes.height
+
+
+def test_a_row_is_a_line_taller_for_a_name_given_to_its_session(history):
+    plain, named = _scored(id=1), _scored(id=2, session_name="Morning sit")
+    history.load_sessions([plain, named])
+    _frames()
+    heights = {item["key"]: item["height"] for item in history.session_list._rv.data}
+    assert heights[2] == heights[1] + _LINE_H
 
 
 def test_long_lines_are_cut_to_one_line_not_wrapped(history):
@@ -192,7 +244,7 @@ def test_saved_notes_show_on_the_row_at_once(history):
 # ---- the session detail and the default name ----
 
 
-def test_the_session_detail_is_titled_like_its_row():
+def test_the_session_detail_is_titled_with_the_date_the_time_and_the_name():
     from app.ui.diary_screen import DiaryScreen
     diary = DiaryScreen()
     diary.show_session(dict(_sessions()[0]))

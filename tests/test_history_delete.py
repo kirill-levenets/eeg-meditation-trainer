@@ -1,5 +1,6 @@
 """Deleting or renaming a session updates History in place: no rebuild, no spinner, the user's place is kept (#56)."""
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -187,13 +188,14 @@ def test_renaming_updates_the_row_and_the_model_in_place():
     h = _loaded(3)
     h.update_session(1, session_name="Evening sit")
     assert next(s for s in h._sessions if s["id"] == 1)["session_name"] == "Evening sit"
-    assert _listed(h)[1]["name"] == "2026-09-28 11:00 - Evening sit"
+    assert _listed(h)[1]["name"] == "Evening sit"
 
 
 # --- the app: one delete path, no rebuild of History or the hidden diary list -------------------------------
 
 def test_deleting_sessions_removes_their_rows_and_rebuilds_nothing(monkeypatch):
-    monkeypatch.setattr(history_flow.threading, "Thread", lambda target, **k: MagicMock(start=target))  # the worker, inline
+    monkeypatch.setattr(history_flow, "threading",  # the flow's worker, inline
+                        SimpleNamespace(Thread=lambda target, **k: SimpleNamespace(start=target)))
     flow = _history_flow()
     flow.delete_sessions([7, 9])
     flow._ctx.db.delete_sessions.assert_called_once_with([7, 9])  # one transaction
