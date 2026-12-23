@@ -5,19 +5,19 @@ from kivy.base import EventLoop
 from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 
-from app.ui.backup_flow import BACKUP_SOUND_NOTE
 from app.ui.hooks import wire
+from app.ui.settings_sections.backup import SOUND_NOTE
 
 RESTORE_TEXT = (
     "Replace the ENTIRE database with this backup?\n\n"
     "Everything on this device (3 profiles, 120 sessions, settings, programs "
     "and formulas) will be replaced by the backup's.\n"
-    f"{BACKUP_SOUND_NOTE}\n"
+    f"{SOUND_NOTE}\n"
     "This cannot be undone."
 )
-BACKUP_SAVED_TEXT = (
-    "Saved to:\n/home/someone/.local/share/EEGMeditation/backups/eeg_backup_carl_2026-09-29_17-49.db"
-    f"\n\n{BACKUP_SOUND_NOTE}"
+EXPORT_FAILED_TEXT = (
+    "Can't write to:\n/home/someone/Documents/meditation/exports/eeg_sessions_carl_2026-09-29_17-49.zip\n\n"
+    "Pick another folder."
 )
 PROFILE_DELETE_TEXT = (
     'Delete profile "test"?\n\n'
@@ -45,7 +45,7 @@ def _open_profile_delete(_app, _text):
 
 @pytest.mark.parametrize(("open_dialog", "text"), [
     (lambda app, t: app._ctx.confirm("Restore database", t, "Restore", lambda: None), RESTORE_TEXT),
-    (lambda app, t: app._info_popup("Backup saved", t), BACKUP_SAVED_TEXT),
+    (lambda app, t: app._info_popup("Export failed", t), EXPORT_FAILED_TEXT),
     (_open_profile_delete, PROFILE_DELETE_TEXT),
 ])
 def test_landscape_dialog_lays_out_every_line(fresh_app, open_dialog, text):

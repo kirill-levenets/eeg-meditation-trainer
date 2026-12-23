@@ -7,7 +7,8 @@
    shows the length (10m, 1h, ∞ = no timer, P =
    a program): tap it to pick 5, 10, 15, 20 or
    30 min, 1 h, 1 h 30 min, 2 h, Free or
-   Programs…, then press Start
+   Programs…, or any length on its slider,
+   then press Start
 5. The app auto-detects and connects
 6. Meditate! Audio feedback guides you
 7. When the metric that drives the sound holds
@@ -23,8 +24,11 @@
    the graph legend when that line is shown. It
    can't change while a session runs (a program
    uses its segments' metrics instead)
-9. Moving the threshold during a session changes
-   it once the slider rests for half a second:
+9. Tap Target in the stats row to set the
+   threshold (Settings > Threshold is the same
+   one). Moving it during a session changes it
+   at once, Settings' slider once it rests for
+   half a second:
    the sound, the stats and the on-target badge
    follow it, and the graph's dashed line steps
    there. In a program the segments set the
@@ -200,28 +204,34 @@ Labels group sessions (Morning, After coffee,
 beside Select above the list, opens the label
 list: tick one or more labels (or No label)
 and tap Done to show only the sessions with
-any of them; All sessions clears the ticks.
-In Select mode, Label N puts a label on the
+any of them; All sessions clears the ticks. In
+Select mode, Label N puts a label on the
 chosen sessions or takes it off. A session's
 detail shows its labels as chips: tap one, or
-+ Label, to change them. In the label list a
++ Label, to change them. In that list a
 label's pencil renames it and its bin deletes
 it (its sessions stay). A name typed there
 that a label already has puts that label on,
 and says so; a name stops at 40 characters.
 
+Tap a session to open it: the pencil beside its
+title renames it, Delete session, under Export
+CSV, deletes it. Notes and mood are saved as you
+leave; a session you haven't rated reads "Not
+rated" until you touch its mood slider.
+
 Sets put several sessions on one row (one sit
 broken by a reconnect, a morning's short
 sits). In Select mode, tick two or more and
 tap Combine N; ticking a set ticks all its
-sessions, so Combine N also adds sessions to
-a set or merges two sets. A set's pencil
-names it; its bin asks Ungroup (its sessions
-go back to rows of their own) or Delete N
-(the sessions are deleted). A set's detail
-shows its sessions' totals and one graph of
-them all, a dashed line where each next one
-starts. Under Sessions in this set, tap a
+sessions, so Combine N also adds sessions to a
+set or merges two sets. A set's detail shows
+its sessions' totals and one graph of them
+all, a dashed line where each next one starts.
+The pencil beside its title names it; Delete
+set asks Ungroup (its sessions go back to rows
+of their own) or Delete N (the sessions are
+deleted). Under Sessions in this set, tap a
 session to open it (Back returns to the set)
 or Remove to take it out of the set; it isn't
 deleted.
@@ -253,8 +263,8 @@ session stops unexpectedly, a warble sound
 plays to alert you.
 
 Some phones (Huawei, Xiaomi, Samsung and
-others) close background apps anyway. At the
-first start the app shows what to allow:
+others) close background apps anyway. At your
+first Start the app shows what to allow:
 Battery (battery optimisation) and, on Huawei,
 App launch (Settings > Battery > App launch):
 Manage manually, with all three switches on.
@@ -263,12 +273,15 @@ Settings > Device.
 
 ## App Crashes
 
-If the app hits an unexpected error, a crash dialog
-will appear with the full report already copied to
-your clipboard. Please paste it into a new GitHub
-issue so we can fix it. Do it before you close
-the dialog: on Linux the copy can be lost when
-the app closes.
+If the app hits an unexpected error, a dialog
+shows the full report. Tap Copy and paste it into
+a new GitHub issue so we can fix it. Do it before
+you close the dialog: on Linux the copy can be
+lost when the app closes.
+
+To ask for help with anything else, Settings >
+Device > Show diagnostics opens a report you can
+read and copy.
 
 ## Data Backup
 
@@ -311,8 +324,8 @@ History.
 ## Session Program
 
 Settings > Timer / Program > Simple | Program
-toggle. "Enable Timer" is only shown in Simple
-mode.
+toggle. In Simple mode a session's length is the
+one picked beside Start.
 
 Program mode builds a sequence of timed
 segments, each with its own metric, target,
@@ -341,7 +354,7 @@ appear in a list you can tap to load.
 On the Session screen, the button next to Start
 shows "P" in program mode. Tap it, then
 Programs…, to quick-load a saved program; the
-list highlights the loaded one.
+list ticks the loaded one.
 
 During a program the graph shows each segment's
 metric, and the legend marks the active one with

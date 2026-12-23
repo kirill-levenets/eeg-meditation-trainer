@@ -1,5 +1,5 @@
 """What may close a locked session: battery optimisation and the maker's power manager. The app explains and opens the
-screens once at the first start and in Settings › Device; the user decides."""
+screens at the first session's Start and in Settings › Device; the user decides."""
 import sys
 import types
 from unittest.mock import MagicMock
@@ -12,7 +12,8 @@ from app.ui.power_exemption import PowerExemption, advice, maker_screen
 from app.ui.settings_screen import SettingsScreen
 from app.ui.widgets.styled_button import StyledButton
 from app.ui.widgets.user_picker import UserPickerForm
-from tests._app import frames, frames_until
+from tests._app import calls_of, frames, frames_until, popup_titles, tap
+from tests._app import popups as open_popups
 from tests._context import stub_context
 
 
@@ -45,9 +46,9 @@ def android(monkeypatch):
 def popups(monkeypatch):
     shown = []
 
-    def _popup(title, message, buttons, **_kwargs):
+    def _popup(title, message, buttons, *, rows=()):
         popup = MagicMock()
-        shown.append(types.SimpleNamespace(title=title, message=message, buttons=buttons, popup=popup))
+        shown.append(types.SimpleNamespace(title=title, message=message, buttons=buttons, rows=rows, popup=popup))
         return popup
 
     monkeypatch.setattr(pe, "make_message_popup", _popup)
@@ -70,46 +71,68 @@ def test_the_advice_follows_what_the_phone_needs(exempt, maker, want):
     assert maker_screen(maker) == next((w for w in want if w != "Battery"), None)
 
 
-def test_off_android_nothing_is_offered(monkeypatch, popups):
+def test_off_android_a_start_goes_on_at_once(monkeypatch, popups):
     monkeypatch.setattr(android_jni, "on_android", lambda: False)
-    db = _Db()
-    _power(db).offer_once()
-    assert popups == [] and db.settings == {}
+    db, started = _Db(), []
+    _power(db).offer_once(lambda: started.append(1))
+    assert popups == [] and db.settings == {} and started == [1]
 
 
-def test_the_alert_shows_once_with_what_the_phone_needs(android, popups):
-    db = _Db()
+def test_the_first_start_asks_with_what_the_phone_needs_and_goes_on_from_the_alert(android, popups):
+    db, started = _Db(), []
     power = _power(db)
-    power.offer_once()
-    assert len(popups) == 1
-    shown = popups[0]
-    assert [b.text for b in shown.buttons] == ["Battery", "App launch", "Close"]
+    power.offer_once(lambda: started.append(1))
+    [shown] = popups
+    assert [b.text for b in shown.rows] == ["Battery", "App launch"]
+    assert [b.text for b in shown.buttons] == ["Cancel", "Start session"]
     assert "Manage manually" in shown.message and "Settings › Device" in shown.message
     shown.popup.open.assert_called_once()
-    power.offer_once()
-    assert len(popups) == 1  # once: Settings keeps the same buttons
-    assert db.settings[pe.SHOWN_KEY]
+    assert started == [] and db.settings == {}  # the session waits for the answer
+    shown.buttons[1].dispatch("on_release")
+    shown.popup.dismiss.assert_called_once()
+    assert started == [1] and db.settings[pe.SHOWN_KEY]
+    power.offer_once(lambda: started.append(2))
+    assert len(popups) == 1 and started == [1, 2]  # once: Settings keeps the same buttons
+
+
+def test_a_cancel_starts_nothing_and_the_next_start_asks_again(android, popups):
+    db, started = _Db(), []
+    power = _power(db)
+    power.offer_once(lambda: started.append(1))
+    popups[0].buttons[0].dispatch("on_release")
+    popups[0].popup.dismiss.assert_called_once()
+    assert started == [] and db.settings == {}
+    power.offer_once(lambda: started.append(1))
+    assert len(popups) == 2 and started == []
 
 
 def test_a_phone_with_nothing_to_allow_gets_no_alert_and_keeps_it_for_later(android, popups):
     android.exempt, android.maker = True, "google"
-    db = _Db()
-    _power(db).offer_once()
+    db, started = _Db(), []
+    _power(db).offer_once(lambda: started.append(1))
     assert popups == [] and pe.SHOWN_KEY not in db.settings  # should the exemption go, the alert is still to come
+    assert started == [1]
 
 
-def test_the_alerts_buttons_open_the_screens(android, popups, monkeypatch):
+def test_an_alert_that_cant_be_shown_doesnt_keep_the_session_from_starting(android, monkeypatch):
+    def broken(*_a, **_k):
+        raise RuntimeError("a widget error")
+    monkeypatch.setattr(pe, "make_message_popup", broken)
+    db, started = _Db(), []
+    _power(db).offer_once(lambda: started.append(1))
+    assert started == [1] and db.settings == {}  # not answered: the next Start tries again
+
+
+def test_the_alerts_buttons_open_the_screens_and_leave_it_open(android, popups, monkeypatch):
     power = _power()
     opened = []
     monkeypatch.setattr(power, "on_battery_settings", lambda: opened.append("battery"))
     monkeypatch.setattr(power, "on_maker_settings", lambda: opened.append("maker"))
-    power.offer_once()
-    battery, maker, close = popups[0].buttons
-    battery.dispatch("on_release")
-    maker.dispatch("on_release")
+    power.offer_once(lambda: opened.append("started"))
+    for row in popups[0].rows:
+        row.dispatch("on_release")
     assert opened == ["battery", "maker"]
-    close.dispatch("on_release")
-    popups[0].popup.dismiss.assert_called_once()
+    popups[0].popup.dismiss.assert_not_called()
 
 
 def test_battery_asks_androids_dialog_then_falls_back_to_the_list(android, monkeypatch):
@@ -179,26 +202,41 @@ def _scheduled_by_on_start(app, monkeypatch) -> list:
     return scheduled
 
 
-def test_a_first_run_offers_it_once_the_profile_is_picked(build_app, monkeypatch, popups):
+def test_a_first_run_shows_only_the_profile_popup_and_a_picked_profile_opens_nothing(build_app, monkeypatch, popups):
     app = build_app(lambda db: None)  # no profile yet: the gate's popup comes up
     _android(monkeypatch)
-    assert _scheduled_by_on_start(app, monkeypatch) == [] and popups == []  # not over the profile popup
+    assert _scheduled_by_on_start(app, monkeypatch) == []
     frames_until(app._gate.shown)
     form = next(w for w in app._gate._gate_popup.walk() if isinstance(w, UserPickerForm))
     form._name_input.text = "me"
     form._on_create_pressed()
-    frames()
-    assert app._current_user_id is not None and [p.title for p in popups] == ["Locked-screen sessions"]
+    frames_until(lambda: not popup_titles())
+    assert app._current_user_id is not None and popups == []
 
 
-def test_a_start_with_a_profile_offers_it_and_fills_the_device_row(fresh_app, monkeypatch, popups):
+def test_an_app_start_fills_the_device_row_and_opens_nothing(fresh_app, monkeypatch, popups):
     app = fresh_app
     _android(monkeypatch)
-    scheduled = _scheduled_by_on_start(app, monkeypatch)
+    assert _scheduled_by_on_start(app, monkeypatch) == []
     assert "battery optimisation is on" in app._settings_screen.device._power_label.text  # the row at every start
-    assert popups == [] and len(scheduled) == 1  # the alert a moment later, over the built screen
-    scheduled[0](0)
-    assert [p.title for p in popups] == ["Locked-screen sessions"]
+    assert popups == [] and popup_titles() == []
+
+
+def test_the_session_starts_from_the_alert_its_start_opened(fresh_app, monkeypatch):
+    """Start on the Session screen: Cancel leaves it idle, Start session starts the one session."""
+    app = fresh_app
+    _android(monkeypatch)
+    starts = calls_of(monkeypatch, app._controls, "start")
+    start = app._live_screen.controls.start
+    start.dispatch("on_release")
+    assert popup_titles() == ["Locked-screen sessions"] and starts == []
+    tap(open_popups()[0].content, "Cancel")
+    frames_until(lambda: not popup_titles())
+    assert starts == []
+    start.dispatch("on_release")
+    tap(open_popups()[0].content, "Start session")
+    frames_until(lambda: not popup_titles())
+    assert starts == [()]
 
 
 def test_every_return_to_the_app_refreshes_the_row(fresh_app, monkeypatch):
@@ -263,23 +301,6 @@ def test_a_jni_failure_behind_a_button_says_so_instead_of_crashing(android, monk
     power.on_battery_settings()
     power.on_maker_settings()
     assert power._ctx.toast.call_count == 2
-
-
-def test_an_alert_that_fails_to_open_doesnt_take_the_app_down_and_comes_again(android, monkeypatch):
-    tries = []
-
-    def broken(*_args, **_kwargs):
-        tries.append(1)
-        raise RuntimeError("a widget error")
-
-    monkeypatch.setattr(pe, "make_message_popup", broken)
-    db = _Db()
-    power = _power(db)
-    power.offer_once()  # at start-up, from a Clock callback: raising here would crash every start
-    assert pe.SHOWN_KEY not in db.settings
-    power.offer_once()
-    assert len(tries) == 2  # the next start tries again
-
 
 
 def test_without_the_activity_a_screen_says_it_couldnt_open(monkeypatch):

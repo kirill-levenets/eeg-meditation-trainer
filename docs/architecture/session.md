@@ -95,19 +95,21 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a confirm that arrives after the session has ended writes nothing (`tests/test_session_ending.py::test_a_stop_confirmed_after_the_session_ended_another_way_keeps_it`).
   The confirm's `on_cancel` fires on any close that isn't OK (Cancel, tap outside, Android back), and it decides **once**:
   Kivy keeps delivering taps to a `ModalView` during its 0.1 s fade-out, so a second OK (or OK right after Cancel) would run the action again.
-  That logic is `popups.confirm_popup`, the one confirm (OK left, Cancel right): the app context's `confirm`, and what History's delete confirm calls.
-  The session-end card ("Session saved") offers **Save notes** (`ShownSession.on_save_notes`; the card stays open), **OK** and a low-emphasis **Delete session** behind a confirm.
+  That logic is `popups.confirm_popup`, the one confirm (Cancel left, the action right): the app context's `confirm`, and what every delete's confirm calls.
+  The session-end card ("Session saved") offers a notes field, **OK** and a low-emphasis **Delete session** behind a confirm.
   OK is `ShownSession.close`: it saves the notes only if they changed since the last save (`flush_notes`, against the last written text), so an untouched card writes nothing and clearing saved notes clears them;
   then it stops the gong and closes.
   Delete is `ShownSession.on_delete` → `HistoryFlow.delete_sessions`, which closes the card once the session is gone; a failed delete leaves the card and its typed notes.
-  `on_pause` and `on_stop` both flush the card's notes with the settings through `_flush_on_leave`, skipped while `_restoring`.
-  Notes go through the one `HistoryFlow.save_notes(sid, notes=, mood=)` (also the diary's Save and its leave-flush):
+  `on_pause` and `on_stop` both flush the card's notes with the settings through `_flush_on_leave`, skipped while `_restoring`; leaving the Session screen flushes them too, since the card stays up behind another tab.
+  A save made from anywhere reaches the card of its session (`HistoryFlow`'s `on_notes_saved` → `ShownSession.on_notes_saved`): notes edited on the session's page meanwhile are what the card then shows, so its OK doesn't put its older text back.
+  Only a text the card failed to save stays on it, and its OK tries that one again.
+  Notes go through the one `HistoryFlow.save_notes(sid, notes=, mood=)` (the detail's too, saved as it is left):
   `DatabaseManager.update_session_notes` writes only the fields given and returns whether a row changed; a failure goes to `report_soft_error`.
   Success shows `_toast("Notes saved")` and calls `HistoryScreen.update_session(sid, ...)`, which updates the History model's session in place (a reload would start the list from the top);
   `SessionList.update` re-derives that row's item, so its notes line appears, changes or goes (and the row's height with it) at once.
   `_toast` is the one toast (also the double-back "Press back again to exit"; `show_toast` in `app/ui/toast.py`): `C.TEXT` on `paint_panel`, a long one wrapped within the window's page margins, added to the `Window` so it shows above any open popup, on every platform;
   only while the app is leaving (`_leaving`, set by `_flush_on_leave`, when nothing the app draws is seen) is it the native Android toast.
-  `HistoryFlow.delete_sessions(ids)` is the one delete (a History row, the History selection, the end card):
+  `HistoryFlow.delete_sessions(ids)` is the one delete (a session's or a set's detail, the History selection, the end card):
   one `DatabaseManager.delete_sessions(ids)` transaction over metrics and rows, so an error deletes none of them (`delete_session(sid)` is a selection of one).
   A `wal_checkpoint(TRUNCATE)` follows: one big transaction parks every deleted page in the WAL (40–100 MB for a few hundred long sessions), which keeps that size until a clean close;
   a failed checkpoint (e.g. "database table is locked" while another thread's read is open on the shared connection) is only logged, since the delete has committed.

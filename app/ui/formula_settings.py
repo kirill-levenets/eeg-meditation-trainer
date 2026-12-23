@@ -15,7 +15,7 @@ from app.metrics.formula_slots import (
 from app.storage.android_share import copy_to_documents
 from app.storage.fileops import discard_file
 from app.ui.app_context import AppContext
-from app.ui.formatting import format_count
+from app.ui.formatting import format_count, format_path
 from app.ui.settings_sections.common import SavedNames, saved_formula_label
 
 
@@ -156,7 +156,7 @@ class FormulaSettings:
 
     def on_export(self) -> None:
         """Export the saved formulas to a text file where the user can open it, as the bulk session export delivers
-        its ZIP: Documents/EEGMeditation on Android (through MediaStore), ~/Documents/EEGMeditation on desktop."""
+        its ZIP: EEGMeditation in the user's Documents, on Android through MediaStore."""
         uid = self._ctx.require_user("export formulas")
         if uid is None:
             return
@@ -180,7 +180,7 @@ class FormulaSettings:
         if shared is None:
             report_soft_error("formula_export_failed", f"Couldn't export the formulas to Documents: {why}", force=True)
             return
-        self._ctx.info("Export complete", f"Exported {format_count(len(formulas), 'formula')} to:\n{shared}")
+        self._ctx.toast(f"Exported {format_count(len(formulas), 'formula')} to {format_path(shared)}")
         logger.info(f"Exported {format_count(len(formulas), 'formula')} to {shared}")
 
     def refresh_saved(self) -> None:

@@ -14,6 +14,12 @@ from app.settings.registry import BOOL, Setting, held
 from app.ui.app_context import AppContext
 from app.ui.device_labels import MAX_DEVICE_ALIAS, MOCK_LABEL, device_label
 
+# Over Settings › Device's list with no MindWave in it.
+NO_MINDWAVE = ("No MindWave among the paired devices. Turn it on and pair it in the system's Bluetooth settings, then "
+               "scan again.")
+# There, and on Start's retry screen. The scan can't tell its causes apart: none paired, Bluetooth off or not allowed.
+NOTHING_LISTED = ("No paired devices found. Check that Bluetooth is on and allowed for this app. If the MindWave isn't "
+                  "paired yet, pair it in the system's Bluetooth settings, then try again.")
 # Settings › Device's banner when a Start's scan finds several MindWaves and none is the profile's.
 PICK_PROMPT = "Found {count} MindWave devices.\nPick the one you want to use, then press Start again."
 
@@ -70,7 +76,9 @@ class Headset:
         return [{**dev, "alias": self.aliases.get(dev["address"], "")} for dev in devices]
 
     def list_devices(self, devices: list[dict]) -> None:
-        self._device_section.populate_bt_devices(self.with_aliases(devices))
+        """Settings › Device's list; with no MindWave in it, what to do about it."""
+        hint = "" if filter_mindwave(devices) else NO_MINDWAVE if devices else NOTHING_LISTED
+        self._device_section.populate_bt_devices(self.with_aliases(devices), hint=hint)
 
     def state(self) -> tuple[str | None, str | None]:
         """(selected, connected) headset addresses, none in mock mode: the stream's link is always to the selected one."""
@@ -222,7 +230,7 @@ class Headset:
 
         self.scan(then=found)
 
-    def on_copy_diagnostics(self) -> None:
+    def on_show_diagnostics(self) -> None:
         """Build a diagnostic report, with the paired devices listed off the main thread, and show it via the
         soft-error dialog; user-initiated, so it bypasses the per-label cooldown."""
         self.find_paired(self._report_diagnostics)

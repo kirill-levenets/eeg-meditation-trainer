@@ -5,6 +5,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 
+from app import android_jni
 from app.ui.settings_sections.audio import AudioSection
 from app.ui.settings_sections.backup import BackupSection
 from app.ui.settings_sections.developer import DeveloperSection
@@ -49,7 +50,8 @@ class SettingsScreen(Screen):
         self.display = DisplaySection(fold("Display"))
         self.formulas = FormulaSection(fold("Custom Formula"))
         self.theme = ThemeSection(fold("Theme"))
-        DeveloperSection(fold("Developer Tools"))
+        if android_jni.debug_build():
+            DeveloperSection(fold("Developer Tools"))
         HelpSection(fold("Help & Troubleshooting"))
         self._settings_scroll.add_widget(self._accordion)
         root.add_widget(ScrollJump(self._settings_scroll, self._accordion))

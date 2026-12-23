@@ -1,5 +1,7 @@
 """What may close a locked session: Android's battery optimisation and the maker's power manager, which has no API."""
 
+from collections.abc import Callable
+
 from app import android_jni
 from app.logger import logger
 from app.ui.app_context import AppContext
@@ -42,7 +44,7 @@ def advice(exempt: bool, maker: str) -> list[str]:
 
 
 class PowerExemption:
-    """Settings › Device's locked-session row and the first-start alert: they explain; the user decides."""
+    """Settings › Device's locked-session row and the first session's alert: they explain; the user decides."""
 
     def __init__(self, ctx: AppContext, device_section) -> None:
         self._ctx = ctx
@@ -73,41 +75,45 @@ class PowerExemption:
             status += " The phone's own power manager may still close it."
         self._section.show_power_state(status, battery=not exempt, maker=maker_screen(maker))
 
-    def offer_once(self) -> None:
-        """Once, at the first start with something left to allow; the same buttons stay in Settings › Device."""
-        if self._ctx.db.get_setting(SHOWN_KEY):
-            return
-        state = self._state()
-        if state is None:
-            return
-        exempt, maker = state
-        lines = advice(exempt, maker)
-        if not lines:
+    def offer_once(self, then: Callable[[], None]) -> None:
+        """Before a session Start with something left to allow, until one goes on from the alert; every other Start goes
+        on to `then` at once. The same buttons stay in Settings › Device."""
+        state = None if self._ctx.db.get_setting(SHOWN_KEY) else self._state()
+        if state is None or not advice(*state):
+            then()
             return
         try:
-            message = ("To save battery, your phone may close EEG Meditation while the screen is locked, and a session "
-                       "then ends early. To let sessions run:\n\n" + "\n".join(f"• {line}" for line in lines)
-                       + "\n\nThe same buttons are in Settings › Device.")
-            buttons = []
-            if not exempt:
-                battery = StyledButton(text="Battery", bg_color=C.ACCENT)
-                battery.bind(on_release=lambda *_: self.on_battery_settings())
-                buttons.append(battery)
-            screen = maker_screen(maker)
-            if screen:
-                maker_btn = StyledButton(text=screen, bg_color=C.ACCENT)
-                maker_btn.bind(on_release=lambda *_: self.on_maker_settings())
-                buttons.append(maker_btn)
-            close = cancel_button("Close")
-            buttons.append(close)
-            popup = make_message_popup("Locked-screen sessions", message, buttons)
-            close.bind(on_release=popup.dismiss)
-            popup.open()
-        except Exception:  # at start-up: an alert that can't be shown must not take the app down
-            logger.exception("Locked-session alert: couldn't show it; it comes again at the next start")
-            return
-        self._ctx.db.set_setting(SHOWN_KEY, "1")  # after it opened: one that failed comes again at the next start
-        logger.info(f"Locked-session alert shown (exempt={exempt}, maker={maker})")
+            self._alert(*state, then).open()
+        except Exception:  # an alert that can't be shown must not keep the session from starting
+            logger.exception("Locked-session alert: couldn't show it; it comes again at the next Start")
+            then()
+
+    def _alert(self, exempt: bool, maker: str, then: Callable[[], None]):
+        """What to allow, a button for each of the phone's screens, and the Start it was shown for."""
+        settings = [("Battery", self.on_battery_settings)] if not exempt else []
+        if maker_screen(maker):
+            settings.append((maker_screen(maker), self.on_maker_settings))
+        rows = []
+        for text, opens in settings:
+            button = StyledButton(text=text, bg_color=C.PRIMARY)
+            button.bind(on_release=lambda _b, opens=opens: opens())
+            rows.append(button)
+        cancel, start = cancel_button(), StyledButton(text="Start session", bg_color=C.ACCENT)
+        popup = make_message_popup(
+            "Locked-screen sessions",
+            "To save battery, your phone may close EEG Meditation while the screen is locked, and a session then ends "
+            "early. To let sessions run:\n\n" + "\n".join(f"• {line}" for line in advice(exempt, maker))
+            + "\n\nThe same buttons are in Settings › Device.", [cancel, start], rows=rows)
+
+        def _go_on(*_a) -> None:
+            self._ctx.db.set_setting(SHOWN_KEY, "1")  # a Cancel, or a tap beside it, keeps it for the next Start
+            logger.info(f"Locked-session alert answered (exempt={exempt}, maker={maker})")
+            popup.dismiss()
+            then()
+
+        cancel.bind(on_release=popup.dismiss)
+        start.bind(on_release=_go_on)
+        return popup
 
     def on_battery_settings(self) -> None:
         """Android's own dialog to leave the app out of battery optimisation, or its list where there is no dialog."""

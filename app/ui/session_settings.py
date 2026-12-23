@@ -24,13 +24,12 @@ class SessionSettings:
         A program's total drives the timer, so its end reuses the timer-expiry path."""
         self._program_settings.refresh_live_series()
         program = self._program_settings.for_session()
-        timer = self._settings_screen.timer
         if program:
             minutes = max(1, int(round(program.total_seconds / 60)))
             logger.info(f"Program session: {format_count(len(program.segments), 'segment')}, "
                         f"{program.total_seconds:.0f}s total drives the end gong")
         else:
-            minutes = timer.timer_minutes if timer.timer_enabled else None
+            minutes = self._ctx.setting("timer_minutes") if self._ctx.setting("timer_enabled") else None
         return SessionConfig(metric=self._ctx.setting("audio_metric"), formulas=tuple(self._formulas.active()),
                              timer_minutes=minutes, gong=self._ctx.setting("timer_sound") if minutes else "",
                              mock=mock, device=device, shown=lines(),
@@ -40,6 +39,19 @@ class SessionSettings:
         """What the next Start scores against: the program's first segment target, else the Settings threshold."""
         program = self._program_settings.for_session()
         return segment_target(program.segments[0]) if program else self._settings_screen.threshold.value
+
+    def set_threshold(self, value: int) -> None:
+        """The threshold picked beside the session: the Settings slider's, which every Start reads."""
+        self._settings_screen.threshold.value = value
+
+    def program_ahead(self) -> bool:
+        """The next Start runs a program, whose segments set its targets."""
+        return self._program_settings.for_session() is not None
+
+    @property
+    def threshold(self) -> int:
+        """The Settings threshold, a simple session's."""
+        return self._settings_screen.threshold.value
 
     def started(self, config: SessionConfig, refuse: Callable[[], bool]) -> None:
         """A program's segments own its targets: its threshold controls refuse a touch (`refuse`) until the session ends."""

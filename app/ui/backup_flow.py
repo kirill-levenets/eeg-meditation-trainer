@@ -7,8 +7,6 @@ from collections.abc import Callable
 from datetime import datetime as _dt
 
 from kivy.clock import Clock
-from kivy.metrics import dp
-from kivy.uix.boxlayout import BoxLayout
 
 from app import android_jni
 from app.config import APP
@@ -17,14 +15,13 @@ from app.logger import logger
 from app.storage import android_saf as _saf
 from app.storage import backup as _backup
 from app.storage.backup import restore_backup, validate_backup
-from app.storage.fileops import discard_file
+from app.storage.fileops import discard_file, user_documents
 from app.ui.app_context import AppContext
-from app.ui.formatting import format_count
+from app.ui.formatting import format_count, format_path
+from app.ui.settings_sections.backup import SOUND_NOTE
 from app.ui.theme import C, CenteredTextInput, S
-from app.ui.widgets.popups import ThemedFileChooser, ThemedPopup
-from app.ui.widgets.styled_button import StyledButton, cancel_button
-
-BACKUP_SOUND_NOTE = "Custom sound files are not included in a backup."
+from app.ui.widgets.popups import ThemedFileChooser, file_dialog
+from app.ui.widgets.styled_button import StyledButton, text_button
 
 
 class BackupFlow:
@@ -38,7 +35,6 @@ class BackupFlow:
         self._user_name = user_name
         self._checkpoint = checkpoint
         self._on_db_replaced = on_db_replaced
-
 
     def on_backup_pressed(self) -> None:
         """Backup the live DB to a user-visible location."""
@@ -76,7 +72,8 @@ class BackupFlow:
             self._checkpoint()  # a running session is in the backup as of now
             tmp_path = _backup.online_backup_to_tempfile(self._ctx.db)
             if _saf.write_file_to_uri(uri_str, tmp_path):
-                Clock.schedule_once(lambda dt: self._report_backup_saved(uri_str, show_location=False))
+                name = self._document_name(uri_str)
+                Clock.schedule_once(lambda dt: self._report_backup_saved(f"Backup saved: {name}" if name else "Backup saved"))
             else:
                 Clock.schedule_once(lambda dt: report_soft_error(
                     "backup_failed", "Could not write backup to that location"))
@@ -88,6 +85,15 @@ class BackupFlow:
         finally:
             if tmp_path:
                 discard_file(tmp_path)
+
+    @staticmethod
+    def _document_name(uri_str: str) -> str:
+        """The name the user saved it under, which only its provider knows; "" when it doesn't say."""
+        try:
+            return _saf.query_display_name(uri_str) or ""
+        except Exception:
+            logger.exception("The backup's name couldn't be read")
+            return ""
 
     def _run_backup_async(self, target_path: str) -> None:
         self._section.show_status("Backing up…")
@@ -102,16 +108,15 @@ class BackupFlow:
                     lambda dt, _msg=err_msg: report_soft_error("backup_failed", _msg),
                 )
                 return
-            Clock.schedule_once(lambda dt: self._report_backup_saved(target_path))
+            Clock.schedule_once(lambda dt: self._report_backup_saved(f"Backup saved to {format_path(target_path)}"))
 
         threading.Thread(target=_worker, daemon=True).start()
 
-    def _report_backup_saved(self, location: str, *, show_location: bool = True) -> None:
-        """Success also pops up: the status line is small and sits at the bottom of a collapsed section."""
-        logger.info(f"Backup saved to {location}")
-        self._section.show_status("Backup saved")
-        body = f"Saved to:\n{location}\n\n{BACKUP_SOUND_NOTE}" if show_location else BACKUP_SOUND_NOTE
-        self._ctx.info("Backup saved", body)
+    def _report_backup_saved(self, saved: str) -> None:
+        """A toast as well as the status line, which is small and may be scrolled away; the line keeps the file's name."""
+        logger.info(saved)
+        self._section.show_status(saved)
+        self._ctx.toast(saved)
 
     def on_restore_pressed(self) -> None:
         """Pick a backup file and restore it."""
@@ -152,20 +157,19 @@ class BackupFlow:
         Clock.schedule_once(lambda dt: self._confirm_restore(candidate, discard_after=True))
 
     def _open_restore_picker_desktop(self) -> None:
-        content = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(8))
-        chooser = ThemedFileChooser(
-            path=os.path.dirname(APP.DB_PATH),
-            filters=["*.db"],
-            size_hint_y=0.85,
-        )
-        btn_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=dp(8))
+        """The user's Documents, where a backup is saved. The app's data folder, which may hold older ones and is hidden
+        from a chooser, is a tap away while it does."""
+        def backups(_folder: str, path: str) -> bool:
+            return path.endswith(".db") and not _backup.is_live_database(path, APP.DB_PATH)
+
+        chooser = ThemedFileChooser(path=user_documents(), filters=[backups])
+        older = []
+        if _backup.other_databases(APP.DB_PATH):
+            show_older = text_button("Backups in the app's folder", height=S.TOUCH)
+            show_older.bind(on_release=lambda *_a: setattr(chooser, "path", os.path.dirname(APP.DB_PATH)))
+            older.append(show_older)
         ok = StyledButton(text="Restore", bg_color=C.PRIMARY)
-        cancel = cancel_button()
-        btn_row.add_widget(ok)
-        btn_row.add_widget(cancel)
-        content.add_widget(chooser)
-        content.add_widget(btn_row)
-        popup = ThemedPopup(title="Pick a backup", content=content, size_hint=(0.9, 0.9))
+        popup = file_dialog("Pick a backup", chooser, ok, *older)
 
         def _do_pick(*_a):
             if not chooser.selection:
@@ -174,7 +178,6 @@ class BackupFlow:
             self._confirm_restore(chooser.selection[0])
 
         ok.bind(on_release=_do_pick)
-        cancel.bind(on_release=popup.dismiss)
         popup.open()
 
     def _confirm_restore(self, source_path: str, discard_after: bool = False) -> None:
@@ -183,6 +186,9 @@ class BackupFlow:
             if discard_after:
                 discard_file(source_path)
 
+        if _backup.is_live_database(source_path, APP.DB_PATH):
+            self._ctx.info("Not a backup", "This is the app's own database, the one in use now. Pick a backup of it.")
+            return
         ok, msg = validate_backup(source_path)
         if not ok:
             _done()
@@ -206,7 +212,7 @@ class BackupFlow:
             f"Everything on this device ({format_count(counts['users'], 'profile')}, "
             f"{format_count(counts['sessions'], 'session')}, settings, programs and formulas) "
             f"will be replaced by the backup's.\n"
-            f"{BACKUP_SOUND_NOTE}\n"
+            f"{SOUND_NOTE}\n"
             f"This cannot be undone.",
             "Restore",
             _restore,
@@ -243,27 +249,15 @@ class BackupFlow:
         self._on_db_replaced()
 
     def _open_backup_save_picker(self, default_filename: str) -> None:
-        content = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(8))
-        chooser = ThemedFileChooser(
-            path=os.path.dirname(APP.DB_PATH),
-            filters=["*.db"],
-            size_hint_y=0.7,
-        )
+        chooser = ThemedFileChooser(path=user_documents(), filters=["*.db"])
         name_input = CenteredTextInput(
             text=default_filename,
             multiline=False,
             size_hint_y=None,
             height=S.TOUCH,
         )
-        btn_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=dp(8))
         ok = StyledButton(text="Save", bg_color=C.ACCENT)
-        cancel = cancel_button()
-        btn_row.add_widget(ok)
-        btn_row.add_widget(cancel)
-        content.add_widget(chooser)
-        content.add_widget(name_input)
-        content.add_widget(btn_row)
-        popup = ThemedPopup(title="Save backup", content=content, size_hint=(0.9, 0.9))
+        popup = file_dialog("Save backup", chooser, ok, name_input)
 
         def _do_save(*_a):
             target = os.path.join(chooser.path, name_input.text.strip())
@@ -271,5 +265,4 @@ class BackupFlow:
             self._run_backup_async(target)
 
         ok.bind(on_release=_do_save)
-        cancel.bind(on_release=popup.dismiss)
         popup.open()

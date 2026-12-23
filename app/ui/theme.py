@@ -295,42 +295,46 @@ def _run(callback, change: str) -> None:
 class _OffWindow:
     """A change for widgets off the window (another screen, a folded section, a closed popup) waits until their tree is
     next attached to it, and is applied then, before that frame is drawn: re-rendering the text of every screen at once
-    froze a phone for a second. A widget moved out of a detached tree straight onto the window waits for that tree."""
+    froze a phone for a second. Every widget above a waiting one is watched, so it is found whichever part of its tree
+    was moved to another meanwhile."""
 
     def __init__(self) -> None:
         self._due = weakref.WeakKeyDictionary()  # widget -> its listeners due, in order (a dict used as an ordered set)
-        self._waiting = weakref.WeakKeyDictionary()  # a detached tree's top -> its widgets due a change
+        self._watched = weakref.WeakSet()  # the widgets due a change and all above them, off the window
 
     def defer(self, widget, listener=None) -> bool:
         """Whether `widget` is off the window; if it is, its roles, sizes and `listener` (a Listeners entry) wait."""
         due = self._due.get(widget)
         if due is None:
-            top = _top(widget)
-            if top.get_root_window() is not None:
+            if _top(widget).get_root_window() is not None:
                 return False
             due = self._due[widget] = {}
-            self._wait(top, widget)
+            self._watch(widget)
         if listener is not None:
             due[listener] = None
         return True
 
-    def _wait(self, top, widget) -> None:
-        group = self._waiting.get(top)
-        if group is None:
-            group = self._waiting[top] = weakref.WeakSet()
-            top.fbind("parent", self._attached)
-        group.add(widget)
+    def _watch(self, widget) -> None:
+        while widget is not None and widget not in self._watched:
+            self._watched.add(widget)
+            widget.fbind("parent", self._moved)
+            widget = widget.parent
 
-    def _attached(self, top, _parent) -> None:
-        """`top` was added to a parent: what of its tree is now on the window takes the change; the rest waits on."""
-        top.funbind("parent", self._attached)
+    def _moved(self, moved, parent) -> None:
+        """`moved` was added to a parent: on the window, what waits in it takes the change; off it, it waits on there."""
+        if parent is None:
+            return
+        if _top(moved).get_root_window() is None:
+            self._watch(parent)
+            return
         shown = []
-        for widget in list(self._waiting.pop(top, ())):
-            top_now = _top(widget)
-            if top_now.get_root_window() is None:
-                self._wait(top_now, widget)
-            else:
-                shown.append((widget, self._due.pop(widget, {})))
+        for widget in moved.walk(restrict=True):
+            if widget in self._watched:
+                self._watched.discard(widget)
+                widget.funbind("parent", self._moved)
+            due = self._due.pop(widget, None)
+            if due is not None:
+                shown.append((widget, due))
         for widget, _listeners in shown:
             C._apply(widget)
             F._apply(widget)

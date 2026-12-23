@@ -79,8 +79,9 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
     *Check:* every confirmation (`confirm_popup`, `ctx.confirm`, a `choice_popup` that confirms) is for an action with no undo.
 16. No popup at startup but the profile picker, which the app can't be used without (`ProfileGate`);
     a permission or a system setting is asked for at the first use of what needs it, saying why ([onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding), [alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)).
-    *Check:* review of the first start and of every Start.
+    *Check:* `tests/test_power_exemption.py` for the locked-screen alert; review of the first start and of every Start.
 17. An option a task needs lives on the task's screen; Settings holds the general, rarely changed ones ([settings](https://developer.apple.com/design/human-interface-guidelines/settings)).
+    What has its control there has no second one in Settings, unless it is a profile's standing value (the threshold).
     *Check:* what is set before or during most sessions (the duration, the threshold) has a control on the Session screen.
 18. Something shows at once while content loads, and the rest of the app stays usable ([loading](https://developer.apple.com/design/human-interface-guidelines/loading)).
     *Check:* review.

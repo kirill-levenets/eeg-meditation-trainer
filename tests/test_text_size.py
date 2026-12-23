@@ -23,6 +23,7 @@ from kivy.uix.widget import Widget
 
 from app.settings.registry import Setting, SettingsStore
 from app.storage.database import DatabaseManager
+from app.ui.formatting import format_path
 from app.ui.graph_kinds import GraphKind
 from app.ui.history_screen import HistoryScreen
 from app.ui.hooks import wire
@@ -244,6 +245,37 @@ def test_a_row_keeps_its_label_centred_beside_its_controls_and_grows_when_it_wra
     assert short_label.center_y == pytest.approx(short.center_y, abs=1)  # level with its checkbox
     assert long_row.height == pytest.approx(long_label.height) and long_row.height > dp(36)
     assert long_check.center_y == pytest.approx(long_row.center_y, abs=1)
+
+
+@pytest.mark.parametrize("name", ["sessions_20261223_180000.zip", "session_675.csv", "W" * 60 + ".csv",
+                                  "W" * 16 + ".csv", "W" * 8 + "\u00a0" + "W" * 8 + ".csv",  # wider than the folder's
+                                  *(f"eeg_backup_{user}_2026-12-23_18-00.db" for user in ("Anna", "Олександра", "J. K."))])
+def test_a_toast_keeps_a_files_name_whole_where_it_fits_at_the_normal_size(name):
+    EventLoop.ensure_window()
+    old = Window.size
+    F.set_scale(LARGEST)
+    folder = "Documents/EEGMeditation/"
+    text = f"Exported 12 sessions to {format_path(folder + name)}"
+    longest = max(folder, *name.split(" "), key=lambda word: text_width(word, F.BODY))
+    normal = int(F.BODY.base)
+    broken = []
+    try:
+        for width in range(320, 440, 8):
+            Window.size = (dp(width), dp(820))
+            settle()
+            show_toast(text)
+            toast = next(w for w in Window.children if getattr(w, "text", None) == text)
+            words = {word for line in toast._label._cached_lines for w in line.words for word in w.text.split(" ")}
+            size, room = int(toast.font_size), Window.width - 2 * S.PAGE_PAD - 2 * dp(16)
+            Window.remove_widget(toast)
+            fits = text_width(longest, normal) <= room
+            as_large = size == int(F.BODY) or text_width(longest, size + 1) > room
+            if (longest in words) is not fits or size < normal or not as_large or (not fits and size != int(F.BODY)):
+                broken.append((width, size, words))
+        assert broken == []
+    finally:
+        Window.size = old
+        settle()
 
 
 def test_a_long_toast_wraps_within_the_window_at_the_largest_size():
@@ -668,7 +700,8 @@ def test_the_largest_size_also_fits_at_a_phones_pixel_density():
                                                  "test_narrow_buttons_keep_their_text_on_one_line_at_the_largest_size",
                                                  "test_the_timer_pill_holds_every_timer_on_one_line",
                                                  "test_the_stats_bars_titles_and_values_keep_to_their_thirds",
-                                                 "test_no_message_set_after_its_screen_is_built_is_cut")]
+                                                 "test_no_message_set_after_its_screen_is_built_is_cut",
+                                                 "test_a_toast_keeps_a_files_name_whole_where_it_fits_at_the_normal_size")]
     # On this run's display (no second Xvfb to start); only the density differs.
     run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "no:xvfb", *checks],
                          env={**os.environ, "KIVY_METRICS_DENSITY": PHONE_DENSITY}, capture_output=True, text=True,

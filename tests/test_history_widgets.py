@@ -73,7 +73,7 @@ def test_confirm_delete_label_shows_name_visibly(monkeypatch):
     screen.load_sessions([{"id": 7, "date_time": "2026-09-26T14:32:00", "duration": 600,
                            "session_name": "14:32 - MindWave Mobile (very long session name)"}])
     name = "2026-09-26 14:32 - MindWave Mobile (very long session name)"  # the row's title
-    screen._confirm_delete([7])
+    screen.confirm_delete([7], lambda _ok: None)
 
     msg = next(w for w in opened[0].content.walk() if isinstance(w, Label) and name in w.text)
 

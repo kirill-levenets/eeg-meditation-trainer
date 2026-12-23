@@ -111,11 +111,6 @@ def rows(d) -> list:
     return sorted(d.each(where=d.is_history_row), key=lambda w: -d.rect(w)[1])
 
 
-def bins(d) -> list:
-    """History's rows' delete buttons, the top row's first."""
-    return sorted(d.each(cls=StyledButton, where=lambda w: w.icon == Icons.DELETE), key=lambda w: -d.rect(w)[1])
-
-
 def session(d, shots):
     yield from d.tap(d.nav("Session"))
     yield 1.0
@@ -125,6 +120,11 @@ def session(d, shots):
     yield from shots("duration_picker")
     yield from d.tap(in_popup(d, "10 min"))
     yield 1.0
+    yield from d.tap(d.need(where=lambda w: type(w).__name__ == "_TargetSlot"))
+    yield 1.0
+    yield from shots("target_picker")
+    yield from d.tap(in_popup(d, "Cancel"))
+    yield 0.8
     demo_link.CONNECT_SECONDS = CONNECTING_HOLD
     yield from d.tap(button(d, "Start"))
     yield from d.wait_for(lambda: d.find(where=d.is_connecting) is not None, 5, "the connecting card")
@@ -200,17 +200,6 @@ def labels_and_a_set(d, shots):
     yield from d.tap(button(d, "Combine 2"))
     yield 4.0  # its toast gone
     yield from shots("a_set_and_labels")
-    set_bin, session_bin = bins(d)[:2]
-    yield from d.tap(set_bin)
-    yield 1.0
-    yield from shots("set_bin_choice")
-    yield from d.tap(in_popup(d, "Cancel"))
-    yield 0.8
-    yield from d.tap(session_bin)
-    yield 1.0
-    yield from shots("delete_confirm")
-    yield from d.tap(in_popup(d, "Cancel"))
-    yield 0.8
     yield from d.tap(button(d, "Label"))
     yield 1.0
     yield from shots("label_filter")
@@ -219,8 +208,22 @@ def labels_and_a_set(d, shots):
     yield from d.tap(d.need(where=lambda w: str(getattr(w, "text", "")).endswith("- 2 sessions")))
     yield 2.5
     yield from shots("set_detail")
+    yield from tap_on(d, d.need(cls=GraphAwareScrollView), button(d, "Delete set"))
+    yield 1.0
+    yield from shots("set_delete_choice")
+    yield from d.tap(in_popup(d, "Cancel"))
+    yield 0.8
     yield from d.tap(button(d, "Back"))
     yield 1.0
+
+
+def export_toast(d, page):
+    """An export of the session shown, which answers with a toast."""
+    yield from tap_on(d, page, button(d, "Export CSV"))
+    yield 0.8
+    yield from d.tap(in_popup(d, "Save"))
+    yield d.hide_cursor()
+    yield 0.6
 
 
 def detail(d, shots):
@@ -230,14 +233,24 @@ def detail(d, shots):
     yield 2.5
     page = d.need(cls=GraphAwareScrollView)
     yield from shots("page", page=page)
+    pencil = d.need(cls=StyledButton, where=lambda w: w.icon == Icons.PENCIL)
+    yield from tap_on(d, page, pencil)
+    yield 1.0
+    yield from shots("renamed")
+    yield from tap_on(d, page, pencil)
+    yield 0.6
+    yield from tap_on(d, page, button(d, "Delete session"))
+    yield 1.0
+    yield from shots("delete_confirm")
+    yield from d.tap(in_popup(d, "Cancel"))
+    yield 0.8
     yield from tap_on(d, page, button(d, "Export CSV"))
     yield 1.0
     yield from shots("export_dialog")
-    yield from d.tap(in_popup(d, "Save"))
-    yield 1.5
-    yield from shots("export_message")
-    yield from d.tap(in_popup(d, "OK"))
-    yield 1.0
+    yield from d.tap(in_popup(d, "Cancel"))
+    yield 0.8
+    yield from shots("export_toast", again=lambda: export_toast(d, page))
+    yield 3.0
 
 
 def profile_toast(d):
@@ -270,7 +283,7 @@ def settings(d, shots):
             yield from tap_on(d, page, button(d, "Simple"))
             yield 0.6
         elif title == "Device":
-            yield from tap_on(d, page, button(d, "Copy Diagnostics"))
+            yield from tap_on(d, page, button(d, "Show diagnostics"))
             yield 1.0
             yield from shots("diagnostic_dialog")
             yield from d.tap(in_popup(d, "Close"))

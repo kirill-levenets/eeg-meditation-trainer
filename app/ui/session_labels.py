@@ -53,6 +53,11 @@ def _titled(date_time: str, label: str) -> str:
     return f"{when} - {label}" if label else when
 
 
+def mood_text(mood: int | None) -> str:
+    """A session's mood, 1 to 5; 0, or none stored, is no rating."""
+    return str(mood) if mood else "Not rated"
+
+
 def average_text(value) -> str:
     """An average as History's row, the session detail and the end card all show it."""
     return f"{value or 0:.0f}"

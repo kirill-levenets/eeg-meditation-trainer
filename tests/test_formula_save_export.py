@@ -113,8 +113,9 @@ def test_export_delivers_to_documents_and_leaves_no_private_copy(make, tmp_path,
     name = f"formulas_user_{uid}.txt"
     assert delivered == {name: "alpha1 * 2\n"}
     assert not os.path.exists(tmp_path / name)  # the private copy is gone once it's delivered
-    # A popup, not slot 1's status line: it is far from the button, and clipped at the larger text sizes.
-    fs._ctx.info.assert_called_once_with("Export complete", f"Exported 1 formula to:\nDocuments/EEGMeditation/{name}")
+    # A toast, not slot 1's status line: it is far from the button, and clipped at the larger text sizes.
+    fs._ctx.toast.assert_called_once_with(f"Exported 1 formula to Documents/EEGMeditation/\n{name}")
+    fs._ctx.info.assert_not_called()
 
 
 def test_an_export_with_nothing_saved_says_so_in_a_popup(make):

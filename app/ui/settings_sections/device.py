@@ -22,7 +22,7 @@ from app.ui.theme import (
     text_fills_box,
 )
 from app.ui.widgets.rows import RenameRow
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import StyledButton, rename_button
 
 
 class DeviceSection:
@@ -34,7 +34,7 @@ class DeviceSection:
     on_device_select = Hook()
     device_state = Hook(default=(None, None))  # (selected, connected) addresses
     on_device_rename = Hook()
-    on_copy_diagnostics = Hook()
+    on_show_diagnostics = Hook()
     on_battery_settings = Hook()
     on_maker_settings = Hook()
 
@@ -86,9 +86,9 @@ class DeviceSection:
         section.add_widget(self._bt_section)
 
     def _build_diagnostics(self, section) -> None:
-        """Copy Diagnostics: a report to paste, for users we can't reach in person (the crash handler's dialog)."""
-        self._diagnostics_btn = StyledButton(text="Copy Diagnostics", font_size=F.SMALL, bg_color=C.BG_CARD,
-                                             text_color=C.TEXT_SECONDARY, size_hint_y=None, height=S.TOUCH)
+        """A report to read and copy, for users we can't reach in person (the crash handler's dialog)."""
+        self._diagnostics_btn = StyledButton(text="Show diagnostics", font_size=F.BODY, bg_color=C.PRIMARY_DIM,
+                                             size_hint_y=None, height=S.TOUCH)
         self._diagnostics_btn.bind(on_release=self._on_diagnostics_pressed)
         section.add_widget(self._diagnostics_btn)
 
@@ -125,7 +125,7 @@ class DeviceSection:
         elif not self._power_buttons.children and self._power_buttons.parent is not None:
             self._power_box.remove_widget(self._power_buttons)
         if self._power_box.parent is None:
-            self._device_section.add_widget(self._power_box, index=1)  # above Copy Diagnostics
+            self._device_section.add_widget(self._power_box, index=1)  # above Show diagnostics
 
     def _on_device_mode_change(self, checkbox, active) -> None:
         self.on_device_mode_toggle(active)
@@ -140,27 +140,21 @@ class DeviceSection:
             self.on_device_select(address, name)
 
     def _on_diagnostics_pressed(self, *_args) -> None:
-        self.on_copy_diagnostics()
+        self.on_show_diagnostics()
 
-    def populate_bt_devices(self, devices: list) -> None:
-        """Populate the BT device list with scan results, each with the `alias` its user gave it; a name being typed
-        stays open, with its text, under its headset's new row."""
+    def populate_bt_devices(self, devices: list, hint: str = "") -> None:
+        """Populate the BT device list with scan results, each with the `alias` its user gave it, under a `hint` when the
+        headset isn't among them; a name being typed stays open, with its text, under its headset's new row."""
         renaming, typed = self._bt_renaming, self._bt_rename_input.text
         self._close_device_rename()
         self._bt_device_list.clear_widgets()
         self._bt_devices = {dev["address"]: dict(dev) for dev in devices}
         self._bt_rows = {}
         self._bt_pencils = {}
-        if not devices:
-            lbl = ThemedLabel(
-                text="No paired devices found",
-                font_size=F.SMALL,
-                size_hint_y=None,
-                height=dp(28),
-                color=C.TEXT_SECONDARY,
-            )
-            self._bt_device_list.add_widget(lbl)
-            return
+        if hint:
+            note = ThemedLabel(text=hint, font_size=F.SMALL, size_hint_y=None, color=C.TEXT_SECONDARY, halign="left")
+            fit_height_to_text(note)
+            self._bt_device_list.add_widget(note)
         for dev in devices:
             address = dev["address"]
             row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
@@ -174,8 +168,7 @@ class DeviceSection:
             btn.bt_address = address
             btn.bt_name = dev["name"]
             btn.bind(on_release=self._on_bt_device_pressed)
-            pencil = StyledButton(icon=Icons.PENCIL, bg_color=C.BG_CARD, text_color=C.PRIMARY, size_hint_x=None,
-                                  width=S.TOUCH)
+            pencil = rename_button()
             pencil.bind(on_release=lambda _b, a=address: self._toggle_device_rename(a))
             row.add_widget(btn)
             row.add_widget(pencil)

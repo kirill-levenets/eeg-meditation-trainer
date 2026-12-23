@@ -28,7 +28,8 @@ from app.ui.theme import C
 class ShownSession:
     """The Session screen shows one profile's session: its owner is set at Start, and picking another profile drops it.
     The end card only adds notes to its session or deletes it (every ending has saved it); every close goes through
-    `close`, and the card's notes are written only when they changed since the last save."""
+    `close`, and the card's notes are written, as it closes, the screen is left or the app pauses, only when they changed
+    since the last save."""
 
     def __init__(self, ctx: AppContext, live_screen, audio, history, session) -> None:
         self._ctx = ctx
@@ -37,7 +38,8 @@ class ShownSession:
         self._history = history  # the card's notes and delete go through History's one path
         self._session = session  # its record's session_id, kept after its stop, and its mirror of the live graphs
         self.owner: int | None = None  # the profile whose session the Session screen shows: set at Start
-        self._saved_notes = ""  # notes last written from the card for the session it shows
+        self._saved_notes = ""  # as last saved, from the card or the session's page, for the session the card shows
+        live_screen.bind(on_pre_leave=self.flush_notes)
 
     @property
     def mirror(self):
@@ -138,8 +140,9 @@ class ShownSession:
         self._live_screen.set_training_series(None)
 
     def show_threshold(self, value: float) -> None:
-        """The threshold in force, drawn until the ticks step the line."""
+        """The threshold in force, on the strip and drawn until the ticks step the line."""
         self._live_screen.graphs.metrics.set_threshold(float(value))
+        self._live_screen.stats.set_target(value)
 
     def hide_overlay(self) -> None:
         self._live_screen.connect_overlay.hide()
@@ -200,19 +203,21 @@ class ShownSession:
         self._saved_notes = ""
         self._live_screen.end_card.show(session_id, stats, title=session_title(saved) if saved else "")
 
-    def on_save_notes(self, *args) -> None:
-        if self._live_screen.end_card.notes == self._saved_notes:
-            if self._saved_notes:
-                self._ctx.toast("Notes saved")  # already saved; say so rather than ignore the tap
-            return
-        self.flush_notes()
-
-    def flush_notes(self) -> None:
+    def flush_notes(self, *_args) -> None:
         """Write the card's notes only if they changed since the last save, so an untouched card writes nothing."""
-        sid = self._live_screen.end_card.session_id
-        notes = self._live_screen.end_card.notes
-        if sid and notes != self._saved_notes and self._history.save_notes(sid, notes=notes):
-            self._saved_notes = notes
+        card = self._live_screen.end_card
+        if card.session_id and card.notes != self._saved_notes:
+            self._history.save_notes(card.session_id, notes=card.notes)  # back through on_notes_saved
+
+    def on_notes_saved(self, session_id: int, notes: str) -> None:
+        """A session's notes were saved, here or on its page: its card shows them, so its OK never puts an older text back.
+        A text the card couldn't save stays on it."""
+        card = self._live_screen.end_card
+        if card.session_id != session_id:
+            return
+        if card.notes == self._saved_notes:
+            card.notes = notes
+        self._saved_notes = notes.strip()  # as the card reads its own
 
     def on_ok(self, *args) -> None:
         self.close(keep_notes=True)

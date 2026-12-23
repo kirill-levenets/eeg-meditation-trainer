@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from app.logger import logger
 from app.session.session_program import SessionProgram, runnable_plan
-from app.settings.registry import BOOL, INT, Setting, kept
+from app.settings.registry import BOOL, INT, Setting, held
 from app.ui.app_context import AppContext
 from app.ui.graph_series import show_program_series
 from app.ui.settings_sections.common import SavedNames, saved_program_label
@@ -28,11 +28,10 @@ class ProgramSettings:
         self.name = ""  # the loaded or saved program's name
 
     def settings(self) -> list[Setting]:
-        """The simple timer, held by its Settings controls: a Start reads them into the session's config, and a change
-        during the run, a profile's reload included, applies to the next session."""
-        timer = self._timer_section
-        return [kept("timer_enabled", BOOL, lambda: timer.timer_enabled, lambda v: setattr(timer, "timer_enabled", v)),
-                kept("timer_minutes", INT, lambda: timer.timer_minutes, lambda v: setattr(timer, "timer_minutes", v))]
+        """The simple timer, held by the profile's settings and set beside Start: a Start reads it into the session's
+        config, and a change during the run, a profile's reload included, applies to the next session."""
+        return [held("timer_enabled", BOOL, False, lambda _on: self._show_duration()),
+                held("timer_minutes", INT, 20, lambda _minutes: self._show_duration())]
 
     def persist(self, uid: int | None) -> None:
         """Persist the active editable program + its name + timer mode for a user."""
@@ -82,28 +81,23 @@ class ProgramSettings:
         self._show_next_threshold()
 
     def sync_picker(self) -> None:
-        """Refresh the live duration picker: a large 'P' in program mode, else the duration."""
-        self._live_screen.controls.duration.refresh(
-            self._timer_section.timer_enabled,
-            self._timer_section.timer_minutes,
-            program_active=self.governs_live_series(),
-        )
-        self.refresh_live_series()  # idle preview of the program's metric set
+        """The picker beside Start and the idle live graph show what the next Start runs."""
+        self._show_duration()
+        self.refresh_live_series()
 
-    def on_duration_preset(self, value) -> None:
-        """Handle Live Session duration tap: a fixed duration is a simple-timer
-        choice, so it also leaves program mode."""
-        if value is None:
-            self._timer_section.timer_enabled = False
-        else:
-            self._timer_section.timer_enabled = True
-            self._timer_section.timer_minutes = value
+    def _show_duration(self) -> None:
+        """The picker's button: a large 'P' in program mode, else the duration."""
+        self._live_screen.controls.duration.refresh(self._ctx.setting("timer_enabled"), self._ctx.setting("timer_minutes"),
+                                                    program_active=self.governs_live_series())
+
+    def on_duration(self, minutes: int | None) -> None:
+        """A duration picked beside Start (None: no timer): a simple session's, so it also leaves program mode."""
+        if minutes is not None:
+            self._ctx.change_setting("timer_minutes", minutes)
+        self._ctx.change_setting("timer_enabled", minutes is not None)
         self.mode = "simple"
         self._timer_section.show_mode("simple")
-        self.persist(self._ctx.user_id())
-        self._ctx.setting_changed("timer_enabled")
-        self._ctx.setting_changed("timer_minutes")
-        self.sync_picker()
+        self._edited()
 
     def on_mode_change(self, mode: str) -> None:
         self.mode = mode

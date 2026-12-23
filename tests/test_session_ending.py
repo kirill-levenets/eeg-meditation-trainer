@@ -17,10 +17,12 @@ from tests._app import (
     calls_of,
     frames,
     frames_until,
+    open_detail,
     open_history,
     popup_titles,
     popups,
     program_mode,
+    saved_session,
     start_ticked_by_hand,
     tap,
 )
@@ -162,8 +164,8 @@ def test_typed_notes_are_saved_on_ok(card, monkeypatch):
 
 def test_saved_then_edited_notes_persist_the_edit_on_ok(card):
     _type(card, "first")
-    card._shown.on_save_notes()
-    assert _card_open(card)  # Save notes keeps the card open
+    card.on_pause()  # leaving the app writes them, the card stays open
+    assert _card_open(card)
     _type(card, "first, then more")
     card._shown.on_ok()
     assert card.notes_writes == ["first", "first, then more"]
@@ -176,24 +178,72 @@ def test_empty_notes_write_nothing_on_ok(card):
 
 def test_unchanged_notes_write_nothing_more_on_ok(card):
     _type(card, "same")
-    card._shown.on_save_notes()
+    card.on_pause()
     card._shown.on_ok()
     assert card.notes_writes == ["same"] and card.toasts == ["Notes saved"]
 
 
 def test_saved_notes_cleared_before_ok_are_cleared_in_the_db(card):
     _type(card, "abc")
-    card._shown.on_save_notes()
+    card.on_pause()
     _type(card, "")
     card._shown.on_ok()
     assert card.notes_writes == ["abc", ""]
 
 
-def test_save_notes_on_already_saved_text_confirms_without_writing(card):
-    _type(card, "kept")
-    card._shown.on_save_notes()
-    card._shown.on_save_notes()
-    assert card.notes_writes == ["kept"] and card.toasts == ["Notes saved", "Notes saved"]
+def test_opening_another_tab_saves_the_cards_notes(card):
+    _type(card, "a quiet one")
+    card._nav.on_tab("history")
+    assert card.notes_writes == ["a quiet one"] and _card_open(card)  # it waits behind the tab
+    assert card._history_screen.session_list.session_by_id(card.sid)["notes"] == "a quiet one"
+    card._nav.on_tab("session")
+    card._shown.on_ok()
+    assert card.notes_writes == ["a quiet one"]
+
+
+def test_notes_edited_on_the_sessions_page_are_the_open_cards_too(card):
+    _type(card, "first")
+    open_detail(card, card.sid)
+    page = card._diary_screen.notes.notes_input
+    assert page.text == "first"
+    page.text = "first, then more "
+    card._nav.on_tab("session")
+    card._shown.on_ok()
+    assert card.notes_writes == ["first", "first, then more "]  # OK had nothing of its own to write
+
+
+def test_another_sessions_notes_leave_the_open_card_alone(card):
+    other = saved_session(card)
+    _type(card, "this one's")
+    card.on_pause()  # saved: a save of its own session would now reach the card
+    assert card._history.save_notes(other, notes="another's")
+    assert card._live_screen.end_card.notes == "this one's"
+    card._shown.on_ok()
+    assert card.notes_writes == ["this one's", "another's"]
+
+
+def test_a_mood_given_on_the_sessions_page_leaves_the_open_cards_notes_alone(card):
+    _type(card, "typed")
+    assert card._history.save_notes(card.sid, mood=4)
+    assert card._live_screen.end_card.notes == "typed" and card.notes_writes == [None]
+
+
+def test_a_text_left_on_a_closed_card_is_saved_nowhere(card, monkeypatch):
+    monkeypatch.setattr(history_flow, "report_soft_error", lambda label, *_a, **_k: pytest.fail(label))
+    _type(card, "typed before the delete")
+    card._shown.close(keep_notes=False)  # what a delete does
+    card._nav.on_tab("history")
+    assert card.notes_writes == []
+
+
+def test_a_text_the_card_couldnt_save_stays_on_it(card, monkeypatch):
+    monkeypatch.setattr(history_flow, "report_soft_error", lambda *_a, **_k: None)
+    with monkeypatch.context() as failing:
+        failing.setattr(card._db, "update_session_notes", lambda sid, **fields: False)
+        _type(card, "not saved yet")
+        card._nav.on_tab("history")
+    assert card._history.save_notes(card.sid, notes="from its page")
+    assert card._live_screen.end_card.notes == "not saved yet"
 
 
 def test_app_pause_with_the_card_open_flushes_typed_notes(card):

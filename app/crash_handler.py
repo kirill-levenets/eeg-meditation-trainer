@@ -78,32 +78,43 @@ def _session_state(app) -> str:
         return "unknown"
 
 
-def _format_report(exc_type, exc_value, tb, source: str, app) -> str:
-    session_state = _session_state(app)
-    device_name = _device_name(app)
-    timestamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    tb_lines = "".join(_traceback.format_exception(exc_type, exc_value, tb))
+@dataclass(frozen=True)
+class Report:
+    """What a dialog shows and Copy copies: facts about the app, then the traceback or the detail."""
 
-    return (
-        f"### EEG Meditation Trainer crash report\n\n"
-        f"- **App:** {APP_VERSION}\n"
-        f"- **Platform:** {_platform_string()}\n"
-        f"- **Python:** {_platform.python_version()}\n"
-        f"- **Kivy:** {_kivy_version()}\n"
-        f"- **Device:** {device_name}\n"
-        f"- **Session:** {session_state}\n"
-        f"- **Source:** {source}\n"
-        f"- **Timestamp:** {timestamp}\n\n"
-        f"<details><summary>Traceback</summary>\n\n"
-        f"```\n{tb_lines}```\n\n"
-        f"</details>\n"
-    )
+    heading: str
+    facts: tuple[tuple[str, str], ...]
+    part: str  # what `body` is
+    body: str
+
+    def plain(self) -> str:
+        """To read in the dialog."""
+        text = "\n".join(f"{name}: {value}" for name, value in self.facts)
+        return f"{text}\n\n{self.part}:\n{self.body}" if self.body else text
+
+    def markdown(self) -> str:
+        """To paste into a GitHub issue, the long part folded."""
+        text = f"### {self.heading}\n\n" + "".join(f"- **{name}:** {value}\n" for name, value in self.facts)
+        if self.body:
+            text += f"\n<details><summary>{self.part}</summary>\n\n```\n{self.body}\n```\n\n</details>\n"
+        return text
+
+
+def _facts(source: str, app) -> tuple[tuple[str, str], ...]:
+    return (("App", APP_VERSION), ("Platform", _platform_string()), ("Python", _platform.python_version()),
+            ("Kivy", _kivy_version()), ("Device", _device_name(app)), ("Session", _session_state(app)),
+            ("Source", source), ("Timestamp", _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")))
+
+
+def _format_report(exc_type, exc_value, tb, source: str, app) -> Report:
+    return Report("EEG Meditation Trainer crash report", _facts(source, app), "Traceback",
+                  "".join(_traceback.format_exception(exc_type, exc_value, tb)).rstrip())
 
 
 _STATE = {"in_dialog": False, "app": None}
 
 
-def _schedule_dialog(report: str, fatal: bool = True, title: str = "") -> None:
+def _schedule_dialog(report: Report, fatal: bool = True, title: str = "") -> None:
     """Show the CrashDialog on the Kivy main thread. Overridden in tests."""
     try:
         from kivy.clock import Clock  # noqa: PLC0415 - keeps app/session Kivy-free
@@ -116,7 +127,7 @@ def _schedule_dialog(report: str, fatal: bool = True, title: str = "") -> None:
         )
     except Exception:  # noqa: BLE001
         logger.exception("Failed to schedule crash dialog; falling back to stderr.")
-        _sys.stderr.write(report)
+        _sys.stderr.write(report.plain())
 
 
 def _handle_exception(exc_type, exc_value, tb, source: str, app) -> None:
@@ -138,23 +149,8 @@ def _handle_exception(exc_type, exc_value, tb, source: str, app) -> None:
         _traceback.print_exception(exc_type, exc_value, tb)
 
 
-def _format_soft_report(label: str, detail: str, app) -> str:
-    """Same report shape as a crash, minus the traceback section."""
-    timestamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    body = (
-        f"### EEG Meditation Trainer diagnostic report\n\n"
-        f"- **App:** {APP_VERSION}\n"
-        f"- **Platform:** {_platform_string()}\n"
-        f"- **Python:** {_platform.python_version()}\n"
-        f"- **Kivy:** {_kivy_version()}\n"
-        f"- **Device:** {_device_name(app)}\n"
-        f"- **Session:** {_session_state(app)}\n"
-        f"- **Source:** soft:{label}\n"
-        f"- **Timestamp:** {timestamp}\n"
-    )
-    if detail:
-        body += f"\n<details><summary>Detail</summary>\n\n```\n{detail}\n```\n\n</details>\n"
-    return body
+def _format_soft_report(label: str, detail: str, app) -> Report:
+    return Report("EEG Meditation Trainer diagnostic report", _facts(f"soft:{label}", app), "Detail", detail)
 
 
 def report_soft_error(
@@ -168,7 +164,7 @@ def report_soft_error(
     suppressed by cooldown or re-entrance.
 
     Pass `force=True` to bypass the cooldown: for a user-initiated action
-    (the "Copy diagnostics" button), or a failure the user must hear of every
+    (the "Show diagnostics" button), or a failure the user must hear of every
     time (a session's final save).
     """
     if _STATE["in_dialog"]:
@@ -211,7 +207,7 @@ class _Makers:
 
 
 class CrashDialog:
-    """Modal popup that auto-copies the crash report to the clipboard.
+    """A report to read, copied to the clipboard only by its Copy.
 
     `fatal=True` (default): the title says the app hit an unexpected error and
     Dismiss exits the app — used for true crashes from sys/thread/Kivy hooks.
@@ -219,26 +215,22 @@ class CrashDialog:
     informational and Dismiss simply closes the popup without stopping the app.
     """
 
+    _COPIED_S = 2  # how long Copy answers a tap before it offers itself again
+
     # The open dialog: its buttons hold its methods weakly (Kivy), so this keeps it alive while it shows.
     _shown: CrashDialog | None = None
 
-    def __init__(self, report: str, app, fatal: bool, title: str, make: _Makers) -> None:
+    def __init__(self, report: Report, app, fatal: bool, title: str, make: _Makers) -> None:
         self._report = report
         self._app = app
         self._fatal = fatal
         self._make = make
-        self._copy_button = make.action("Copied")
+        self._copy_button = make.action("Copy")
         self.popup = make.popup(title=title or ("Unexpected error" if fatal else "Diagnostic report"),
                                 content=self._content(), size_hint=(0.92, 0.92), auto_dismiss=False)
 
     @classmethod
-    def show(cls, report: str, app, fatal: bool = True, title: str = "") -> None:
-        from kivy.core.clipboard import Clipboard  # noqa: PLC0415 - keeps app/session Kivy-free
-
-        try:
-            Clipboard.copy(report)
-        except Exception:  # noqa: BLE001
-            logger.exception("Clipboard copy failed during crash dialog.")
+    def show(cls, report: Report, app, fatal: bool = True, title: str = "") -> None:
         try:
             cls._open(cls(report, app, fatal, title, _themed_makers()))
         except Exception:  # noqa: BLE001 - the crash may be in the theme layer itself
@@ -251,11 +243,14 @@ class CrashDialog:
 
     @classmethod
     def _open(cls, dialog: CrashDialog) -> None:
+        from kivy.core.window import Window  # noqa: PLC0415 - keeps app/session Kivy-free
+
         cls._shown = dialog
         dialog.popup.open()
+        Window.bind(on_keyboard=dialog._on_key)
 
     def _content(self):
-        """The banner over the report, over Copy and Dismiss."""
+        """The banner over the report, over Dismiss and Copy."""
         from kivy.metrics import dp  # noqa: PLC0415 - keeps app/session Kivy-free
         from kivy.uix.boxlayout import BoxLayout  # noqa: PLC0415 - keeps app/session Kivy-free
 
@@ -266,16 +261,14 @@ class CrashDialog:
         return root
 
     def _banner(self):
-        """Where the report is (the clipboard) and what to do with it."""
+        """What to do with the report."""
         from app.ui.theme import fit_height_to_text  # noqa: PLC0415 - keeps app/session Kivy-free
 
         if self._fatal:
-            text = ("Paste the report below, already copied to your clipboard, into a "
-                    "new GitHub issue at github.com/kirill-levenets/eeg-meditation-trainer/issues "
-                    "before you close this window.")
+            text = ("The app has to close. To report the error, tap Copy first, then paste the report into a new issue "
+                    "at github.com/kirill-levenets/eeg-meditation-trainer/issues.")
         else:
-            text = ("Diagnostic report — already copied to your clipboard. Paste it "
-                    "into Telegram / email / GitHub if you'd like help with this issue. "
+            text = ("To ask for help, tap Copy and paste this report into Telegram, an email or a GitHub issue. "
                     "You can keep using the app.")
         banner = self._make.label(text=text, size_hint_y=None, halign="left", valign="top")
         fit_height_to_text(banner)
@@ -287,7 +280,7 @@ class CrashDialog:
 
         scroll = ScrollView(size_hint=(1, 1), do_scroll_x=False)
         # As tall as the report, so all of it renders; the ScrollView scrolls what overflows.
-        text = self._make.input(text=self._report, readonly=True, font_name="Roboto", size_hint_y=None)
+        text = self._make.input(text=self._report.plain(), readonly=True, font_name="Roboto", size_hint_y=None)
         text.bind(minimum_height=text.setter("height"))
         scroll.add_widget(text)
         text.cursor = (0, 0)  # show the top of the report, not the end
@@ -301,21 +294,45 @@ class CrashDialog:
         self._copy_button.bind(on_release=self._on_copy)
         dismiss.bind(on_release=self._on_dismiss)
         row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(48), spacing=dp(8))
-        row.add_widget(self._copy_button)
         row.add_widget(dismiss)
+        row.add_widget(self._copy_button)
         return row
 
     def _on_copy(self, _button) -> None:
+        from kivy.clock import Clock  # noqa: PLC0415 - keeps app/session Kivy-free
         from kivy.core.clipboard import Clipboard  # noqa: PLC0415 - keeps app/session Kivy-free
 
         try:
-            Clipboard.copy(self._report)
+            Clipboard.copy(self._report.markdown())
             self._copy_button.text = "Copied"
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001 - the button says so; the report is in the log
+            logger.exception("The report wasn't copied")
             self._copy_button.text = "Copy failed"
+        Clock.unschedule(self._offer_copy)
+        Clock.schedule_once(self._offer_copy, self._COPIED_S)
+
+    def _offer_copy(self, _dt: float) -> None:
+        self._copy_button.text = "Copy"
+
+    def _on_key(self, _window, key, *_args) -> bool:
+        """Android's back or Esc is Close, not Dismiss & Exit: a crash's report isn't lost to one stray press."""
+        if key != 27 or self._fatal or not self._on_top():
+            return False
+        self._on_dismiss(None)
+        return True
+
+    def _on_top(self) -> bool:
+        """Whether no popup covers it: the profile picker may open over a report at startup."""
+        from kivy.core.window import Window  # noqa: PLC0415 - keeps app/session Kivy-free
+        from kivy.uix.modalview import ModalView  # noqa: PLC0415 - keeps app/session Kivy-free
+
+        return next((w for w in Window.children if isinstance(w, ModalView)), None) is self.popup
 
     def _on_dismiss(self, _button) -> None:
         """Close the dialog; a fatal one stops the app too."""
+        from kivy.core.window import Window  # noqa: PLC0415 - keeps app/session Kivy-free
+
+        Window.unbind(on_keyboard=self._on_key)
         try:
             self.popup.dismiss()
         except Exception as e:  # noqa: BLE001 - the dialog's state is reset below either way

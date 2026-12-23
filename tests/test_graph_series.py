@@ -1,5 +1,4 @@
 import types
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -10,7 +9,7 @@ from app.ui.hooks import wire
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
 from app.ui.widgets.band_totals import BAND_COLORS
 from app.ui.widgets.styled_button import StyledButton
-from tests._app import reload_with
+from tests._app import frames_until, popups, reload_with, tap, ticked
 
 
 def _g(colors, scales, graph_id, names=None):
@@ -185,20 +184,21 @@ def test_the_live_screen_and_a_sessions_detail_draw_a_series_in_one_colour():
         assert detail.graphs.freq.series_color(key) == live.graphs.band.series_color(key), key
 
 
-def test_choosing_a_saved_formula_renames_its_picker_row_at_once(fresh_app, monkeypatch):
+def test_choosing_a_saved_formula_renames_its_picker_row_at_once(fresh_app):
     # The open picker's row follows Choose at once, as the graph line and the legend do.
     app = fresh_app
     app._db.add_saved_formula(app._current_user_id, "Calm", "alpha1 * 2")
-    shown_rows = []
-    monkeypatch.setattr(graph_series, "make_scroll_popup",
-                        lambda title, rows, **kw: shown_rows.extend(rows) or MagicMock())
     row = StyledButton(text="Formula 1")
 
     app._graph_series._choose_saved_formula(0, row)
-    shown_rows[0].dispatch("on_release")
+    assert ticked(popups()[0]) == []
+    tap(popups()[0].content, "Calm")
 
     assert app._live_screen.graphs.metrics.series_name("custom_formula") == "Calm"
     assert row.text == "Calm"  # the open picker's row says what the line and the legend say
+    frames_until(lambda: not popups())
+    app._graph_series._choose_saved_formula(0, row)
+    assert ticked(popups()[0]) == ["Calm"]
 
 
 def test_showing_a_series_already_shown_or_naming_it_as_named_changes_nothing():

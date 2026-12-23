@@ -52,7 +52,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `Navigation` is also which screen shows: a bottom tab (`on_tab`), a flow's `ctx.switch_screen` (`switch`: the screen refreshed as it is entered, by its `ScreenHooks.entering`: History's stale list, the Session screen's duration picker; and its tab marked).
   When the app comes back (`on_resume`, then `_refresh_ui_after_resume`), `Navigation.resumed` runs the shown screen's `ScreenHooks.resumed` (History: `on_pre_enter`, which redraws the chart and totals on another day), then `ShownSession.resumed` redraws a running session.
   While the user gate is active (`ProfileGate.active`, incl. the pre-popup schedule window), a back press goes to the double-press exit: never into the app, but a fresh-install user who declines to create a profile can still leave.
-  Else an open `Popup`/`ModalView` is left to dismiss itself (the handler returns `False`);
+  Else an open `Popup`/`ModalView` holds the key: one that closes on it (`auto_dismiss`) took it first, a report's dialog does through its own handler (`CrashDialog._on_key`: a stray tap beside it must not lose the report; not under another popup, the profile picker above it at startup),
+  and a crash's report and the relaunch popup after a Restore stay; a key nobody takes makes Kivy put the app in the background, or on a desktop quit it;
   else an open fullscreen graph overlay closes (`GraphFullscreen.close()`, which runs its stored `_restore` closure);
   else a screen with a back of its own takes it (`ScreenHooks.back`: the session detail goes back, `SessionDetailFlow.on_diary_back`);
   else any screen but the Session screen switches to it (`Navigation.switch("live_session")`, which marks its tab);
@@ -65,18 +66,17 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## On-screen keyboard (Android)
 
-- The window's `softinput_mode` follows its rotation (`_soft_keyboard_follows` in `app_manager.py`, bound to `Window.rotation` in `build()`, #167):
-  `"below_target"` at 0°, so Android slides the window up and the text field being typed in stays above the keyboard, and `''` at any other Rotate Screen angle.
+- The window's `softinput_mode` is `"below_target"` (set in `build()`, #167): Android slides the window up, so the text field being typed in stays above the keyboard.
   Kivy's SDL2 window passes the mode to its `show_keyboard`, which gives SDL the focused field's rectangle (`SDL_SetTextInputRect`) only for `below_target` and `pan`;
   `pan` always slides by the whole keyboard's height, pushing a field near the top off the screen, and Kivy documents `resize` as not working with SDL2 on Android.
   SDL's Java side places its hidden input view there, and Android pans the window to keep that view in sight.
   With `''` the window stays put and the keyboard draws over any field in its lower part, such as the label list's New label field.
   Kivy's own shift for the mode reads `Window.keyboard_height`, which is 0 under SDL2 on Android and on the desktops, so it moves nothing: the pan is Android's.
-- A rotated window keeps `''`: `show_keyboard` takes the field's place from the rotated window but subtracts it from the unrotated screen's height.
-  At 180° a field at the bottom of the picture, which sits at the top of the screen, would be placed at its bottom, and Android would slide it off; at 90° and 270° the axes cross.
+- The place is right only in an unrotated window: `show_keyboard` takes the field's place from the rotated window but subtracts it from the unrotated screen's height.
+  So Rotate Screen is a desktop's control: a phone turns its screen itself, and its app registers no `rotation` setting, so one stored in a restored desktop database turns nothing.
 - The place is sent each time a field takes the keyboard: a focus change releases the keyboard first, so the next field's place goes out (read in Kivy's code, not checked on a phone).
   It is not sent again while a field keeps the keyboard, so a field that moves while the user types, such as one in a list that filters as they type, can slide under the keyboard.
-- `tests/test_soft_keyboard.py` checks the mode on the built app and that Rotate Screen switches it; the pan itself shows only on a phone.
+- `tests/test_soft_keyboard.py` checks the mode on the built app; the pan itself shows only on a phone.
 
 ## Android access
 
@@ -99,11 +99,12 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Errors and diagnostics
 
 - Global crash handler (`app/crash_handler.py`) installs `sys.excepthook`, `threading.excepthook`, and a Kivy `ExceptionManager` handler;
-  all three funnel into a modal dialog that auto-copies a markdown report to the clipboard;
-  on Linux that copy lasts only while the app runs ([Linux clipboard](#linux-clipboard)), so the fatal banner says to paste it before closing.
+  all three funnel into a modal dialog that shows a report (`Report`: the app's facts, then the traceback or the detail) as plain text;
+  its Copy puts the report on the clipboard as markdown, for a GitHub issue, and nothing is copied without that tap.
+  On Linux the copy lasts only while the app runs ([Linux clipboard](#linux-clipboard)), so the fatal banner says to copy and paste it first.
   Dismiss exits via `app.stop()`.
   `report_soft_error(label, detail, *, app=None, force=False)` reports handled-but-significant errors in the same dialog with a non-fatal banner and a "Close" button (no `app.stop`), gated by a 60 s per-label cooldown against spam.
-  It reports BT connect failures and other handled failures (e.g. failed saves, backup/restore), and Settings → Device's **Copy Diagnostics** passes `force=True` to bypass the cooldown.
+  It reports BT connect failures and other handled failures (e.g. failed saves, backup/restore), and Settings → Device's **Show diagnostics** passes `force=True` to bypass the cooldown.
 - Perf instrumentation: `app/logger.py` `timed(label)` context manager logs `[PERF] label: N.Nms` when `EEG_PERF=1` (off by default).
   Wrap a block to benchmark it.
   On the device it needs a temporary `os.environ["EEG_PERF"] = "1"` at the top of `main.py`, since p4a passes no host environment to the app (`p4a_env_vars.txt` holds only p4a's own vars); then grep logcat for `[PERF]`.
@@ -230,9 +231,10 @@ CI builds start clean and are unaffected.
   The user-side lever is Battery › App launch › Manage manually.
 - **`PowerExemption`** (`app/ui/power_exemption.py`, the app's `_power`) does what the app can: it reads Android's battery optimisation (`PowerManager.isIgnoringBatteryOptimizations`) and the maker (`Build.MANUFACTURER`).
   A maker's own setting has no API, so for `AGGRESSIVE_MAKERS` (dontkillmyapp's 3-of-5 or worse) it can only explain and open a screen.
-  `offer_once` shows the alert at the first start with something to allow, after the profile gate (from `on_start`, or from `ProfileGate._finish_first_run` on a first run);
-  it records `power_alert_shown` app-wide: it is the phone's setting.
-  A phone with nothing to allow isn't marked, so a lost exemption still gets the alert.
+  `offer_once(then)` stands before the session controls' Start: with something to allow it shows the alert, whose buttons open the phone's screens while it stays open and whose Start session goes on to `then`; every other Start goes on at once.
+  So it is asked at the first use of what needs it, not at the app's start (rule 16 of [ui-design](ui-design.md)).
+  Start session records `power_alert_shown` app-wide, since it is the phone's setting; a Cancel or a tap outside leaves it for the next Start.
+  A phone with nothing to allow isn't marked, so a lost exemption still gets the alert, and an alert that fails to build is logged and the session starts.
   `refresh` keeps Settings → Device's row (`DeviceSection.show_power_state`, attached only when Android answers) current at every start and resume, since the user may change it in the phone's settings.
 - **Screens it opens**: the first that opens (`android_jni.open_first`), on Android's UI thread; none (or a JNI failure building them) → a toast.
   There is no `resolveActivity` check: from Android 11, at target 30 and above, it can't see other apps' screens without a `<queries>` entry and would skip one that is there.

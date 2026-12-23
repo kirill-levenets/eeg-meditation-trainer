@@ -48,7 +48,8 @@ class SourcePicker:
         section.add_widget(label)
         self.button = StyledButton(text=source_label(self.source, self.path), font_size=F.SMALL, bg_color=C.BG_CARD,
                                    text_color=C.TEXT, size_hint_y=None, height=S.TOUCH)
-        self.button.bind(on_release=lambda *_a: open_sound_picker(spec.title, spec.options, self._apply))
+        self.button.bind(on_release=lambda *_a: open_sound_picker(spec.title, spec.options, self.source,
+                                                                  self._apply))
         section.add_widget(self.button)
 
     def show(self, source: str, path: str = "") -> None:

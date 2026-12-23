@@ -1,6 +1,8 @@
 """The app's modals: the themed popup and file chooser, the in-screen modal card, and the message, list and confirm
 popups built on them."""
 
+from collections.abc import Callable
+
 from kivy.core.window import Window
 from kivy.graphics import RoundedRectangle
 from kivy.metrics import dp
@@ -15,6 +17,7 @@ from app.ui.theme import (
     C,
     Divider,
     F,
+    Icons,
     S,
     ThemedColor,
     ThemedLabel,
@@ -26,7 +29,8 @@ from app.ui.theme import (
     rounded_outline,
     text_width,
 )
-from app.ui.widgets.styled_button import StyledButton, cancel_button
+from app.ui.widgets.rows import SliderRow
+from app.ui.widgets.styled_button import StyledButton, cancel_button, pick_row
 
 
 def paint_panel(widget) -> None:
@@ -83,6 +87,7 @@ class ModalPanel(BoxLayout):
             self.add_widget(Divider())
 
 
+_MESSAGE_WIDTH = 0.85  # a message popup's share of the window's width
 POPUP_MAX_HEIGHT = 0.85  # a popup's share of the window at most: past it, its content scrolls
 _ROW_H = S.TOUCH  # a list popup's row that brings no height
 
@@ -154,14 +159,14 @@ def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss
     POPUP_MAX_HEIGHT of the window: a longer list scrolls. It follows their heights, so a row its layout sizes later,
     or one that changes while it is open, is shown whole (a widget with no height that isn't a layout, which sizes
     itself, takes _ROW_H). Returns the Popup."""
-    inner = BoxLayout(orientation="vertical", spacing=S.GAP_SM, size_hint_y=None)
+    inner = BoxLayout(orientation="vertical", spacing=S.GAP, size_hint_y=None)
     fit_height_to_children(inner)
     for w in rows:
         _fix_height(w)
         inner.add_widget(w)
     scroll = ScrollView(size_hint=(1, 1), do_scroll_x=False)
     scroll.add_widget(inner)
-    body = BoxLayout(orientation="vertical", spacing=S.GAP_SM, padding=S.GAP)
+    body = BoxLayout(orientation="vertical", spacing=S.GAP, padding=S.GAP)
     body.add_widget(scroll)
     parts = list(rows)
     if footer is not None:
@@ -172,7 +177,7 @@ def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss
     popup = ThemedPopup(title=title, content=body, size_hint=(width_hint, None), height=0, auto_dismiss=auto_dismiss)
 
     def fit(*_a) -> None:
-        content_h = sum(w.height + S.GAP_SM for w in parts) + dp(90)  # + the title bar and the padding
+        content_h = sum(w.height + S.GAP for w in parts) + dp(90)  # + the title bar and the padding
         popup.height = min(content_h, Window.height * POPUP_MAX_HEIGHT)
 
     for w in parts:
@@ -187,19 +192,70 @@ def _fix_height(widget) -> None:
         widget.height = _ROW_H
 
 
-def make_message_popup(title, message, buttons, *, width_hint=0.85, auto_dismiss=True):
-    """Message modal with a row of `buttons`; the text wraps and scrolls, so no line is ever silently dropped."""
+def pick_one_popup(title: str, options, current, on_choose: Callable, empty: str = "") -> ThemedPopup:
+    """Opens a list to pick one of `options`, (label, value) pairs, the value in use ticked: a tap closes it and hands the
+    value on, Cancel leaves it. With no options `empty` says so."""
+    rows = []
+    for label, value in options:
+        row = pick_row(label, Icons.CHECK if value == current else "")
+        row.bind(on_release=lambda *_a, v=value: (popup.dismiss(), on_choose(v)))
+        rows.append(row)
+    if not rows:
+        none = ThemedLabel(text=empty, font_size=F.SMALL, color=C.TEXT_MUTED, size_hint_y=None)
+        fit_height_to_text(none)
+        rows.append(none)
+    cancel = cancel_button()
+    popup = make_scroll_popup(title, rows, footer=cancel)
+    cancel.bind(on_release=popup.dismiss)
+    popup.open()
+    return popup
+
+
+def button_row(dismiss, *actions) -> BoxLayout:
+    """A modal's buttons in the one order: its way out on the left, its action on the right, as Android's dialogs."""
+    row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
+    for button in (dismiss, *actions):
+        row.add_widget(button)
+    return row
+
+
+def file_dialog(title: str, chooser, action, *rows, size_hint=(0.9, 0.9)) -> ThemedPopup:
+    """A file chooser (or what stands in its place) over `rows` and the buttons, Cancel closing it; its caller binds
+    `action` and opens it. With no height in `size_hint` it is as tall as they are."""
+    cancel = cancel_button()
+    content = BoxLayout(orientation="vertical", spacing=S.GAP, padding=S.GAP)
+    for widget in (chooser, *rows, button_row(cancel, action)):
+        content.add_widget(widget)
+    popup = ThemedPopup(title=title, content=content, size_hint=size_hint)
+    cancel.bind(on_release=popup.dismiss)
+    return popup
+
+
+def make_message_popup(title, message, buttons, *, rows=(), auto_dismiss=True):
+    """Message modal with a row of `buttons` (button_row's order), and `rows` of its own controls under the text; the
+    text wraps and scrolls, so no line is ever silently dropped."""
     label = ThemedLabel(text=message, font_size=F.BODY, halign="center", valign="top",
                         color=C.TEXT, size_hint_y=None)
     # Measure the wrapped text now so the popup sizes to it (capped; beyond that it scrolls).
-    label.text_size = (Window.width * width_hint - dp(48), None)
+    label.text_size = (Window.width * _MESSAGE_WIDTH - dp(48), None)
     label.texture_update()
     label.height = label.texture_size[1]
     fit_height_to_text(label)
-    btn_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=dp(8))
-    for btn in buttons:
-        btn_row.add_widget(btn)
-    return make_scroll_popup(title, [label], footer=btn_row, width_hint=width_hint, auto_dismiss=auto_dismiss)
+    return make_scroll_popup(title, [label, *rows], footer=button_row(*buttons), width_hint=_MESSAGE_WIDTH,
+                             auto_dismiss=auto_dismiss)
+
+
+def value_popup(
+        title: str, rows: list, slider: SliderRow, *, set_text: Callable[[int], str], on_set: Callable[[int], None]):
+    """A number to set: quick picks in `rows`, which set it at once, and `slider` for any other, set by the button that
+    names it (`set_text`); Cancel, or any other close, leaves it. Returns the popup, for the quick picks to close."""
+    set_button = StyledButton(text=set_text(slider.value), bg_color=C.ACCENT)
+    slider.slider.bind(value=lambda *_a: setattr(set_button, "text", set_text(slider.value)))
+    cancel = cancel_button()
+    popup = make_scroll_popup(title, [*rows, slider], footer=button_row(cancel, set_button))
+    cancel.bind(on_release=popup.dismiss)
+    set_button.bind(on_release=lambda *_a: (popup.dismiss(), on_set(slider.value)))
+    return popup
 
 
 def confirm_popup(  # noqa: PLR0913 - none follows from another
@@ -209,12 +265,12 @@ def confirm_popup(  # noqa: PLR0913 - none follows from another
 
 
 def choice_popup(title, message, choices, *, on_cancel=None):
-    """A message with a button per (text, colour or None for the accent, action) and Cancel: a button runs its action;
+    """A message with Cancel and a button per (text, colour or None for the accent, action): a button runs its action;
     every other close (Cancel, a tap outside, Android back) runs on_cancel. It decides once, because Kivy still delivers
     taps to a popup while it fades out."""
     buttons = [StyledButton(text=text, bg_color=colour or C.ACCENT) for text, colour, _action in choices]
     cancel_btn = cancel_button()
-    popup = make_message_popup(title, message, [*buttons, cancel_btn])
+    popup = make_message_popup(title, message, [cancel_btn, *buttons])
     decided = []
 
     def _chose(action):

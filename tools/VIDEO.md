@@ -60,9 +60,9 @@ The shots are `ROOT/shots/PART_NN_stop__theme__size.png`, a part's stops numbere
 
 | Part | Its stops |
 |------|-----------|
-| `1_session` | Idle, the duration picker, the connecting card, a running session, the stats' AVG side, Raw EEG, an alert, paused, the Stop confirmation, the end card |
-| `2_history` | The calendar, the 14-day bars, a day picked, Select mode, the label picker, a set and labelled rows, a set's bin (Ungroup or Delete), a session's delete confirmation, the label filter, a set's detail |
-| `3_detail` | A session's detail, the whole page; the export dialog, the message after it |
+| `1_session` | Idle, the duration picker, the target picker, the connecting card, a running session, the stats' AVG side, Raw EEG, an alert, paused, the Stop confirmation, the end card |
+| `2_history` | The calendar, the 14-day bars, a day picked, Select mode, the label picker, a set and labelled rows, the label filter, a set's detail and its delete's choice (Ungroup or Delete) |
+| `3_detail` | A session's detail, the whole page; its name being edited, its delete's confirmation, the export dialog, the toast after it |
 | `4_settings` | Each section open, from its header; the profile's toast, the program editor, the diagnostic report, the restore file chooser, the sound picker |
 
 `EEG_REVIEW_PARTS=history,detail` takes only those parts, after a change to their screens; a stop's name doesn't depend on which parts ran.

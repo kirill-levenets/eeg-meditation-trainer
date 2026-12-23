@@ -10,13 +10,15 @@ from kivy.base import EventLoop
 from kivy.core.window import Window
 from kivy.tests.common import UnitTestTouch
 
-from app.session.manager import SessionManager, SessionState
+from app.session.manager import NO_SCORE, SessionManager, SessionState
 from app.session.scoring import target_steps
 from app.ui.detail_sections.graphs import detail_graph_data
 from app.ui.graph_kinds import GraphKind
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
+from app.ui.session_sections.stats_strip import _TargetSlot
 from app.ui.settings_screen import SettingsScreen
 from app.ui.user_settings import UserSettings
+from app.ui.widgets.rows import SliderRow
 from tests._app import (
     KIVY_CLOCK,
     FedSession,
@@ -27,6 +29,7 @@ from tests._app import (
     popups,
     program_mode,
     reload_with,
+    tap,
     tick_metrics,
 )
 from tests.test_bt_wait_reconnect import wait  # noqa: F401  (fixture)
@@ -576,7 +579,7 @@ def test_a_mode_switch_shows_the_next_starts_threshold_both_ways(fresh_app):
     assert _idle_line(app_) == (60, 60)
     app_._program_settings.on_mode_change("simple")
     assert _idle_line(app_) == (70, 70)
-    app_._program_settings.on_duration_preset(None)  # the Session screen's picker: a length leaves Program mode
+    app_._program_settings.on_duration(None)  # the Session screen's picker: a length leaves Program mode
     assert _idle_line(app_) == (70, 70)
 
 
@@ -654,3 +657,93 @@ def test_in_program_mode_moving_the_slider_keeps_the_last_sessions_graphs(fresh_
     app_._settings_screen.threshold.value = 85
     _settled()
     assert app_._live_screen.graphs.metrics.total_points == 3 and _idle_line(app_) == (60, 60)
+
+
+# --- Target: the threshold picked on the Session screen ---
+
+
+def _target_shown(app_) -> str:
+    """The stats strip's Target, without its arrow."""
+    strip = app_._live_screen.stats
+    return next(v.text for t, v in zip(strip._titles, strip._values, strict=True) if t.text == "Target").split("[")[0].strip()
+
+
+def _pick_target(app_, value: int) -> None:
+    """A tap on Target, then the value: a quick pick, or the slider and its button."""
+    app_._live_screen.stats.on_target()
+    popup = popups()[0]
+    assert popup.title == "Target threshold"
+    offered = [getattr(w, "text", "") for w in popup.content.walk()]
+    if str(value) not in offered:
+        next(w for w in popup.content.walk() if isinstance(w, SliderRow)).slider.value = value
+        tap(popup.content, f"Set {value}")
+    else:
+        tap(popup.content, str(value))
+    frames_until(lambda: not popups())
+
+
+@pytest.mark.parametrize("value", [100, 115])  # a quick pick, and one between them
+def test_a_target_picked_while_idle_is_the_next_starts(fresh_app, monkeypatch, value):
+    app_ = fresh_app
+    reload_with(app_, threshold="70")
+    assert _target_shown(app_) == "70"
+    _pick_target(app_, value)
+    assert (_target_shown(app_), _idle_line(app_)) == (str(value), (value, value))
+    assert app_._settings_screen.threshold.value == value  # the one setting, in both places
+    _settled()
+    assert app_._db.get_user_setting(app_._current_user_id, "threshold") == str(value)
+    FedSession(app_, monkeypatch)
+    assert _next_target(app_) == value
+
+
+def test_a_target_picked_in_a_simple_session_is_in_force_at_once(fresh_app, monkeypatch):
+    _simple(fresh_app, monkeypatch, threshold=70)
+    _pick_target(fresh_app, 115)
+    assert fresh_app._session.manager.threshold == _next_target(fresh_app) == 115 and _target_shown(fresh_app) == "115"
+
+
+def test_a_program_loaded_during_a_simple_session_leaves_its_target_to_pick(fresh_app, monkeypatch):
+    _simple(fresh_app, monkeypatch, threshold=70)
+    program_mode(fresh_app, SEGMENTS)  # the next Start's
+    _pick_target(fresh_app, 115)
+    assert _next_target(fresh_app) == 115
+
+
+def test_a_score_without_a_target_leaves_the_one_in_force_shown(fresh_app):
+    reload_with(fresh_app, threshold="70")
+    fresh_app._live_screen.stats.update(NO_SCORE)
+    assert _target_shown(fresh_app) == "70"
+
+
+def test_cancel_leaves_the_target_as_it_was(fresh_app):
+    reload_with(fresh_app, threshold="70")
+    fresh_app._live_screen.stats.on_target()
+    next(w for w in popups()[0].content.walk() if isinstance(w, SliderRow)).slider.value = 115
+    tap(popups()[0].content, "Cancel")
+    assert _idle_line(fresh_app) == (70, 70) and _target_shown(fresh_app) == "70"
+
+
+@pytest.mark.parametrize("running", [True, False])
+def test_with_a_program_target_says_where_its_targets_are_set(fresh_app, monkeypatch, running):
+    app_ = fresh_app
+    if running:
+        _program(app_, monkeypatch)
+    else:
+        reload_with(app_, threshold="70")
+        program_mode(app_, SEGMENTS)
+    assert _target_shown(app_) == "60"
+    app_._live_screen.stats.on_target()
+    [popup] = popups()
+    assert popup.title != "Target threshold" and "sets its own target" in popup_message(popup)
+    assert _idle_line(app_)[1] == 60 and app_._settings_screen.threshold.value == 70
+
+
+def test_the_avg_side_has_no_target_to_tap(fresh_app):
+    """Its slot there is the average: only the live side's Target sets one."""
+    strip, taps = fresh_app._live_screen.stats, []
+    strip.on_target = lambda: taps.append(1)
+    for mode, tapped in (("aggregate", []), ("live", [1])):
+        strip.set_mode(mode)
+        slot = next(w for w in strip.walk() if isinstance(w, _TargetSlot))
+        slot.dispatch("on_release")
+        assert taps == tapped

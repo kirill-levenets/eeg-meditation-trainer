@@ -1,7 +1,7 @@
 """The Session screen's controls and the session they start and end: Start (with its headset scan when none is picked),
 the BT wait's Cancel and Retry, Pause, Stop and its confirm, the marker, a profile's discard, the threshold in force,
 and the order the app's part of each session event runs in."""
-from app.config import APP
+from app.config import APP, METRICS
 from app.logger import logger
 from app.session.manager import SessionState
 from app.session.session_events import (
@@ -14,6 +14,9 @@ from app.session.session_events import (
 )
 from app.session.session_run import Phase, SessionRun
 from app.ui.app_context import AppContext
+from app.ui.headset import NOTHING_LISTED
+from app.ui.widgets.popups import value_popup
+from app.ui.widgets.rows import PresetRow, SliderRow
 
 
 class SessionControls:
@@ -73,10 +76,9 @@ class SessionControls:
             self._headset.ask_to_pick(mindwaves)
         elif devices:
             self._shown.scan_failed("No MindWave found among paired devices.\n"
-                                    "Pair it in system Bluetooth settings,\nor select manually in Settings tab.")
+                                    "Pair it in system Bluetooth settings, or select manually in Settings tab.")
         else:
-            self._shown.scan_failed("No paired Bluetooth devices found.\n"
-                                    "Pair your MindWave in system\nBluetooth settings first.")
+            self._shown.scan_failed(NOTHING_LISTED)
 
     def _start(self) -> None:
         """The device is resolved: Settings read into the session's config, the screen made ready, then the session's own
@@ -223,6 +225,24 @@ class SessionControls:
         """While no session runs or connects: what the next Start scores against, in force and drawn as the line."""
         if not self._session.live():
             self.put_threshold_in_force(self._settings.next_threshold())
+
+    def pick_target(self) -> None:
+        """The strip's Target: the threshold, picked where the session runs; a program sets its own."""
+        if self._session.program_run.active:
+            self.refuse_program_threshold()
+            return
+        if not self._session.live() and self._settings.program_ahead():
+            self._ctx.info("Program targets", "The program loaded sets its own target for every segment. Change them in "
+                                              "Settings › Timer / Program, or pick a duration instead of the program.")
+            return
+        presets = PresetRow(values=METRICS.THRESHOLD_PRESETS, callback=lambda v: (popup.dismiss(), self._set_target(v)))
+        slider = SliderRow(METRICS.THRESHOLD_MIN, METRICS.THRESHOLD_MAX, self._settings.threshold, METRICS.THRESHOLD_STEP)
+        popup = value_popup("Target threshold", [presets], slider, set_text=lambda v: f"Set {v}", on_set=self._set_target)
+        popup.open()
+
+    def _set_target(self, value: int) -> None:
+        self._settings.set_threshold(value)
+        self.apply_threshold(value)  # at once: the slider's own settle comes later
 
     def refuse_program_threshold(self) -> bool:
         """A touch on the threshold controls a program locked: True, after saying why, until the session ends."""

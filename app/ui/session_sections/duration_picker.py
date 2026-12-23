@@ -1,6 +1,5 @@
 """The Session screen's duration picker: Start's companion button showing the session's length (its minutes, ∞ for
 none, P for a program), and its popup of presets and saved programs."""
-from kivy.metrics import dp
 from kivy.uix.gridlayout import GridLayout
 
 from app.ui.hooks import Hook
@@ -9,11 +8,11 @@ from app.ui.theme import (
     F,
     Icons,
     S,
-    ThemedLabel,
     fit_height_to_children,
 )
-from app.ui.widgets.popups import make_scroll_popup
-from app.ui.widgets.styled_button import StyledButton, cancel_button
+from app.ui.widgets.popups import pick_one_popup, value_popup
+from app.ui.widgets.rows import SliderRow
+from app.ui.widgets.styled_button import StyledButton
 
 _DURATION_PRESETS = [
     ("5 min", 5),
@@ -26,13 +25,15 @@ _DURATION_PRESETS = [
     ("2 h", 120),
     ("Free", None),
 ]
+_LONGEST = 120  # minutes, the longest preset
 
 
 class DurationPicker:
-    """The button and its popups, on a copy of Settings → Timer's enable, minutes and program flag."""
+    """The one place a session's length is set: the button and its popups, on a copy of the profile's timer (on or not,
+    its minutes) and whether a program runs instead."""
 
     on_program_pick = Hook()  # a saved program picked, by its index
-    on_preset = Hook()  # a duration preset picked: minutes, or None for no timer
+    on_duration = Hook()  # a duration picked: minutes, or None for no timer
 
     def __init__(self) -> None:
         # A dropdown on Start's colour, tinted: Start stays the bar's one strong fill.
@@ -48,21 +49,23 @@ class DurationPicker:
         self._apply_label()
 
     def _preset_button(self, label: str, minutes: int | None) -> StyledButton:
-        """A preset's button, filled when it is the duration set (None: no timer)."""
-        chosen = minutes == self._timer_minutes if self._timer_enabled else minutes is None
+        """A preset's button, filled when it is the duration set (None: no timer); a program's own is, with one on."""
+        set_to = self._timer_minutes if self._timer_enabled else None
+        chosen = not self._program_active and minutes == set_to
         btn = StyledButton(text=label, bg_color=C.ACCENT if chosen else C.BG_CARD,
                            text_color=None if chosen else C.TEXT_SECONDARY, bold=chosen)
-        btn.bind(on_release=lambda _b: self._pick_preset(minutes))
+        btn.bind(on_release=lambda _b: self._pick(minutes))
         return btn
 
     def _open_popup(self, *_args) -> None:
-        """The presets: the timed ones two to a row, Free (no timer) across under them, then Programs."""
+        """The presets, the timed ones two to a row and Free (no timer) across under them; Programs; any other length on
+        the slider, from the last one set."""
         timed = [(lbl, v) for lbl, v in _DURATION_PRESETS if v is not None]
         free = [(lbl, v) for lbl, v in _DURATION_PRESETS if v is None]
-        grid = GridLayout(cols=2, spacing=S.GAP_SM, size_hint_y=None)
+        grid = GridLayout(cols=2, spacing=S.GAP, size_hint_y=None)
         fit_height_to_children(grid)
         grid_rows = (len(timed) + 1) // 2  # its height now, for the popup's: its layout gives it a frame later
-        grid.height = grid_rows * S.TOUCH + (grid_rows - 1) * S.GAP_SM
+        grid.height = grid_rows * S.TOUCH + (grid_rows - 1) * S.GAP
         for lbl, v in timed:
             grid.add_widget(self._preset_button(lbl, v))
         rows = [grid]
@@ -73,14 +76,16 @@ class DurationPicker:
         programs_btn = StyledButton(
             text=(f"Program: {self._program_name}"
                   if self._program_name else "Programs…"),
-            bg_color=C.PRIMARY_DIM,
+            bg_color=C.ACCENT if self._program_active else C.PRIMARY_DIM,
             size_hint_y=None,
             height=S.TOUCH,
         )
         programs_btn.bind(on_release=lambda *_a: self._open_program_picker())
         rows.append(programs_btn)
 
-        self._popup = make_scroll_popup("Session duration", rows)
+        slider = SliderRow(1, _LONGEST, min(max(self._timer_minutes, 1), _LONGEST), 1)
+        self._popup = value_popup("Session duration", rows, slider, set_text=lambda minutes: f"Set {minutes} min",
+                                  on_set=self._pick)
         self._popup.open()
 
     def set_programs(self, programs: list, current_name: str = "") -> None:
@@ -94,34 +99,14 @@ class DurationPicker:
             self._popup.dismiss()
             self._popup = None
 
-        def _pick(index):
-            popup.dismiss()
-            self.on_program_pick(index)
+        names = [entry.get("name", f"Program {i + 1}") for i, entry in enumerate(self._programs)]
+        current = names.index(self._program_name) if self._program_name in names else None
+        pick_one_popup("Choose program", [(name, i) for i, name in enumerate(names)], current,
+                       lambda index: self.on_program_pick(index),
+                       empty="No saved programs: make one in Settings › Timer / Program.")
 
-        rows = []
-        if not self._programs:
-            rows.append(ThemedLabel(text="No saved programs", color=C.TEXT,
-                              size_hint_y=None, height=dp(44)))
-        else:
-            for i, entry in enumerate(self._programs):
-                name = entry.get("name", f"Program {i + 1}")
-                is_current = name == self._program_name
-                btn = StyledButton(
-                    text=name,
-                    bg_color=C.ACCENT if is_current else C.BG_CARD,
-                    text_color=None if is_current else C.TEXT_SECONDARY,
-                    bold=is_current,
-                    size_hint_y=None, height=S.TOUCH,
-                )
-                btn.bind(on_release=lambda _b, idx=i: _pick(idx))
-                rows.append(btn)
-        cancel = cancel_button(size_hint_y=None, height=S.TOUCH)
-        popup = make_scroll_popup("Choose program", rows, footer=cancel)
-        cancel.bind(on_release=lambda *_a: popup.dismiss())
-        popup.open()
-
-    def _pick_preset(self, value) -> None:
-        self.on_preset(value)
+    def _pick(self, minutes: int | None) -> None:
+        self.on_duration(minutes)
         if self._popup is not None:
             self._popup.dismiss()
             self._popup = None

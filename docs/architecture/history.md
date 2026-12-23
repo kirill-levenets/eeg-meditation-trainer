@@ -41,11 +41,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The state is the per-user registry setting `history_chart_collapsed` (`chart_collapsed` / `set_chart_collapsed` on the screen); the fold's `on_chart_collapse` hook persists it.
   **Multi-select CSV export** (issue #7): a **Select** button enters select mode;
   `set_select_mode(on)` is the screen's (the list, the select bar and the heading's row);
-  it re-syncs the rows on screen so each gains a leading checkbox and drops its rename/delete (attached and detached, not hidden in place, which keeps the touch layer clean; no row is rebuilt, see [Session list](#session-list)).
+  it re-syncs the rows on screen so each gains a leading checkbox (attached and detached, not hidden in place, which keeps the touch layer clean; no row is rebuilt, see [Session list](#session-list)).
   In select mode the list's `_list_touch_down` router toggles a row's selection on tap, and Select all selects every session in the current filter, including rows never shown.
   A `RevealBox` action bar (Export N / Label N / Combine N / Delete N / Select all / Cancel) is attached only in select mode.
   It takes the fewest rows in which each button holds its text on one line (`StyledButton.fits_on_one_line`): one, the four actions over Select all and Cancel, three to a row, then two (`_lay_out_select_bar`, again at a width, text size or count change).
-  **Delete N** (#57) → `delete_selected()` → `_confirm_delete(ids)`, the one confirm for a row's delete (the list's `on_delete` hook) and the selection (one session: its `session_title`; several: the count and the days);
+  **Delete N** (#57) → `delete_selected()` → `confirm_delete(ids, done)`, the one confirm for a session's delete (its detail's) and the selection (one session: its `session_title`; several: the count and the days);
   then `on_delete_sessions(ids, done)`: `done(True)` ends select mode, a failure keeps the selection.
   The confirm is the shared `popups.confirm_popup`, which decides once: Kivy still delivers taps to a popup while it fades out, so a Delete tapped during the fade after Cancel would otherwise delete the selection.
   A selection survives a day-filter change, as Export's does: the count on the button and the confirm's day span show what goes.
@@ -96,16 +96,17 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A `label_filter` passed with them replaces the filter in that same rebuild: after a rename the sessions already carry the new name the filter looks for, so the selection keeps them.
   Select mode's **Label N** (between Export and Delete) sends the sorted selection through `on_label_sessions`.
   `LabelsFlow` (`app/ui/labels_flow.py`, the app's `_labels`) is the app's side: one `LabelPicker` at a time, for the filter (`pick_filter`: All sessions, each label with its count, No label) or for some sessions (`label_sessions`, a detail's `label_session`).
-  The filter list opens with the filter's ticks (All sessions ticked while none is); a tap ticks or unticks a row, All sessions unticks every label, and the ticks become History's filter when the list closes, by Done or a tap outside (`on_close`).
+  The filter list only filters: no pencil, bin or New label.
+  It opens with the filter's ticks (All sessions ticked while none is); a tap ticks or unticks a row, All sessions unticks every label, and the ticks become History's filter when the list closes, by Done or a tap outside (`on_close`).
   For sessions a label's row is marked by how many of them carry it (a tick: all, a dash: some), and a tap puts it on all of them, or takes it off when all carry it.
   A typed name adds a label and puts it on them; a name a label already has, in any case, puts that label on them and a toast says so (`exists_message`: "'Morning' already exists: both sessions have it now").
-  A rename to a name another label has (in any case) is refused with a message; a delete asks first and its sessions stay; a rename or delete of a filtering label renames it in the filter and the list's ticks, or takes it out of both (`_filters_follow`, which hands History's new filter to `_changed` to apply with the labels).
+  A rename to a name another label has (in any case) is refused with a message; a delete asks first and its sessions stay; a rename or delete of a filtering label renames it in the filter or takes it out (`_filters_follow`, which hands History's new filter to `_changed` to apply with the labels).
   A name stops at `MAX_NAME` (40 characters, arbitrary: on a 392 dp phone about 30 fill one line of a row at Larger text and about 45 at Normal, so 40 stays within two) while it is typed or pasted, in the New label field and the rename; a longer name from the old free-text tags stays as it is.
   No count is capped: a label is one row and each pairing one row, the detail's chips wrap onto more lines, and a History row shows what fits on its line and then an ellipsis.
   `LabelPicker` (`app/ui/widgets/label_picker.py`) builds its rows once per set of labels: a tap that changes only marks and counts (`show` with the same keys and names) updates each row's text and glyph in place, so a tap's cost doesn't grow with the list; an add, a rename or a delete rebuilds them.
   Every row keeps the mark's slot whether marked or not (`StyledButton`'s `icon_slot`), its name left-aligned in one weight, so a tap moves no name; a row grows with a name that wraps (`grows`).
   Its bin and pencil call the flow's handler when tapped (`_delete`, `_start_rename`), never a hook read while the list is built, before the flow wired it ([ui-theme](ui-theme.md), **Hooks**).
-  The rows box starts with no height, so a profile without labels shows no band above New label.
+  A profile without labels reads "No labels yet: name one below." over New label.
   After every change `_changed` shows the labels as stored in History's rows, the open detail's chips and the list.
 - **Sets** (#162).
   A set combines sessions into one row and leaves each session as it is; how sets are stored, combined and kept at two sessions or more is in [storage](storage.md) (`SetStore`, the database's `sets`).
@@ -116,7 +117,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A set's row is its first start and its name ("N sessions" while it has none, derived, never stored), and the stats line its sessions add up to (`session_labels.set_stats_line`: their metric, Mixed when they differ, their average by length, the total length, the longest streak within one session), its labels line their labels.
   In select mode a set's row stands for its sessions: the selection holds session ids, a tap toggles all of them (`SessionList.toggle`), its checkbox is ticked while all are, and Export N, Label N and Delete N act on them.
   **Combine N** (`combine_selected`, `on_combine_sessions`) needs two sessions or more that are not just one set's (`_combinable`).
-  A set's pencil renames it (`on_rename_set`); its bin asks Ungroup, Delete N or Cancel (`_confirm_delete_set`, `popups.choice_popup`, which decides once as `confirm_popup` does, built on it), Delete N going through the one delete path.
+  A set is renamed and deleted in its [detail](session-detail.md#set-detail); its delete asks Cancel, Ungroup or Delete N (`confirm_delete_set`, `popups.choice_popup`, which decides once as `confirm_popup` does, built on it), Delete N going through the one delete path.
   `SetsFlow` (`app/ui/sets_flow.py`, the app's `_sets`) makes every change of a set (combine, rename, ungroup, a session's removal) and ends each in `_changed`:
   `HistoryScreen.set_sets(membership, names)` changes the list in place (`SessionList.replace`, which keeps the scroll position and the selected sessions still listed), and the detail showing a set opens it again, or goes back once it is gone (`SessionDetailFlow.sets_changed`).
   `remove_sessions` ungroups in the model a set the delete left with one session (`drop_single_sets`), as the database did.
@@ -131,20 +132,18 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a row grows a line (`_LINE_H`) for its labels and one for its notes, each only when the session has them;
   it builds `_SessionRow` widgets only for the rows on screen, reused while scrolling.
   So a load, a day filter, Show all or Select/Cancel costs the rows on screen, not a widget tree per session (16 widgets each, seconds on the phone with a few hundred sessions); a load shows no spinner.
-  State a row shows but the session doesn't own (`_select_mode`, `_selected_ids`, `_renaming`) lives on the `SessionList`, and `_SessionRow.sync(owner)` applies it from `refresh_view_attrs` **and** `on_parent`:
-  Kivy reuses a row that returns to the index it last showed *without* calling `refresh_view_attrs`, so it would keep the checkbox or editor of a change made while it was off screen.
+  A row only opens its session or, in select mode, selects it: what is done with one session, its rename and its delete, is on its [detail](session-detail.md#detail-screen).
+  State a row shows but the session doesn't own (`_select_mode`, `_selected_ids`) lives on the `SessionList`, and `_SessionRow.sync(owner)` applies it from `refresh_view_attrs` **and** `on_parent`:
+  Kivy reuses a row that returns to the index it last showed *without* calling `refresh_view_attrs`, so it would keep the checkbox of a change made while it was off screen.
   The row keeps its owner as a `weakref`: Kivy keeps unused rows in a module-level cache, `kivy.uix.recycleview.views._cached_views`;
   a strong owner would keep every dropped list, and through it its History screen, alive, re-rendering its labels on each text size or theme change (`tests/test_history_list.py` checks it).
   `_sync_rows()` re-syncs the visible rows after a select-mode or selection change (no data change, no new widgets).
   Every list operation is a data update: `SessionList.show` (a new list, from the top, under the screen's heading);
   `remove_sessions(ids)` drops the model entries (`_all`, `_sessions`), and `SessionList.replace` gets the rows for the same filters, the selected ids still listed;
   it refreshes the header count and the charts' `day_avg` (`ChartArea.set_sessions`), and keeps the scroll position and any day filter;
-  `SessionList.update(key)` re-derives one item (a session's own row or its set's) after a rename opens, closes or saves, or its notes or labels change.
-  Inline rename is one editor (`_rename_row`, a `rows.RenameRow`, with its `_rename_input`) attached to the row whose key is `_renaming`, whose item is `RenameRow.HEIGHT` taller (its controls at the touch floor, 8 dp under the card);
-  a row scrolled off screen detaches it (`on_parent(None)`) and its focus drops unless a row takes it back (`_rename_focus_check`), so the editor follows its session with the typed text.
-  The pencil focuses it a frame later (`RenameRow.focus_soon`, only if it is still shown): Kivy unfocuses every input a tap didn't land on after that tap's touch-up, so focusing it in the tap leaves no keyboard.
+  `SessionList.update(key)` re-derives one item (a session's own row or its set's) after its name, notes or labels change.
   `load_sessions` keeps only selected ids that are in the new list: another profile's would be exported with it.
-  Row height comes from the data, not from measured widgets: `_ROW_H` (two lines) or `_ROW_H_NOTES` (three, when the session has notes; the notes label is detached, not emptied, on a two-line row), plus `_RENAME_H` while the editor is open;
+  Row height comes from the data, not from measured widgets: `_ROW_H` (two lines) or `_ROW_H_NOTES` (three, when the session has notes; the notes label is detached, not emptied, on a two-line row);
   every row label is one line, cut with an ellipsis (`shorten`).
   **Kivy's ScrollView rescales an overscroll** (the blank list, rows built and none visible until restart, #56):
   on every content-height change `_update_effect_y_bounds` re-derives the effect's pixel position as `max * scroll_y`, and past an edge `scroll_y` is outside [0, 1];
@@ -161,7 +160,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `_sync_date_row` lays out the list heading's row: Show All attached only while a day is picked, Select only outside select mode, each detached otherwise;
   a button hidden in place would keep its room beside the heading, which then wraps, and its taps.
   `SessionList.show` sets `_shown` even for an empty list (then `_empty_label` shows): a stale `_shown` would let Select show and export the previous profile's sessions.
-  The empty list's message comes from History (`empty_list_text`): what filters it, the day, the label filter or both, or "No sessions yet"; it wraps at a larger text size.
+  The empty list's message comes from History (`empty_list_text`): what filters it, the day, the label filter or both, or "No sessions yet" over a button to the Session screen (`offer_start`, `on_start`); it wraps at a larger text size.
   `_log_list_state` logs the session count, the row widgets, list and viewport height, `scroll_y`, the scroll effect's value, bounds and velocity, `chart_h`, `chart_w` and `page_h`, 1 s after a new list (`settled`, cancelled by the next list).
   `chart_h` is the chart row, the chart's height plus, upright, the period row's and the gap under it (`_PERIOD_H`, `S.TOUCH`, and `S.GAP`): the bars' fixed 132 dp, the calendar's width-derived (~150 dp upright).
   `chart_w` is the calendar's width: Kivy's default 100, or 0, while the 14-day bars are shown, since the calendar is then detached.

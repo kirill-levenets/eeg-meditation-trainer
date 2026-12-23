@@ -259,7 +259,7 @@ def test_the_band_tables_view_is_kept_per_profile_for_the_next_detail(app):
     a._profiles.on_switch(other)
     a._nav.switch("history")
     _select(a, theirs)
-    assert a._diary_screen._session_id == theirs
+    assert a._diary_screen.session_id == theirs
     assert (table._mode, table._sort_by, table._descending) == ("detailed", "band", False)  # its own: the default
 
 

@@ -10,14 +10,17 @@ With no active user the first-run popup (the user gate) is shown.
 
 - **Theme system** (`theme.py`): the `C` colour accessor (4 palettes: Dark Blue, Dark Green, Light Cream, Light Green), `F` font sizes, `S` spacing.
   The widgets built on it live in `app/ui/widgets/`:
-  `StyledButton` (`styled_button.py`), the popups and in-screen modal cards (`popups.py`), folds (`folds.py`), the Settings accordion (`accordion.py`), a long list's jump circles (`scroll_jump.py`), the bottom nav (`bottom_nav.py`) and rows (`rows.py`: presets, the inline rename, `StatRows`, the stats rows the end card and the session detail share).
+  `StyledButton` (`styled_button.py`), the popups and in-screen modal cards (`popups.py`), folds (`folds.py`), the Settings accordion (`accordion.py`), a long list's jump circles (`scroll_jump.py`), the bottom nav (`bottom_nav.py`) and rows (`rows.py`: presets, `SliderRow` (a slider between − and +), the inline rename, `StatRows`, the stats rows the end card and the session detail share).
   `format_duration(seconds)` shows seconds under 1 min, minutes under 1 h, hours otherwise.
-  `make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True)` builds every list-style select dialog (series picker, saved-formula chooser, a segment's formula, sound source picker, program picker, duration picker):
+  `make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True)` builds every list-style select dialog (the series picker, the label list, the pick-one lists, the duration and target popups):
   the `rows` scroll inside a `ScrollView` with the `footer` pinned below, the popup as tall as they are, capped at `POPUP_MAX_HEIGHT` (85% of the window) so long lists scroll instead of overflowing.
   The popup follows its rows' and footer's heights, so a row its layout sizes a frame later (the label list's rows) or one that changes while it is open is shown whole;
   a row widget with no height takes `S.TOUCH` (48 dp), but a layout (one with `minimum_height`) keeps its own, so an empty one stays empty.
   `make_message_popup` is the one message modal, built on it (see **Modals**).
+  `pick_one_popup(title, options, current, on_choose, empty="")` is the list to pick one from (a sound, a segment's metric, a saved formula, a program): left-aligned rows (`pick_row`) with a tick on the current one, or `empty` saying what puts one there.
+  `value_popup(title, rows, slider, set_text=, on_set=)` is the popup a number is set in (the duration, the target): quick picks in `rows` set it at once, a `SliderRow` any other value, by a button that names it ("Set 25 min").
   Custom widgets: `StyledButton` (rounded, press feedback, MDI icons; `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow` (`cells=n` centres a short row between empty cells, a grid's last row keeping its button width), `RevealBox`, `BottomNav`.
+  `delete_button()` is a list row's bin, `rename_button()` its pencil, and `danger_button(text)` a destructive action on a page or a card (Delete session, Restore database): the danger colour on the quiet fill, its confirmation's button on the danger fill.
   A `StyledButton` with `tonal=True` is a tint of its colour with its text in the colour; `text_button(…)` is a view's low-emphasis action, its text alone until pressed.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
   `StyledButton` resolves its text/icon colour by **role**, re-applied on a bg or theme change:
@@ -101,9 +104,11 @@ With no active user the first-run popup (the user gate) is shown.
   then, inside that `add_widget` and so before the frame is drawn, it takes the colours and sizes in use, and after them the listeners it missed run.
   A listener that is a widget's method waits with its widget and runs once for a switch and a size change both; any other listener runs at once.
   Re-rendering the text of every screen at once froze a phone for about a second at a profile switch to another theme and text size (#176).
-  The wait is on the top of the widget's detached tree (its `parent`): a widget taken out of that tree before the tree is attached waits on its own top from then, and one moved out of it straight onto the window keeps the colours and sizes it had, through later changes too, until that tree is attached (for good if the tree is dropped): no screen moves a widget so.
+  The widget and everything above it are watched (their `parent`), so a widget moved to another tree meanwhile takes the change with that tree:
+  History's select bar deals its buttons into other rows once it has a width, and a text size changed before History was first shown reached only the buttons still in their first row.
+  A size measured before the attach is the old one: an owner that lays out a detached part by its text does it again once the part is attached (`HistoryScreen.set_select_mode`).
   Kivy keeps unused rows in one cache for every list of a row class and hands them to whichever list asks; the app has one History list, but the tests build many, so `tests/conftest.py` empties that cache before each test.
-  `tests/test_theme_switch.py` checks a widget off the window keeps them and takes them as it is attached, a switch renders no text off the window, a waiting listener runs once, and a profile pick with another theme and text size reaches each screen as the app opens it.
+  `tests/test_theme_switch.py` checks a widget off the window keeps them and takes them as it is attached, one moved to another tree meanwhile takes them there, a switch renders no text off the window, a waiting listener runs once, and a profile pick with another theme and text size reaches each screen as the app opens it.
 - **Boxes that hold text follow it; text in a box that can't stops growing.** At 150 % a fixed box cuts text off or wraps it, so:
   - a layout sized to its children is so from the start (`fit_height_to_children(layout)`; `tests/test_design_rules.py`): Kivy leaves one that has never had a child at its default 100 px, a blank under an empty list;
   - a multi-line label takes its text's height (`fit_height_to_text(label)`; the same test fails on a multi-line `ThemedLabel` with a fixed height);
@@ -141,7 +146,7 @@ With no active user the first-run popup (the user gate) is shown.
   A text field must hold its text or hint (wrapped when multi-line, from the top down, so no room is allowed).
   A label also mustn't reach past its parent (a chart's axis label).
   `test_no_text_is_cut_at_the_largest_size_that_is_whole_at_normal` fails on a text cut to its width at the largest size and not at the normal, by Kivy's `shorten` or by `fit_to_width`'s ellipsis,
-  but for `CUT_AT_LARGEST` in `tests/_design_inventory.py`: a History row's title and stats line (the rows are recycled at one height, the title beside the rename and delete buttons; the session detail shows both whole) and the label filter's button (its width capped; its list shows the name whole).
+  but for `CUT_AT_LARGEST` in `tests/_design_inventory.py`: a History row's title and stats line (the rows are recycled at one height; the session detail shows both whole) and the label filter's button (its width capped; its list shows the name whole).
   `test_the_timer_pill_holds_every_timer_on_one_line` checks every length from 1 to 120 min, no timer and a program's P, at both sizes.
   `test_the_largest_size_also_fits_at_a_phones_pixel_density` (slow) runs those two and the narrow-button test again in a process at 2.75 px per dp, the test phone's:
   a text that just fits at 1 px per dp can wrap there (History's Cal, the 14-day chart's "100", the stat titles).
@@ -153,7 +158,7 @@ With no active user the first-run popup (the user gate) is shown.
 - **A control is at least `S.TOUCH` (48 dp) each way** (rule 3 of [ui-design](ui-design.md), Android's touch target), held by the control's class, not at its call sites:
   `theme.TouchTarget` is mixed in ahead of the Kivy class of `StyledButton`, `ThemedTextInput`, `ThemedCheckBox`, `TouchSlider` (Kivy's `Slider`), the bottom nav's tabs, the band table's headers and the duration part beside Start.
   A size given by hand is raised to the floor; a hint's share holds it through `size_hint_min`, which a Kivy layout honours only along its own direction, so a row of controls is itself made `S.TOUCH` tall.
-  `test_a_control_is_inside_its_row` (`tests/test_design_rules.py`) fails on a control drawn past its row's box, which a row shorter than its controls leaves; a row of presets too long for the width wraps (Settings › Timer's durations, two rows of four).
+  `test_a_control_is_inside_its_row` (`tests/test_design_rules.py`) fails on a control drawn past its row's box, which a row shorter than its controls leaves.
   Neighbouring controls are `S.GAP` (8 dp) apart: a row's or a list's spacing, an accordion section's padding from its headers, the gap a fixed row's height counts (a saved list is `common.SavedList`, the History select bar's height `_BAR_GAP`); `test_neighbouring_controls_leave_room_for_a_finger` measures it.
 - **`ThemedCheckBox`** (`widgets/check_box.py`) is every on/off option and radio button, drawn from `C`:
   alone it is a switch, Android's control for an option (a `PRIMARY` track with its knob at the right when on, a `TEXT_SECONDARY` outline with the knob at the left when off);
@@ -193,7 +198,7 @@ With no active user the first-run popup (the user gate) is shown.
   A jump glides: it stops the scroll effect where it is (`effect_y.reset`, so a fling still in flight neither fights it nor carries on after it), then eases the effect's `value` to `max` (the top) or `min` (the end) over `GLIDE_S` (0.6 s, `in_out_sine`: eased at both ends) with a Kivy `Animation`;
   it moves through the effect, which a `scroll_y` set beside it would overwrite, and `ScrollJump.stop` ends it where it is: on a touch anywhere on the list, and in `SessionList.show`, whose new list starts from the top.
   The circles are chrome, a fixed `S.TOUCH` (48 dp) with an `F.glyph` arrow (`Icons.ARROW_UP` / `ARROW_DOWN`; Roboto has no arrows), so they keep their size at any text size.
-- `LabelPicker` (`widgets/label_picker.py`) is the label list in a scroll popup (`make_scroll_popup`): a row per `PickerRow`, its mark a glyph (`Icons.CHECK` for all, `Icons.MINUS` for some), a label's row with a pencil (an inline `rows.RenameRow` under it) and a bin;
+- `LabelPicker` (`widgets/label_picker.py`) is the label list in a scroll popup (`make_scroll_popup`): a row per `PickerRow`, its mark a glyph (`Icons.CHECK` for all, `Icons.MINUS` for some), a label's row, where labels are put on sessions, with a pencil (an inline `rows.RenameRow` under it) and a bin;
   optionally a new-label input with Add, and Done (`cancel_button`). What a tap, rename, delete, new name or closing does is its caller's, through its hooks; `show(rows)` updates the rows in place while their labels are the same, and rebuilds them otherwise.
   A row's name is a `StyledButton` with `halign="left"`, `icon_slot=True` (the icon's 26 dp kept while it shows no glyph, so a mark that comes and goes moves no text) and `grows=True`.
   `theme.fit_to_width(text, size, width)` cuts a text that doesn't fit to the width with an ellipsis (a label's chip, History's Label button).
@@ -225,13 +230,17 @@ With no active user the first-run popup (the user gate) is shown.
   in two columns, 260 dp with its margin, it fits the ~314 dp a 360 dp landscape phone has above the bottom nav (`test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar`).
   The connection card attaches Retry only on failure (a hidden one leaves a blank slot).
   A toast is `C.TEXT` on `paint_panel`, centred; one wider than the window less its `S.PAGE_PAD` margins wraps within them.
-  It stays whole 1.6 s from the first frame it is drawn in, then fades in 0.4 s:
+  Text wraps at spaces, so a path would break anywhere: a message puts the file's name on a line of its own (`formatting.format_path`),
+  and a toast whose longest word is wider than the window at the text size in use is drawn smaller, down to the Normal size, if that keeps the word whole.
+  It stays whole for the time it takes to read, 0.05 s a character and at least 1.6 s, from the first frame it is drawn in, then fades in 0.4 s:
   a Kivy timer counts from the start of the frame that set it, so the toast's is set a frame later, else the work of the handler that raised it (a profile switch's redraw at another text size) used its time up before it showed (`tests/test_toast.py`).
   The diagnostic dialog (`CrashDialog`) is one object per report (its text, the app, whether it is fatal), its widgets made from a `_Makers` record: the themed widgets;
   if that raises (the crash may be in the theme layer), stock Kivy ones (`_plain_makers`, the one `# plain-ok:` exception to the popup-import guardrail).
   The class keeps the open dialog (`_shown`): its Copy and Dismiss are its methods, which Kivy holds weakly;
   if both fail it resets `in_dialog`, so later reports aren't dropped as re-entrant.
   Every Cancel/Close is `cancel_button()` (`C.TEXT_SECONDARY` on `C.BG_CARD`).
+  Every popup's buttons are one row (`button_row(dismiss, *actions)`): the way out on the left, the action on the right.
+  A file chooser's popup is `file_dialog(title, chooser, action, *rows)`, that row under it.
   A `ThemedPopup` with `size_hint=(w, None)` and no `height` is as tall as its content, capped at `POPUP_MAX_HEIGHT`, the cap `make_scroll_popup` takes too (a fixed `size_hint` height leaves a half-empty panel);
   list pickers go through `make_scroll_popup`, messages through `make_message_popup`.
   `ThemedTextInput` defaults to the theme's input colours, on a flat fill (Kivy's images drew a grey gradient) with its text 8 dp inside a 1 dp edge in `TEXT_MUTED`, 2 dp in `PRIMARY` while it has the focus (`_draw_edge`, a `theme.outline`), both drawn 40 dp tall as a button is (`painted_inset`);
@@ -243,8 +252,8 @@ With no active user the first-run popup (the user gate) is shown.
   it checks every visible label against the surface it is drawn on (its button, card, input or the panel) for 3:1 and that each is drawn with `paint_panel`;
   it fails on an import from `kivy.uix.popup`/`kivy.uix.filechooser` anywhere in `app/` outside `widgets/popups.py`.
 - `popups.make_message_popup` is the one message modal, built on `make_scroll_popup`.
-  It serves `_info_popup`, the profile-delete confirm, the locked-screen alert, the diary export result and `popups.confirm_popup`, the one confirm:
-  History's delete confirm and the app context's `confirm` (program save-overwrite / load / delete, a saved formula's delete, Restore, Stop, the end card's Delete).
+  It serves `_info_popup`, the locked-screen alert (its phone-settings buttons as `rows` under the text) and `popups.confirm_popup`, the one confirm:
+  every delete's confirm and the app context's `confirm` (program save-overwrite / load / delete, a saved formula's delete, Restore, Stop, the end card's Delete).
   The message label is measured wrapped (`text_size` + `texture_update`) so the popup sizes to it, capped at 85% of the window and scrolling beyond:
   a label with `text_size` bound to a fixed-height popup makes Kivy silently drop the lines that don't fit.
   Body text is `C.TEXT` on the modal panel (see **One modal style**).

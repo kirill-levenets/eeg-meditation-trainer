@@ -11,7 +11,8 @@ import app.ui.headset as headset_module
 from app.config import APP
 from app.eeg import bt_links
 from app.session.session_run import Phase
-from app.ui.headset import Headset
+from app.ui.headset import NOTHING_LISTED, Headset
+from app.ui.theme import ThemedLabel
 from tests._app import (
     IDLE,
     popups,
@@ -372,8 +373,8 @@ def _raise():
 
 @pytest.mark.parametrize("devices, message", [
     ([SPEAKER], "No MindWave found among paired devices."),
-    ([], "No paired Bluetooth devices found."),
-    (_raise, "No paired Bluetooth devices found."),  # a listing that fails finds nothing, never a stuck overlay
+    ([], NOTHING_LISTED),
+    (_raise, NOTHING_LISTED),  # a listing that fails finds nothing, never a stuck overlay
 ])
 def test_start_with_no_mindwave_paired_says_why(app, paired, monkeypatch, devices, message):
     _load(app, _profile(app, "B"))
@@ -385,7 +386,8 @@ def test_start_with_no_mindwave_paired_says_why(app, paired, monkeypatch, device
     app._controls.start()
     paired.arrive()
     assert not _connecting(app)
-    assert app._live_screen.connect_overlay._status.text.startswith(message)
+    said = app._live_screen.connect_overlay._status.text
+    assert said.startswith(message) and ("Bluetooth is on and allowed" in said) == (devices != [SPEAKER])
     assert app._live_screen.connect_overlay.retry_btn.parent is not None and session_buttons(app) == IDLE
 
 
@@ -410,6 +412,19 @@ def test_scan_while_a_profile_scan_runs_lists_every_device_and_keeps_its_pick(ap
     assert _listed(app) == {BLUE, SPEAKER["address"]}
 
 
+@pytest.mark.parametrize("devices, hint", [
+    ([_mindwave(BLUE), SPEAKER], ""),
+    ([SPEAKER], headset_module.NO_MINDWAVE),
+    ([], NOTHING_LISTED),  # Bluetooth off or refused looks the same as nothing paired
+])
+def test_a_list_without_a_mindwave_says_what_to_do(app, paired, devices, hint):
+    paired.devices.extend(devices)
+    app._settings_screen.device._scan_btn.dispatch("on_release")
+    paired.arrive()
+    listed = [w.text for w in app._settings_screen.device._bt_device_list.children if isinstance(w, ThemedLabel)]
+    assert listed == ([hint] if hint else [])
+
+
 def test_a_name_being_typed_survives_a_list_that_arrives(app, paired):
     device = app._settings_screen.device
     app._headset.list_devices([_mindwave(BLUE), _mindwave(GREY)])
@@ -425,7 +440,7 @@ def test_diagnostics_list_the_paired_devices_off_the_main_thread(app, paired, mo
     report = MagicMock()
     monkeypatch.setattr(headset_module, "report_soft_error", report)
     paired.devices.append(_mindwave(BLUE))
-    app._headset.on_copy_diagnostics()
+    app._headset.on_show_diagnostics()
     report.assert_not_called()  # the listing runs on its own thread
     paired.arrive()
     label, detail = report.call_args.args

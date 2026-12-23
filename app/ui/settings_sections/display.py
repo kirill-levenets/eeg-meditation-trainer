@@ -1,9 +1,11 @@
-"""Settings → Display: text size, the scored line's colours, line width, screen rotation and the marker hotkey."""
+"""Settings → Display: text size, the scored line's colours, line width, and on a desktop the screen's rotation
+and the marker hotkey."""
 
 from kivy.core.window import Keyboard, Window
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
+from app import android_jni
 from app.ui.hooks import Hook
 from app.ui.line_colours import LINE_COLOURS, MONO, GradientStrip
 from app.ui.line_colours import OPTIONS as LINE_OPTIONS
@@ -37,13 +39,15 @@ class DisplaySection:
 
     def __init__(self, section) -> None:
         self._current_rotation: int = 0
-        self._marker_hotkey: str = "m"
+        desktop = not android_jni.on_android()
+        self._marker_hotkey: str = "m" if desktop else ""  # a phone marks by a tap on the graph
         self._waiting_for_hotkey: bool = False
         self._build_text_size(section)
         self._build_line_colours(section)
         self._build_line_width(section)
-        self._build_rotation(section)
-        self._build_marker_hotkey(section)
+        if desktop:
+            self._build_rotation(section)
+            self._build_marker_hotkey(section)
 
     @staticmethod
     def _heading(section, text: str) -> None:
@@ -128,9 +132,11 @@ class DisplaySection:
         self.on_line_width_change(val)
 
     def _on_rotate_pressed(self, *args) -> None:
-        self._current_rotation = (self._current_rotation + 90) % 360
-        self._rotate_btn.text = f"Rotate Screen ({self._current_rotation}\u00b0)"
-        self.on_rotate_screen(self._current_rotation)
+        self.on_rotate_screen((self._current_rotation + 90) % 360)
+
+    def show_rotation(self, degrees: int) -> None:
+        self._current_rotation = degrees
+        self._rotate_btn.text = f"Rotate Screen ({degrees}\u00b0)"
 
     def _on_marker_hotkey_pressed(self, *args) -> None:
         """Enter hotkey capture mode — next key press sets the marker hotkey."""
@@ -146,8 +152,7 @@ class DisplaySection:
             return False
         Window.unbind(on_key_down=self._on_hotkey_capture)
         self._waiting_for_hotkey = False
-        self._marker_hotkey = key_name(key, codepoint)
-        self._marker_hotkey_btn.text = self._marker_hotkey if self._marker_hotkey != str(key) else f"key {key}"
+        self.marker_hotkey = key_name(key, codepoint)
         self._marker_hotkey_btn.bg_color = C.BG_CARD
         self._marker_hotkey_btn.text_color = C.PRIMARY
         return True
@@ -157,8 +162,7 @@ class DisplaySection:
         if self._waiting_for_hotkey:
             Window.unbind(on_key_down=self._on_hotkey_capture)
             self._waiting_for_hotkey = False
-        self._marker_hotkey = ""
-        self._marker_hotkey_btn.text = "(none)"
+        self.marker_hotkey = ""
         self._marker_hotkey_btn.bg_color = C.BG_CARD
         self._marker_hotkey_btn.text_color = C.PRIMARY
 
@@ -174,7 +178,8 @@ class DisplaySection:
     @marker_hotkey.setter
     def marker_hotkey(self, value: str) -> None:
         self._marker_hotkey = value
-        self._marker_hotkey_btn.text = value if value else "(none)"
+        unnamed = len(value) > 1 and value.isdecimal()  # a code: a digit's key is one character
+        self._marker_hotkey_btn.text = f"key {value}" if unnamed else value or "(none)"
 
     def _show_text_size(self) -> None:
         """Select the size in use, whoever applied it (this picker or a profile's settings load)."""

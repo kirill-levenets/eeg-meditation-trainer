@@ -23,12 +23,11 @@ class ProfileGate:
     delete, or when the process resumes with none."""
 
     def __init__(self, ctx: AppContext, bottom_nav, *, refresh_profiles: Callable[[], None],
-                 scan_for_new_profile: Callable[[], None], offer_power_exemption: Callable[[], None]) -> None:
+                 scan_for_new_profile: Callable[[], None]) -> None:
         self._ctx = ctx
         self._bottom_nav = bottom_nav
         self._refresh_profiles = refresh_profiles
         self._scan_for_new_profile = scan_for_new_profile
-        self._offer_power_exemption = offer_power_exemption
         self._gate_popup = None  # the open gate popup
         self._gate_event = None  # its open, scheduled
 
@@ -136,7 +135,6 @@ class ProfileGate:
         self._bottom_nav.disabled = False
         self._refresh_profiles()
         self._ctx.switch_screen("live_session")  # its tab marked too
-        self._offer_power_exemption()
         logger.info(f"First run complete: {what}")
 
 

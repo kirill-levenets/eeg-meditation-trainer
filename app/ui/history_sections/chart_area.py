@@ -80,8 +80,7 @@ class ChartArea(BoxLayout):
 
     def _build_period_row(self) -> None:
         self._period_row = BoxLayout(size_hint_y=None, height=self._PERIOD_H, spacing=S.GAP)
-        # The glyph is the
-        # rows' pencil blue: a disabled button greys it, where a grey one would look the same either way.
+        # A blue glyph: a disabled button greys it, where a grey one would look the same either way.
         self._btn_prev, self._btn_next = (
             StyledButton(text="" if ICONS_AVAILABLE else fallback, icon=icon, bg_color=C.BG_CARD,
                          text_color=C.PRIMARY, font_size=F.SMALL, size_hint_x=None, width=S.TOUCH)

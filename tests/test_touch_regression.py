@@ -6,9 +6,13 @@ just ignore it). So any disabled widget overlapping a control's tap target makes
 that control unclickable. Hidden interactive content must be DETACHED, never
 collapse-in-place (height=0/opacity=0/disabled), or it eats neighbours' taps.
 """
+import pytest
 from kivy.base import EventLoop
 from kivy.uix.behaviors import ButtonBehavior
+from kivy.uix.button import Button
 from kivy.uix.checkbox import CheckBox
+from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 
 from tests._app import KIVY_CLOCK
@@ -47,7 +51,7 @@ def find_dead_zones(root):
     dead = []
     for c in controls:
         cx, cy = c.to_window(c.center_x, c.center_y)
-        own = {id(x) for x in c.walk()}
+        own = {id(x) for x in c.walk(restrict=True)}
         for other in root.walk():
             if id(other) in own or not getattr(other, "disabled", False):
                 continue
@@ -75,7 +79,7 @@ def find_collapsed_disabled_with_children(root):
         collapsed = w.height < dp(5) or w.opacity < 0.01
         if not collapsed:
             continue
-        if any(d is not w and isinstance(d, INTERACTIVE) for d in w.walk()):
+        if any(d is not w and isinstance(d, INTERACTIVE) for d in w.walk(restrict=True)):
             bad.append(w)
     return bad
 
@@ -96,6 +100,19 @@ def find_invisible_interactive(root):
         if invisible:
             bad.append(w)
     return bad
+
+
+@pytest.mark.parametrize("on_top", [True, False])
+def test_a_disabled_widget_over_a_button_is_found_drawn_over_it_or_under(on_top):
+    page = FloatLayout()
+    button, blocker = Button(text="Start"), Label(disabled=True)
+    for widget in (button, blocker) if on_top else (blocker, button):
+        page.add_widget(widget)
+    _mount(page)
+    try:
+        assert find_dead_zones(page) == [(button, blocker)]
+    finally:
+        _unmount(page)
 
 
 def _describe(dead):

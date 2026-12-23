@@ -1,15 +1,15 @@
-"""The label list (#161): a profile's labels in a popup, each with its rename and delete; a tap on a row marks it or
-takes its mark off. Where labels are put on sessions it takes a new label's name too."""
+"""The label list (#161) in a popup: a tap on a row marks it or takes its mark off. Where labels are put on sessions a
+label has its rename and delete, and a new one's name is taken; History's filter only filters."""
 from dataclasses import dataclass
 
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.ui.hooks import Hook
-from app.ui.theme import C, CenteredTextInput, F, Icons, S, fit_height_to_children
+from app.ui.theme import C, CenteredTextInput, F, Icons, S, ThemedLabel, fit_height_to_children, fit_height_to_text
 from app.ui.widgets.popups import make_scroll_popup
 from app.ui.widgets.rows import RenameRow
-from app.ui.widgets.styled_button import StyledButton, cancel_button, delete_button
+from app.ui.widgets.styled_button import StyledButton, cancel_button, delete_button, pick_row, rename_button
 
 ALL, SOME = "all", "some"  # a row's mark: every session it labels carries it (or the filter has it), or some do
 MAX_NAME = 40  # arbitrary; on a 392 dp phone ~30 characters fill a row's line at Larger text, ~45 at Normal: 2 lines
@@ -21,7 +21,7 @@ _ROW_H = S.TOUCH  # a row's least height: it grows with a name that wraps, at an
 class PickerRow:
     key: object  # a label's id, or the caller's own key for a row that is no label (All sessions, No label)
     text: str  # as the row shows it, a count with it
-    name: str = ""  # a label's name, which its rename starts from; "" for a row that is no label
+    name: str = ""  # a label's name, which its rename starts from; "" for a row with no rename and delete
     mark: str = ""  # ALL, SOME or ""
 
 
@@ -63,7 +63,7 @@ class LabelPicker:
         self._renaming = None
         self._rename.close()
         lines = [w for w in reversed(self._rows.children) if hasattr(w, "picker_key")]
-        if [(line.picker_key, line.picker_name) for line in lines] == [(row.key, row.name) for row in rows]:
+        if rows and [(line.picker_key, line.picker_name) for line in lines] == [(row.key, row.name) for row in rows]:
             for line, row in zip(lines, rows, strict=True):
                 line.pick.text = row.text
                 line.pick.set_icon(_MARKS.get(row.mark, ""))
@@ -71,18 +71,19 @@ class LabelPicker:
         self._rows.clear_widgets()
         for row in rows:
             self._rows.add_widget(self._line(row))
+        if not rows:
+            none = ThemedLabel(text="No labels yet: name one below.", font_size=F.SMALL, color=C.TEXT_MUTED,
+                               size_hint_y=None)
+            fit_height_to_text(none)
+            self._rows.add_widget(none)
 
     def _line(self, row: PickerRow) -> BoxLayout:
-        """The row: its mark's room always kept and its name after it, so a mark that comes or goes moves no name."""
         line = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=S.GAP)
-        pick = StyledButton(text=row.text, icon=_MARKS.get(row.mark, ""), icon_slot=True, halign="left", grows=True,
-                            font_size=F.SMALL, bg_color=C.BG_CARD, text_color=C.TEXT, bold=False, height=_ROW_H)
+        pick = pick_row(row.text, _MARKS.get(row.mark, ""), height=_ROW_H)
         pick.bind(on_release=lambda *_a, key=row.key: self.on_pick(key), height=line.setter("height"))
         line.add_widget(pick)
         if row.name:
-            rename = StyledButton(text="", icon=Icons.PENCIL, bg_color=C.PRIMARY, text_color=C.PRIMARY,
-                                  font_size=F.SMALL, bold=False, tonal=True, size_hint_x=None, width=_ROW_H)
-            for button, act in ((rename, self._start_rename), (delete_button(), self._delete)):
+            for button, act in ((rename_button(), self._start_rename), (delete_button(), self._delete)):
                 button.height, button.pos_hint = _ROW_H, {"center_y": 0.5}
                 button.bind(on_release=lambda *_a, key=row.key, act=act: act(key))
                 line.add_widget(button)

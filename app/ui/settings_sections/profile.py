@@ -4,9 +4,8 @@ from kivy.metrics import dp
 
 from app.ui.formatting import format_count
 from app.ui.hooks import Hook, wire
-from app.ui.theme import C, F, Icons, ThemedLabel, text_wraps_at_width
-from app.ui.widgets.popups import make_message_popup
-from app.ui.widgets.styled_button import StyledButton, cancel_button
+from app.ui.theme import C, F, ThemedLabel, text_wraps_at_width
+from app.ui.widgets.popups import confirm_popup
 from app.ui.widgets.user_picker import UserPickerForm
 
 
@@ -46,14 +45,4 @@ class ProfileSection:
         message = (f'Delete profile "{name}"?\n\n'
                    f"{sessions} and all its settings will be permanently deleted.\n"
                    "This cannot be undone.")
-        btn_cancel = cancel_button()
-        btn_confirm = StyledButton(text="Delete", icon=Icons.DELETE, bg_color=C.DANGER)
-        popup = make_message_popup("Confirm Delete", message, [btn_cancel, btn_confirm])
-        btn_cancel.bind(on_release=popup.dismiss)
-
-        def _do_delete(*_args):
-            popup.dismiss()
-            self.on_delete(user_id)
-
-        btn_confirm.bind(on_release=_do_delete)
-        popup.open()
+        confirm_popup("Confirm Delete", message, "Delete", lambda: self.on_delete(user_id), ok_color=C.DANGER)

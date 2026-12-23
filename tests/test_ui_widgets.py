@@ -18,6 +18,7 @@ from app.ui.settings_sections.formulas import FormulaSection
 from app.ui.settings_sections.timer import TimerSound
 from app.ui.theme import S
 from app.ui.widgets.accordion import ThemedAccordion
+from tests._app import pick
 from tests._graph import bare
 from tests._settings_section import settings_section
 
@@ -356,14 +357,6 @@ class TestSettingsTimerSoundRow(unittest.TestCase):
         self.captured = []
         wire(self.sound, on_change=self.captured.append)
 
-    def _tap(self, label):
-        """Open the button's picker and tap `label` in it."""
-        offered = []
-        with mock.patch.object(common, "make_scroll_popup", lambda title, rows, **_k: offered.extend(rows) or mock.Mock()):
-            self.sound.button.dispatch("on_release")
-        next(b for b in offered if b.text == label).dispatch("on_release")
-        return offered
-
     def test_a_loaded_path_shows_on_the_button_without_a_change(self):
         self.sound.show("/tmp/bell.wav")
         self.assertEqual(self.sound.path, "/tmp/bell.wav")
@@ -372,20 +365,20 @@ class TestSettingsTimerSoundRow(unittest.TestCase):
 
     def test_default_bell_clears_the_custom_file(self):
         self.sound.show("/tmp/bell.wav")
-        self._tap("Default bell")
+        pick(self.sound.button, "Default bell")
         self.assertEqual(self.sound.path, "")
         self.assertEqual(self.sound.button.text, "Default bell")
         self.assertEqual(self.captured, [""])
 
     def test_custom_file_takes_the_picked_file(self):
         with mock.patch.object(common, "open_audio_file_chooser", lambda on_select, **_k: on_select("/tmp/gong.mp3")):
-            self._tap("Custom file...")
+            pick(self.sound.button, "Custom file...")
         self.assertEqual(self.sound.path, "/tmp/gong.mp3")
         self.assertEqual(self.sound.button.text, "Custom: gong.mp3")
         self.assertEqual(self.captured, ["/tmp/gong.mp3"])
 
     def test_the_button_offers_default_bell_and_a_custom_file(self):
-        self.assertEqual([b.text for b in self._tap("Default bell")], ["Default bell", "Custom file..."])
+        self.assertEqual(pick(self.sound.button, "Default bell"), ["Default bell", "Custom file..."])
 
     def test_test_button_invokes_callback(self):
         called = []

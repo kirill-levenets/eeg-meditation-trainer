@@ -60,6 +60,7 @@ from app.ui.widgets.check_box import ThemedCheckBox
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.popups import ModalScrim, paint_panel
 from app.ui.widgets.rows import PresetRow
+from app.ui.widgets.scroll_jump import ScrollJump
 from app.ui.widgets.styled_button import StyledButton
 from tests._app import settle
 from tests._design_inventory import LOW_CONTRAST, SMALL_CONTROLS, TITLE_CASE
@@ -463,10 +464,10 @@ def _deletes(root, where: str) -> set[tuple]:
 
 
 def test_every_rows_delete_looks_the_same(phone):
-    """A row's delete was a bin in History and the label list, an X on a tint for profiles and an X on a card for
-    saved programs, formulas and segments: one control, one look (`delete_button`)."""
+    """A row's delete was a bin in the label list, an X on a tint for profiles and an X on a card for saved programs,
+    formulas and segments: one control, one look (`delete_button`)."""
     found = set().union(*check_views(phone, _deletes))
-    assert {where for where, _w in found} >= {"settings", "history", "label list"}
+    assert {where for where, _w in found} == {"settings", "label list"}
     looks = {(w.text, w.icon, C._roles[w]["bg_color"], C._roles[w]["text_color"], w.tonal, w.width) for _where, w in found}
     [(_text, icon, fill, colour, tonal, width)] = looks
     assert (icon, fill, colour, tonal, width) == (Icons.DELETE, "DANGER", "DANGER", True, S.TOUCH)
@@ -530,8 +531,8 @@ def _one_choice(a, b) -> bool:
 def _reachable_controls(root) -> list[tuple]:
     """(control, its window box, it and what it is in) of each control a finger can reach, at some scroll: shown, not
     under a surface drawn over it (the end card over the session: a widget that takes touches and holds controls). A
-    walk meets a widget drawn over another after it."""
-    walked = [w for w in root.walk() if _takes_touches(w) and shown(w) and not isinstance(w, ScrollView)]
+    scroller, or the box that holds one with its jump, only passes a tap on. A walk meets a widget drawn over another after it."""
+    walked = [w for w in root.walk() if _takes_touches(w) and shown(w) and not isinstance(w, (ScrollView, ScrollJump))]
     holders = {w: set(up(w)) for w in walked}
     surfaces = {w for w in walked if any(w in holders[other] for other in walked if other is not w)}
     reachable = []

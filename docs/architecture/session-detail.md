@@ -8,19 +8,24 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Diary detail** (`diary_screen.py`): session stats, notes, labels and mood, graph tabs (metrics/raw/freq).
   Its parts are sections in `app/ui/detail_sections/`, each built into the detail's page by the screen and reached as its attribute:
   `.stats` (the stats grid's `rows.StatRows`), `.bands` `BandSection`, `.notes` `SessionNotes`, `.graphs` `DetailGraphs` (with `detail_graph_data`), and the CSV export dialog (`export.py`); the what-if panel is `.what_if`.
-  Each part keeps its own loading state; the screen keeps the order, the title, Back and the what-if's wiring, and `SessionDetailFlow` fills the parts.
+  Each part keeps its own loading state; the screen keeps the order, the title with its rename, Delete, Back and the what-if's wiring, and `SessionDetailFlow` fills the parts.
   **Labels** (#161) are `.labels`, a `LabelChips` (`detail_sections/label_chips.py`, a `StackLayout` that wraps) placed by `SessionNotes` between the notes and the mood:
   a chip per label the session carries, from the row History gave it (`session["labels"]`), then a tinted "+ Label" (`tonal`); each chip is cut to the row's width (`fit_to_width`) and they are laid out again at a width or text size change.
-  Any chip fires `on_edit`, which the app wires to `LabelsFlow.label_session(session_id)`: the label list for that one session, where a change is written at once, so the labels are not part of the notes' snapshot or Save Notes.
+  Any chip fires `on_edit`, which the app wires to `LabelsFlow.label_session(session_id)`: the label list for that one session, where a change is written at once, so the labels are not part of the notes' snapshot.
   Opened from History (`show_session(session)`, a set's `show_set`, [below](#set-detail)) or from its set's detail, with a back button and the profile's badge in its top row (`profile_badge.top_row`), titled by `session_title` like its row (wrapped where it is longer than the screen is wide).
+  **Rename** is the pencil beside the title, which opens the shared `rows.RenameRow` under it with the name less its start time; a save goes through `on_rename_session` or a set's `on_rename_set`, History's list with it.
+  **Delete session** (**Delete set**), low-emphasis on a row of its own under Export CSV, asks through History's confirmations (`SessionDetailFlow.confirm_delete` → `HistoryScreen.confirm_delete` / `confirm_delete_set`);
+  once the session is gone `_deleted` drops the edits typed for it (`notes.forget`) and goes back.
+  Export CSV answers with a toast that names the file; only a failure opens a popup (`HistoryFlow.on_export_csv`).
   Its stats grid (`StatRows.show`, as the end card's) is Duration, the `session_score_rows` rows, Time Above Threshold, Longest Streak and Mood Rating;
   the one average it shows is the scored metric's (Avg Shamatha for a session that saved no metric).
   Avg Meditation, Avg Shamatha and Time Shamatha ≥ 90 aren't on the cards but are still stored; the calendar uses Avg Shamatha.
   **Notes are never lost** (#40):
-  `SessionNotes.show` snapshots the fields as shown (what the widgets show, not the row, so an unrated session's slider shows 3), and `on_pre_leave` → `notes.flush()` saves the fields that differ.
+  no Save button: `SessionNotes.show` snapshots the fields as shown, and `on_pre_leave` → `notes.flush()` saves the fields that differ.
   Back, a bottom-nav tab and Android back are all screen changes, so one hook covers them.
   `_flush_on_leave` (on_pause / on_stop) flushes the detail only while it is the current screen: leaving already tried, and a retry on every pause would repeat a failed save's error (e.g. for a session deleted since).
-  Leaving sends only the changed fields, so it can't rate an unrated session; **Save Notes** sends what the screen shows, mood included (so an unrated session can be saved as 3).
+  Leaving sends only the changed fields.
+  **Mood** is a `MoodSlider` from "1 low" to "5 high"; an unrated session (0) reads "Not rated", in the stats grid too (`session_labels.mood_text`), and its slider shows no knob until a touch rates it, wherever it lands, so leaving can't rate it.
   A successful save moves the snapshot; a failed one stays pending and is retried on leave.
   Per-session formula series are **replayed**: the load worker (`_load_detail`) runs `compute_session_formulas`,
   which rebuilds the evaluators from `formula_slots.session_formulas(session)` and recomputes their series via `recompute_formula_series` over the rows it already read.
@@ -72,7 +77,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   It is saved per profile as the registry setting `what_if_collapsed` (`DiaryScreen.what_if` exposes the panel).
 
 - **Export CSV** asks for the file's name, and on desktop the folder (`detail_sections.export.open_export_dialog`; on Android there is no folder to pick, since the app can't browse shared storage by path);
-  `HistoryFlow.on_export_csv(session_ids, folder, name)` writes it there, or on Android into the app's `exports` folder and on to `Documents/EEGMeditation/` through `android_share.move_to_documents` ([storage](storage.md#exports-to-shared-storage)), and returns what the result popup says.
+  `HistoryFlow.on_export_csv(session_ids, folder, name)` writes it there, or on Android into the app's `exports` folder and on to `Documents/EEGMeditation/` through `android_share.move_to_documents` ([storage](storage.md#exports-to-shared-storage)); a toast names the file, a popup says what went wrong.
   A copy to Documents that failed keeps the file in the app's storage and says where.
 
 - **Only the shown tab's graph draws**:
@@ -91,7 +96,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Band Power ("whole set") sums its sessions' band totals; Time at levels counts all their ticks.
   In the notes' place, "Sessions in this set:" (`detail_sections/members.py` `SetMembers`): a row per session, its title and stats line, which opens its detail (`SessionDetailFlow.open_member`), and Remove, which asks first and takes it out of the set (`SetsFlow.confirm_remove`), never deletes it.
   Back from a session opened there opens the set again where it was scrolled (`show_set(session_set, scrolled)`); every other open starts at its title (`scroll_jump.rest_at`).
-  Ungroup takes Save Notes' place (`SetsFlow.confirm_ungroup`).
+  Ungroup stands beside Export CSV (`SetsFlow.confirm_ungroup`).
   After any change of the sets the set on screen shows itself as it now is, where it was scrolled, or once it is gone the detail goes back (`SessionDetailFlow.sets_changed`).
 - **Its graphs** are its sessions' rows end to end (`detail_graph_data(rows, formula_series, joins)`), each join a dashed vertical line (`ScrollableGraphWidget.set_joins`);
   a graph holds as many points as the set has (`set_capacity(max(GRAPH_POINTS_MAX, points))`), so a set past 3 h is drawn whole.

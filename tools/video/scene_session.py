@@ -72,9 +72,7 @@ def steps(d, app):
     yield from d.say(t("session.end_card"), card._notes, side="below")
     yield from d.type_into(card._notes, t("session.note"), per_char=0.06)
     yield 0.4
-    yield from d.tap(card.save_notes_btn)
-    yield 1.2
-    yield from d.tap(card.ok_btn)
+    yield from d.tap(card.ok_btn)  # which saves the notes
     yield 1.5
 
 

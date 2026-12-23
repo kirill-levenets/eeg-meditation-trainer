@@ -11,6 +11,7 @@ import pytest
 import app.ui.app_manager as am
 from app.config import APP
 from app.session.session_set import SessionSet
+from app.ui.formatting import format_path
 from app.ui.widgets.scroll_jump import rest_at
 from tests._app import frames, frames_until, open_history, popups, tap
 
@@ -104,38 +105,43 @@ def test_combine_needs_two_sessions_and_not_just_one_sets(three):
     assert _shown(three) == [("set", set_id)] and screen.session_set(set_id).ids == [first, second, third]
 
 
-# ---- the set's row: rename, delete, Select mode's actions ----
+# ---- the set's rename and delete, on its page; Select mode's actions ----
 
 
-def test_a_sets_row_is_renamed_through_its_pencil(three):
+def test_a_set_is_renamed_on_its_page_and_in_history(three):
     set_id = _combine(three, three.ids[:2])
-    session_list = three._history_screen.session_list
-    session_list._toggle_rename(("set", set_id))  # its pencil
-    assert session_list._renaming == ("set", set_id) and session_list._rename_input.text == "2 sessions"
-    session_list._rename_input.text = "Evening"
-    session_list._do_rename()
+    _open_set(three, set_id)
+    detail = three._diary_screen
+    detail._toggle_rename()
+    assert detail._rename.input.text == "2 sessions"
+    detail._rename.input.text = "Evening"
+    detail._save_name()
     frames()
     assert three._db.sets.names(three._current_user_id) == {set_id: "Evening"}
     assert _item(three, ("set", set_id))["name"].endswith(" - Evening")
+    assert detail._title.text.endswith(" - Evening") and detail._rename.parent is None
 
 
 @pytest.mark.parametrize("choice", ["Ungroup", "Delete 2", "Cancel"])
 def test_a_sets_delete_asks_whether_to_ungroup_it_or_delete_its_sessions(three, choice):
     first, second, third = three.ids
     set_id = _combine(three, [first, second])
-    three._history_screen.session_list.on_delete_set(set_id)  # its bin
+    _open_set(three, set_id)
+    tap(three._diary_screen, "Delete set")
     (popup,) = popups()
     assert popup.title == "Delete set"
     tap(popup.content, choice)
     frames_until(lambda: not popups())
-    frames()
+    if choice != "Cancel":  # the set is gone, its page with it
+        frames_until(lambda: three._sm.current == "history")
     remaining = {s["id"] for s in three._db.get_all_sessions(three._current_user_id)}
     if choice == "Ungroup":
         assert _shown(three) == [third, second, first] and remaining == {first, second, third}
     elif choice == "Delete 2":
-        frames_until(lambda: _shown(three) == [third])
+        assert _shown(three) == [third]
         assert remaining == {third} and three._db.sets.names(three._current_user_id) == {}
     else:
+        assert three._diary_screen.shown_set.id == set_id and three._sm.current == "diary"
         assert _shown(three) == [third, ("set", set_id)] and remaining == {first, second, third}
 
 
@@ -268,6 +274,17 @@ def test_remove_takes_a_session_out_and_the_last_but_one_ungroups_the_set(three)
     assert _shown(three) == [third, second, first] and three._db.sets.names(three._current_user_id) == {}
 
 
+def test_ungroup_is_a_sets_page_only(three):
+    def buttons() -> list[str]:
+        return [b.text for b in reversed(three._diary_screen._buttons.children)]
+
+    _open_set(three, _combine(three, three.ids[:2]))
+    assert buttons() == ["Ungroup", "Export CSV"]
+    three._detail.on_session_select(three.ids[0])
+    _loaded(three)
+    assert buttons() == ["Export CSV"]
+
+
 def test_ungroup_in_the_detail_gives_the_sessions_back(three):
     set_id = _combine(three, three.ids[:2])
     _open_set(three, set_id)
@@ -285,9 +302,10 @@ def test_a_sets_csv_is_its_sessions_end_to_end(three, monkeypatch, tmp_path):
     exported = []
     monkeypatch.setattr("app.ui.diary_screen.open_export_dialog",
                         lambda name, on_save: exported.append(name) or on_save(str(tmp_path), ""))
-    monkeypatch.setattr("app.ui.diary_screen.show_export_result", lambda message, ok=True: exported.append(ok))
+    monkeypatch.setattr(am, "show_toast", exported.append)
     tap(three._diary_screen, "Export CSV")
     set_id = three._diary_screen.shown_set.id
-    assert exported == [f"set_{set_id}.csv", True]  # nothing typed: the dialog's name
-    with open(tmp_path / f"set_{set_id}.csv") as f:
+    path = tmp_path / f"set_{set_id}.csv"  # nothing typed: the dialog's name
+    assert exported == [f"set_{set_id}.csv", f"Exported to {format_path(str(path))}"]
+    with open(path) as f:
         assert [int(r["session_id"]) for r in csv.DictReader(io.StringIO(f.read()))] == [first] * 4 + [second] * 4

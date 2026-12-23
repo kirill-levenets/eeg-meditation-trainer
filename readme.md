@@ -29,8 +29,8 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   Shamatha, NS Meditation, NS Attention or a Custom Formula slot (1/2/3; an invalid slot falls back to Shamatha).
 - **Scoring against the threshold in force** — moving the threshold during a session moves the feedback sound, Time Above Threshold, Longest Streak and the on-target badge (SHAMATHA or On target) together, once the slider stays put for half a second;
   every recorded tick stores the metric it was scored on, its value and the threshold in force (also in CSV exports), and the session cards list the thresholds in order ("70 › 85").
-- **Meditation timer** — 1-120 min with presets, on/off, countdown, auto-stop, and an end sound (default bell or your own file) with a test button.
-  The duration button next to Start shows the choice ("10m", "1h", "∞" for Free, "P" for a program) and opens a picker: 5, 10, 15, 20, 30 min, 1 h, 1 h 30 min, 2 h, Free, or a saved program.
+- **Meditation timer** — 1-120 min or none, countdown, auto-stop, and an end sound (default bell or your own file) with a test button.
+  The duration button next to Start shows the choice ("10m", "1h", "∞" for Free, "P" for a program) and opens a picker: quick picks from 5 min to 2 h, Free, a saved program, or any length on a slider.
 - **Session Program** — Settings → Timer / Program has a **Simple | Program** toggle; a program is an ordered list of timed segments.
   Each segment has its own formula (Shamatha, Meditation, NS Attention, NS Meditation or a saved custom formula), target, end cue (Chime or Warble) and feedback sound (Default, the Audio setting; Rain; Tone; a file).
   The program's total duration runs the session timer; at each boundary the segment's end cue plays and the target, scored metric and feedback sound switch, also with the screen locked.
@@ -40,18 +40,18 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   a ThinkGear parser (8 band powers, attention, meditation, signal quality, 512 Hz raw wave) on a background reader thread that reconnects after a read error.
   At Start the app waits for the connection and the first data and shows its status;
   Settings → Device lists the paired headsets, marks the one in use and the connected one, and lets you name each.
-- **Settings panel** — accordion sections: User Profile, Timer / Program, Device, Data Backup, Threshold (20-180), Audio, Display, Custom Formula, Theme, Developer Tools, Help & Troubleshooting;
+- **Settings panel** — accordion sections: User Profile, Timer / Program, Device, Data Backup, Threshold (20-180), Audio, Display, Custom Formula, Theme, Help & Troubleshooting, and Developer Tools in a debug build;
   preset buttons under the sliders; settings are saved per profile.
   Help & Troubleshooting shows in Ukrainian on a phone set to Ukrainian, English otherwise.
-  Display holds the text size (Normal / Large / Larger), the scored line's colours (mono or one of six gradients), line width, screen rotation and the marker hotkey.
+  Display holds the text size (Normal / Large / Larger), the scored line's colours (mono or one of six gradients), line width and, on a desktop, screen rotation and the marker hotkey.
 - **Custom formula engine** — 3 named slots, each with a name, an expression, Apply, Save and a status line;
   an expression is Python-style over band powers, combined, normalized and sqrt-relative bands, computed metrics, math functions and windowed `avg(expr, N)`, AST-parsed against a whitelist;
   a formula library per profile; any slot can drive the audio; all 3 share one Y-axis (scale 200);
   the graph's series picker has a "Choose…" button per slot to assign a library formula without opening Settings.
-- **Session detail** — notes, labels and mood (notes and mood saved with Save Notes, or when you leave the session) and CSV export;
+- **Session detail** — notes, labels and mood (notes and mood saved as you leave the session), rename, delete and CSV export;
   a whole-session band power table, the time the score spent in each 10-point band, and tabbed graphs (Metrics / Raw EEG / Frequencies) with markers and the threshold line;
   a Try another threshold slider (one per segment for a program) recalculates time above threshold and the longest streak, view only.
-  A session is named after its start time and headset; rename and delete are in the History list.
+  A session is named after its start time and headset; rename and delete are in its detail.
 - **Full signal storage** — raw bands, computed metrics, native NeuroSky values and markers, per tick, in SQLite with automatic schema migration; a running session is saved every minute.
 - **CSV export** — a session's full data with a marker column: on desktop to a folder you pick, on Android to `Documents/EEGMeditation/`; History's select mode exports several sessions as one ZIP.
 - **Mock EEG simulation** — NeuroSky-compatible band powers from a state machine (relaxed, focused, drowsy, distracted, deep calm) with smooth transitions, a 128 Hz synthesized raw waveform and eSense values.
@@ -80,13 +80,13 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **Database location** — Android app-private storage; Linux `~/.local/share/EEGMeditation/` (or `$XDG_DATA_HOME/EEGMeditation/`), Windows `%APPDATA%\EEGMeditation\`, macOS `~/Library/Application Support/EEGMeditation/`;
   a database at an older location (`/sdcard/EEGMeditation` on Android, the project root or next to the binary on desktop) is copied in once.
 - **Manual Backup / Restore** — Settings → Data Backup writes a transaction-safe copy of the database (SQLite online backup API) to a file you choose in Android's save dialog or a desktop file dialog;
-  Restore validates the file, replaces the database and closes the app for a relaunch.
+  Restore validates the file, refuses the database in use, replaces the database and closes the app for a relaunch.
 - **Adaptive landscape layout** — fixed graph height when the viewport is tall, scroll mode when it is short (the graph would fall below dp(400)); the controls sit inside the scrollable body.
 - **Multi-hour locked-screen sessions on Android** — a foreground service and a partial wake lock keep the session running with the screen off;
   EEG compute and audio volume updates run on a daemon thread independent of Kivy's main loop, and audio plays through the lock as Android `MediaPlayer`s (`USAGE_MEDIA`) instead of the SDL2 mixer.
-  On phones whose maker closes background apps anyway (Huawei, Xiaomi, Samsung, …), the app explains at first start what to allow (battery optimisation; Huawei's App launch) and keeps the buttons in Settings → Device.
-- **Global crash handler** — an in-app dialog with a pre-formatted crash report copied to the clipboard.
-- **Bottom stats toggle** — the stats card switches between live metrics and session aggregates.
+  On phones whose maker closes background apps anyway (Huawei, Xiaomi, Samsung, …), the app explains at your first Start what to allow (battery optimisation; Huawei's App launch) and keeps the buttons in Settings → Device.
+- **Global crash handler** — an in-app dialog with a readable crash report and a button that copies it, formatted for a GitHub issue.
+- **Bottom stats toggle** — the stats card switches between live metrics and session aggregates; a tap on its Target sets the threshold.
 
 ## Documentation
 

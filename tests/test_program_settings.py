@@ -24,21 +24,22 @@ def uid(db):
 
 
 def _programs(db, uid):
-    return make_programs(db, uid, timer_section=MagicMock(timer_enabled=False, timer_minutes=10))
+    return make_programs(db, uid, timer_section=MagicMock())
 
 
 def test_a_duration_tap_is_a_simple_timer_and_leaves_program_mode(db, uid):
     p = _programs(db, uid)
     p.on_mode_change("program")
-    p.on_duration_preset(20)
-    timer = p._timer_section
-    assert (timer.timer_enabled, timer.timer_minutes, p.mode) == (True, 20, "simple")
-    timer.show_mode.assert_called_with("simple")
+    p.on_duration(20)
+    assert p.mode == "simple"
+    p._timer_section.show_mode.assert_called_with("simple")
     assert db.get_user_setting(uid, "timer_mode") == "simple"
-    assert [c.args for c in p._ctx.setting_changed.call_args_list] == [("timer_enabled",), ("timer_minutes",)]
-    p._ctx.save_settings.assert_not_called()  # the timer's two fields persist, not every setting
-    p.on_duration_preset(None)  # no limit
-    assert timer.timer_enabled is False
+    changed = p._ctx.change_setting
+    assert [c.args for c in changed.call_args_list] == [("timer_minutes", 20), ("timer_enabled", True)]
+    p._ctx.save_settings.assert_not_called()  # the timer's two settings persist, not every one
+    changed.reset_mock()
+    p.on_duration(None)  # no limit: the last length stays, for the picker's slider
+    assert [c.args for c in changed.call_args_list] == [("timer_enabled", False)]
 
 
 def test_the_mode_and_the_edited_segments_come_back_with_the_profile(db, uid):

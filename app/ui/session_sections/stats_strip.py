@@ -1,16 +1,21 @@
-"""The Session screen's stats strip: three slots on the metric the session is scored on, and the LIVE / AVG switch."""
+"""The Session screen's stats strip: three slots on the metric the session is scored on, the target set by a tap on its
+own, and the LIVE / AVG switch."""
+from dataclasses import replace
+
+from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 
 from app.session.manager import NO_SCORE, LiveScore
 from app.ui.formatting import format_duration
 from app.ui.hooks import Hook
 from app.ui.session_labels import average_text
-from app.ui.theme import C, Card, F, S, ThemedLabel, text_fills_box
+from app.ui.theme import ICONS_AVAILABLE, C, Card, F, Icons, S, ThemedLabel, TouchTarget, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
 
 # A slot's text grows less than the rest: three slots beside LIVE / AVG hold "Segment avg" over "59m 59s" on a 360 dp
 # phone at the largest size, at any pixel density (tests/test_text_size.py).
 _TITLE_CAP, _VALUE_CAP = 1.15, 1.1
+_TARGET = 1  # the target's slot
 
 
 def _format_stats_slots(mode: str, name: str, score: LiveScore) -> tuple[list[str], list[str]]:
@@ -25,10 +30,15 @@ def _format_stats_slots(mode: str, name: str, score: LiveScore) -> tuple[list[st
     return [name, "Target", "Streak"], [value, target, format_duration(int(score.streak))]
 
 
+class _TargetSlot(TouchTarget, ButtonBehavior, BoxLayout):
+    """The strip's middle slot: a control while it shows the target."""
+
+
 class StatsStrip(Card):
     """The last `LiveScore` handed to it, as live values or session averages; the first title is the scored series'
-    name on `graph`."""
+    name on `graph`. Its target is the one in force, with no session the next Start's."""
 
+    on_target = Hook()  # the target tapped, to set another
     on_mode = Hook()  # the view picked: "live" or "aggregate"
 
     def __init__(self, graph) -> None:
@@ -37,11 +47,12 @@ class StatsStrip(Card):
                          padding=(S.GAP_SM, S.GAP_SM), spacing=0, bg_color=C.BG_CARD)
         self._graph = graph
         self._last_score = NO_SCORE  # kept for the LIVE / AVG switch
+        self._target: float | None = None  # in force
         self._scored_key: str | None = None  # the series it was scored on, named until the readout clears
         self._titles: list[ThemedLabel] = []
         self._values: list[ThemedLabel] = []
         for slot in range(3):
-            box = BoxLayout(orientation="vertical")
+            box = _TargetSlot(orientation="vertical") if slot == _TARGET else BoxLayout(orientation="vertical")
             title = ThemedLabel(font_size=F.capped(F.TINY, _TITLE_CAP), color=C.TEXT_MUTED, size_hint_y=0.4)
             if slot == 0:  # the metric's name: a long formula name wraps in its slot, not run into the next one
                 title.halign, title.valign = "center", "middle"
@@ -52,6 +63,9 @@ class StatsStrip(Card):
             self._titles.append(title)
             self._values.append(value)
             self.add_widget(box)
+            if slot == _TARGET:
+                value.markup = True  # its dropdown sign is an icon
+                box.bind(on_release=lambda *_a: self._mode == "live" and self.on_target())
 
         self._mode = "live"
         self._toggle = ChoiceToggle([("live", "LIVE"), ("aggregate", "AVG")], "live", self._choose_mode,
@@ -62,6 +76,13 @@ class StatsStrip(Card):
 
     def update(self, score: LiveScore) -> None:
         self._last_score = score
+        if score.target is not None:
+            self._target = score.target
+        self._render()
+
+    def set_target(self, target: float) -> None:
+        """Another threshold in force."""
+        self._target = target
         self._render()
 
     def set_scored(self, key: str | None) -> None:
@@ -71,7 +92,7 @@ class StatsStrip(Card):
         self._render()
 
     def clear(self) -> None:
-        """What a fresh screen shows: no session's numbers, "Score" for the name."""
+        """What a fresh screen shows: no session's numbers but the target, "Score" for the name."""
         self._last_score, self._scored_key = NO_SCORE, None
         self._render()
 
@@ -93,6 +114,8 @@ class StatsStrip(Card):
         """The slots on the series the legend marks as scored (kept after the session ends), by its name on the graph."""
         key = self._scored_key
         name = self._graph.series_name(key) if key else "Score"
-        titles, values = _format_stats_slots(self._mode, name, self._last_score)
+        titles, values = _format_stats_slots(self._mode, name, replace(self._last_score, target=self._target))
+        if self._mode == "live" and ICONS_AVAILABLE:
+            values[_TARGET] += f"[font=Icons]{Icons.MENU_DOWN}[/font]"
         for title, value, title_text, value_text in zip(self._titles, self._values, titles, values):
             title.text, value.text = title_text, value_text

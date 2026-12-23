@@ -354,6 +354,29 @@ def delete_button(**kwargs) -> StyledButton:
                         tonal=True, bold=False, font_size=F.SMALL, **kwargs)
 
 
+def pick_row(text: str, mark: str = "", **kwargs) -> StyledButton:
+    """A row of a list to pick from, `mark` (Icons.CHECK) on what is picked: the mark's room is always kept, so one that
+    comes or goes moves no text; a text that wraps grows the row."""
+    return StyledButton(text=text, icon=mark, icon_slot=True, halign="left", grows=True, font_size=F.SMALL,
+                        bg_color=C.BG_CARD, text_color=C.TEXT, bold=False, **kwargs)
+
+
+def rename_button(**kwargs) -> StyledButton:
+    """The pencil that opens a name's inline editor (RenameRow), one look wherever a name can be changed."""
+    kwargs.setdefault("size_hint_x", None)
+    kwargs.setdefault("width", S.TOUCH)
+    return StyledButton(text="", icon=Icons.PENCIL, bg_color=C.PRIMARY, text_color=C.PRIMARY, tonal=True, bold=False,
+                        font_size=F.SMALL, **kwargs)
+
+
+def danger_button(text: str, icon: str = "", **kwargs) -> StyledButton:
+    """A destructive action on a page or a card (Delete session, Restore): the danger colour on the quiet fill, so it
+    never reads as the view's main action. Its confirmation's button takes the danger fill."""
+    kwargs.setdefault("bg_color", C.BG_CARD)
+    kwargs.setdefault("text_color", C.DANGER)
+    return StyledButton(text=text, icon=icon, **kwargs)
+
+
 def cancel_button(text: str = "Cancel", **kwargs) -> StyledButton:
     """A modal's dismiss button (Cancel / Close): one neutral look in every popup, never mistaken for its action."""
     kwargs.setdefault("bg_color", C.BG_CARD)

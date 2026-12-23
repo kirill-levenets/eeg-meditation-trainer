@@ -1,11 +1,12 @@
-"""The session detail's notes: the notes and mood a user keeps for a session, with its labels between them, and their
-Save."""
+"""The session detail's notes: the notes and mood a user keeps for a session, with its labels between them."""
+from collections.abc import Callable
+
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.ui.hooks import Hook
-from app.ui.theme import C, F, S, ThemedLabel, ThemedTextInput, TouchSlider, fit_height_to_text
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.session_labels import mood_text
+from app.ui.theme import C, F, S, ThemedLabel, ThemedTextInput, TouchSlider, fit_height_to_text, fit_width_to_text
 
 
 def _field_label(text: str) -> ThemedLabel:
@@ -15,11 +16,52 @@ def _field_label(text: str) -> ThemedLabel:
     return label
 
 
+class MoodSlider(BoxLayout):
+    """A session's mood on a slider from 1 to 5, whose ends say what they mean. An unrated one (0) has no knob until a
+    touch rates it, wherever it lands: Kivy reports no change for a tap on the value it already holds."""
+
+    def __init__(self, on_change: Callable[[], None]) -> None:
+        super().__init__(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
+        self._on_change = on_change
+        self._rated = False
+        self.slider = TouchSlider(min=1, max=5, value=3, step=1)
+        self._knob = tuple(self.slider.cursor_size)
+        self.slider.bind(on_touch_down=self._on_slider_touch, value=lambda *_a: self._rate())
+        for part in (self._end("1 low"), self.slider, self._end("5 high")):
+            self.add_widget(part)
+
+    @staticmethod
+    def _end(text: str) -> ThemedLabel:
+        label = ThemedLabel(text=text, font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_x=None)
+        fit_width_to_text(label)
+        return label
+
+    @property
+    def mood(self) -> int:
+        return int(self.slider.value) if self._rated else 0
+
+    def show(self, mood: int) -> None:
+        self.slider.value = mood or 3  # an unrated one's first touch may land anywhere
+        self._set_rated(bool(mood))
+
+    def _on_slider_touch(self, slider, touch) -> bool:
+        if slider.collide_point(*touch.pos):
+            self._rate()
+        return False
+
+    def _rate(self) -> None:
+        self._set_rated(True)
+
+    def _set_rated(self, rated: bool) -> None:
+        self._rated = rated
+        self.slider.cursor_size = self._knob if rated else (0, 0)
+        self._on_change()
+
+
 class SessionNotes:
     """Builds the fields into `layout`, the session's `labels` (its own widget, which applies a change at once) after
-    the notes, and `save_button` for its owner to place; a save, Save's or a leave's, reports the fields through
-    `on_save`, which returns True once they are saved. Only what differs from what was shown or last saved is saved on
-    a leave."""
+    the notes. Every way out of the detail saves them (`flush`), and only what differs from what was shown or last
+    saved, through `on_save`, which returns True once it is saved."""
 
     on_save = Hook(default=False)  # (**fields: notes, mood) -> saved
 
@@ -31,35 +73,27 @@ class SessionNotes:
         layout.add_widget(self.notes_input)
         layout.add_widget(_field_label("Labels:"))
         layout.add_widget(labels)
-        mood_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        mood_row.add_widget(ThemedLabel(text="Mood:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=0.2))
-        self.mood_slider = TouchSlider(min=1, max=5, value=3, step=1, size_hint_x=0.6)
-        mood_value = ThemedLabel(text="3", font_size=F.H3, bold=True, color=C.TEXT, size_hint_x=0.2)
-        self.mood_slider.bind(value=lambda _slider, value: setattr(mood_value, "text", str(int(value))))
-        mood_row.add_widget(self.mood_slider)
-        mood_row.add_widget(mood_value)
-        layout.add_widget(mood_row)
-        self.save_button = StyledButton(text="Save Notes", bg_color=C.PRIMARY, bg_pressed=C.PRIMARY_DIM)
-        self.save_button.bind(on_release=lambda *_a: self._save(**self._fields()))  # what the screen shows, mood too
+        mood_label = _field_label("Mood:")
+        layout.add_widget(mood_label)
+        self.mood = MoodSlider(lambda: setattr(mood_label, "text", f"Mood: {mood_text(self.mood.mood)}"))
+        layout.add_widget(self.mood)
         self._saved: dict | None = None  # the fields as shown or last saved
 
     def show(self, session: dict) -> None:
         self.notes_input.text = session.get("notes", "")
-        self.mood_slider.value = session.get("mood_rating", 3) or 3
-        # Compared with what the fields show, not the row: an unrated session shows mood 3 and isn't an edit.
+        self.mood.show(session.get("mood_rating") or 0)
         self._saved = self._fields()
 
     def _fields(self) -> dict:
-        return {"notes": self.notes_input.text, "mood": int(self.mood_slider.value)}
+        return {"notes": self.notes_input.text, "mood": self.mood.mood}
 
     def flush(self) -> None:
-        """Save the fields that changed since they were shown or last saved: leaving can't rate an unrated session."""
-        saved = self._saved or {}
-        changes = {key: now for key, now in self._fields().items() if saved.get(key) != now}
-        if changes:
-            self._save(**changes)
-
-    def _save(self, **fields) -> None:
-        shown = self._fields()
-        if self.on_save(**fields):
+        """Save the fields that changed since they were shown or last saved."""
+        saved, shown = self._saved or {}, self._fields()
+        changes = {key: now for key, now in shown.items() if saved.get(key) != now}
+        if changes and self.on_save(**changes):
             self._saved = shown
+
+    def forget(self) -> None:
+        """The session is deleted: what was typed for it has nowhere to go."""
+        self._saved = self._fields()

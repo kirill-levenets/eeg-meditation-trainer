@@ -9,10 +9,9 @@ from kivy.uix.boxlayout import BoxLayout
 from app.config import METRICS
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import checkbox_row
-from app.ui.theme import C, F, S, ThemedLabel, TouchSlider, fit_height_to_children, text_fills_box
+from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_children, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
-from app.ui.widgets.rows import PresetRow
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.rows import PresetRow, SliderRow
 
 METRIC_OPTIONS = {
     "shamatha_score": "Shamatha Score",
@@ -29,19 +28,12 @@ class ThresholdSlider:
 
     def __init__(self, section) -> None:
         self._lock: Callable[[], bool] | None = None
-        slider_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        minus_btn = StyledButton(text="−", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
-        plus_btn = StyledButton(text="+", font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
-        self._slider = TouchSlider(min=20, max=180, value=METRICS.MEDITATION_THRESHOLD_DEFAULT, step=1, size_hint_x=1)
-        self._value_label = ThemedLabel(text=str(METRICS.MEDITATION_THRESHOLD_DEFAULT), font_size=F.H2, bold=True,
-                                        color=C.TEXT, size_hint_x=None, width=dp(48))
-        self._slider.bind(value=self._on_slider_value)
-        minus_btn.bind(on_release=lambda *_a: self._step(-5))
-        plus_btn.bind(on_release=lambda *_a: self._step(5))
-        for widget in (minus_btn, self._slider, self._value_label, plus_btn):
-            slider_row.add_widget(widget)
+        slider_row = SliderRow(METRICS.THRESHOLD_MIN, METRICS.THRESHOLD_MAX, METRICS.MEDITATION_THRESHOLD_DEFAULT,
+                               METRICS.THRESHOLD_STEP, shown=True)
+        self._slider = slider_row.slider
+        self._slider.bind(value=lambda _slider, value: self.on_change(int(value)))
         section.add_widget(slider_row)
-        presets = PresetRow(values=[50, 80, 100, 130, 160], callback=lambda v: setattr(self._slider, "value", v))
+        presets = PresetRow(values=METRICS.THRESHOLD_PRESETS, callback=lambda v: setattr(self._slider, "value", v))
         section.add_widget(presets)
         self._controls = (slider_row, presets)
         for controls in self._controls:
@@ -60,15 +52,6 @@ class ThresholdSlider:
         self._lock = on_touch
         for controls in self._controls:
             controls.opacity = 0.5 if on_touch else 1.0
-
-    def _on_slider_value(self, _slider, value) -> None:
-        self._value_label.text = str(int(value))
-        self.on_change(int(value))
-
-    def _step(self, delta: int) -> None:
-        """Nudge the threshold by `delta`, clamped to the slider's range (the slider's value change does the rest)."""
-        s = self._slider
-        s.value = max(s.min, min(s.max, int(s.value) + delta))
 
     def _on_controls_touch(self, controls, touch) -> bool:
         if self._lock is None or not controls.collide_point(*touch.pos):

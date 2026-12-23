@@ -123,6 +123,11 @@ class MetricsConfig:
     STABILITY_BUFFER_SECONDS: int = 20
     STABILITY_BUFFER_SIZE: int = 40  # 20s * 2Hz
 
+    # The threshold's controls, Settings' and the Session screen's: the range, the −/+ step and the quick picks.
+    THRESHOLD_MIN: int = 20
+    THRESHOLD_MAX: int = 180
+    THRESHOLD_STEP: int = 5
+    THRESHOLD_PRESETS: tuple[int, ...] = (50, 80, 100, 130, 160)
     MEDITATION_THRESHOLD_DEFAULT: int = 80
     STABILITY_LIMIT: float = 200.0
     SINKING_LIMIT: float = 50.0

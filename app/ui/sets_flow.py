@@ -24,12 +24,12 @@ class SetsFlow:
         self._ctx.toast(f"{format_count(len(session_ids), 'session')} combined into a set")
 
     def rename(self, set_id: int, name: str) -> None:
-        """A set's row renamed: its row shows the name already."""
+        """A set renamed in its detail."""
         self._ctx.db.sets.rename(set_id, name)
         self._changed()
 
     def ungroup(self, set_id: int) -> None:
-        """History's choice for a set's delete: its sessions back on their own rows."""
+        """A choice of a set's delete: its sessions back on their own rows."""
         self._ctx.db.sets.ungroup(set_id)
         self._changed()
 

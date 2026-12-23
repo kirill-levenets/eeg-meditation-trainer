@@ -269,12 +269,12 @@ def test_the_buttons_take_their_taps_after_the_clock_was_set_back(screen, monkey
     assert screen.taps == ["pause"]
 
 
-@pytest.mark.parametrize("apart", [0.1, 0.25])
+@pytest.mark.parametrize(("apart", "lasting"), [(0.1, 0.0), (0.25, 0.0), (0.2, 0.2)])
 @pytest.mark.parametrize("across", [0.1, 0.5, 0.95])
-def test_a_double_tap_on_start_only_starts(fresh_app, across, apart):
+def test_a_double_tap_on_start_only_starts(fresh_app, across, apart, lasting):
     """The mock session runs at once: the second tap falls on the running bar, its Pause or its Stop by the place."""
     app = fresh_app
-    with on_window(app._float_root):
+    with KIVY_CLOCK.held(), on_window(app._float_root):  # a slow start would count towards the time between the taps
         settle()
         KIVY_CLOCK.advance(1)
         start = app._live_screen.controls.start
@@ -283,6 +283,7 @@ def test_a_double_tap_on_start_only_starts(fresh_app, across, apart):
         KIVY_CLOCK.advance(apart)
         touch = UnitTestTouch(*place)
         touch.touch_down()
+        KIVY_CLOCK.advance(lasting)
         touch.touch_up()
         KIVY_CLOCK.advance(_LIFTED)
         frames()

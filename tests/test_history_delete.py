@@ -8,7 +8,6 @@ import app.ui.history_flow as history_flow
 from app.metrics.formula_slots import FormulaSlots
 from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
-from app.ui.hooks import wire
 from tests._app import open_history, saved_session
 from tests._context import stub_context
 
@@ -169,7 +168,8 @@ def test_a_reload_for_another_profile_clears_the_day_filter():
 
 def _history_flow(**ctx_fields) -> HistoryFlow:
     """A HistoryFlow on its own: its database (the context's), History screen and overlay are stand-ins."""
-    return HistoryFlow(stub_context(**ctx_fields), MagicMock(), FormulaSlots(), MagicMock(), on_sessions_deleted=MagicMock())
+    return HistoryFlow(stub_context(**ctx_fields), MagicMock(), FormulaSlots(), MagicMock(),
+                       on_sessions_deleted=MagicMock(), on_notes_saved=MagicMock())
 
 
 def test_history_keeps_the_day_filter_only_for_the_same_profile():
@@ -185,12 +185,7 @@ def test_history_keeps_the_day_filter_only_for_the_same_profile():
 
 def test_renaming_updates_the_row_and_the_model_in_place():
     h = _loaded(3)
-    renamed = []
-    wire(h.session_list, on_rename=lambda sid, name: renamed.append((sid, name)))
-    h.session_list._toggle_rename(1)
-    h.session_list._rename_input.text = "Evening sit"
-    h.session_list._rename_input.dispatch("on_text_validate")
-    assert renamed == [(1, "Evening sit")]
+    h.update_session(1, session_name="Evening sit")
     assert next(s for s in h._sessions if s["id"] == 1)["session_name"] == "Evening sit"
     assert _listed(h)[1]["name"] == "2026-09-28 11:00 - Evening sit"
 
@@ -213,6 +208,7 @@ def test_renaming_a_session_rebuilds_nothing():
     flow = _history_flow()
     flow.on_rename_session(7, "Evening sit")
     flow._ctx.db.rename_session.assert_called_once_with(7, "Evening sit")
+    flow._history_screen.update_session.assert_called_once_with(7, session_name="Evening sit")
     flow._history_screen.load_sessions.assert_not_called()
 
 

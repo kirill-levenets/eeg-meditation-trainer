@@ -59,7 +59,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the settings no other owner reads or changes are the app's: the threshold, declared in `_register_settings` itself, and the alert toggles, fold states and display settings: rotation, marker hotkey, stats view, theme, text size, line colours (`_alert_settings`, `_fold_settings`, `_display_settings`).
   `EEGMeditationApp._register_settings()` hands them all to `UserSettings.register` (`app/ui/user_settings.py`) once, in `build()`, after the screens exist and BEFORE any user load, so each kept default is snapshotted from the app's constructed initial state;
   a load applies them in that order, which matters only within a pair that reads each other (a sound source and its path, the formula slot and the audio metric).
-  They are the threshold, audio metric/index, feedback+reward source/path, alert toggles, timer enable/minutes/sound, line width and colours, rotation, graph zoom, marker hotkey, stats mode, device mock, the History view, the fold states (History chart, What-if, band power, time at levels), **theme** and text size.
+  They are the threshold, audio metric/index, feedback+reward source/path, alert toggles, timer enable/minutes/sound, line width and colours, graph zoom, stats mode, on a desktop the rotation and the marker hotkey, device mock, the History view, the fold states (History chart, What-if, band power, time at levels), **theme** and text size.
   `SettingsStore.load(uid)` applies each setting as its parsed stored value **or its default when absent/invalid**
   — it ALWAYS applies a value, so a fresh/partial user can never inherit the previously-active user's in-memory value.
   `save(uid)` serializes all in **one transaction** (`DatabaseManager.set_user_settings`, one `executemany` + commit, not one commit per key); `persist(uid, key)` writes one key immediately (change-callback path), suppressed while loading.
@@ -70,12 +70,12 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   never by saving every setting.
   Readers ask the store (`value(key)`), from any thread; save and persist write the held value, never a widget's.
   The store holds every setting that had two copies kept in step by hand (a consumer and its widget, or an app field and its widget):
-  the three alert toggles, the line width (persisted once a drag settles), the rotation, the feedback and reward sources and their paths, the timer sound (once typing settles).
+  the three alert toggles, the line width (persisted once a drag settles), the rotation, the feedback and reward sources and their paths, the timer sound (once typing settles), the timer's enable and minutes (the Session screen's duration picker shows them).
   A setting with one holder elsewhere keeps its `get`, since there is no second copy to keep in step:
   the theme, text size and line colours (their globals, with listeners), the fold states (their widgets), the graph zoom (the live graph);
-  the stats view and the marker hotkey (their widgets), the timer's enable and minutes (the Timer section).
+  the stats view and the marker hotkey (their widgets).
   A profile's load must not change a running session: re-picking the active profile is allowed mid-session and reloads every setting.
-  A running session reads none of them: it runs on the `SessionConfig` its Start read ([session](session.md#state-machine-and-tick)), so the timer's enable, minutes and end sound set the Timer section only;
+  A running session reads none of them: it runs on the `SessionConfig` its Start read ([session](session.md#state-machine-and-tick)), so a loaded timer length or end sound is the next session's;
   a running program's threshold is guarded (`SessionControls.apply_threshold`).
   The audio metric and its formula slot are held too (`AudioMetric.settings`: a stored program slot heals to the baseline at load, an out-of-range slot clamps);
   behind controllers that can refuse a change while a session runs and show the one in force again (`AudioMetric.show`).
@@ -133,7 +133,10 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `android_saf` routes results via a request-code registry bound once to `android.activity.on_activity_result`; all pyjnius imports are function-local so it imports cleanly off-Android.
   The desktop backup worker catches `(OSError, sqlite3.Error)`;
   the SAF workers catch broadly (pyjnius boundary); both `report_soft_error`.
-  Desktop uses `ThemedFileChooser` (a Kivy `FileChooserListView`) save/open popups.
+  Desktop uses `ThemedFileChooser` (a Kivy `FileChooserListView`) save/open popups (`popups.file_dialog`), which start in the user's Documents (`fileops.user_documents`).
+  The system says where that folder is and what it is called (`fileops.documents_folder`): `user-dirs.dirs` on Linux, which names it in the user's language (read as the desktop reads it, an edited file too: its last usable line, a comment after it left out), the shell on Windows, where OneDrive may have moved it.
+  The database's own folder is hidden from a chooser on Linux, so while other databases lie there (`backup.other_databases`: backups saved when the chooser started there) the restore chooser has a button that shows it.
+  **The database in use is never a backup of itself**: the chooser doesn't list it, `_confirm_restore` refuses it with a message, and `restore_backup` raises on it, by the file and not its name (`backup.is_live_database`: a link to it too).
   Restore **refuses to run while a session is active**
   — running, paused, OR still in the BT-connect wait (`RunningSession.live()`: state RUNNING/PAUSED, or the run CONNECTING; the same window `Profiles.on_delete` discards on active-profile delete).
   Checked at `BackupFlow.on_restore_pressed` and again in `_do_restore_and_restart` (the DB shutdown would silently drop the session).
@@ -151,20 +154,19 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A Start reads enabled, duration and the end sound into the session's config, so nothing needs an idle sync.
   Both backup workers checkpoint a running session first (`RunningSession.checkpoint_or_report` → `SessionRecorder.checkpoint`, see [session](session.md#persistence)), so a mid-session backup holds it as of the backup.
   The restore confirm (`ctx.confirm`) states it replaces the **entire DB**, with the profile and session counts from `get_record_counts()`.
-  Both backup paths end in `_report_backup_saved(location)`:
-  a **Backup saved** `_info_popup` carrying `BACKUP_SOUND_NOTE` ("Custom sound files are not included in a backup.", in the restore confirm too; the SAF path omits the content:// URI), a short status line, and a log line;
-  the status line alone is small and sits at the bottom of a collapsed section.
+  Both backup paths end in `_report_backup_saved(saved)`: a toast, the section's status line and a log line, each naming the file, on a line of its own under its folder (`formatting.format_path`; on Android the name its provider gives, `android_saf.query_display_name`).
+  What a backup leaves out ("Custom sound files are not included in a backup.") stands over the buttons (`settings_sections.backup.SOUND_NOTE`) and in the restore confirm.
   The suggested file name is `backup.backup_filename(user_name, now)` → `eeg_backup_<profile>_<YYYY-MM-DD_HH-MM>.db` (profile first, so the narrow SAF name field still shows it;
   path separators, whitespace and FAT-illegal characters become `_`; no usable name → just the time).
   Missing custom sound files are reported by **one** `SoundSources.warn_missing(feedback_sources, timer_path)` report at session start and from both Test buttons:
   a second `report_soft_error` while the first's dialog is pending is dropped.
-  The Test buttons pass `force=True` (user-initiated, like Copy Diagnostics):
+  The Test buttons pass `force=True` (user-initiated, like Show diagnostics):
   the label's 60 s cooldown after a session-start report can't hide the file the user just tested, so `play_timer_sound`'s fallback to the default gong is never silent.
 
 ## Exports to shared storage
 
 - A file the user exports to open elsewhere (a session's or a set's CSV on Android, the bulk sessions ZIP, the saved formulas) goes through `android_share.copy_to_documents(private_path, display_name=…)`:
-  on Android through MediaStore into `Documents/EEGMeditation/`, with no storage permission; on desktop a copy into `~/Documents/EEGMeditation/` that replaces a file of the same name.
+  on Android through MediaStore into `Documents/EEGMeditation/`, with no storage permission; on desktop a copy into `EEGMeditation/` in the user's Documents (`fileops.documents_folder`) that replaces a file of the same name.
   On Android it creates the MediaStore entry (`_create_entry`), then writes the file into it through the same stream writer a backup uses (`android_saf.write_file_to_uri`).
   MediaStore keeps a file already there and stores a clashing name as "name (1)", so the helper reads the stored name back (`_stored_name`) and returns that path for the export's message;
   a failed read-back returns the requested name, since the file is written.
