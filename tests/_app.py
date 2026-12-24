@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 import pytest
+from kivy.animation import Animation
 from kivy.app import App
 from kivy.base import EventLoop
 from kivy.clock import Clock
@@ -64,6 +65,8 @@ def frames_until(done, seconds: float = 3.0) -> None:
         time.sleep(0.002)  # what is waited for is mostly another thread's work: spinning frames takes its CPU
 
 
+LEFTOVERS_S = 5  # longer than any timer or animation a test leaves pending
+FAST_TICK_S = 0.05  # a session's tick where a test waits for its real runner (`fast_ticks`): 0.5 s in the app
 FRAME_S = 1 / 60  # Kivy's frame: its default cap, and the frame its fling physics are tuned to (std_dt)
 
 
@@ -108,6 +111,13 @@ class KivyClock:
             step = min(FRAME_S, seconds - done)
             done += step
             self.advance(step)
+
+    def finish_animations(self) -> None:
+        """Time passes until every fade and glide has ended; one that repeats (a spinner) goes on after five steps."""
+        for _ in range(5):
+            if not Animation._instances:
+                return
+            self.advance(LEFTOVERS_S)
 
     @contextmanager
     def held(self) -> Iterator[None]:
@@ -423,11 +433,11 @@ def _join_runner(app) -> None:
         runner.join(timeout=2.0)
 
 
-def _retire(app) -> None:
+def retire(app) -> None:
     _join_runner(app)  # a session a test left running: no runner, mock reader or sound for the next
     app._session.mock_stream.stop()
     app._audio.cleanup()
-    frames()  # what the app queued runs while it is whole
+    KIVY_CLOCK.advance(LEFTOVERS_S)  # what it scheduled runs while it is whole: a gate's popup opened in a later test
     _close_modals()
     Window.unbind(on_key_down=app._on_key_down, on_keyboard=app._nav.on_keyboard)
     app._db.close()
@@ -450,7 +460,7 @@ def built_apps(tmp_path, monkeypatch):
         yield build
     finally:
         while apps:
-            _retire(apps.pop())
+            retire(apps.pop())
         App._running_app = running
         C.set_theme(theme)
         F.set_scale(scale)
@@ -527,7 +537,7 @@ def shared_apps(db_dir):
         try:
             yield shared
         finally:
-            _retire(shared.__dict__.pop("app"))
+            retire(shared.__dict__.pop("app"))
             App._running_app = None
             C.set_theme(theme)
             F.set_scale(scale)

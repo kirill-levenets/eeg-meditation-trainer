@@ -1,0 +1,48 @@
+# Shared paths
+
+What to use for each recurring need: reuse it, never add a second.
+Add a new shared function or widget here in the change that adds it.
+
+- A widget's handler from the app: a `Hook` on its class, plugged in with `wire()` and called when used, never read as a value before it is wired (`tests/test_hooks.py`; never a new `set_*_callback`)
+- a flow's access to the app `AppContext` (never one callable per service)
+- Session delete `HistoryFlow.delete_sessions(ids)`
+- notes `HistoryFlow.save_notes`, labels `LabelsFlow` / `db.labels`
+- confirm `popups.confirm_popup` (`ctx.confirm`), several choices `choice_popup`
+- save under a unique name, and delete a saved formula or program `settings_sections.common.SavedNames`, listed by `SavedList`
+- whether a formula can run `custom_formula.compile_formula`
+- a saved session's formula lines `formula_slots.session_formulas`
+- a saved session's program `session_program.recorded_plan`
+- a saved formula into a slot `FormulaSettings.assign_saved`
+- message `make_message_popup` / `_info_popup`
+- list popup `make_scroll_popup`, one to pick from `pick_one_popup`, a number to set `value_popup`, a file chooser's `file_dialog`, any popup's buttons `button_row`
+- a sound's picker `open_sound_picker`, its file `open_audio_file_chooser`
+- Cancel/Close `cancel_button()`, a minor action `text_button()`, a destructive one `danger_button()`, a row's delete `delete_button()`, a rename's pencil `rename_button()`
+- a table's cell `table.table_cell`
+- toast `_toast`
+- modal surface `paint_panel`, outline `theme.outline`
+- screen background `fill_background`
+- fold button `folds.FoldChevron`
+- a switch between views `widgets.choice_toggle.ChoiceToggle`, an option's switch or a radio `checkbox_row`
+- a long list's jump to its top or end `widgets.scroll_jump.ScrollJump`
+- a screen's top row with the profile's badge `profile_badge.top_row` / `title_row`
+- label height `fit_height_to_text`, a layout's `fit_height_to_children`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
+- label width `fit_width_to_text`, text cut to a width `theme.fit_to_width`
+- row height `fit_row_to_text`
+- text width `theme.text_width`, height `text_height`
+- count with its noun `formatting.format_count`
+- a colour that must read on a surface `theme.with_contrast`
+- inline rename `rows.RenameRow`
+- a session's stats rows `rows.StatRows`
+- debounced change `UserSettings.after_settle`
+- session titles and stats lines `app/ui/session_labels.py`
+- scoring `scoring.GoalAccrual`
+- a one-shot sound `OneShot` (the engine's slots), a built-in sound's file `KeptSounds.path`
+- graph glyphs `GraphSet.wire_glyphs`
+- headset names `Headset.name()` / `device_labels.py`, its label and status line `Headset.show_selected`
+- a profile's headset `Headset.load` / `Headset.scan`, the paired devices `Headset.find_paired`
+- the Android check `android_jni.on_android()`, the app's Activity `android_jni.activity()`
+- legends `LegendBar`
+- file copy `copy_file_atomic`, a file the app writes `write_file_atomic`, a file exported to Documents `android_share.move_to_documents`
+- temp removal `discard_file`
+- in tests, a timer's or glide's wait `KIVY_CLOCK.advance` / `run`, a layout's `settle()`, what a theme change must reach `on_window`, the app `fresh_app` (the run's one, on a new profile) or `build_app(seed)` (its own), a flow on `stub_context()`, a session by `tests/_app.py`'s helpers, on its real runner `fast_ticks`, every screen `check_views`:
+  never `__new__` → [app-platform](app-platform.md#tests).

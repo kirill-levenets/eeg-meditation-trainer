@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -36,7 +37,8 @@ def undated(row: dict) -> dict:
 @pytest.mark.slow
 @pytest.mark.skipif(shutil.which("Xvfb") is None, reason="the build runs the app on a virtual screen (Xvfb)")
 def test_one_seed_builds_one_history(tmp_path):
-    first, second = build(tmp_path / "first"), build(tmp_path / "second")
+    with ThreadPoolExecutor() as builds:  # each is a process of its own: at once
+        first, second = builds.map(build, (tmp_path / "first", tmp_path / "second"))
 
     assert len(first) == NEWEST
     for session, ticks in first:

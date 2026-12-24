@@ -2,6 +2,7 @@
 and the states it is checked in."""
 
 from collections import Counter
+from contextlib import contextmanager
 
 from kivy.base import EventLoop
 from kivy.core.window import Window
@@ -32,6 +33,7 @@ from app.ui.settings_sections.program_editor import ProgramEditor
 from app.ui.theme import F
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
+from app.ui.widgets.popups import paint_panel
 from tests._app import settle
 from tests._context import stub_context
 
@@ -260,18 +262,29 @@ VIEWS = [
 ]
 
 
+@contextmanager
 def phone_holder():
-    """A 360 dp wide phone screen on the window, for the `phone` fixture (conftest.py)."""
+    """A 360 dp wide phone screen on the window: a walk's, and the `phone` fixture's (conftest.py)."""
     EventLoop.ensure_window()
     holder = FloatLayout(size_hint=(None, None), size=(dp(360), dp(740)))
     Window.add_widget(holder)
-    yield holder
-    Window.remove_widget(holder)
+    try:
+        yield holder
+    finally:
+        Window.remove_widget(holder)
 
 
-def check_views(holder, check, switch: str = "", to: float = 1.0) -> list:
-    """check(widget, where) on every state of every view. switch="before": each view switches to the size `to` once
-    shown, before its states; "after": each state is reached at the size in use, then switched to `to` and back."""
+def check_views(*checks, switch: str = "", to: float = 1.0) -> dict:
+    """{check: what check(widget, where) answers for each state of each view}, all in one walk: building the screens
+    and bringing their states on is most of its time. switch="before": each view switches to the size `to` once shown,
+    before its states; "after": each state is reached at the size in use, then switched to `to` and back."""
+    with phone_holder() as holder:
+        paint_panel(holder)  # a popup's surface: a dialog's content is shown out of its popup
+        return dict(zip(checks, zip(*_walk(holder, checks, switch, to)), strict=True))
+
+
+def _walk(holder, checks, switch: str, to: float) -> list[list]:
+    """Each state's answers, in the checks' order."""
     found, reached = [], set()
     for where, build, states in VIEWS:
         start = F.SCALE
@@ -294,7 +307,7 @@ def check_views(holder, check, switch: str = "", to: float = 1.0) -> list:
             if switch == "after":
                 F.set_scale(to)
                 settle()
-            found.append(check(widget, where + name))
+            found.append([check(widget, where + name) for check in checks])
             if switch == "after":
                 F.set_scale(start)
                 settle()

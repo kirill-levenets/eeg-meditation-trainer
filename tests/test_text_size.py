@@ -2,7 +2,7 @@
 theme switch does."""
 
 import ast
-import gc
+import functools
 import os
 import re
 import subprocess
@@ -49,7 +49,7 @@ from app.ui.widgets.folds import FoldChevron
 from app.ui.widgets.popups import ThemedPopup
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
-from tests._app import drop_dead_widgets, settle
+from tests._app import settle
 from tests._design_inventory import CUT_AT_LARGEST, OUTGROWN_AT_LARGEST
 from tests._views import ALERTS, LONG_NAME, PICK, WIDE_SCORE, _open, check_views
 
@@ -58,19 +58,8 @@ ROLES = {"DISPLAY": 48, "H1": 22, "H2": 16, "H3": 14, "BODY": 14, "SMALL": 12, "
 LARGEST = max(scale for scale, _name in TEXT_SIZES)
 
 
-@pytest.fixture(scope="module", autouse=True)
-def young_heap():
-    """What was alive before this file, left out of the collector's walks until its end: each test's collection then
-    walks what this file made, not every traceback Kivy leaks (conftest.py)."""
-    drop_dead_widgets()  # first: a frozen dead widget would stay registered, looked at by every scale change
-    gc.freeze()
-    yield
-    gc.unfreeze()
-
-
 @pytest.fixture(autouse=True)
 def normal_size():
-    gc.collect()  # a scale change looks at every themed widget alive, the earlier tests' uncollected ones included
     yield
     F.set_scale(1.0)
 
@@ -500,7 +489,17 @@ def test_the_band_table_holds_its_widest_names_ranges_and_totals_at_the_largest_
 # ---- every screen ----
 
 
+@functools.cache
+def _walked(scale: float) -> dict:
+    """What each check finds in every state of every view built at this text size, from one walk."""
+    F.set_scale(scale)
+    return check_views(_cut, _outgrown, _broken_words, _texts_with_room, _layout)
 
+
+def _only_at_the_largest(check) -> set:
+    """What the check finds at the largest size and not at the normal one: a screen's own choice is there at both."""
+    normal, largest = (set().union(*_walked(scale)[check]) for scale in (1.0, LARGEST))
+    return largest - normal
 
 
 def _text_size_needed(label: Label) -> tuple[float, float]:
@@ -562,25 +561,17 @@ def _cut(root, where: str) -> set[tuple[str, str]]:
     return out
 
 
-def test_no_text_is_cut_at_the_largest_size_that_is_whole_at_normal(phone):
+def test_no_text_is_cut_at_the_largest_size_that_is_whole_at_normal():
     """Rule 1 of ui-design.md: a larger size wraps a text or grows its box, but for #182's inventory of texts cut by
     design (a list row's one line)."""
-    found = {}
-    for scale in (1.0, LARGEST):
-        F.set_scale(scale)
-        found[scale] = set().union(*check_views(phone, _cut))
-    cut = found[LARGEST] - found[1.0]
+    cut = _only_at_the_largest(_cut)
     assert {text for _where, text in cut} == CUT_AT_LARGEST, sorted(cut)
 
 
-def test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal(phone):
+def test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal():
     """On a 360 dp phone, but for the texts #182's inventory knows. A box some text already outgrows at the normal size
     is a choice of that screen's, not something the text size broke."""
-    found = {}
-    for scale in (1.0, LARGEST):
-        F.set_scale(scale)
-        found[scale] = set().union(*check_views(phone, _outgrown))
-    grown = found[LARGEST] - found[1.0]
+    grown = _only_at_the_largest(_outgrown)
     assert {text for _where, text in grown} == OUTGROWN_AT_LARGEST, sorted(grown)
 
 
@@ -598,29 +589,24 @@ def _broken_words(root, where: str) -> set[tuple[str, str]]:
     return out
 
 
-def test_no_word_breaks_across_lines_at_the_largest_size_that_is_whole_at_normal(phone):
+def test_no_word_breaks_across_lines_at_the_largest_size_that_is_whole_at_normal():
     """On a 360 dp phone: a label wraps between words; a word wider than its label is broken mid-word ("Combi / ne"),
     which the cut-text check above passes."""
-    found = {}
-    for scale in (1.0, LARGEST):
-        F.set_scale(scale)
-        found[scale] = set().union(*check_views(phone, _broken_words))
-    assert found[LARGEST] - found[1.0] == set()
+    assert _only_at_the_largest(_broken_words) == set()
 
 
-def _cut_and_shown(root, where: str) -> tuple[set, set[str]]:
-    """The texts its boxes cut, and the texts it shows at all (a box 0 tall shows none, and `_outgrown` passes it)."""
-    return _outgrown(root, where), {w.text for w in root.walk() if isinstance(w, Label) and w.width > 1 and w.height > 1}
+def _texts_with_room(root, _where: str) -> set[str]:
+    """The texts it shows at all: a box 0 tall shows none, and `_outgrown` passes it."""
+    return {w.text for w in root.walk() if isinstance(w, Label) and w.width > 1 and w.height > 1}
 
 
 @pytest.mark.parametrize("scale", [1.0, LARGEST])
-def test_no_message_set_after_its_screen_is_built_is_cut(phone, scale):
+def test_no_message_set_after_its_screen_is_built_is_cut(scale):
     """An alert, Settings › Device's pick prompt and a taken profile name take a box as tall as their text: the check
     above passes a text its box already cuts at the normal size, as it did a wrapping alert (#129)."""
-    F.set_scale(scale)
-    found = check_views(phone, _cut_and_shown)
-    cut = {text for outgrown, _shown in found for _where, text in outgrown}
-    shown = set().union(*(texts for _outgrown, texts in found))
+    found = _walked(scale)
+    cut = {text for _where, text in set().union(*found[_outgrown])}
+    shown = set().union(*found[_texts_with_room])
     assert {text for text in cut if text in {*ALERTS, PICK} or LONG_NAME in text} == set()
     assert {*ALERTS, PICK} <= shown and any(LONG_NAME in text for text in shown)
 
@@ -679,13 +665,11 @@ def _layout(root, where: str) -> list[tuple]:
 
 
 @pytest.mark.parametrize("switch", ["before", pytest.param("after", marks=pytest.mark.slow)])
-def test_a_screen_switched_to_a_size_is_laid_out_as_one_built_at_it(phone, switch):
+def test_a_screen_switched_to_a_size_is_laid_out_as_one_built_at_it(switch):
     """Whether the size changes before a section is opened (its content detached) or while it is shown."""
-    F.set_scale(LARGEST)
-    built_at = check_views(phone, _layout)
+    built_at = _walked(LARGEST)[_layout]
     F.set_scale(1.0)
-    switched = check_views(phone, _layout, switch=switch, to=LARGEST)
-    assert switched == built_at
+    assert check_views(_layout, switch=switch, to=LARGEST)[_layout] == built_at
 
 
 PHONE_DENSITY = "2.75"  # px per dp on the test phone

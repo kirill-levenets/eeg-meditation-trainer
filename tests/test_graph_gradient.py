@@ -16,6 +16,8 @@ from app.ui.raw_eeg_screen import ScrollableGraphWidget
 from app.ui.theme import C
 from tests._graph import bare
 
+pytestmark = pytest.mark.drawn  # its checks read the window's pixels
+
 RAMP = [120.0 * i / 299 for i in range(300)]
 RAMP_PAST_TOP = [240.0 * i / 299 for i in range(300)]  # the gradient spans 0 to 200
 JAGGED = [60 + 55 * ((-1) ** i) * ((i % 7) / 6) for i in range(300)]

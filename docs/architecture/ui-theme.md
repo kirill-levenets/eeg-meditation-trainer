@@ -42,6 +42,7 @@ With no active user the first-run popup (the user gate) is shown.
   Main-thread only.
   On a text-only button the icon is drawn inline in `Icons`-font markup, and only when the font loaded (a bare `[font=Icons]` tag is tofu).
   The program **Save** success path uses it: `ProgramSettings._save` → `ProgramEditor.confirm_saved()`, "Saved" with a check on a `C.SHAMATHA` green fill.
+  Roboto in this build has no arrows or geometric triangles (`→`, `↑↓`, `▶` render as tofu); `tests/test_help.py` checks the help files against the font.
   **`RevealBox(content_height)`** is the touch-safe way to show a row conditionally: `set_content(*widgets)` once, then `reveal(bool)`;
   it **detaches** the children when hidden (an empty box at height 0) rather than collapsing them in place.
   Never hide interactive content with `height=0`/`opacity=0`/`disabled=True`:
@@ -70,6 +71,7 @@ With no active user the first-run popup (the user gate) is shown.
   Widgets that rebuild their canvas from the palette on redraw register that redraw with `C.add_listener` (once however often registered):
   `ScrollableGraphWidget`, the History calendar and 14-day bars, `StyledButton`'s disabled or tonal fill and press ring, the duration picker.
   Listeners run after the roles are re-applied; a bound method is held weakly and its entry drops itself when the widget dies; a failing listener or widget repaint is logged without stopping the switch.
+  Kivy itself holds a lambda strongly (`Clock.schedule_once`: until it runs; `bind`: while its object lives) and a bound method weakly, so a lambda handed to anything that outlives the widget keeps the widget alive as long.
   To save and restore a themed colour use `widget.assigned_color(prop)`: a `list()` copy freezes it (`flash_confirm` restores its fill this way).
   Code that keeps colours and unpacks them into canvas `Color`s draws `C.resolve(color)`, a palette colour in the current palette and anything else as it is:
   module-level series dicts like `graph_kinds.METRICS_COLORS` are read once at import, and `ScrollableGraphWidget.series_color` resolves them, so a line and its legend swatch agree.

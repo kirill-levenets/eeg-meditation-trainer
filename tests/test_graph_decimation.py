@@ -297,6 +297,7 @@ def test_the_folded_line_reaches_every_height_the_full_line_does_within_the_stro
     assert not missed
 
 
+@pytest.mark.drawn
 def test_a_folded_graph_looks_like_the_unfolded_one(tmp_path, monkeypatch):
     # The same pixels within the stroke's width to the side and 1 px up or down, spikes and dips included, both kinds.
     def columns(img):
@@ -326,7 +327,7 @@ def test_a_folded_graph_looks_like_the_unfolded_one(tmp_path, monkeypatch):
                 bad.append((x, ext, near))
         return bad
 
-    assert len(folded) == len(plain)
+    assert len(folded) == len(plain) and any(plain)  # two blank pictures are alike too
     assert not outside(plain, folded), "a peak or dip of the full series is missing"
     assert not outside(folded, plain), "the folded line draws something the full series doesn't"
 

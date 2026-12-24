@@ -118,7 +118,7 @@ site/                # Сайт додатка (GitHub Pages), англійсь�
 tools/               # Діагностика Bluetooth, спліттер потоку, відтворення, порівняння поруч; video/: демо-відео
 ```
 
-Модуль за модулем: карта модулів у `CLAUDE.md` і [docs/architecture](docs/architecture/README.md).
+Модуль за модулем: [карта модулів](docs/architecture/modules.md) і [docs/architecture](docs/architecture/README.md).
 
 ## Формула Шаматхи
 

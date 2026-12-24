@@ -142,7 +142,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `HeadsetSession` is a real-mode session whose link (connected, seconds since the last packet) the test sets.
   `tests/test_real_constructors.py` fails on any `__new__(` call in a test.
   A tick run with the main thread held shows what a locked phone does; `frames()` is the unlock.
-  `tests/test_app_build.py` and `tests/test_session_runner.py` run mock sessions on their real runner.
+  `tests/test_app_build.py` and `tests/test_session_runner.py` run mock sessions on their real runner, at ten times its rate (the `fast_ticks` fixture).
 - A test moves Kivy's time past a timer (a settle window, a delayed reveal, a scroll view's timeout) or a glide instead of waiting for it:
   `KIVY_CLOCK` (`tests/_app.py`) is the time the Clock reads, and so are the touches' times, a double or triple tap's, a flick's speed and a pressed button's minimum show, which Kivy reads from Python's clock.
   `KIVY_CLOCK.advance(seconds)` runs what is due by then in one frame;
@@ -156,12 +156,21 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - A test that reads a layout waits for it with `settle()` (`tests/_app.py`): frames until no one-shot Clock event (a layout, a texture, a redraw) is due, failing after 30.
   A fixed count of frames pays for every frame on every change, and a text-size view's change settles in one to three.
   A timed event (a scroll bar's fade, a toast's dismissal) is not waited for: a test that needs it moves the Clock past it.
-- The checks that walk every screen share its views (`tests/_views.py`): each screen or dialog on the `phone` fixture's 360 dp wide holder, and the states it is checked in, one after another on one build.
+- The checks that walk every screen share its views (`tests/_views.py`): each screen or dialog on a 360 dp wide holder, and the states it is checked in, one after another on one build.
   `test_text_size.py` walks them at each text size and `test_design_rules.py` for the [design rules](ui-design.md#the-rules-tests); a state added there is checked by both.
+  Building the screens is most of a walk's time, so a file's checks share one: `check_views(*checks)` runs them all on each state, and the file's cached `_walked` hands each test what its check found.
+  A new check joins that walk. It leaves the screen as it found it, and answers with values, not widgets: the walk's screens are gone when a test reads it.
   A state names in `SHOWS` the texts it brings on screen, and the walk fails where it doesn't: an action that reaches nothing would pass every check unseen.
   What they know to break a rule today is listed in `tests/_design_inventory.py`, #182's inventory: a fix removes its entry, a new violation is fixed, not added.
-- `test_text_size.py` collects the garbage before each test, because a scale change looks at every themed widget not yet collected, dead ones included.
-  It freezes what was alive before the file (`gc.freeze()` after `drop_dead_widgets()`, undone at its end), so each collection walks only what the file made, not every traceback Kivy has leaked by then.
+- `conftest.py` keeps a run's time out of what no test looks at:
+  - Garbage collection: a full collection walks every live object, and what Kivy leaks (below) makes each one slower than the last.
+    Before each file `_young_heap` collects and leaves what survived out of later walks (`gc.freeze()`), and a higher threshold (`gc.set_threshold`) makes collections rarer.
+    A running animation is held by Kivy with the screen it runs on, so a test's fades and glides run out as it ends (`KIVY_CLOCK.finish_animations()`).
+    They are never cancelled: a popup whose closing fade is cancelled stays on the window.
+  - Drawing: a frame lays the widgets out and draws nothing (`_frames_not_drawn`).
+    A test that reads the window's pixels is marked `drawn` (without it `Window.screenshot` fails the test).
+    So is one walk of every screen, `test_every_view_draws_in_every_state`: a canvas that can't be drawn fails it.
+  - The disk: the tests' SQLite connections don't wait for it (`PRAGMA synchronous=OFF`).
 - A test that checks a widget follows a theme switch or a text size change puts it on the window first, `on_window(*widgets)` (`tests/_app.py`) or a holder there:
   a change reaches a widget off the window only as it is next attached ([ui-theme](ui-theme.md)), and the app's root is off it in tests, built by `build()` with no `App.run` (`on_window(app._float_root)` puts it there).
   It takes them off at the block's end and puts them back at the size and place they had: the window lays them out at its own size, and a later test on the shared app reads its layout.

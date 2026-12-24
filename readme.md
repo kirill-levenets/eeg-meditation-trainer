@@ -118,7 +118,7 @@ site/                # The landing page (GitHub Pages), English and Ukrainian
 tools/               # Bluetooth diagnostics, stream splitter, replay, side-by-side comparison; video/: the demo video
 ```
 
-Module by module: `CLAUDE.md`'s module map and [docs/architecture](docs/architecture/README.md).
+Module by module: the [module map](docs/architecture/modules.md) and [docs/architecture](docs/architecture/README.md).
 
 ## Shamatha Formula
 

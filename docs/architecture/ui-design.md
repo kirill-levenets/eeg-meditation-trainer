@@ -110,7 +110,7 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
 1. State the screen's one job in a sentence; a screen with none is the first finding.
 2. Work from screenshots at the phone's size in all four themes, at Normal and Larger text ([`scene_review.py`](../../tools/VIDEO.md#review-screenshots) takes them), and from values: contrast from the palette, sizes in dp.
 3. Go through the groups above in order: accessibility, conventions, visual, interaction, writing, help and charts.
-4. Each finding gives what is wrong with its numbers, the rule it breaks (its number here, or the HIG page quoted), or says it is judgment, and the fix in this app's terms: the `C` or `F` role, the widget, the shared path from CLAUDE.md.
+4. Each finding gives what is wrong with its numbers, the rule it breaks (its number here, or the HIG page quoted), or says it is judgment, and the fix in this app's terms: the `C` or `F` role, the widget, the [shared path](shared-paths.md).
 5. Severity:
    **Critical**, an accessibility failure (text under rule 2's contrast included), a screen unusable at some size or theme, or a convention broken so it confuses;
    **High**, real friction, readability that meets rule 2 but is weak, a screen foreign to the phone;
