@@ -9,6 +9,7 @@ import app.session.running_session as rs
 from app.config import APP
 from app.session.manager import SessionState
 from tests._app import (
+    FAST_TICK_S,
     IDLE,
     PAUSED,
     frames,
@@ -19,7 +20,6 @@ from tests._app import (
     start_connecting,
 )
 
-_INTERVAL = 0.05
 _JOIN = 0.5  # the time a command waits for the runner to take it (1 s in the app): a stuck runner's tests wait it out
 _SLOW = 2 * _JOIN  # a save or discard that outlasts that wait
 
@@ -30,9 +30,8 @@ def _short_join(monkeypatch):
 
 
 @pytest.fixture
-def running(fresh_app, monkeypatch):
-    """A mock session on its real runner, ticking every _INTERVAL s; `ticks` counts the runner's ticks."""
-    monkeypatch.setattr(APP, "UPDATE_FREQUENCY", _INTERVAL)
+def running(fast_ticks, fresh_app, monkeypatch):
+    """A mock session on its real runner, ticking every FAST_TICK_S s; `ticks` counts the runner's ticks."""
     app, ticks = fresh_app, []
     tick = app._session.tick
     monkeypatch.setattr(app._session, "tick", lambda run: (ticks.append(threading.current_thread().name), tick(run)))
@@ -50,7 +49,7 @@ def _ticks_during(app, seconds: float) -> int:
 
 
 def test_the_runner_ticks_once_per_interval_on_its_own_thread(running):
-    count = _ticks_during(running, 10 * _INTERVAL)
+    count = _ticks_during(running, 10 * FAST_TICK_S)
     assert 5 <= count <= 15, f"{count} ticks in ten intervals: stalled, or more than one writer"
     assert set(running.ticks) == {"SessionRunner"}
 
@@ -81,7 +80,7 @@ def test_a_paused_session_records_nothing_until_it_resumes(running):
     frames_until(lambda: session_buttons(app) == PAUSED, 2.0)  # its Paused event reached the screen
     assert session_buttons(app) == PAUSED and app._session.manager.state == SessionState.PAUSED
     recorded = len(app._shown.mirror.metrics)
-    time.sleep(6 * _INTERVAL)
+    time.sleep(6 * FAST_TICK_S)
     assert len(app._shown.mirror.metrics) == recorded
     app._controls.toggle_pause()
     frames_until(lambda: len(app._shown.mirror.metrics) > recorded, 2.0)
@@ -141,10 +140,9 @@ def _stuck_in_its_first_read(app, monkeypatch) -> tuple[threading.Event, threadi
     return in_read, release
 
 
-def test_a_stop_ends_and_saves_the_session_even_when_its_runner_is_stuck(fresh_app, monkeypatch):
+def test_a_stop_ends_and_saves_the_session_even_when_its_runner_is_stuck(fast_ticks, fresh_app, monkeypatch):
     # The runner doesn't take the Stop within a second (a read stuck on the link): the Stop ends the run where it was
     # sent, and the runner, once its read returns, records nothing for it.
-    monkeypatch.setattr(APP, "UPDATE_FREQUENCY", _INTERVAL)
     app = fresh_app
     in_read, release = _stuck_in_its_first_read(app, monkeypatch)
     app._controls.start()
@@ -200,9 +198,8 @@ def test_a_stop_does_not_hold_the_screen_through_a_slow_save(running, monkeypatc
     assert app._session.run is None and app._db.count_sessions(app._current_user_id) == 1
 
 
-def test_closing_the_app_waits_for_the_running_sessions_final_save(build_app, monkeypatch):
+def test_closing_the_app_waits_for_the_running_sessions_final_save(fast_ticks, build_app, monkeypatch):
     # The database closes next: a save still writing then would find it shut and lose the session's last stats.
-    monkeypatch.setattr(APP, "UPDATE_FREQUENCY", _INTERVAL)
     app, saves, finished = build_app(), [], []
     save = app._db.checkpoint_session
 
@@ -223,10 +220,9 @@ def test_closing_the_app_waits_for_the_running_sessions_final_save(build_app, mo
     assert finished == [True]
 
 
-def test_a_late_runner_of_an_ended_run_leaves_the_next_runs_runner_in_place(fresh_app, monkeypatch):
+def test_a_late_runner_of_an_ended_run_leaves_the_next_runs_runner_in_place(fast_ticks, fresh_app, monkeypatch):
     # Its read returned after the next Start: were it to clear the runner, the new session's commands would run on the
     # main thread beside its own runner.
-    monkeypatch.setattr(APP, "UPDATE_FREQUENCY", _INTERVAL)
     app, threads = fresh_app, []
     in_read, release = _stuck_in_its_first_read(app, monkeypatch)
     app._controls.start()
@@ -247,10 +243,9 @@ def test_a_late_runner_of_an_ended_run_leaves_the_next_runs_runner_in_place(fres
     assert threads == ["SessionRunner"]
 
 
-def test_a_start_after_a_stuck_runners_run_ended_puts_its_own_threshold_in_force(fresh_app, monkeypatch):
+def test_a_start_after_a_stuck_runners_run_ended_puts_its_own_threshold_in_force(fast_ticks, fresh_app, monkeypatch):
     # The runner still in its read serves no run: the Start's threshold, queued to it, would wait for the read to
     # return, and the session, waiting for the headset, would start and be scored on what the last one left.
-    monkeypatch.setattr(APP, "UPDATE_FREQUENCY", _INTERVAL)
     app = fresh_app
     in_read, release = _stuck_in_its_first_read(app, monkeypatch)
     app._controls.start()
@@ -269,9 +264,8 @@ def test_a_start_after_a_stuck_runners_run_ended_puts_its_own_threshold_in_force
     assert not old.is_alive()
 
 
-def test_a_late_runner_drops_what_was_queued_for_its_ended_run(fresh_app, monkeypatch):
+def test_a_late_runner_drops_what_was_queued_for_its_ended_run(fast_ticks, fresh_app, monkeypatch):
     # A threshold queued behind its stuck read would, carried out when the read returns, replace the next session's.
-    monkeypatch.setattr(APP, "UPDATE_FREQUENCY", _INTERVAL)
     app = fresh_app
     in_read, release = _stuck_in_its_first_read(app, monkeypatch)
     app._controls.start()

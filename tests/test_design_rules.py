@@ -4,7 +4,6 @@ fix shortens and nothing may lengthen."""
 
 import calendar
 import functools
-import gc
 import itertools
 import math
 import pathlib
@@ -12,6 +11,7 @@ import re
 
 import pytest
 from kivy.core.text.markup import MarkupLabel
+from kivy.core.window import Window
 from kivy.graphics import (
     Color,
     Ellipse,
@@ -58,7 +58,7 @@ from app.ui.widgets.accordion import _AccordionSection
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.check_box import ThemedCheckBox
 from app.ui.widgets.choice_toggle import ChoiceToggle
-from app.ui.widgets.popups import ModalScrim, paint_panel
+from app.ui.widgets.popups import ModalScrim
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.scroll_jump import ScrollJump
 from app.ui.widgets.styled_button import StyledButton
@@ -75,17 +75,28 @@ LINES_APART = 10  # CIEDE2000 between two lines: on the usual scale, past "perce
 
 @pytest.fixture(autouse=True)
 def theme_put_back():
-    gc.collect()  # a theme switch looks at every themed widget alive, the earlier tests' uncollected ones included
     start = C.theme_name
     yield
     C.set_theme(start)
 
 
-@pytest.fixture
-def panel(phone):
-    """The phone holder painted as a popup's panel: the surface a dialog's content, shown out of its popup, is on."""
-    paint_panel(phone)
-    return phone
+@functools.cache
+def _walked() -> dict:
+    """What each check finds in every state of every view, from one walk."""
+    assert F.SCALE == 1.0
+    return check_views(_small_controls, _empty_at_kivys_default, _deletes, _outside_their_row, _crowded, _title_case,
+                       _low_contrast)
+
+
+def _found_by(check) -> set:
+    return set().union(*_walked()[check])
+
+
+@pytest.mark.drawn
+def test_every_view_draws_in_every_state():
+    """The one walk whose frames reach the window (conftest.py): a canvas that can't be drawn raises here."""
+    [undrawn] = check_views(lambda _root, where: where if Window.canvas.needs_redraw else "").values()
+    assert not any(undrawn), undrawn
 
 
 @functools.cache
@@ -250,10 +261,9 @@ def _merged(found: list[dict]) -> dict[tuple, tuple]:
     return {pair: tuple(ratios.get(theme) for theme in THEMES) for pair, ratios in table.items()}
 
 
-def test_text_reaches_its_contrast_floor_on_its_surface_but_for_the_known_pairs(panel):
+def test_text_reaches_its_contrast_floor_on_its_surface_but_for_the_known_pairs():
     """Rule 2, in all four themes: 4.5:1, or 3:1 for text of 18 dp up, bold text and glyphs."""
-    assert F.SCALE == 1.0
-    assert _merged(check_views(panel, _low_contrast)) == LOW_CONTRAST
+    assert _merged(_walked()[_low_contrast]) == LOW_CONTRAST
 
 
 def test_a_programs_stepped_threshold_values_are_drawn_in_the_threshold_lines_colour():
@@ -435,9 +445,9 @@ def _small_controls(root, where: str) -> set[tuple]:
     return small
 
 
-def test_a_control_is_at_least_48_dp_each_way_but_for_the_known_sizes(phone):
+def test_a_control_is_at_least_48_dp_each_way_but_for_the_known_sizes():
     """Rule 3. Sizes are in dp, which no screen density changes."""
-    assert set().union(*check_views(phone, _small_controls)) == SMALL_CONTROLS
+    assert _found_by(_small_controls) == SMALL_CONTROLS
 
 
 def _empty_at_kivys_default(root, where: str) -> set[tuple]:
@@ -447,9 +457,9 @@ def _empty_at_kivys_default(root, where: str) -> set[tuple]:
             if isinstance(w, Layout) and not w.children and w.size_hint_y is None and w.height == 100 and shown(w)}
 
 
-def test_an_empty_list_takes_no_room(phone):
+def test_an_empty_list_takes_no_room():
     """Rule 22's blank: an empty program's segments and Device's unscanned headsets kept 100 px each."""
-    assert set().union(*check_views(phone, _empty_at_kivys_default)) == set()
+    assert _found_by(_empty_at_kivys_default) == set()
     sources = [f for f in (pathlib.Path(__file__).resolve().parents[1] / "app" / "ui").rglob("*.py")
                if f.name != "theme.py"]
     assert len(sources) > 50
@@ -458,19 +468,19 @@ def test_an_empty_list_takes_no_room(phone):
 
 
 def _deletes(root, where: str) -> set[tuple]:
-    """Each delete shown: an icon-only bin, or a button that says X."""
-    return {(_view(where), w) for w in root.walk() if isinstance(w, StyledButton) and shown(w)
+    """(view, its look) of each delete shown: an icon-only bin, or a button that says X."""
+    return {(_view(where), (w.text, w.icon, C._roles[w]["bg_color"], C._roles[w]["text_color"], w.tonal, w.width))
+            for w in root.walk() if isinstance(w, StyledButton) and shown(w)
             and (w.icon == Icons.DELETE and not w.text or w.text.strip() in {"X", "x", "\u2715", "\u00d7"})}
 
 
-def test_every_rows_delete_looks_the_same(phone):
+def test_every_rows_delete_looks_the_same():
     """A row's delete was a bin in the label list, an X on a tint for profiles and an X on a card for saved programs,
     formulas and segments: one control, one look (`delete_button`)."""
-    found = set().union(*check_views(phone, _deletes))
-    assert {where for where, _w in found} == {"settings", "label list"}
-    looks = {(w.text, w.icon, C._roles[w]["bg_color"], C._roles[w]["text_color"], w.tonal, w.width) for _where, w in found}
-    [(_text, icon, fill, colour, tonal, width)] = looks
-    assert (icon, fill, colour, tonal, width) == (Icons.DELETE, "DANGER", "DANGER", True, S.TOUCH)
+    found = _found_by(_deletes)
+    assert {where for where, _look in found} == {"settings", "label list"}
+    [(_text, *look)] = {look for _where, look in found}
+    assert look == [Icons.DELETE, "DANGER", "DANGER", True, S.TOUCH]
 
 
 def _window_box(widget) -> tuple[float, float, float, float]:
@@ -492,10 +502,10 @@ def _outside_their_row(root, where: str) -> set[tuple]:
     return outside
 
 
-def test_a_control_is_inside_its_row(phone):
+def test_a_control_is_inside_its_row():
     """Rule 3's room between neighbours: a control raised to the floor (TouchTarget) in a row left shorter overlaps
     the next row."""
-    assert set().union(*check_views(phone, _outside_their_row)) == set()
+    assert _found_by(_outside_their_row) == set()
 
 
 def _seen_box(widget) -> tuple[float, float, float, float] | None:
@@ -580,9 +590,9 @@ def _crowded(root, where: str) -> set[tuple]:
     return crowded
 
 
-def test_neighbouring_controls_leave_room_for_a_finger(phone):
+def test_neighbouring_controls_leave_room_for_a_finger():
     """Rule 3's second half."""
-    assert set().union(*check_views(phone, _crowded)) == set()
+    assert _found_by(_crowded) == set()
 
 
 # What keeps its capital inside a sentence: product and proper names, months and days. An acronym (EEG) does by its form.
@@ -627,9 +637,9 @@ def _title_case(root, _where: str) -> set[str]:
     return {text for text in texts if not is_prose(text) and capitalised_inside(text)}
 
 
-def test_every_one_line_text_is_in_sentence_case_but_for_the_known_ones(phone):
+def test_every_one_line_text_is_in_sentence_case_but_for_the_known_ones():
     """Rule 20: buttons, titles, section names, field labels and hints."""
-    assert set().union(*check_views(phone, _title_case)) == TITLE_CASE
+    assert _found_by(_title_case) == TITLE_CASE
 
 
 # ── The checks themselves ────────────────────────────────────────────

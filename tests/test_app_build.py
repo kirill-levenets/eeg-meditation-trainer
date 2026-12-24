@@ -6,11 +6,13 @@ from kivy.core.window import Window
 from app.config import APP
 from app.ui.widgets.user_picker import UserPickerForm
 from tests._app import (
+    KIVY_CLOCK,
     calls_of,
     frames,
     frames_until,
     last_used,
     popup_titles,
+    retire,
     runner_alive,
     tap,
 )
@@ -79,6 +81,14 @@ def _mode_writes(app, monkeypatch) -> list:
     return writes
 
 
+def test_an_app_a_test_is_done_with_opens_no_gate_in_a_later_one(build_app):
+    app = build_app(lambda _db: None)  # no profile: its gate opens half a second on
+    assert not app._gate.shown()
+    retire(app)
+    KIVY_CLOCK.advance(1.0)
+    assert popup_titles() == []
+
+
 def test_a_profile_switch_applies_the_device_mode_without_writing_it(fresh_app, monkeypatch):
     app = fresh_app
     real = app._db.create_user("real")
@@ -112,7 +122,7 @@ def test_picking_the_saved_headset_while_idle_leaves_the_mock(fresh_app):
     assert not app._settings_screen.device._device_mode_cb.active
 
 
-def test_a_mode_change_during_a_session_is_refused(fresh_app, monkeypatch):
+def test_a_mode_change_during_a_session_is_refused(fast_ticks, fresh_app, monkeypatch):
     app = fresh_app
     app._controls.start()
     frames_until(lambda: len(app._shown.mirror.metrics) >= 1, 5.0)
@@ -140,7 +150,7 @@ def test_a_slider_value_off_by_rounding_applies_its_width_once(fresh_app, monkey
     assert app._settings_screen.display._line_width_slider.value == 2.0 and applied[-1] == (2.0,)
 
 
-def test_mock_sessions_on_their_real_runner_are_each_saved_once(fresh_app):
+def test_mock_sessions_on_their_real_runner_are_each_saved_once(fast_ticks, fresh_app):
     app = fresh_app
     uid = app._current_user_id
     for n in (1, 2):  # the second Start: a fresh run, ticking
@@ -175,7 +185,8 @@ def _start_and_tick(app) -> None:
     frames_until(lambda: len(app._shown.mirror.metrics) >= 2, 5.0)
 
 
-def test_a_program_session_owns_the_live_graph_until_its_ending_derives_the_idle_series(fresh_app, monkeypatch):
+def test_a_program_session_owns_the_live_graph_until_its_ending_derives_the_idle_series(fast_ticks, fresh_app,
+                                                                                        monkeypatch):
     app = fresh_app
     uid, g = app._current_user_id, app._live_screen.graphs.metrics
     app._program_settings.segments = [dict(s) for s in _DEEP]
@@ -214,7 +225,7 @@ def test_a_duration_tap_while_a_program_previews_saves_nothing_of_it(fresh_app):
     assert not app._live_screen.graphs.metrics.is_visible("program_formula")
 
 
-def test_a_start_derives_the_idle_series_whatever_an_editor_change_left(fresh_app, monkeypatch):
+def test_a_start_derives_the_idle_series_whatever_an_editor_change_left(fast_ticks, fresh_app, monkeypatch):
     app = fresh_app
     app._program_settings.segments = [dict(s) for s in _DEEP]
     app._program_settings.on_mode_change("program")  # the preview, marked

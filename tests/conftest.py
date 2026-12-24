@@ -1,4 +1,8 @@
+import contextlib
+import functools
+import gc
 import os
+import sqlite3
 import sys
 import tempfile
 
@@ -17,6 +21,21 @@ for _cls in (properties.ObservableReferenceList, properties.ObservableList):
     if "__setslice__" in vars(_cls):
         delattr(_cls, "__setslice__")
 
+# A test builds and drops whole screens: at Python's own threshold (700) each starts collections of everything alive.
+gc.set_threshold(5_000, 10, 10)
+
+
+class _UnsyncedConnection(sqlite3.Connection):
+    """Commits without waiting for the disk: a run opens hundreds of databases, and none has a power cut to outlive."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        with contextlib.suppress(sqlite3.Error):  # a damaged or locked file fails at its first query, as in the app
+            self.execute("PRAGMA synchronous=OFF")
+
+
+sqlite3.connect = functools.partial(sqlite3.connect, factory=_UnsyncedConnection)
+
 
 def pytest_addoption(parser):
     parser.addoption("--run-slow", action="store_true", help="also run the tests marked slow (before every push)")
@@ -24,6 +43,7 @@ def pytest_addoption(parser):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "slow: long checks that run only with --run-slow")
+    config.addinivalue_line("markers", "drawn: its frames are drawn on the window (the others only lay it out)")
 
 
 _APP_FIXTURES = {"build_app", "fresh_app"}
@@ -80,19 +100,63 @@ def fresh_app(_shared_app):
 
 
 @pytest.fixture
+def fast_ticks(monkeypatch):
+    """A session started in this test ticks ten times as often on its real runner."""
+    from app.config import APP
+    from tests._app import FAST_TICK_S
+
+    monkeypatch.setattr(APP, "UPDATE_FREQUENCY", FAST_TICK_S)
+
+
+@pytest.fixture
 def phone():
     """A 360 dp wide phone screen to show a view on (tests/_views.py)."""
     from tests._views import phone_holder
-    yield from phone_holder()
+    with phone_holder() as holder:
+        yield holder
+
+
+# The fixtures below look Kivy up instead of importing it: a run of engine tests loads none.
+
+@pytest.fixture(autouse=True, scope="module")
+def _young_heap():
+    """What is alive before a file is left out of the collector's walks from then on, or each collection would walk
+    everything Kivy has leaked by then (app-platform.md)."""
+    helpers = sys.modules.get("tests._app")
+    if helpers is not None:
+        helpers.drop_dead_widgets()  # a dead widget frozen would stay registered for every theme and text size change
+    else:
+        gc.collect()
+    gc.freeze()
 
 
 @pytest.fixture(autouse=True)
-def _no_rows_of_earlier_lists():
+def _nothing_of_earlier_tests():
     """Kivy caches unused list rows for every list of their class: the app builds one History list, a run many, and a
-    row of an earlier test's list would carry a tree that is never shown again (ui-theme.md)."""
-    views = sys.modules.get("kivy.uix.recycleview.views")  # not imported here: a run of engine tests loads no Kivy
+    row of an earlier test's list would carry a tree that is never shown again (ui-theme.md). A fade or a glide still
+    running when its test ends holds the screen it runs on: it runs out here."""
+    views = sys.modules.get("kivy.uix.recycleview.views")
     if views is not None:
         views._cached_views.clear()
+    yield
+    helpers = sys.modules.get("tests._app")
+    if helpers is not None:
+        helpers.KIVY_CLOCK.finish_animations()
+
+
+def _undrawn_screenshot(*_args, **_kwargs):
+    pytest.fail("no frame is drawn in this test: mark it pytest.mark.drawn to read the window's pixels")
+
+
+@pytest.fixture(autouse=True)
+def _frames_not_drawn(request, monkeypatch):
+    """A frame lays the widgets out and draws nothing, but in a test marked `drawn`: the software renderer keeps several
+    cores busy with frames no test looks at. A widget's own export_as_image still draws."""
+    window = sys.modules.get("kivy.core.window")
+    if window is not None and "drawn" not in request.keywords:
+        for step in ("on_draw", "on_flip"):
+            monkeypatch.setattr(type(window.Window), step, lambda _window: None)
+        monkeypatch.setattr(type(window.Window), "screenshot", _undrawn_screenshot)
 
 
 @pytest.fixture(autouse=True)

@@ -1,7 +1,5 @@
 # CLAUDE.md
 
-This file guides Claude Code (claude.ai/code) in this repository.
-
 ## Project Overview
 
 EEG Meditation Trainer — a Python/Kivy application for Shamatha meditation training using EEG neurofeedback from NeuroSky MindWave Mobile 2.
@@ -267,7 +265,7 @@ a `Hook` on its class, plugged in with `wire()` and called when used, never read
 · legends `LegendBar`
 · file copy `copy_file_atomic`, a file the app writes `write_file_atomic`, a file exported to Documents `android_share.move_to_documents`
 · temp removal `discard_file`
-· in tests, a timer's or glide's wait `KIVY_CLOCK.advance` / `run`, a layout's `settle()`, what a theme change must reach `on_window`, the app `fresh_app` (the run's one, on a new profile) or `build_app(seed)` (its own), a flow on `stub_context()`, a session by `tests/_app.py`'s helpers:
+· in tests, a timer's or glide's wait `KIVY_CLOCK.advance` / `run`, a layout's `settle()`, what a theme change must reach `on_window`, the app `fresh_app` (the run's one, on a new profile) or `build_app(seed)` (its own), a flow on `stub_context()`, a session by `tests/_app.py`'s helpers, on its real runner `fast_ticks`, every screen `check_views`:
   never `__new__` → [app-platform](docs/architecture/app-platform.md#tests).
 
 ## Documentation Rules
