@@ -1,10 +1,12 @@
 # Architecture
 
 How each subsystem works and why.
-[CLAUDE.md](../../CLAUDE.md) holds the commands, the module map and the invariants; read the file for a subsystem before changing it, and update it in the same commit as the change.
+[CLAUDE.md](../../CLAUDE.md) holds the commands, the folders and the rules in one line each; read the file for a subsystem before changing it, and update it in the same commit as the change.
 
 | File | Covers | Main code |
 |---|---|---|
+| [modules.md](modules.md) | What each module holds, by subsystem | all of `app/` |
+| [shared-paths.md](shared-paths.md) | What to reuse for each recurring need: popups, buttons, text fitting, file copies, test helpers | all of `app/`, `tests/_app.py` |
 | [eeg-bluetooth.md](eeg-bluetooth.md) | EEG sources, the NeuroSky link, each profile's headset and the scan that finds it, the single-reader lifecycle, the BT wait at session start, BT throughput and render stats, diagnostic tools | `app/eeg/`, `app/ui/headset.py`, `app/session/bt_wait.py`, `app/session/session_watch.py`, `app/session/running_session.py` (the wait on the runner), `app/ui/render_stats.py`, `tools/` |
 | [metrics-scoring.md](metrics-scoring.md) | Metrics engine and its formulas, custom formulas, the scored metric (#51), the threshold in force (#83) | `app/metrics/`, `app/session/scoring.py`, `app/session/manager.py` |
 | [session.md](session.md) | Session state machine, the runner (its one writer), session names and labels, checkpoints (#30), the session ending path, timer, screen lock | `app/session/manager.py`, `app/session/session_run.py`, `app/session/timer_state.py`, `app/session/running_session.py`, `app/ui/session_controls.py`, `app/ui/session_labels.py`, `android_src/` |
