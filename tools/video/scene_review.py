@@ -107,7 +107,7 @@ def tap_on(d, page, widget):
 
 
 def rows(d) -> list:
-    """History's rows by their titles, the top one first."""
+    """History's session rows, the top one first."""
     return sorted(d.each(where=d.is_history_row), key=lambda w: -d.rect(w)[1])
 
 
@@ -205,7 +205,7 @@ def labels_and_a_set(d, shots):
     yield from shots("label_filter")
     yield from d.tap(in_popup(d, "Done"))
     yield 0.8
-    yield from d.tap(d.need(where=lambda w: str(getattr(w, "text", "")).endswith("- 2 sessions")))
+    yield from d.tap(d.need(where=d.is_set_row))
     yield 2.5
     yield from shots("set_detail")
     yield from tap_on(d, d.need(cls=GraphAwareScrollView), button(d, "Delete set"))

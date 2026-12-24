@@ -27,7 +27,7 @@ def steps(d, app):
     yield 1.2
     dates = d.need(cls=StyledButton, where=d.is_history_period)
     row = d.need(where=d.is_history_row)
-    bottom = d.rect(row.parent)[1]
+    bottom = d.rect(row)[1]
     yield from d.say(t("tour.history"), (0, bottom, W, d.rect(dates)[1] + dates.height - bottom), side="below")
     yield from d.tap(d.nav("Settings"))
     yield 1.0
