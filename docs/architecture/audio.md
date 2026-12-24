@@ -75,7 +75,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `SoundSources.reward_id()` resolves the reward source: a custom selection with no file is silent, where the below channel falls back to rain.
   Persisted per-user: `reward_source` (`"none"`/`"noise"`/`"tone"`/`"heartbeat"`/`"custom"`, default `"none"`) + `reward_sound_path`; `SoundSources.on_reward_source_change` mirrors `on_feedback_source_change`.
   **Source selection UI**: one button per channel, showing the current label (`common.source_label`), opens the shared popup picker:
-  `settings_sections.common.open_sound_picker(title, options, on_pick)`, the shared list popup (`open_source_picker`) whose `"custom"` opens the file chooser directly, → the channel's `SourcePicker`;
+  `settings_sections.common.open_sound_picker(title, options, current, on_pick)`, the shared pick-one list (`popups.pick_one_popup`, a tick on the current source) whose `"custom"` opens the file chooser directly, → the channel's `SourcePicker`;
   the timer's and a program segment's sound pickers open it too.
 - **Custom sound files** are picked through `settings_sections.common.open_audio_file_chooser`, the one picker for the feedback, reward, timer and segment sounds.
   The desktop uses Kivy's file browser.

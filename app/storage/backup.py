@@ -50,13 +50,28 @@ def online_backup_to_tempfile(db) -> str:
     return tmp_path
 
 
+def is_live_database(path: str, live_path: str) -> bool:
+    """Whether `path` is the database in use, by any name it goes by (a link, another letter case)."""
+    try:
+        return os.path.samefile(path, live_path)
+    except OSError:  # one of them isn't there
+        return False
+
+
+def other_databases(live_path: str) -> list[str]:
+    """The database files beside the one in use: backups saved while the chooser started there."""
+    folder = os.path.dirname(live_path)
+    return sorted(name for name in os.listdir(folder)
+                  if name.endswith(".db") and not is_live_database(os.path.join(folder, name), live_path))
+
+
 def make_backup(db, target_path: str) -> None:
     """Write a transaction-safe copy of the live DB to `target_path`.
 
     Uses SQLite's online backup API so concurrent writes from the live
     DB don't corrupt the result.
     """
-    if os.path.realpath(target_path) == os.path.realpath(db._db_path):
+    if is_live_database(target_path, db._db_path):
         # Replacing the live file would leave the open connection writing to the swapped-out copy.
         raise OSError(errno.EINVAL, "Choose another name: this is the app's live database", target_path)
     os.makedirs(os.path.dirname(target_path) or ".", exist_ok=True)
@@ -98,8 +113,10 @@ def restore_backup(source_path: str, target_path: str) -> None:
     `target_path` before invoking this function.
 
     Raises:
-        BackupValidationError: if the source file is not a valid backup.
+        BackupValidationError: if the source file is not a valid backup, or is the target itself.
     """
+    if is_live_database(source_path, target_path):
+        raise BackupValidationError("this is the app's own database, not a backup of it")
     ok, msg = validate_backup(source_path)
     if not ok:
         raise BackupValidationError(msg)

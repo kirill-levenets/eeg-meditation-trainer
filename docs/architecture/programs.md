@@ -59,7 +59,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Settings and pickers
 
-- Settings Timer / Program swap: `TimerSection._mode_box` holds either `_simple_box`, which has the Enable Timer switch (a program forces the timer on), or the program editor's box (`TimerSection.editor`, a `ProgramEditor` in `settings_sections/program_editor.py`); the other is detached from the tree.
+- Settings Timer / Program swap: `TimerSection._mode_box` holds either `_simple`, a line saying that a simple session's length is set beside Start, or the program editor's box (`TimerSection.editor`, a `ProgramEditor` in `settings_sections/program_editor.py`); the other is detached from the tree.
   The editor's Loaded line shows `"Loaded: <name>"` (`ProgramEditor.show_name`) for the program loaded (`ProgramEditor.show(segments, name)`, which rebuilds the rows and reports nothing) or just saved.
   The rows are one `SegmentRow` each, in insertion order, top to bottom: its values (minutes, metric, target, end cue, feedback) and `segment()`, the segment as a program stores it.
   The segments are a table: one line of column names (`_column_header`), then a line per segment, its values as text over one button (`SegmentRow`) beside the shared delete button; the header and the rows build their columns by one function (`_columns`, shares in `_COLUMNS`), so each name sits over its values.
@@ -67,9 +67,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A tap on a segment opens its fields in a `SegmentDialog`: Done puts them in its row (`SegmentRow.put`, which reports the edit), any other close leaves the row as it was.
   The header, the rows and the Total line come with the first row and go with the last (`ProgramEditor._show_rows`); with none, one line says "No segments yet: add one below.", over + Add Segment (design rule 22).
   Saved Programs, like Settings › Custom Formula's Saved Formulas, is a `common.SavedList`: a row per entry, or with none a line saying what puts one there.
-- `ProgramSettings.sync_picker` syncs the Session screen's duration picker (`DurationPicker.refresh`, `session_sections/duration_picker.py`): a large `"P"` in program mode with a loaded program, else the duration.
+- A simple session's length has one control, the Session screen's duration picker (`DurationPicker`, `session_sections/duration_picker.py`): quick picks, Free, Programs, and a slider with −/+ for any length up to 2 h.
+  A pick goes to `ProgramSettings.on_duration(minutes)` (None: no timer), which stores `timer_minutes` and `timer_enabled`, the profile's settings with no widget of their own, and leaves program mode.
+  `ProgramSettings.sync_picker` shows on its button what the next Start runs: a large `"P"` in program mode with a loaded program, else the duration.
   It re-syncs on entering the Session screen, on profile load and on each mode change, program load or duration pick.
-  The duration popup's `"Programs…"` button (`"Program: <name>"` once one is loaded) lists the saved programs, the loaded one highlighted, and loads the one picked (`ProgramSettings.on_load`);
+  The duration popup's `"Programs…"` button (`"Program: <name>"` once one is loaded, filled while it is what a Start runs) lists the saved programs, the loaded one highlighted, and loads the one picked (`ProgramSettings.on_load`);
   `DurationPicker.set_programs(programs, current_name)` gives it the list and the name.
 - Per-segment **feedback source picker** (issue #10): each segment row has a "Feedback" column, a picker with Default / Rain / Tone / Custom file.
   "Default" inherits the global Settings → Audio selection.

@@ -1,4 +1,5 @@
-"""Text the UI shows for numbers: a duration, a count with its noun. Kivy-free."""
+"""Text the UI shows for a duration, a count with its noun, a file's place. Kivy-free."""
+import os
 
 
 def format_duration(seconds: int) -> str:
@@ -16,3 +17,9 @@ def format_duration(seconds: int) -> str:
 def format_count(n: int, noun: str) -> str:
     """'1 session', '3 sessions': a count with its noun (a regular one, plural + s), singular for one."""
     return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
+
+
+def format_path(path: str) -> str:
+    """A file's folder with its name on the next line: text wraps at spaces, so a long path broke inside the name."""
+    folder, name = os.path.split(path)
+    return f"{os.path.join(folder, '')}\n{name}"

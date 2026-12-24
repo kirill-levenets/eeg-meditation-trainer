@@ -5,17 +5,18 @@ import sqlite3
 import tempfile
 import threading
 import time
-from unittest.mock import MagicMock
+from types import SimpleNamespace
 
 import pytest
 
 import app.session.running_session as rs
+import app.ui.app_manager as am
 import app.ui.backup_flow as bf
 from app.config import APP
 from app.session.manager import SessionManager
 from app.session.recorder import SessionRecorder
 from app.storage.database import DatabaseManager
-from tests._app import popup_titles, start_ticked_by_hand
+from tests._app import calls_of, popup_titles, start_ticked_by_hand
 
 
 @pytest.fixture
@@ -213,7 +214,7 @@ def test_a_failing_checkpoint_on_leave_still_saves_the_settings(fresh_app, monke
 def _backup_inline(monkeypatch, *, after=lambda cb, *a, **k: None) -> None:
     """From here the backup's worker runs in the call (as would any thread started meanwhile); what it queues for the
     main thread goes to `after`."""
-    monkeypatch.setattr(bf.threading, "Thread", lambda target, **k: MagicMock(start=target))
+    monkeypatch.setattr(bf, "threading", SimpleNamespace(Thread=lambda target, **k: SimpleNamespace(start=target)))
     monkeypatch.setattr(bf.Clock, "schedule_once", after)
 
 
@@ -252,7 +253,8 @@ def test_a_failing_checkpoint_does_not_stop_a_backup(fresh_app, monkeypatch):
     _session_of(app, 4, 2)
     _backup_inline(monkeypatch, after=lambda cb, *a, **k: cb(0))  # once the session's own threads are up
     monkeypatch.setattr(app._db, "checkpoint_session", _locked)
+    toasts = calls_of(monkeypatch, am, "show_toast")
     app._backup_flow._run_backup_async("/tmp/unused.db")
     assert copied == ["/tmp/unused.db"]  # the rest of the database is still backed up
     assert reported == ["session_checkpoint_failed"]
-    assert popup_titles() == ["Backup saved"]
+    assert popup_titles() == [] and toasts == [("Backup saved to /tmp/\nunused.db",)]

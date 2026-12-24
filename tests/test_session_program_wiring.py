@@ -83,9 +83,6 @@ class _StubEditor:
 
 
 class _StubSettings:
-    timer_enabled = False
-    timer_minutes = 20
-
     def __init__(self):
         self.editor = _StubEditor()
 

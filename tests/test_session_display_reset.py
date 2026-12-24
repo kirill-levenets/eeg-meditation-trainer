@@ -34,6 +34,7 @@ def _finished_screen() -> LiveSessionScreen:
 
 def test_clear_readout_shows_what_a_fresh_screen_shows():
     fresh = LiveSessionScreen()
+    fresh.stats.set_target(SCORE.target)  # the threshold stays: the next Start's too
     screen = _finished_screen()
     assert _texts(screen) != _texts(fresh)
     screen.clear_readout()
@@ -95,6 +96,7 @@ def _fresh_display(app) -> dict:
     """What they hold on a screen that has shown no session, in the profile's stats view."""
     fresh = LiveSessionScreen()
     fresh.stats.set_mode(app._live_screen.stats._mode)
+    fresh.stats.set_target(app._session.manager.threshold)
     return {"mirror": ([], [], [], {}, []), "points": 0, "timer": "00:00", "stats": _texts(fresh)}
 
 

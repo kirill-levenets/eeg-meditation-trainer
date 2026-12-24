@@ -15,7 +15,6 @@ from app.ui.settings_sections.common import (
     SOURCE_LABELS,
     SavedList,
     open_sound_picker,
-    open_source_picker,
     saved_formula_label,
     saved_program_label,
 )
@@ -30,7 +29,7 @@ from app.ui.theme import (
     fit_height_to_text,
     text_fills_box,
 )
-from app.ui.widgets.popups import make_scroll_popup
+from app.ui.widgets.popups import button_row, make_scroll_popup, pick_one_popup
 from app.ui.widgets.styled_button import StyledButton, cancel_button, delete_button
 
 # The built-in metrics a segment can train on, by their metric keys (native_*, not ns_*).
@@ -148,14 +147,11 @@ class SegmentDialog:
         done = StyledButton(text="Done", bg_color=C.ACCENT)
         done.bind(on_release=lambda *_a: self.done())
         cancel = cancel_button()
-        footer = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        footer.add_widget(done)
-        footer.add_widget(cancel)
         form = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP, padding=[0, 0, 0, S.GAP])
         fit_height_to_children(form)
         for name, widget in fields:
             form.add_widget(_field(name, widget))
-        self.popup = make_scroll_popup(f"Segment {number}", [form], footer=footer)
+        self.popup = make_scroll_popup(f"Segment {number}", [form], footer=button_row(cancel, done))
         cancel.bind(on_release=lambda *_a: self.popup.dismiss())
 
     def open(self) -> None:
@@ -178,29 +174,18 @@ class SegmentDialog:
 
     def _pick_formula(self) -> None:
         """A built-in metric or any saved formula, read when the picker opens."""
-        rows = []
-        for key, label in PROGRAM_BUILTIN_FORMULAS:
-            btn = StyledButton(text=label, font_size=F.BODY, bg_color=C.BG_CARD, text_color=C.TEXT, height=S.TOUCH)
-            btn.bind(on_release=lambda *_a, k=key: choose(k))
-            rows.append(btn)
+        options = [(label, key) for key, label in PROGRAM_BUILTIN_FORMULAS]
         for i, entry in enumerate(self._saved_formulas()):
             name = saved_formula_label(i, entry)
-            btn = StyledButton(text=name, font_size=F.BODY, bg_color=C.PRIMARY_DIM, height=S.TOUCH)
-            btn.bind(on_release=lambda *_a, n=name, f=entry.get("formula", ""): choose({"name": n, "formula": f}))
-            rows.append(btn)
-        cancel = cancel_button(font_size=F.BODY, height=S.TOUCH)
-        popup = make_scroll_popup("Choose metric / formula", rows, footer=cancel)
-        cancel.bind(on_release=lambda *_a: popup.dismiss())
+            options.append((name, {"name": name, "formula": entry.get("formula", "")}))
+        pick_one_popup("Choose metric / formula", options, self.formula, self._set_formula)
 
-        def choose(formula) -> None:
-            self.formula = formula
-            self.formula_button.text = formula_label(formula)
-            popup.dismiss()
-
-        popup.open()
+    def _set_formula(self, formula) -> None:
+        self.formula = formula
+        self.formula_button.text = formula_label(formula)
 
     def _pick_end_cue(self) -> None:
-        open_source_picker("Segment end cue", _END_CUE_OPTIONS, self._set_end_cue)
+        pick_one_popup("Segment end cue", _END_CUE_OPTIONS, self.end_cue, self._set_end_cue)
 
     def _set_end_cue(self, end_cue: str | None) -> None:
         self.end_cue = end_cue
@@ -208,7 +193,9 @@ class SegmentDialog:
 
     def _pick_feedback(self) -> None:
         """Default (the global feedback sound), Rain, Tone, or a custom file, kept as its path."""
+        built_in = {value for _label, value in _SEGMENT_FEEDBACK_OPTIONS}
         open_sound_picker("Segment feedback sound", _SEGMENT_FEEDBACK_OPTIONS,
+                          self.feedback if self.feedback in built_in else "custom",
                           lambda source, path: self._set_feedback(path or source))
 
     def _set_feedback(self, feedback: str) -> None:

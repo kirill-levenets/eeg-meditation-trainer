@@ -1,5 +1,5 @@
-"""What the app does with labels (#161): History's label filter, labels put on Select mode's sessions or on the
-session a detail shows, and the label list where labels are renamed and deleted."""
+"""What the app does with labels (#161): History's label filter, and the label list, where labels are put on Select
+mode's sessions or on the session a detail shows, made, renamed and deleted."""
 
 from app.ui.app_context import AppContext
 from app.ui.formatting import format_count
@@ -65,7 +65,7 @@ class LabelsFlow:
             sessions, picked = self._history.all_sessions, self._picked
             unlabelled = sum(1 for s in sessions if not s.get("labels"))
             return [PickerRow(ALL_SESSIONS, f"All sessions ({len(sessions)})", mark="" if picked else ALL),
-                    *(PickerRow(label.id, f"{label.name} ({label.sessions})", label.name, ALL if label.id in picked else "")
+                    *(PickerRow(label.id, f"{label.name} ({label.sessions})", mark=ALL if label.id in picked else "")
                       for label in labels),
                     PickerRow(NO_LABEL, f"{NO_LABEL_NAME} ({unlabelled})", mark=ALL if NO_LABEL in picked else "")]
         by_session = self._ctx.db.labels.carried(self._ctx.user_id())
@@ -114,16 +114,16 @@ class LabelsFlow:
         self._changed(self._filters_follow(key, None))
 
     def _filters_follow(self, key, name: str | None) -> dict[object, str] | None:
-        """A renamed label keeps its place in the open list's ticks and History's filter, under its new name; a deleted
-        one (`name` None) leaves them. Returns History's filter when it changed, for `_changed` to apply."""
+        """A renamed label keeps its place in History's filter, under its new name; a deleted one (`name` None) leaves
+        it. Returns the filter when it changed, for `_changed` to apply."""
         shown = self._history.label_filter
-        for picked in (self._picked, shown):
-            if key in picked:
-                if name is None:
-                    del picked[key]
-                else:
-                    picked[key] = name
-        return shown if shown != self._history.label_filter else None
+        if key not in shown:
+            return None
+        if name is None:
+            del shown[key]
+        else:
+            shown[key] = name
+        return shown
 
     def _new(self, name: str) -> None:
         """A new label put on the sessions the list labels; a name a label has, in any case, puts that one on them, and

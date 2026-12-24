@@ -1,13 +1,16 @@
-"""Session detail notes are never lost: Save acknowledges, leaving the detail saves an edit, nothing else writes (#40)."""
+"""Session detail notes are never lost: every way out of the detail saves an edit, and says so; nothing else writes (#40).
+A mood is a rating only once the user gave one."""
 
 import pytest
+from kivy.core.window import Window
+from kivy.tests.common import UnitTestTouch
 from kivy.uix.screenmanager import NoTransition, Screen, ScreenManager
 
 import app.ui.app_manager as am
 import app.ui.history_flow as history_flow
 from app.ui.diary_screen import DiaryScreen
 from app.ui.hooks import wire
-from tests._app import open_detail, open_history, saved_session
+from tests._app import open_detail, open_history, saved_session, settle
 
 SESSION = {"id": 7, "date_time": "2026-09-20T10:00:00", "duration": 600, "avg_shamatha": 55,
            "notes": "calm start", "mood_rating": 4}
@@ -41,7 +44,7 @@ def test_leaving_the_detail_saves_an_edit():
     assert saves == [(7, "calm start, then drowsy", None)]  # only what changed
 
 
-@pytest.mark.parametrize("mood_rating", [4, 0])  # 0: unrated, shown as the slider's middle (3)
+@pytest.mark.parametrize("mood_rating", [4, 0])  # 0: unrated
 def test_leaving_without_an_edit_writes_nothing(mood_rating):
     sm, _diary, saves = _detail(dict(SESSION, mood_rating=mood_rating))
     sm.current = "history"
@@ -50,25 +53,78 @@ def test_leaving_without_an_edit_writes_nothing(mood_rating):
 
 def test_a_mood_edit_alone_is_saved_on_leave():
     sm, diary, saves = _detail()
-    diary.notes.mood_slider.value = 2
+    diary.notes.mood.slider.value = 2
     sm.current = "history"
     assert saves == [(7, None, 2)]
 
 
-def test_save_then_leave_writes_once():
-    sm, diary, saves = _detail()
+def test_a_failed_save_stays_pending_and_is_tried_again():
+    _sm, diary, saves = _detail(saved=False)
     diary.notes.notes_input.text = "edited"
-    diary.notes.save_button.dispatch("on_release")
-    sm.current = "history"
-    assert saves == [(7, "edited", 4)]  # Save sends what the screen shows
-
-
-def test_a_failed_save_stays_pending_and_is_tried_again_on_leave():
-    sm, diary, saves = _detail(saved=False)
-    diary.notes.notes_input.text = "edited"
-    diary.notes.save_button.dispatch("on_release")
-    sm.current = "history"
+    diary.notes.flush()
+    diary.notes.flush()
     assert [s[1] for s in saves] == ["edited", "edited"]
+
+
+@pytest.mark.parametrize("stored", [0, None])  # 0, or none in an old row
+def test_an_unrated_session_reads_as_unrated(stored):
+    _sm, diary, _saves = _detail(dict(SESSION, mood_rating=stored))
+    assert ("Mood Rating", "Not rated") in [(t.text, v.text) for t, v in diary.stats.rows]
+    assert _mood_line(diary) == "Mood: Not rated"
+    assert tuple(diary.notes.mood.slider.cursor_size) == (0, 0)  # no knob on a value nobody chose
+
+
+def _mood_line(diary) -> str:
+    return next(w.text for w in diary.walk(restrict=True) if getattr(w, "text", "").startswith("Mood:"))
+
+
+@pytest.fixture
+def rating():
+    """An unrated session's detail laid out on the window; `tap(mood)` touches the slider there."""
+    sm, diary, saves = _detail(dict(SESSION, mood_rating=0))
+    Window.add_widget(sm)
+    settle()
+    slider = diary.notes.mood.slider
+
+    def tap(mood: int) -> None:
+        inside = slider.width - 2 * slider.padding
+        t = UnitTestTouch(*slider.to_window(slider.x + slider.padding + inside * (mood - 1) / 4, slider.center_y))
+        t.touch_down()
+        t.touch_up()
+
+    diary._scroll.scroll_to(slider, animate=False)
+    settle()
+    yield sm, diary, saves, tap
+    Window.remove_widget(sm)
+
+
+@pytest.mark.parametrize("mood", [1, 3, 5])  # 3: where Kivy's slider stands unrated, so it reports no change
+def test_a_touch_rates_an_unrated_session_wherever_it_lands(rating, mood):
+    sm, diary, saves, tap = rating
+    tap(mood)
+    assert _mood_line(diary) == f"Mood: {mood}" and diary.notes.mood.slider.cursor_width > 0
+    sm.current = "history"
+    assert saves == [(7, None, mood)]
+
+
+def test_a_touch_beside_the_slider_rates_nothing(rating):
+    sm, diary, saves, _tap = rating
+    beside = diary.notes.mood.children[-1]  # "1 low", on the slider's own row
+    t = UnitTestTouch(*beside.to_window(*beside.center))
+    t.touch_down()
+    t.touch_up()
+    sm.current = "history"
+    assert _mood_line(diary) == "Mood: Not rated" and saves == []
+
+
+def test_the_next_session_shown_is_not_rated_by_the_last_one(rating):
+    sm, diary, saves, tap = rating
+    tap(5)
+    diary.show_session(dict(SESSION, id=8, mood_rating=0))
+    assert _mood_line(diary) == "Mood: Not rated"
+    saves.clear()
+    sm.current = "history"
+    assert saves == []
 
 
 def test_flush_saves_an_edit_once():
@@ -91,7 +147,7 @@ def app(fresh_app, monkeypatch):
 
 
 def _noted_session(app, mood: int = 4) -> int:
-    """A saved session with notes and a mood (0: unrated, the slider shows 3)."""
+    """A saved session with notes and a mood (0: unrated)."""
     sid = saved_session(app)
     app._db.update_session_notes(sid, notes="calm start", mood_rating=mood)
     return sid
@@ -108,14 +164,6 @@ def test_an_unrated_session_stays_unrated_when_only_its_notes_change(app):
     app._diary_screen.notes.notes_input.text = "notes only"
     app._diary_screen.notes.flush()
     assert _stored(app, sid) == ("notes only", 0)
-
-
-def test_save_rates_an_unrated_session_as_shown(app):
-    sid = _noted_session(app, mood=0)
-    open_detail(app, sid)
-    app._diary_screen.notes.save_button.dispatch("on_release")
-    assert _stored(app, sid) == ("calm start", 3)
-    assert app.toasts == ["Notes saved"]
 
 
 def test_a_failed_save_on_leave_is_not_retried_when_the_app_pauses_later(app, monkeypatch):

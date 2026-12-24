@@ -28,10 +28,11 @@ def test_a_session_tick_and_checkpoint_read_no_setting(fresh_app, monkeypatch):
     app = fresh_app
     reload_with(app, {"active_formulas": _WINDOW}, audio_metric="custom_formula")
     fed = FedSession(app, monkeypatch)
-    monkeypatch.setattr(app._user_settings._store, "value", _no_setting_read)
-    for _ in range(3):
-        fed.tick(shown=False)  # the tick thread's part; what it queues for the screen is the screen's
-    app._session.recorder.checkpoint()  # the row's score, name and formulas
+    with monkeypatch.context() as running:  # its ending derives the idle screen, which reads the next Start's
+        running.setattr(app._user_settings._store, "value", _no_setting_read)
+        for _ in range(3):
+            fed.tick(shown=False)  # the tick thread's part; what it queues for the screen is the screen's
+        app._session.recorder.checkpoint()  # the row's score, name and formulas
     assert app._db.get_session(app._session.recorder.session_id)["score_metric_key"] == "custom_formula"
 
 

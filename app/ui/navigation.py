@@ -71,7 +71,7 @@ class Navigation:
         if self._gate.active():  # also before its popup opens: the gate is up from the first frame
             return self._exit_on_second_back()
         if any(isinstance(c, ModalView) for c in Window.children):
-            return False  # an open popup dismisses itself on escape
+            return True  # one that closes on back took the key first; one that must be answered keeps the app open
         if self._fullscreen.close():
             return True
         current = self._sm.current

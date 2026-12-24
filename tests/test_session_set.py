@@ -10,7 +10,7 @@ from app.metrics.custom_formula import compile_formula
 from app.session.session_set import MIXED, SessionSet, list_entries, set_of, shared_formula_series
 from app.session.what_if import Segment, join_ticks, line_steps, rescore, scored_ticks
 from app.ui.detail_sections.graphs import detail_graph_data, steps_from_ticks
-from app.ui.session_labels import set_label, set_score_rows, set_stats_line, set_title, what_if_text
+from app.ui.session_labels import row_facts, row_number, set_label, set_score_rows, set_title, what_if_text
 from tests.test_what_if import SEGMENT_TICKS, _live
 
 
@@ -35,12 +35,12 @@ def test_its_numbers_add_up_its_members_each_against_its_own_target():
     assert dict(set_score_rows(same))["Threshold"] == "70"
 
 
-def test_members_that_trained_different_metrics_are_mixed_with_no_average():
+def test_members_that_trained_different_metrics_are_mixed_with_no_average_and_their_row_says_how_long_on_target():
     s = SessionSet(1, "", [_member(1, "18:00"), _member(2, "19:00", score_metric_key="meditation_score",
                                                        score_metric_name="Meditation")])
     assert s.score() == (MIXED, "Mixed", None)
     assert set_score_rows(s) == [("Metric", "Mixed"), ("Threshold", "Per session")]
-    assert set_stats_line(s).startswith("Mixed · ")
+    assert row_facts(s) == "2 sessions · Mixed · 20m 00s · Streak 30s" and row_number(s) == "17%"  # 200 of 1,200 s
     old = SessionSet(1, "", [_member(1, "18:00"), _member(2, "19:00", score_metric_key="")])  # one from before #51
     assert old.score()[0] == MIXED
 
@@ -49,17 +49,16 @@ def test_members_from_before_any_saved_metric_show_their_shamatha_by_length():
     s = SessionSet(1, "", [_member(1, "18:00", score_metric_key="", avg_shamatha=40.0, duration=100),
                            _member(2, "19:00", score_metric_key="", avg_shamatha=80.0, duration=300)])
     assert s.score() is None
-    assert set_stats_line(s).startswith("Shamatha 70 · ")
+    assert row_number(s) == "70" and row_facts(s) == "2 sessions · 6m 40s"  # their streak was Meditation's
 
 
-def test_its_row_says_when_it_started_and_how_many_sessions_unless_its_name_does():
+def test_its_title_says_when_it_started_and_its_name_or_how_many_sessions_and_its_row_always_how_many():
     members = [_member(1, "18:05"), _member(2, "19:00"), _member(3, "20:00", longest_streak=90)]
     unnamed = SessionSet(1, "", members)
     assert set_title(unnamed) == "2026-12-01 18:05 - 3 sessions" and set_label(unnamed) == "3 sessions"
-    assert set_stats_line(unnamed) == "Shamatha 60 · 30m 00s · Streak 1m 30s"
     named = SessionSet(1, "Evening", members)
     assert set_title(named) == "2026-12-01 18:05 - Evening"
-    assert set_stats_line(named) == "3 sessions · Shamatha 60 · 30m 00s · Streak 1m 30s"
+    assert row_facts(unnamed) == row_facts(named) == "3 sessions · 30m 00s · Streak 1m 30s" and row_number(named) == "60"
 
 
 # ---- History's rows ----

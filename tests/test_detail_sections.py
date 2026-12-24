@@ -11,7 +11,7 @@ from app.ui.detail_sections.graphs import DetailGraphs, detail_graph_data
 from app.ui.detail_sections.stats import stats_rows
 from app.ui.diary_screen import DiaryScreen
 from app.ui.hooks import wire
-from app.ui.widgets.popups import ThemedFileChooser
+from app.ui.widgets.popups import ThemedFileChooser, ThemedPopup
 
 TOTALS = {"delta": 4.0, "theta": 2.0, "alpha1": 1.0, "alpha2": 1.0, "beta1": 0.5, "beta2": 0.5, "gamma1": 0.2,
           "gamma2": 0.1}
@@ -88,7 +88,7 @@ def _dialog(monkeypatch, *, on_android: bool):
     """Open the export dialog; (its popup, what Save handed on)."""
     opened, saved = [], []
     monkeypatch.setattr(android_jni, "on_android", lambda: on_android)
-    monkeypatch.setattr(export.ThemedPopup, "open", lambda self, *a, **k: opened.append(self))
+    monkeypatch.setattr(ThemedPopup, "open", lambda self, *a, **k: opened.append(self))
     export.open_export_dialog("session_7.csv", lambda folder, name: saved.append((folder, name)))
     return opened[0], saved
 
@@ -118,19 +118,14 @@ def test_on_desktop_the_dialog_hands_on_the_folder_picked(monkeypatch, tmp_path)
         assert saved == [(folder, "session_7.csv")]
 
 
-def test_export_on_the_screen_shows_what_the_export_did(monkeypatch):
-    """Export CSV, Save in its dialog, the flow's answer in the result popup: a failed copy is a failure."""
+def test_export_on_the_screen_hands_on_the_session_shown_and_the_name(monkeypatch):
     detail = DiaryScreen()
     detail.show_session({"id": 7, "date_time": "2026-10-10T07:30:00", "duration": 600})
-    asked, shown = [], []
-    wire(detail, on_export_csv=lambda sid, folder, name: asked.append((sid, folder, name)) or ("Kept in app storage",
-                                                                                               False))
-    opened = []
+    asked, opened = [], []
+    wire(detail, on_export_csv=lambda ids, folder, name: asked.append((ids, folder, name)))
     monkeypatch.setattr(android_jni, "on_android", lambda: True)
-    monkeypatch.setattr(export.ThemedPopup, "open", lambda self, *a, **k: opened.append(self))
-    monkeypatch.setattr(export, "make_message_popup", lambda title, message, buttons: shown.append((title, message))
-                        or export.ThemedPopup(title=title))
+    monkeypatch.setattr(ThemedPopup, "open", lambda self, *a, **k: opened.append(self))
     next(w for w in detail.walk() if getattr(w, "text", "") == "Export CSV").dispatch("on_release")
     (dialog,) = opened
     next(w for w in dialog.content.walk() if getattr(w, "text", "") == "Save").dispatch("on_release")
-    assert asked == [([7], None, "session_7.csv")] and shown == [("Export Failed", "Kept in app storage")]
+    assert asked == [([7], None, "session_7.csv")]

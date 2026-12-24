@@ -40,10 +40,10 @@ def test_format_report_contains_required_sections():
         import sys
         exc_type, exc_value, tb = sys.exc_info()
 
-    report = _format_report(exc_type, exc_value, tb, source="main", app=app)
+    report = _format_report(exc_type, exc_value, tb, source="main", app=app).markdown()
 
     assert "EEG Meditation Trainer crash report" in report
-    assert "App:" in report
+    assert "**App:**" in report
     assert APP_VERSION in report
     assert "Platform:" in report
     assert "Python:" in report
@@ -73,7 +73,7 @@ def test_format_report_mock_mode_shows_mock_eeg():
             import sys
             exc_type, exc_value, tb = sys.exc_info()
 
-        report = _format_report(exc_type, exc_value, tb, source="main", app=app)
+        report = _format_report(exc_type, exc_value, tb, source="main", app=app).markdown()
         assert "Mock EEG" in report
         assert "IDLE" in report
     finally:
@@ -92,7 +92,7 @@ def test_format_report_handles_missing_session_manager():
         import sys
         exc_type, exc_value, tb = sys.exc_info()
 
-    report = _format_report(exc_type, exc_value, tb, source="main", app=app)
+    report = _format_report(exc_type, exc_value, tb, source="main", app=app).markdown()
 
     assert "unknown" in report.lower()
     assert "early-boom" in report
@@ -139,6 +139,7 @@ def test_report_soft_error_schedules_dialog_with_label(monkeypatch):
         assert len(scheduled) == 1
         report, fatal = scheduled[0]
         assert fatal is False
+        report = report.markdown()
         assert "diagnostic report" in report.lower()
         assert "soft:bt_connect_failed" in report
         assert "errno 16" in report
@@ -167,7 +168,7 @@ def test_report_soft_error_cooldown_suppresses_repeats(monkeypatch):
 
 
 def test_report_soft_error_force_bypasses_cooldown(monkeypatch):
-    """User-initiated 'Copy Diagnostics' must always pop, even on re-tap."""
+    """User-initiated 'Show diagnostics' must always pop, even on re-tap."""
     import app.crash_handler as ch
 
     scheduled = []

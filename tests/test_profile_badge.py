@@ -24,7 +24,7 @@ def _disc(badge: ProfileBadge) -> tuple[float, ...]:
 
 def _badges(app) -> dict[str, ProfileBadge]:
     """Each screen's badge, by the screen's name: one each."""
-    found = {screen.name: [w for w in screen.walk() if isinstance(w, ProfileBadge)] for screen in app._sm.screens}
+    found = {screen.name: [w for w in screen.walk(restrict=True) if isinstance(w, ProfileBadge)] for screen in app._sm.screens}
     assert all(len(badges) == 1 for badges in found.values()), found
     return {name: badges[0] for name, badges in found.items()}
 

@@ -36,7 +36,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   What the screen must do comes back as events (`app/session/session_events.py`), queued for the main thread for that run only (`on_main_for`) and delivered by `RunningSession._deliver`:
   first to `SessionControls.on_event`, then the session's own sound for it (`docs/architecture/audio.md`).
   The app acts on `StartFailed` and `Ended` (the teardown's order), `LinkChanged` and a headset's `Connected` (the headset's row) and `Notice` (a popup), and hands the screen's part of every event to `ShownSession.show`, which applies them to the Session screen:
-  `Connected` (Running, the start time, the overlay gone, a mock start's device row), `Paused`/`Resumed` (the controls),
+  `Connected` (Running, the running controls, the start time, the overlay gone, a mock start's device row), `Paused`/`Resumed` (the controls, the header's "Paused"),
   `Ticked` (the graphs and readout), `SegmentStarted`, `ProgramShown`/`ProgramDropped` (a program's lines), `Connecting`/`Waiting` (the BT wait's overlay) and `Alert`.
   An event raised on the main thread (the BT wait's and a program's start, a program's end) is delivered at once, so nothing on screen moves a frame later;
   the session and its parts (`ProgramRun`, `BtWait`, `SessionWatch`) hold no widget.
@@ -50,7 +50,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   One runner per run means each tick is processed once: two writers processed every tick twice (the timer at double speed, `add_metric`'s fixed 0.5 s per call inflating time above threshold, every metric row saved twice).
   UI work goes through `Clock.schedule_once`, which queues while the app is paused and drains on resume; the per-tick graph and stats update is skipped while paused (`RunningSession.ui_paused`) instead ([below](#screen-lock-and-android)).
 - Session names are generated as `"YYYY-MM-DD HH:MM - DeviceName"` (`RunningSession.session_name`: `start_stamp` of `SessionManager.started_at`, then the config's device: the headset's name at Start, or `Mock`); older sessions carry `"HH:MM - DeviceName"`.
-  Neither is shown raw: `app/ui/session_labels.py` (#49) composes what a session is called on screen, for History's rows, the session detail and the end card.
+  Neither is shown raw: `app/ui/session_labels.py` (#49) composes what a session is called on screen, for the session detail, the end card and a set's sessions; [History's rows](history.md#session-list) have texts of their own there (`row_title`, `row_facts`, `row_number`, `given_name`).
   `start_stamp` is the one `YYYY-MM-DD HH:MM` format: the default name is written with it and the title recognises it.
   `session_title` is `"YYYY-MM-DD HH:MM - <label>"`, the date and time parsed from `date_time` (never sliced); an unnamed session gets just the date and time.
   `session_label` is the name without the session's **own** start time (`start_stamp(date_time)` + `" - "`, or `HH:MM - ` in older names, both made with the row's `date_time`), which is what the rename editor edits:
@@ -95,19 +95,21 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a confirm that arrives after the session has ended writes nothing (`tests/test_session_ending.py::test_a_stop_confirmed_after_the_session_ended_another_way_keeps_it`).
   The confirm's `on_cancel` fires on any close that isn't OK (Cancel, tap outside, Android back), and it decides **once**:
   Kivy keeps delivering taps to a `ModalView` during its 0.1 s fade-out, so a second OK (or OK right after Cancel) would run the action again.
-  That logic is `popups.confirm_popup`, the one confirm (OK left, Cancel right): the app context's `confirm`, and what History's delete confirm calls.
-  The session-end card ("Session saved") offers **Save notes** (`ShownSession.on_save_notes`; the card stays open), **OK** and a low-emphasis **Delete session** behind a confirm.
+  That logic is `popups.confirm_popup`, the one confirm (Cancel left, the action right): the app context's `confirm`, and what every delete's confirm calls.
+  The session-end card ("Session saved") offers a notes field, **OK** and a low-emphasis **Delete session** behind a confirm.
   OK is `ShownSession.close`: it saves the notes only if they changed since the last save (`flush_notes`, against the last written text), so an untouched card writes nothing and clearing saved notes clears them;
   then it stops the gong and closes.
   Delete is `ShownSession.on_delete` → `HistoryFlow.delete_sessions`, which closes the card once the session is gone; a failed delete leaves the card and its typed notes.
-  `on_pause` and `on_stop` both flush the card's notes with the settings through `_flush_on_leave`, skipped while `_restoring`.
-  Notes go through the one `HistoryFlow.save_notes(sid, notes=, mood=)` (also the diary's Save and its leave-flush):
+  `on_pause` and `on_stop` both flush the card's notes with the settings through `_flush_on_leave`, skipped while `_restoring`; leaving the Session screen flushes them too, since the card stays up behind another tab.
+  A save made from anywhere reaches the card of its session (`HistoryFlow`'s `on_notes_saved` → `ShownSession.on_notes_saved`): notes edited on the session's page meanwhile are what the card then shows, so its OK doesn't put its older text back.
+  Only a text the card failed to save stays on it, and its OK tries that one again.
+  Notes go through the one `HistoryFlow.save_notes(sid, notes=, mood=)` (the detail's too, saved as it is left):
   `DatabaseManager.update_session_notes` writes only the fields given and returns whether a row changed; a failure goes to `report_soft_error`.
   Success shows `_toast("Notes saved")` and calls `HistoryScreen.update_session(sid, ...)`, which updates the History model's session in place (a reload would start the list from the top);
   `SessionList.update` re-derives that row's item, so its notes line appears, changes or goes (and the row's height with it) at once.
   `_toast` is the one toast (also the double-back "Press back again to exit"; `show_toast` in `app/ui/toast.py`): `C.TEXT` on `paint_panel`, a long one wrapped within the window's page margins, added to the `Window` so it shows above any open popup, on every platform;
   only while the app is leaving (`_leaving`, set by `_flush_on_leave`, when nothing the app draws is seen) is it the native Android toast.
-  `HistoryFlow.delete_sessions(ids)` is the one delete (a History row, the History selection, the end card):
+  `HistoryFlow.delete_sessions(ids)` is the one delete (a session's or a set's detail, the History selection, the end card):
   one `DatabaseManager.delete_sessions(ids)` transaction over metrics and rows, so an error deletes none of them (`delete_session(sid)` is a selection of one).
   A `wal_checkpoint(TRUNCATE)` follows: one big transaction parks every deleted page in the WAL (40–100 MB for a few hundred long sessions), which keeps that size until a clean close;
   a failed checkpoint (e.g. "database table is locked" while another thread's read is open on the shared connection) is only logged, since the delete has committed.

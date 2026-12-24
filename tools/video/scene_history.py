@@ -67,7 +67,7 @@ def steps(d, app):
     totals = d.union(d.need(text="Total"), d.need(text="Best streak"), d.need(text="All time"))
     yield from d.say(t("history.totals"), (0, totals[1], W, totals[3]), side="below")
     first = d.need(where=d.is_history_row)
-    yield from d.say(t("history.list"), first.parent, side="below")
+    yield from d.say(t("history.list"), first, side="below")
     yield from d.tap(first)
     yield 2.5
     yield d.hide_cursor()

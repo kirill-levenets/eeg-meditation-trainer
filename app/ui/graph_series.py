@@ -12,8 +12,9 @@ from app.session.session_program import (
     program_line_name,
 )
 from app.ui.app_context import AppContext
-from app.ui.theme import C, S, ThemedLabel
-from app.ui.widgets.popups import make_scroll_popup
+from app.ui.settings_sections.common import saved_formula_label
+from app.ui.theme import C, S
+from app.ui.widgets.popups import make_scroll_popup, pick_one_popup
 from app.ui.widgets.styled_button import StyledButton, cancel_button
 
 # The live metrics graph's first-run selection, and the fallback of a profile saved before the per-graph selection.
@@ -108,30 +109,14 @@ class GraphSeries:
             return
         formulas = self._ctx.db.get_saved_formulas(uid)
 
-        def _choose(entry):
-            inner_popup.dismiss()
+        def choose(entry: dict) -> None:
             self._formula_settings.assign_saved(slot_idx, entry)
             _show_row(toggle_btn, self._live_graph, FORMULA_KEYS[slot_idx])
 
-        rows = []
-        if not formulas:
-            rows.append(ThemedLabel(
-                text="No saved formulas", color=C.TEXT_SECONDARY,
-                height=dp(44), size_hint_y=None,
-            ))
-        else:
-            for entry in formulas:
-                row_btn = StyledButton(
-                    text=entry.get("name", entry.get("formula", "")[:30]),
-                    height=S.TOUCH,
-                    bg_color=C.BG_CARD, text_color=C.TEXT,
-                )
-                row_btn.bind(on_release=lambda _b, e=entry: _choose(e))
-                rows.append(row_btn)
-        cancel_btn = cancel_button(height=S.TOUCH)
-        inner_popup = make_scroll_popup("Choose saved formula", rows, footer=cancel_btn, width_hint=0.8)
-        cancel_btn.bind(on_release=lambda *_a: inner_popup.dismiss())
-        inner_popup.open()
+        slot = self._formulas.for_key(FORMULA_KEYS[slot_idx])
+        current = next((entry for entry in formulas if entry.get("formula") == slot.formula), None)
+        pick_one_popup("Choose saved formula", [(saved_formula_label(i, entry), entry) for i, entry in enumerate(formulas)],
+                       current, choose, empty="No saved formulas: save one in Settings › Custom Formula.")
 
     def _toggle(self, graph, key: str, btn) -> None:
         """Flip one series on `graph` (stays in the popup for multi-select)."""

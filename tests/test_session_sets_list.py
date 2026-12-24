@@ -1,6 +1,5 @@
-"""A set's row in History's list (#162), tapped where the user taps: it opens the set, its pencil renames it, its bin asks
-what to delete, and in select mode a tap ticks or unticks all its sessions; a picked day lists a set any of whose
-sessions ran on it; the select bar takes a second row when one can't hold its buttons' names."""
+"""A set's row in History's list (#162), tapped where the user taps: it opens the set, and in select
+mode a tap ticks or unticks all its sessions; a picked day lists a set any of whose sessions ran on it; the select bar takes a second row when one can't hold its buttons' names."""
 
 import pytest
 from kivy.base import EventLoop
@@ -53,22 +52,15 @@ def _tap(widget, x: float | None = None) -> None:
     KIVY_CLOCK.advance(0.35)  # past ScrollView.scroll_timeout: its timers for the touch run here, not in a later test
 
 
-def test_a_sets_row_opens_the_set_and_its_actions_rename_and_delete_it(history):
+def test_a_sets_row_opens_the_set_and_a_sessions_its_own(history):
     opened, sessions = [], []
     wire(history.session_list, on_open_set=opened.append, on_open=sessions.append)
     row = _row(history, ("set", 5))
-    assert row._name_label.text == "2026-12-01 18:00 - 2 sessions"
+    assert row._title_label.text.startswith("Tue 1 Dec") and row._title_label.text.endswith(" · 18:00")
+    assert row._stats_label.text == "2 sessions · 20m 00s" and row._name_label.parent is None  # no name given to it
     _tap(row)
-    assert opened == [5] and sessions == []
-    _tap(row, row.right - dp(60))  # the pencil
-    assert history.session_list._renaming == ("set", 5) and history.session_list._rename_input.text == "2 sessions"
-    _tap(_row(history, ("set", 5))._card, row.right - dp(20))  # the bin, on the card: the open editor is under it
-    assert [p.title for p in popups()] == ["Delete set"]
-    popups()[0].dismiss()
-    for _ in range(60):
-        if not popups():
-            break
-        _frames(1)
+    _tap(row, row.right - dp(20))
+    assert opened == [5, 5] and sessions == []
     _tap(_row(history, 3))
     assert sessions == [3]
 
@@ -103,6 +95,27 @@ def test_a_picked_day_lists_a_set_any_of_whose_sessions_ran_on_it_at_its_first_s
 
 def _bar_rows(history: HistoryScreen) -> list[list[str]]:
     return [[button.text for button in reversed(row.children)] for row in reversed(history._select_bar.children)]
+
+
+def test_a_text_size_changed_before_history_is_first_shown_reaches_every_button_of_the_select_bar():
+    """A pick of a profile with larger text: the bar was laid out for a screen with no size yet, then again at its own."""
+    EventLoop.ensure_window()
+    holder = FloatLayout(size_hint=(None, None), size=(dp(392), dp(740)))
+    Window.add_widget(holder)
+    h = HistoryScreen()
+    larger = max(scale for scale, _name in TEXT_SIZES)
+    F.set_scale(larger)
+    try:
+        holder.add_widget(h)
+        _frames()
+        h.load_sessions([_session(1, 18), _session(2, 19)])
+        h.set_select_mode(True)
+        _frames()
+        assert {round(b.font_size / dp(1), 1) for b in h._select_buttons} == {round(12 * larger, 1)}
+        assert all(b.fits_on_one_line(b.width) for b in h._select_buttons) and len(_bar_rows(h)) == 2
+    finally:
+        F.set_scale(1.0)
+        Window.remove_widget(holder)
 
 
 def test_the_select_bar_is_one_row_while_each_button_holds_its_name_on_one_line():

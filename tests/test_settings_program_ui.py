@@ -1,4 +1,3 @@
-from unittest.mock import Mock
 
 import pytest
 from kivy.metrics import dp
@@ -9,21 +8,12 @@ from app.ui.hooks import wire
 from app.ui.settings_screen import SettingsScreen
 from app.ui.settings_sections import program_editor
 from app.ui.theme import C, S
+from tests._app import frames_until, pick, popups, tap, ticked
 from tests._views import PROGRAM, _open, settle
 
 
 def _screen():
     return SettingsScreen()
-
-
-def _tap_in_picker(monkeypatch, button, label: str) -> list:
-    """Tap `button`, then `label` in the list it opens; the list's rows."""
-    shown = []
-    monkeypatch.setattr(common, "make_scroll_popup", lambda title, rows, **k: shown.extend(rows) or Mock())
-    monkeypatch.setattr(program_editor, "make_scroll_popup", lambda title, rows, **k: shown.extend(rows) or Mock())
-    button.dispatch("on_release")
-    next(b for b in shown if b.text == label).dispatch("on_release")
-    return shown
 
 
 def test_load_program_populates_without_firing_changed():
@@ -128,6 +118,18 @@ def test_a_tap_anywhere_on_a_segments_line_opens_its_dialog_with_its_values(phon
              dialog.end_cue_button.text, dialog.feedback_button.text] == ["15", "Alpha calm", "70", "Chime", "Default"])
 
 
+def test_a_segments_pickers_tick_its_values():
+    editor = _screen().timer.editor
+    editor.show([{"minutes": 5, "target": 70, "formula": "meditation_score", "end_cue": "chime",
+                  "feedback_sound": "tone"}], "")
+    dialog = editor.rows[0].edit()
+    for button in (dialog.formula_button, dialog.end_cue_button, dialog.feedback_button):
+        button.dispatch("on_release")
+        assert ticked(popups()[0]) == [button.text]
+        tap(popups()[0].content, "Cancel")
+        frames_until(lambda: not popups())
+
+
 def test_a_segments_dialog_puts_its_values_in_its_line_on_done_and_reports_nothing_before():
     editor = _screen().timer.editor
     editor.show([{"minutes": 10, "target": 50, "formula": "shamatha_score"},
@@ -162,8 +164,8 @@ def test_a_segments_dialog_closed_without_done_leaves_its_line_as_it_was(monkeyp
     dialog.popup.bind(on_dismiss=closed.append)
     dialog.open()
     dialog.minutes_input.text = "40"
-    _tap_in_picker(monkeypatch, dialog.formula_button, "Meditation")
-    _tap_in_picker(monkeypatch, dialog.end_cue_button, "Chime")
+    pick(dialog.formula_button, "Meditation")
+    pick(dialog.end_cue_button, "Chime")
     next(w for w in dialog.popup.walk() if getattr(w, "text", "") == "Cancel").dispatch("on_release")
     assert closed == [dialog.popup]
     assert (editor.segments(), changed) == (before, [])
@@ -189,7 +191,7 @@ def test_set_program_mode_does_not_fire_callback():
     wire(s.timer, on_mode=lambda m: seen.append(m))
     s.timer.show_mode("program")
     assert seen == []                          # programmatic set is silent
-    assert s.timer.editor.box.parent is not None and s.timer._simple_box.parent is None
+    assert s.timer.editor.box.parent is not None and s.timer._simple.parent is None
 
 
 def test_a_mode_tap_swaps_its_controls_and_reports_it():
@@ -198,7 +200,7 @@ def test_a_mode_tap_swaps_its_controls_and_reports_it():
     wire(s.timer, on_mode=lambda m: seen.append(m))
     s.timer._mode_toggle.buttons["program"].dispatch("on_release")
     assert seen == ["program"]
-    assert s.timer.editor.box.parent is not None and s.timer._simple_box.parent is None
+    assert s.timer.editor.box.parent is not None and s.timer._simple.parent is None
     s.timer._mode_toggle.buttons["simple"].dispatch("on_release")
     assert seen == ["program", "simple"] and s.timer.editor.box.parent is None
 
@@ -241,16 +243,16 @@ def test_a_segment_s_metric_picker_offers_the_built_ins_and_the_saved_formulas(m
     changed = []
     wire(s.timer.editor, on_change=lambda segs: changed.append(segs))
     dialog = s.timer.editor.rows[1].edit()
-    offered = _tap_in_picker(monkeypatch, dialog.formula_button, "Calm")
+    offered = pick(dialog.formula_button, "Calm")
     # An unnamed one by its text, as Saved Formulas lists it.
-    assert [b.text for b in offered] == ["Shamatha", "Meditation", "NS Attention", "NS Meditation", "Calm", "alpha1 * 2"]
+    assert offered == ["Shamatha", "Meditation", "NS Attention", "NS Meditation", "Calm", "alpha1 * 2"]
     assert [row.children[1].text for row in s.formulas._saved_box.children[::-1]] == ["Calm", "alpha1 * 2"]
     assert dialog.formula_button.text == "Calm" and changed == []
     dialog.done()
     assert [seg["formula"] for seg in changed[-1]] == ["shamatha_score", {"name": "Calm",
                                                                           "formula": "theta / (delta + 1)"}]
     dialog = s.timer.editor.rows[1].edit()
-    _tap_in_picker(monkeypatch, dialog.formula_button, "NS Attention")
+    pick(dialog.formula_button, "NS Attention")
     dialog.done()
     assert s.timer.editor.segments()[1]["formula"] == "native_attention"
     assert s.timer.editor.rows[1]._cells.children[-2].text == "NS Attention"
@@ -262,7 +264,7 @@ def test_set_feedback_source_does_not_fire_callback(monkeypatch):
     wire(s.audio, on_feedback_source_change=lambda src, path: fired.append((src, path)))
     s.audio.feedback.show("custom", "/tmp/x.wav")  # restore -> silent
     assert fired == []
-    _tap_in_picker(monkeypatch, s.audio.feedback.button, "Tone")  # user action -> fires, clears stale custom path
+    pick(s.audio.feedback.button, "Tone")  # user action -> fires, clears stale custom path
     assert fired == [("tone", "")]
 
 
@@ -276,7 +278,7 @@ def test_a_sound_picker_given_no_source_shows_its_channel_s_default():
 
 def test_choose_feedback_source_updates_button_label(monkeypatch):
     s = _screen()
-    _tap_in_picker(monkeypatch, s.audio.feedback.button, "Tone")
+    pick(s.audio.feedback.button, "Tone")
     assert s.audio.feedback.button.text == "Tone"
 
 
@@ -284,7 +286,7 @@ def test_choose_reward_crickets_fires_and_labels(monkeypatch):
     s = _screen()
     fired = []
     wire(s.audio, on_reward_source_change=lambda src, path: fired.append((src, path)))
-    _tap_in_picker(monkeypatch, s.audio.reward.button, "Crickets")
+    pick(s.audio.reward.button, "Crickets")
     assert fired == [("heartbeat", "")]
     assert s.audio.reward.button.text == "Crickets"
 
@@ -305,7 +307,7 @@ def test_custom_choice_opens_chooser(monkeypatch):
     calls = []
     monkeypatch.setattr(common, "open_audio_file_chooser", lambda *a, **k: calls.append(k["title"]))
     s = _screen()
-    _tap_in_picker(monkeypatch, s.audio.feedback.button, "Custom file...")
+    pick(s.audio.feedback.button, "Custom file...")
     assert calls == ["Feedback sound file"], "choosing Custom file... should open the chooser"
 
 
@@ -313,7 +315,7 @@ def test_rain_choice_does_not_open_chooser(monkeypatch):
     calls = []
     monkeypatch.setattr(common, "open_audio_file_chooser", lambda *a, **k: calls.append(a))
     s = _screen()
-    _tap_in_picker(monkeypatch, s.audio.feedback.button, "Rain")
+    pick(s.audio.feedback.button, "Rain")
     assert calls == []
 
 
@@ -323,8 +325,8 @@ def test_a_segments_sound_pickers_set_its_cue_and_feedback_and_no_other_row_s(mo
                          {"minutes": 5, "target": 60, "formula": "shamatha_score"}], "")
     first, second = s.timer.editor.rows
     dialog = second.edit()
-    _tap_in_picker(monkeypatch, dialog.end_cue_button, "Warble")
-    _tap_in_picker(monkeypatch, dialog.feedback_button, "Tone")
+    pick(dialog.end_cue_button, "Warble")
+    pick(dialog.feedback_button, "Tone")
     assert (dialog.end_cue_button.text, dialog.feedback_button.text) == ("Warble", "Tone")
     dialog.done()
     assert [c.text for c in second._cells.children[:2]] == ["Tone", "Warble"]
@@ -333,8 +335,8 @@ def test_a_segments_sound_pickers_set_its_cue_and_feedback_and_no_other_row_s(mo
                                          {"minutes": 5, "target": 60, "formula": "shamatha_score",
                                           "end_sound": "warble", "feedback_sound": "tone"}]
     dialog = second.edit()
-    _tap_in_picker(monkeypatch, dialog.end_cue_button, "Chime")  # back to the defaults: neither is stored
-    _tap_in_picker(monkeypatch, dialog.feedback_button, "Default (use global)")
+    pick(dialog.end_cue_button, "Chime")  # back to the defaults: neither is stored
+    pick(dialog.feedback_button, "Default (use global)")
     dialog.done()
     assert s.timer.editor.segments()[1] == {"minutes": 5, "target": 60, "formula": "shamatha_score"}
     assert [c.text for c in second._cells.children[:2]] == ["Default", "Chime"]
@@ -345,7 +347,7 @@ def test_a_segment_s_custom_feedback_file_is_kept_as_its_path(monkeypatch):
     s.timer.editor.show([{"minutes": 5, "target": 60, "formula": "shamatha_score"}], "")
     monkeypatch.setattr(common, "open_audio_file_chooser", lambda on_select, **_k: on_select("/sounds/bowl.mp3"))
     dialog = s.timer.editor.rows[0].edit()
-    _tap_in_picker(monkeypatch, dialog.feedback_button, "Custom file...")
+    pick(dialog.feedback_button, "Custom file...")
     dialog.done()
     assert s.timer.editor.segments()[0]["feedback_sound"] == "/sounds/bowl.mp3"
     assert s.timer.editor.rows[0]._cells.children[0].text == "bowl.mp3"

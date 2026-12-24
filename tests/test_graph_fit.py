@@ -12,6 +12,7 @@ from app.ui.diary_screen import DiaryScreen
 from app.ui.graph_kinds import GraphKind
 from app.ui.hooks import wire
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
+from app.ui.theme import F
 from tests._graph import bare
 
 HOUR = 7200  # ticks at 2 a second
@@ -316,6 +317,21 @@ def test_the_plot_keeps_its_margins_as_an_auto_scaled_peak_crosses_a_digit():
     g.add_point({"a": 5.0})
     g._draw()
     assert g._plot_rect()[2] > wide[2]
+
+
+def test_a_smaller_text_takes_the_margins_back():
+    """A profile with Larger text, then one with Normal, on the same data."""
+    g = _graph()
+    Window.add_widget(g)  # a graph off the window takes a text size as it is shown
+    try:
+        before = g._pads
+        F.set_scale(1.5)
+        assert g._pads[0] > before[0]
+        F.set_scale(1.0)
+        assert g._pads == before
+    finally:
+        F.set_scale(1.0)
+        Window.remove_widget(g)
 
 
 def test_a_line_end_wider_than_the_axis_grows_the_margin_once():

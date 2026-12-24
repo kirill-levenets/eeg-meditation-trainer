@@ -365,6 +365,30 @@ def test_a_widget_off_the_window_takes_the_switch_as_its_tree_is_attached(on_win
     assert _rgb(label.color) == _rgb(THEMES["Dark Blue"]["TEXT"])
 
 
+@pytest.mark.parametrize("moves_its_box", [False, True])
+def test_a_widget_moved_to_another_tree_off_the_window_takes_the_switch_with_that_tree(on_window, moves_its_box):
+    """A row of buttons laid out again between the switch and its showing: the tree they left may never be shown."""
+    C.set_theme("Light Cream")
+    label, box, left, joined = ThemedLabel(text="off", color=C.TEXT, font_size=F.BODY), BoxLayout(), BoxLayout(), BoxLayout()
+    box.add_widget(label)
+    left.add_widget(box)
+    before = label.font_size
+    C.set_theme("Dark Blue")
+    try:
+        F.set_scale(1.5)
+        moved, holder = (box, left) if moves_its_box else (label, box)
+        holder.remove_widget(moved)
+        page = BoxLayout()
+        joined.add_widget(moved)
+        page.add_widget(joined)  # what is above it changes too, still off the window
+        assert (_rgb(label.color), label.font_size) == (_rgb(THEMES["Light Cream"]["TEXT"]), before)
+        on_window(page)
+        assert _rgb(label.color) == _rgb(THEMES["Dark Blue"]["TEXT"])
+        assert label.font_size == pytest.approx(before * 1.5)
+    finally:
+        F.set_scale(1.0)
+
+
 def test_a_switch_renders_no_text_off_the_window(on_window):
     C.set_theme("Light Cream")
     on, off = on_window(ThemedLabel(text="on", color=C.TEXT)), ThemedLabel(text="off", color=C.TEXT)
@@ -444,7 +468,7 @@ def test_a_profile_pick_with_another_theme_and_text_size_reaches_each_screen_as_
                 assert not _shown_stale(app, old, new), f"{screen} after the pick of {new}"
         app._profiles.on_switch(other)
         _app.open_detail(app, sid)  # its screen drawn in the first theme and size when built, never shown since
-        assert app._diary_screen.get_root_window() is not None and app._diary_screen._session_id == sid
+        assert app._diary_screen.get_root_window() is not None and app._diary_screen.session_id == sid
         assert not _shown_stale(app, first, second), "the session detail"
 
 

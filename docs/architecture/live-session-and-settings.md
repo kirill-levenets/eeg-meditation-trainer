@@ -10,7 +10,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a tap puts it away (it covers the graph's corner buttons), and the next warning or the next start decides again;
   `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill, and the profile's badge; as tall as the badge, the headset's name or the tallest state name at the state's width (`_fit_height`), so a state change mid-session never moves the page),
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or Raw EEG, the waveform, the band power and its legend, behind their switch, inline, no separate screen; the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
-  `stats` (`StatsStrip`), `controls` (`ControlBar`: Start with `duration`, the `DurationPicker` beside it, Pause, Stop, Mark; `show_running` / `show_paused` / `show_idle`, and a hook per tap),
+  `stats` (`StatsStrip`), `controls` (`ControlBar`, a hook per tap; `duration`, its `DurationPicker`),
   `end_card` (`EndCard`, the session-end card with quick notes) and `connect_overlay` (`ConnectOverlay`: the `LoadingOverlay` with Cancel, and Retry once the connection failed).
   The screen keeps what spans them: the training mark (`set_training_series`: legend and stats strip), the start time (header and graph) and `clear_readout`.
   The header's headset label (`HeadsetLabel`) draws a marker before the name, in the label's left padding, the name left-aligned after it: a grey ring not connected, an amber ring connecting, a green dot connected, a red dot recording.
@@ -19,12 +19,19 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A ring is a disc with a hole in the screen's colour, a dot the same hole in its own colour: Kivy keeps drawing an `Ellipse` resized to 0 in its last shape.
   `end_card.show(sid, stats, title=)` fills the card: Duration, the `session_score_rows` rows, Time Above Threshold and Longest Streak, 22 dp lines with no gap (`_set_rows`: `rows.StatRows`, the session detail's too, attaches as many pooled rows as the session has).
   `_arrange` lays it out by the card's width, re-run on every width change, so a phone turned with the card open re-flows it with the typed notes kept:
-  from 520 dp inside the card (a landscape phone, ~670) two columns, the stats left and the notes field over **Save notes** right (the field takes the stats' height less Save notes, a few lines);
-  else one column, the stats over the notes field, two lines of its text and its padding tall (`_notes_h`, `ThemedTextInput.lines_tall`, re-read when its line height changes), with Save notes beside it as tall;
+  from 520 dp inside the card (a landscape phone, ~670) two columns, the stats left and the notes field right, as tall as they are;
+  else one column, the stats over the notes field, two lines of its text and its padding tall (`_notes_h`, `ThemedTextInput.lines_tall`, re-read when its line height changes);
   Delete and OK under both.
   The title follows the arrangement by the same rule, `_in_two_columns`, applied to its own width, which spans the card's inside (`_fit_title`, so it can't depend on which of the two width changes Kivy dispatches first):
   `Session saved · <session_title>` on one line over two columns, the name on a line of its own under `Session saved` over one, either cut with an ellipsis to its line (`_cut_to_width`), never wrapped further.
-  Bottom-bar action buttons (Start/Pause/Stop/Mark) put the icon over the text (`StyledButton(vertical=True)`).
+  `ControlBar` holds only the buttons the session's state takes, attached or not, never greyed: `show_idle` Start and the duration, `show_running` Pause, Stop and Mark, `show_paused` Resume and Stop.
+  The running ones come with the session (`Connected`): while a Start scans or connects, the idle ones stay behind the connecting card, which takes every tap.
+  `SessionControls.start` ignores a Start while a session runs or connects; during the scan a second one takes the first one's place.
+  One is filled in each state, Start or Stop; Stop isn't red, since it saves the session and red is for what destroys.
+  The buttons take each other's places, so a tap that began before they changed, or within a double tap's time after (`DOUBLE_TAP_S`), presses none of the new ones:
+  the second tap of a double tap on Start would pause the session it started, or ask to stop it;
+  and the page's ScrollView hands a quick tap down only as the finger lifts, so one on Pause as the timer ends the session would press Start, through the end card.
+  A button that left the bar under a held finger reports nothing either (`_report`).
   Adaptive landscape layout: `_graph_height` gives the graph what the page leaves it under the stats and the controls when that is at least `dp(320)` (the desktop's default 800x600 window leaves at least 320 at every text size), else the viewport's height, the page scrolling (never under `dp(240)`).
   The bottom bar lives inside the body ScrollView.
 - **The Session screen shows one profile's session.**
@@ -36,6 +43,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   It runs when another profile is picked (`_activate_user`), when that profile is deleted, and when History deletes the shown session (`RunningSession.recorder.session_id`, kept after the stop).
   Re-picking the shown profile resets nothing (`Profiles.on_switch` allows that mid-session, and a reset there would wipe the running session's graph).
   An idle threshold change (#83) clears the display but keeps the owner, so a later switch still closes an open card.
+  A threshold put in force reaches the graph's line and the stats bar's Target together (`ShownSession.show_threshold`).
   The stats bar shows the `LiveScore` each tick hands it (`stats.update`), refreshed once more at the session's end and on resume (ticks are skipped while locked), and `stats.set_mode` redraws it when a profile's LIVE/AVG choice loads.
 - Stats bar (#113): three slots on the metric the session is scored on, the end card's numbers as they build up.
   LIVE: the scored value, the Target it is scored against (the threshold, or a program segment's target) and the current Streak; AVG: the Average, the time On target and the Best streak.
@@ -44,13 +52,16 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A program's segments are scored on different metrics, so its AVG average is the running segment's ("Segment avg"); the time above and the streaks are the whole session's, as on the end card.
   The bar reads `SessionManager.live_score()`, running totals, not `compute_statistics`, which walks every tick and runs only at a checkpoint or the save.
   LIVE / AVG is a `ChoiceToggle` (both positions shown, the chosen one filled); the choice persists per profile as the `stats_view_mode` setting.
+  **Target** is a control in LIVE (rule 17 of [ui-design](ui-design.md)), a dropdown sign after its value: a tap (`on_target` → `SessionControls.pick_target`) opens the threshold's quick picks and slider (`popups.value_popup`).
+  With no session it shows the next Start's target.
+  A program sets its own: while one runs the tap is refused as Settings' controls are, and with one loaded it says where its targets are ([metrics-scoring](metrics-scoring.md#scoring)).
   Values are `F.capped(F.H2)` so "59m 59s" keeps to its third; only the first title, a metric's name, wraps in its slot.
   The bar is as tall as LIVE over AVG at the touch floor (48 dp each), so its slots have room for that title's second line.
   `test_the_stats_bars_titles_and_values_keep_to_their_thirds` checks every other title and every value at the largest size, at 1 and at 2.75 px per dp.
 - **The on-target sign** (issue #13, #186): while the metric the session is scored on holds at/above the tick's target (`scoring.on_target`, as the time above and the streaks count it; debounced over 3 ticks each way, `shamatha_transition`) the header status label becomes a bold sign on a green `C.SHAMATHA` rounded pill:
   `SHAMATHA` when that metric is the shamatha score, else "On target" (`header.set_scored`, from each tick's `score_key`), since SHAMATHA would name a state the session didn't measure;
   otherwise it shows the classified state.
-  A pause puts it out (the run's debounce state too), so a resume lights it only after its 3 ticks;
+  A pause puts it out (the run's debounce state too) and the status reads "Paused", so a resume shows the last tick's state ("Running" before the first) and lights the sign only after its 3 ticks;
   a tick scored on another metric than the last (a program's next segment, `SessionRun.sign_key`) starts the crossing anew, and an unlock names the sign for the metric its locked ticks were scored on.
   The pill is a `Color`+`RoundedRectangle` in the header's `_state_label.canvas.before` sized to the text (`_position_shamatha_chip`, bound to the label's `texture_size`).
   `header.set_shamatha(active)` toggles its alpha and the text/`readable_fg(C.SHAMATHA)` colour; `update_state` records `_last_state` but skips restyling while the chip is active, so the tick stream can't overwrite it.
@@ -62,24 +73,27 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Settings screen
 
 - **Settings screen** (`settings_screen.py`): its title and the profile's badge (`profile_badge.title_row`, pinned above the folds), then `ThemedAccordion` sections:
-  User Profile, **Timer / Program**, Device, Data Backup, Threshold (max 180), Audio, Display, Custom Formula, Theme, Developer Tools (crash triggers), Help & Troubleshooting (`help_language()`: Android's locale, or on desktop `LANGUAGE`'s list and then `LC_ALL`/`LC_MESSAGES`/`LANG`; the first language with a help file, else English; Windows and macOS builds usually set none of these).
+  User Profile, **Timer / Program**, Device, Data Backup, Threshold (max 180), Audio, Display, Custom Formula, Theme, Developer Tools, Help & Troubleshooting.
+  Developer Tools (crash triggers) is there only in a debug build (`android_jni.debug_build`): an APK a developer can attach to, or a desktop run from the source.
+  Help is in the user's language (`help_language()`: Android's locale, or on desktop `LANGUAGE`'s list and then `LC_ALL`/`LC_MESSAGES`/`LANG`; the first language with a help file, else English; Windows and macOS builds usually set none of these).
   Every fold is its own class in `settings_sections/`, built into its accordion section, reporting the user's actions through its hooks and reached as an attribute of the screen:
   `.profile` `ProfileSection`, `.device` `DeviceSection`, `.backup` `BackupSection`, `.audio` `AudioSection`, `.display` `DisplaySection`, `.formulas` `FormulaSection`, `.theme` `ThemeSection`, and the Developer Tools and Help sections;
   the Threshold fold holds two, `.threshold` `ThresholdSlider` (the slider, its steps and presets, its lock while a program runs) and `.metric` `MetricPicker` (the sound's metric), because two owners use them: the threshold the session's controls and Start, the metric `AudioMetric`;
-  so does the Timer fold, `.timer` `TimerSection` (the mode, the simple timer and the program editor, `ProgramSettings`') and `.timer_sound` `TimerSound` (the end sound and its Test, `SoundSources`').
+  so does the Timer fold, `.timer` `TimerSection` (the mode and the program editor, `ProgramSettings`') and `.timer_sound` `TimerSound` (the end sound and its Test, `SoundSources`').
   The screen keeps only the fold order and its on-enter refresh; each part of the app is given the section it owns (`Profiles` the profile section, `BackupFlow` the backup one, `AudioMetric` the picker), as `Headset` is given the device one.
   Its scroll view sits in a `ScrollJump` ([ui-theme](ui-theme.md)): round arrow buttons over its bottom centre jump to its top or its end, with room at the accordion's end for them.
   The metric picker keeps no copy of the choice: it reads its radios and slot buttons, and the profile's setting is the one owner.
   Audio's feedback and reward pickers are one `SourcePicker` each (a `SourceSpec`: label, title, choices, default), and its alert toggles are a table by setting key with one hook (`on_alert_toggle(key, on)`).
   What more than one section builds with is in `settings_sections/common.py`.
-  User Profile uses the shared `UserPickerForm`; Data Backup has Backup/Restore buttons.
+  User Profile uses the shared `UserPickerForm`; Data Backup has Backup and a Restore that looks destructive (`danger_button`), under a note on what a backup leaves out.
+  Rotate Screen and Marker Hotkey, in Display, are built on a desktop only: a phone turns its screen itself, and a tap on its graph sets a marker.
   Graph series are picked on the graph (the series picker); `graph_series.FIRST_RUN_LIVE_SERIES` is only the first-run default set.
   Custom Formula has **three named slots** (Formula 1/2/3, named Custom 1–3 by default), one `FormulaSlot` each (`FormulaSection.slots`): name input, expression input, Apply, Save, and per-slot status.
   In Threshold, a `[1][2][3]` button group below the "Custom Formula" audio-metric radio selects which slot drives the audio (`MetricPicker.on_formula_index` → `AudioMetric.on_formula_index`).
-  **Timer / Program** has a **Simple | Program** toggle: Simple = single duration + Enable Timer switch;
+  **Timer / Program** has a **Simple | Program** toggle: Simple = a line that says a simple session's length is set beside Start, its one place;
   Program = the segment editor (`ProgramEditor`, `settings_sections/program_editor.py`: a table, one `SegmentRow` per segment: duration, formula, target, end cue (Chime/Warble) and feedback source, edited in its `SegmentDialog`);
   with it the loaded-program line and the saved-programs library (save/load/delete named programs).
-  The toggle swaps `_simple_box` or the editor's box into `_mode_box` via `clear_widgets()`/`add_widget()`: a zero-height disabled container still lets children overflow and swallow taps, so the inactive box must be fully detached.
+  The toggle swaps the line (`_simple`) or the editor's box into `_mode_box` via `clear_widgets()`/`add_widget()`: a zero-height disabled container still lets children overflow and swallow taps, so the inactive box must be fully detached.
 - **Locked-screen sessions** (Settings → Device, Android):
   whether battery optimisation applies to the app and the buttons that open the phone's settings, from `PowerExemption.refresh` ([app-platform](app-platform.md#background-running-android)).
   `DeviceSection.show_power_state` attaches the row, so off Android it never shows; a row with nothing to open has no button row.
@@ -88,7 +102,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
     The screen reads them from `Headset.state()` (`app/ui/headset.py`, the app's `_headset`) whenever it shows device status:
     a list populate, `update_device_status`, and `on_pre_enter`, since the link can drop between sessions with nothing on screen.
     Every row is built with the glyph so its slot exists (`StyledButton` makes an icon label only at construction) and `set_icon("")` blanks it.
-  - **Names:** the pencil opens the inline editor History's rename uses (`rows.RenameRow`, stopping at `MAX_DEVICE_ALIAS` while typing) under the row;
+  - **Names:** the pencil opens the inline editor a session's rename uses (`rows.RenameRow`, stopping at `MAX_DEVICE_ALIAS` while typing) under the row;
     a list that lands while it is open (scans run off the main thread) keeps it, with its text, under that headset's new row;
     Save or Enter calls `Headset.on_rename(address, bluetooth_name, text)`, which stores the alias and relabels the row (`relabel_bt_device`);
     for the headset in use it also relabels the status line and the Session screen's label (`Headset.show_selected`, which a pick in the list goes through too).

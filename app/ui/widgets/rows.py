@@ -1,4 +1,5 @@
-"""Rows: quick-pick presets for a value, the inline name editor under a list's row, and a session's stats rows."""
+"""Rows: quick-pick presets for a value, a slider with its −/+ steps, the inline name editor under a list's row, and a
+session's stats rows."""
 
 from collections.abc import Callable, Sequence
 
@@ -7,7 +8,7 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
 
-from app.ui.theme import C, CenteredTextInput, F, Icons, S, ThemedLabel
+from app.ui.theme import C, CenteredTextInput, F, Icons, S, ThemedLabel, TouchSlider
 from app.ui.widgets.styled_button import StyledButton
 
 
@@ -123,6 +124,35 @@ class PresetRow(BoxLayout):
                 btn.bg_color = self._default_bg
                 btn.text_color = self._default_text
                 btn.bold = False
+
+
+class SliderRow(BoxLayout):
+    """A whole number on `slider`, between − and + that move it by `step` within its range. `shown` puts what it reads as
+    before the +, for a row nothing else names the value of."""
+
+    def __init__(self, low: int, high: int, value: int, step: int, *, shown: bool = False, **kwargs) -> None:
+        super().__init__(size_hint_y=None, height=S.TOUCH, spacing=S.GAP, **kwargs)
+        self.slider = TouchSlider(min=low, max=high, value=value, step=1, size_hint_x=1)
+        self.add_widget(self._step_button("−", -step))
+        self.add_widget(self.slider)
+        if shown:
+            label = ThemedLabel(text=str(value), font_size=F.H2, bold=True, color=C.TEXT, size_hint_x=None, width=dp(48))
+            self.slider.bind(value=lambda _slider, now: setattr(label, "text", str(int(now))))
+            self.add_widget(label)
+        self.add_widget(self._step_button("+", step))
+
+    @property
+    def value(self) -> int:
+        return int(self.slider.value)
+
+    def _step_button(self, text: str, delta: int) -> StyledButton:
+        button = StyledButton(text=text, font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
+        button.bind(on_release=lambda *_a: self._move(delta))
+        return button
+
+    def _move(self, delta: int) -> None:
+        slider = self.slider
+        slider.value = max(slider.min, min(slider.max, self.value + delta))
 
 
 # A session detail's stats grid and its what-if results: the gap between a title and its value, and between rows, so

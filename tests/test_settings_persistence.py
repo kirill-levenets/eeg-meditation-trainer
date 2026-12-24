@@ -132,7 +132,7 @@ def test_re_picking_the_profile_keeps_a_timed_session_timed_after_the_timer_was_
     app = fresh_app
     reload_with(app, timer_enabled="True", timer_minutes="5")
     FedSession(app, monkeypatch)
-    app._settings_screen.timer.timer_enabled = False
+    app._ctx.change_setting("timer_enabled", False)
     app._profiles.on_switch(app._current_user_id)
     assert (app._session.timer.enabled, app._session.timer.remaining_seconds) == (True, 300.0)
 

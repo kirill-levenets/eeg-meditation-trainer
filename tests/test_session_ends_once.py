@@ -9,7 +9,15 @@ import app.session.running_session as rs
 from app.config import APP
 from app.session.manager import SessionState
 from app.session.session_run import Phase, SessionRun
-from tests._app import FedSession, HeadsetSession, calls_of, frames, popup_titles
+from tests._app import (
+    IDLE,
+    FedSession,
+    HeadsetSession,
+    calls_of,
+    frames,
+    popup_titles,
+    session_buttons,
+)
 
 
 @pytest.fixture
@@ -208,7 +216,7 @@ def test_a_failed_final_save_still_ends_the_run_on_screen_and_says_so(fresh_app,
     app._controls.stop_and_save()
     frames()
     assert reported == ["session_save_failed"] and app._session.run is None and releases
-    assert app._live_screen.end_card.session_id is None and not app._live_screen.controls.start.disabled
+    assert app._live_screen.end_card.session_id is None and session_buttons(app) == IDLE
 
 
 def test_an_ending_under_the_stop_dialog_closes_it(fresh_app, monkeypatch):

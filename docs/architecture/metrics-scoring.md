@@ -35,8 +35,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   (a scoring-lock refusal puts the inputs back to the formula the session is scored on, as it does for Apply).
   A profile's load leaves a slot empty when its stored formula doesn't compile (`FormulaSlots.load`), where a failed set would have kept the last profile's formula.
   Saved formulas and programs keep unique names through `settings_sections.common.SavedNames.save_unique`: a new name is added, an existing one is overwritten after a confirmation.
-  Export writes the library to a private file and delivers it with `copy_to_documents` ([storage](storage.md#exports-to-shared-storage)): `Documents/EEGMeditation/` through MediaStore on Android, `~/Documents/EEGMeditation/` on desktop.
-  A popup says where (`info`, the app's `_info_popup`), as the backup's does: slot 1's status line is far from the button and clipped at the larger text sizes.
+  Export writes the library to a private file and delivers it with `copy_to_documents` ([storage](storage.md#exports-to-shared-storage)): `EEGMeditation/` in the user's Documents, on Android through MediaStore.
+  A toast says where, as the backup's does: slot 1's status line is far from the button and clipped at the larger text sizes.
   Each tick the session's `formulas.evaluate_into` writes every valid line into `metrics` through `custom_formula.evaluate_series`, the same function a running program's formulas use.
   Slot names reach the graph via `graph.set_series_name(key, name)`.
   Active names and expressions persist as `active_formulas` (JSON list of `{name, formula}`, per user), the audio-driving slot index as `audio_formula_index` (flat KV string, per user).
@@ -97,6 +97,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `SessionControls._start` calls it directly, with a program's first target (a runner still finishing the last session must not block it).
   The slider's settle and the registry's profile load go through `SessionControls.apply_threshold(value)`, which puts the value in force for a running simple session and does nothing while a program runs (`program_run.active`);
   a running program's segments own its targets, and re-picking the active profile mid-program reloads its settings, which must not put the slider's value over a segment's target.
+  The Session screen's Target sets the same threshold (`SessionControls.pick_target`): it moves the Settings slider (`SessionSettings.set_threshold`), which saves it, and puts it in force at once.
+  Both read one range, step and set of quick picks (`METRICS.THRESHOLD_*`).
   With no session running or connecting, the threshold in force is the one the next Start scores against (`SessionControls.show_next_threshold`; its rule is `SessionSettings.next_threshold`, which the Start's config reads too):
   the program's first segment target in Program mode with a program, else the Settings value, so an idle slider change moves it only in Simple mode.
   It is derived again wherever the program's idle series is (`ProgramSettings.refresh_live_series`: a mode switch, a program loaded or edited, every session's end, a profile load, entering the Session screen) and on an idle slider change;
@@ -109,6 +111,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A guard bound to the slider row's and the preset row's `on_touch_down` (bound handlers run before the widget's own and stop it by returning True) hands every touch on the slider, ±5 and the presets to `SessionControls.refuse_program_threshold` while locked;
   it takes the touch only when that refused, mouse-wheel events included (Kivy's Slider steps its value on them).
   The refusal is `SessionControls.refused("changing the threshold", why=...)`, shown on every touch (a once-only message is missed after several ± clicks).
+  The Session screen's Target asks the same refusal.
   It refuses only while the session pipeline is live, so between a program's end on the runner and its queued teardown the controls work rather than go dead.
   Nothing moves, so nothing is reverted or saved: a slider moved and put back on its settle would jump under a resting finger, and its value could be flushed in between.
   The slider's handler (`SessionControls.on_threshold_slider`) applies the threshold through `ctx.after_settle("apply_threshold", …)` (`UserSettings.after_settle`), the per-name Clock trigger its own write waits on too (restarted on every change, 0.5 s `UserSettings.SETTLE_S`), at the value the slider last reported;

@@ -18,6 +18,7 @@ from app.ui.settings_sections.formulas import FormulaSection
 from app.ui.settings_sections.timer import TimerSound
 from app.ui.theme import S
 from app.ui.widgets.accordion import ThemedAccordion
+from tests._app import pick
 from tests._graph import bare
 from tests._settings_section import settings_section
 
@@ -356,14 +357,6 @@ class TestSettingsTimerSoundRow(unittest.TestCase):
         self.captured = []
         wire(self.sound, on_change=self.captured.append)
 
-    def _tap(self, label):
-        """Open the button's picker and tap `label` in it."""
-        offered = []
-        with mock.patch.object(common, "make_scroll_popup", lambda title, rows, **_k: offered.extend(rows) or mock.Mock()):
-            self.sound.button.dispatch("on_release")
-        next(b for b in offered if b.text == label).dispatch("on_release")
-        return offered
-
     def test_a_loaded_path_shows_on_the_button_without_a_change(self):
         self.sound.show("/tmp/bell.wav")
         self.assertEqual(self.sound.path, "/tmp/bell.wav")
@@ -372,20 +365,20 @@ class TestSettingsTimerSoundRow(unittest.TestCase):
 
     def test_default_bell_clears_the_custom_file(self):
         self.sound.show("/tmp/bell.wav")
-        self._tap("Default bell")
+        pick(self.sound.button, "Default bell")
         self.assertEqual(self.sound.path, "")
         self.assertEqual(self.sound.button.text, "Default bell")
         self.assertEqual(self.captured, [""])
 
     def test_custom_file_takes_the_picked_file(self):
         with mock.patch.object(common, "open_audio_file_chooser", lambda on_select, **_k: on_select("/tmp/gong.mp3")):
-            self._tap("Custom file...")
+            pick(self.sound.button, "Custom file...")
         self.assertEqual(self.sound.path, "/tmp/gong.mp3")
         self.assertEqual(self.sound.button.text, "Custom: gong.mp3")
         self.assertEqual(self.captured, ["/tmp/gong.mp3"])
 
     def test_the_button_offers_default_bell_and_a_custom_file(self):
-        self.assertEqual([b.text for b in self._tap("Default bell")], ["Default bell", "Custom file..."])
+        self.assertEqual(pick(self.sound.button, "Default bell"), ["Default bell", "Custom file..."])
 
     def test_test_button_invokes_callback(self):
         called = []
@@ -679,9 +672,9 @@ class TestStyledButtonThemeText(unittest.TestCase):
 
 
 class TestStyledButtonIcon(unittest.TestCase):
-    """An icon shows beside the text, above it on a vertical button, or alone on a button with no text."""
+    """An icon shows beside the text, or alone on a button with no text."""
 
-    def test_the_icon_is_beside_above_or_instead_of_the_text(self):
+    def test_the_icon_is_beside_or_instead_of_the_text(self):
         from kivy.metrics import dp
 
         from app.ui.theme import ICONS_AVAILABLE, Icons
@@ -689,14 +682,55 @@ class TestStyledButtonIcon(unittest.TestCase):
         if not ICONS_AVAILABLE:
             self.skipTest("no icon font")
         beside = StyledButton(text="Save", icon=Icons.CHECK)
-        above = StyledButton(text="Stop", icon=Icons.STOP, vertical=True)
         alone = StyledButton(text="", icon=Icons.PENCIL)
         self.assertEqual(beside.children[::-1], [beside._icon_label, beside._label])
         self.assertEqual((beside._icon_label.size_hint_x, beside._icon_label.width), (None, dp(26)))
-        self.assertEqual(above.children[::-1], [above._icon_label, above._label])
-        self.assertEqual((above._icon_label.size_hint_y, above._label.size_hint_y), (0.6, 0.4))
         self.assertEqual(alone.children, [alone._icon_label])
-        self.assertEqual([b._icon_label.text for b in (beside, above, alone)], [Icons.CHECK, Icons.STOP, Icons.PENCIL])
+        self.assertEqual([b._icon_label.text for b in (beside, alone)], [Icons.CHECK, Icons.PENCIL])
+
+    def test_the_icon_and_the_text_stay_together_in_the_middle_of_a_wide_button(self):
+        from kivy.metrics import dp
+
+        from app.ui.theme import ICONS_AVAILABLE, Icons, text_width
+        from app.ui.widgets.styled_button import StyledButton
+        if not ICONS_AVAILABLE:
+            self.skipTest("no icon font")
+        button = StyledButton(text="Start", icon=Icons.PLAY, size_hint=(None, None), width=dp(400))
+        for text in ("Start", "Resume"):  # a new text is centred again
+            button.text = text
+            button.do_layout()
+            word = text_width(text, button.font_size, True)
+            word_left = button._label.center_x - word / 2
+            self.assertLess(word_left - button._icon_label.right, dp(8))
+            self.assertAlmostEqual(button._icon_label.x - button.x, button.right - (word_left + word), delta=dp(4))
+
+    def test_a_text_that_cannot_be_measured_or_is_not_there_widens_no_side(self):
+        """A markup's tags are not its letters, and an icon alone has no text to stand beside."""
+        from kivy.metrics import dp
+
+        from app.ui.theme import ICONS_AVAILABLE, Icons, S
+        from app.ui.widgets.styled_button import StyledButton
+        if not ICONS_AVAILABLE:
+            self.skipTest("no icon font")
+        marked = StyledButton(text="Save", icon=Icons.CHECK, size_hint=(None, None), width=dp(400))
+        marked._label.markup = True
+        marked.text = "[b]Save[/b]"
+        alone = StyledButton(icon=Icons.PENCIL, size_hint=(None, None), width=dp(400))
+        self.assertEqual([marked.padding[0], alone.padding[0]], [S.BTN_PAD, S.BTN_PAD])
+
+    def test_a_rows_icon_stays_at_its_left_side(self):
+        """A fold's heading across the screen, whose arrows make one column down the page, and a left-aligned row."""
+        from kivy.metrics import dp
+
+        from app.ui.theme import ICONS_AVAILABLE, Icons, S
+        from app.ui.widgets.styled_button import StyledButton
+        if not ICONS_AVAILABLE:
+            self.skipTest("no icon font")
+        for kind in ({"fills_box": True}, {"halign": "left"}):
+            for text in ("Audio", "Help & Troubleshooting"):
+                row = StyledButton(text=text, icon=Icons.CHEVRON_RIGHT, size_hint=(None, None), width=dp(400), **kind)
+                row.do_layout()
+                self.assertEqual(row._icon_label.x - row.x, S.BTN_PAD, (kind, text))
 
 
 class TestStyledButtonPressRing(unittest.TestCase):

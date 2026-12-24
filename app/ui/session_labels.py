@@ -1,7 +1,7 @@
-"""How a stored session is named and summarized on screen: History's rows and the session detail share it (#49)."""
+"""How a stored session, or a set, is named and summarized on screen: on its History row, on its own page, in a confirm."""
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 
 from app.metrics.series_names import SERIES_NAMES
 from app.session.manager import start_stamp
@@ -9,6 +9,9 @@ from app.session.scoring import recorded_score
 from app.session.session_set import MIXED, SessionSet
 from app.session.what_if import ScoredTicks, Segment
 from app.ui.formatting import format_count, format_duration
+from app.ui.period_totals import day_text
+
+_SHAMATHA = "shamatha_score"  # what most sessions train: a History row names any other
 
 
 def _started(session: dict) -> datetime | None:
@@ -29,6 +32,12 @@ def session_label(session: dict) -> str:
             if name.startswith(prefix):
                 return name[len(prefix):]
     return name
+
+
+def given_name(session: dict) -> str:
+    """The name the user gave the session, or '' while it has its default: the start and the headset's name."""
+    name = session_label(session)
+    return name if name == session.get("session_name") else ""
 
 
 def session_title(session: dict) -> str:
@@ -53,6 +62,17 @@ def _titled(date_time: str, label: str) -> str:
     return f"{when} - {label}" if label else when
 
 
+def row_title(date_time: str, today: date) -> str:
+    """'Wed 23 Dec · 07:05', the day as the totals name it: what tells one History row from another."""
+    started = _started({"date_time": date_time})
+    return f"{day_text(started.date(), today)} · {started:%H:%M}" if started is not None else date_time
+
+
+def mood_text(mood: int | None) -> str:
+    """A session's mood, 1 to 5; 0, or none stored, is no rating."""
+    return str(mood) if mood else "Not rated"
+
+
 def average_text(value) -> str:
     """An average as History's row, the session detail and the end card all show it."""
     return f"{value or 0:.0f}"
@@ -75,20 +95,53 @@ def session_stats_line(session: dict) -> str:
     return " · ".join(parts)
 
 
-def set_stats_line(session_set: SessionSet) -> str:
-    """As a session's: the metric its sessions were scored on (Mixed when they differ) and their average, the total
-    length, the longest streak within one session; led by how many sessions it holds when its name doesn't say it."""
-    score = session_set.score()
-    if score is None:
-        parts = [f"Shamatha {average_text(session_set.weighted('avg_shamatha'))}"]
+def _row_score(entry: dict | SessionSet) -> tuple[str, str, float | None]:
+    """recorded_score for a row of either kind; average Shamatha for one that saved no metric (before #51)."""
+    score = _recorded(entry)
+    if score is not None:
+        return score
+    average = entry.weighted("avg_shamatha") if isinstance(entry, SessionSet) else entry.get("avg_shamatha")
+    return _SHAMATHA, "Shamatha", average or 0
+
+
+def _recorded(entry: dict | SessionSet) -> tuple[str, str, float | None] | None:
+    return entry.score() if isinstance(entry, SessionSet) else recorded_score(entry)
+
+
+def row_metric(entry: dict | SessionSet) -> str:
+    """The key of the metric a row's curve and number are of; "program" or MIXED for several."""
+    return _row_score(entry)[0]
+
+
+def row_number(entry: dict | SessionSet) -> str:
+    """The average score, or the share of the time on target ('35%') where there is no one average: a program's
+    segments, or a set's sessions, on different metrics. '' for a session with no scored tick."""
+    key, _name, average = _row_score(entry)
+    if average is not None:
+        return average_text(average)
+    seconds, on_target = _row_total(entry, "duration"), _row_total(entry, "time_above_threshold")
+    if key not in ("program", MIXED) or seconds <= 0:
+        return ""
+    return f"{min(100, 100 * on_target / seconds):.0f}%"
+
+
+def _row_total(entry: dict | SessionSet, key: str) -> float:
+    return entry.total(key) if isinstance(entry, SessionSet) else float(entry.get(key) or 0)
+
+
+def row_facts(entry: dict | SessionSet) -> str:
+    """What a row's curve and number don't say: a set's count, what was trained unless it is Shamatha, the length and
+    the longest streak (within one session; none when only from before #51, whose streak was Meditation's)."""
+    key, name, _average = _row_score(entry)
+    if isinstance(entry, SessionSet):
+        parts, streak = [format_count(len(entry.members), "session")], entry.longest_streak
     else:
-        _key, name, avg = score
-        parts = [name if avg is None else f"{name} {average_text(avg)}"]
-    parts.append(format_duration(int(session_set.total("duration"))))
-    if session_set.longest_streak:
-        parts.append(f"Streak {format_duration(int(session_set.longest_streak))}")
-    if session_set.name:
-        parts.insert(0, format_count(len(session_set.members), "session"))
+        parts, streak = [], entry.get("longest_streak")
+    if key != _SHAMATHA:
+        parts.append(name)
+    parts.append(format_duration(int(_row_total(entry, "duration"))))
+    if streak and _recorded(entry) is not None:
+        parts.append(f"Streak {format_duration(int(streak))}")
     return " · ".join(parts)
 
 

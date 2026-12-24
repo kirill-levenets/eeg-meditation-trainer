@@ -1,6 +1,5 @@
 """The Session screen's end card: the saved session's name and stats, a notes field, Delete and OK."""
 from kivy.metrics import dp
-from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
@@ -20,7 +19,7 @@ from app.ui.theme import (
 )
 from app.ui.widgets.popups import ModalPanel, ModalScrim
 from app.ui.widgets.rows import StatRows
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import StyledButton, danger_button
 
 
 class EndCard(ModalScrim):
@@ -53,29 +52,22 @@ class EndCard(ModalScrim):
         self.add_widget(self._scroll)
 
     def _build_body(self) -> BoxLayout:
-        """The stats card, then the notes field and Save notes: arranged by _arrange in one column or two."""
+        """The stats card, then the notes field: arranged by _arrange in one column or two."""
         # One (label, value) row per stat, set by show; lines are 22 dp with no gap between them.
         self._stats_card = Card(orientation="vertical", size_hint_y=None, bg_color=C.BG_CARD, spacing=0)
         self._stats = StatRows(self._stats_card, self._make_row, dp(22))
         self._body = BoxLayout(size_hint_y=None, spacing=S.GAP)
-        self._notes_box = BoxLayout(size_hint_y=None, spacing=S.GAP)
         self._notes = ThemedTextInput(hint_text="Quick notes: how was the session?", multiline=True, font_size=F.BODY,
-                                      foreground_color=C.TEXT, background_color=C.BG_INPUT, cursor_color=C.PRIMARY)
-        self.save_notes_btn = StyledButton(text="Save notes", bg_color=C.PRIMARY, bg_pressed=C.PRIMARY_DIM,
-                                           size_hint_x=None, width=dp(110))
-        self._save_holder = AnchorLayout(anchor_x="right", size_hint_y=None, height=S.TOUCH)
-        self._save_holder.add_widget(self.save_notes_btn)
-        self._notes_box.add_widget(self._notes)
-        self._notes_box.add_widget(self._save_holder)
+                                      foreground_color=C.TEXT, background_color=C.BG_INPUT, cursor_color=C.PRIMARY,
+                                      size_hint_y=None)
         self._body.add_widget(self._stats_card)
-        self._body.add_widget(self._notes_box)
+        self._body.add_widget(self._notes)
         return self._body
 
     def _build_buttons(self) -> BoxLayout:
         """Delete, low-emphasis and kept apart from OK: it is the one destructive action here."""
         buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        self.delete_btn = StyledButton(text="Delete session", icon=Icons.DELETE, bg_color=C.BG_CARD,
-                                       text_color=C.DANGER, hugs=True)
+        self.delete_btn = danger_button("Delete session", icon=Icons.DELETE, hugs=True)
         self.ok_btn = StyledButton(text="OK", icon=Icons.CHECK, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, hugs=True)
         buttons.add_widget(self.delete_btn)
         buttons.add_widget(Widget())
@@ -138,21 +130,15 @@ class EndCard(ModalScrim):
         return inner_width >= dp(520)
 
     def _arrange(self, *_a) -> None:
-        """Two columns on a wide card (a landscape phone): the stats left, the notes field over Save notes right, which
-        gives the notes a few lines and keeps OK well inside the screen. Else one column: the stats, then the notes
-        field as tall as Save notes beside it. Delete and OK stay under both."""
-        panel, card, body, box, holder = (self._panel, self._stats_card, self._body, self._notes_box,
-                                          self._save_holder)
-        two = self._in_two_columns(panel.width - panel.padding[0] - panel.padding[2])
-        if two:
+        """Two columns on a wide card (a landscape phone): the stats left, the notes field right, which gives the notes a
+        few lines and keeps OK well inside the screen. Else one column. Delete and OK stay under both."""
+        panel, card, body = self._panel, self._stats_card, self._body
+        if self._in_two_columns(panel.width - panel.padding[0] - panel.padding[2]):
             body.orientation, body.height = "horizontal", card.height
-            box.orientation, box.height = "vertical", card.height
-            holder.size_hint_x, holder.height = 1, S.TOUCH
+            self._notes.height = card.height
         else:
             body.orientation, body.height = "vertical", card.height + S.GAP + self._notes_h()
-            box.orientation, box.height = "horizontal", self._notes_h()
-            holder.size_hint_x, holder.width, holder.height = None, self.save_notes_btn.width, self._notes_h()
-        self.save_notes_btn.height = holder.height
+            self._notes.height = self._notes_h()
 
     def _notes_h(self) -> float:
         return max(self._notes.lines_tall(2), S.TOUCH)  # two lines of its text at any text size, a field's floor
@@ -165,6 +151,10 @@ class EndCard(ModalScrim):
     @property
     def notes(self) -> str:
         return self._notes.text.strip()
+
+    @notes.setter
+    def notes(self, text: str) -> None:
+        self._notes.text = text
 
     @property
     def session_id(self) -> int | None:

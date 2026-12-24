@@ -17,7 +17,6 @@ Config.set("graphics", "left", "0")
 Config.set("graphics", "top", "0")
 Config.set("graphics", "maxfps", "30")  # the capture's rate: more frames are drawn for nobody
 
-import demo_link
 from kivy.animation import Animation
 from kivy.clock import Clock
 from kivy.core.text import Label as CoreLabel
@@ -244,8 +243,13 @@ class Director:
 
     @staticmethod
     def is_history_row(w) -> bool:
-        """A History row of the demo database, which names each session after the simulated headset."""
-        return str(getattr(w, "text", "")).endswith(f"- {demo_link.HEADSET['name']}")
+        """A session's row in History's list, keyed by the session's id."""
+        return type(w).__name__ == "_SessionRow" and isinstance(w.key, int)
+
+    @staticmethod
+    def is_set_row(w) -> bool:
+        """A set's row in History's list, keyed by a pair: a set's id could be a session's."""
+        return type(w).__name__ == "_SessionRow" and isinstance(w.key, tuple)
 
     def is_history_period(self, w) -> bool:
         """History's period button: the dates above its chart."""

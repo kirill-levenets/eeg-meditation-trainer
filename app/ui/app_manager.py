@@ -55,6 +55,7 @@ from app.ui.navigation import Navigation, ScreenHooks
 from app.ui.power_exemption import PowerExemption
 from app.ui.profiles import ProfileGate, Profiles
 from app.ui.program_settings import ProgramSettings
+from app.ui.row_curves import RowCurves
 from app.ui.session_controls import SessionControls
 from app.ui.session_detail_flow import SessionDetailFlow
 from app.ui.session_settings import SessionSettings
@@ -80,11 +81,6 @@ from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.loading_overlay import LoadingOverlay
 from app.ui.widgets.popups import confirm_popup, make_message_popup
 from app.ui.widgets.styled_button import StyledButton
-
-
-def _soft_keyboard_follows(window, rotation: int) -> None:
-    """Rotated: '', since Kivy places the focused field on the unrotated screen and Android would slide the wrong way."""
-    window.softinput_mode = "below_target" if rotation == 0 else ""
 
 
 class EEGMeditationApp(App):
@@ -113,8 +109,7 @@ class EEGMeditationApp(App):
         self._theme_seed = theme_seed(self._db)
         C.set_theme(startup_theme(self._db))
         F.set_scale(startup_text_size(self._db))
-        Window.bind(rotation=_soft_keyboard_follows)
-        _soft_keyboard_follows(Window, Window.rotation)
+        Window.softinput_mode = "below_target"  # Android slides the window to keep the focused field in sight
         android_jni.fit_system_bars()
 
         # Apply --serial override if provided
@@ -183,7 +178,9 @@ class EEGMeditationApp(App):
         self._graph_series = GraphSeries(self._ctx, self._live_screen.graphs.metrics, self._formulas, self._formula_settings,
                                          graphs=self._graphs.all)
         self._history = HistoryFlow(self._ctx, self._history_screen, self._formulas, self._loading_overlay,
-                                    on_sessions_deleted=lambda ids: self._shown.on_sessions_deleted(ids))
+                                    on_sessions_deleted=lambda ids: self._shown.on_sessions_deleted(ids),
+                                    on_notes_saved=lambda sid, notes: self._shown.on_notes_saved(sid, notes))
+        self._row_curves = RowCurves(self._ctx, self._history_screen.session_list)
         self._shown = ShownSession(self._ctx, self._live_screen, self._audio, self._history, self._session)
         self._controls = SessionControls(self._ctx, self._session, self._shown, self._session_settings, self._headset,
                                          self._sounds)
@@ -193,7 +190,7 @@ class EEGMeditationApp(App):
         self._sets = SetsFlow(self._ctx, self._history_screen, self._detail)
         self._gate = ProfileGate(
             self._ctx, self._bottom_nav, refresh_profiles=lambda: self._profiles.refresh(),
-            scan_for_new_profile=self._headset.scan_for_new_profile, offer_power_exemption=self._power.offer_once)
+            scan_for_new_profile=self._headset.scan_for_new_profile)
         self._profiles = Profiles(self._ctx, self._settings_screen.profile, self._gate, deactivate=self._deactivate_user,
                                   on_deleted=self._on_profile_deleted)
         self._backup_flow = BackupFlow(self._ctx, self._settings_screen.backup, user_name=self._profiles.current_name,
@@ -233,25 +230,25 @@ class EEGMeditationApp(App):
 
     def _wire_session_screen(self) -> None:
         """The Session screen's controls, its end card, its graphs' glyphs and the series its graph starts with."""
-        wire(self._live_screen.controls, on_start=lambda: self._controls.start(),
+        wire(self._live_screen.controls, on_start=lambda: self._power.offer_once(then=self._controls.start),
              on_pause=lambda: self._controls.toggle_pause(), on_stop=lambda: self._controls.stop(),
              on_mark=lambda: self._controls.mark())
         wire(
             self._live_screen.controls.duration,
-            on_preset=self._program_settings.on_duration_preset,
+            on_duration=self._program_settings.on_duration,
             on_program_pick=self._program_settings.on_load,
         )
         self._live_screen.connect_overlay.cancel_btn.bind(on_release=lambda _b: self._controls.cancel())
         self._live_screen.connect_overlay.retry_btn.bind(on_release=lambda _b: self._controls.retry())
         self._live_screen.end_card.ok_btn.bind(on_release=self._shown.on_ok)
-        self._live_screen.end_card.save_notes_btn.bind(on_release=self._shown.on_save_notes)
         self._live_screen.end_card.delete_btn.bind(on_release=self._shown.on_delete)
 
         # Tap on graph to set marker (Android — no keyboard available)
         if android_jni.on_android():
             wire(self._live_screen.graphs.metrics, on_tap=lambda *_a: self._controls.mark())
         wire(self._live_screen.graphs, on_lines_shown=self._session.set_shown)
-        wire(self._live_screen.stats, on_mode=lambda _mode: self._user_settings.changed("stats_view_mode"))
+        wire(self._live_screen.stats, on_mode=lambda _mode: self._user_settings.changed("stats_view_mode"),
+             on_target=self._controls.pick_target)
 
         # Shared fullscreen-expand + series-picker glyphs on every graph
         self._graphs.wire_glyphs(self._fullscreen.present, self._graph_series.present_picker)
@@ -283,7 +280,7 @@ class EEGMeditationApp(App):
              on_reward_source_change=self._sounds.on_reward_source_change)
         wire(ss.device, on_device_mode_toggle=self._headset.on_mode_toggle, on_scan_devices=self._headset.on_scan,
              on_device_select=self._headset.on_select, device_state=self._headset.state,
-             on_device_rename=self._headset.on_rename, on_copy_diagnostics=self._headset.on_copy_diagnostics,
+             on_device_rename=self._headset.on_rename, on_show_diagnostics=self._headset.on_show_diagnostics,
              on_battery_settings=self._power.on_battery_settings, on_maker_settings=self._power.on_maker_settings)
         wire(ss.display, on_text_size=lambda _size: self._user_settings.changed("text_size"),
              on_line_colours=lambda _name: self._user_settings.changed("line_colours"),
@@ -305,6 +302,9 @@ class EEGMeditationApp(App):
             self._diary_screen,
             on_save_notes=self._history.save_notes,
             on_export_csv=self._history.on_export_csv,
+            on_rename_session=self._history.on_rename_session,
+            on_rename_set=self._sets.rename,
+            on_delete=self._detail.confirm_delete,
             on_ungroup=self._sets.confirm_ungroup,
             on_back=self._detail.on_diary_back,
         )
@@ -325,8 +325,8 @@ class EEGMeditationApp(App):
         )
         wire(self._diary_screen.labels, on_edit=lambda: self._labels.label_session(self._diary_screen.session_id))
         wire(self._history_screen.session_list, on_open=self._detail.on_session_select,
-             on_rename=self._history.on_rename_session, on_open_set=self._detail.on_set_select,
-             on_rename_set=self._sets.rename)
+             on_open_set=self._detail.on_set_select, on_start=lambda: self._nav.switch("live_session"),
+             on_curve=self._row_curves.read)
         wire(self._history_screen.chart_area, on_view_mode_change=self._history.on_view_mode_change)
         wire(self._diary_screen.what_if, on_collapse=lambda _collapsed: self._user_settings.changed("what_if_collapsed"))
 
@@ -440,7 +440,7 @@ class EEGMeditationApp(App):
             return
         ok = StyledButton(text="OK", bg_color=C.ACCENT)
         popup = make_message_popup("Restore complete", "Database restored.\n\nThe app will now exit — please relaunch.",
-                                   [ok], width_hint=0.8, auto_dismiss=False)
+                                   [ok], auto_dismiss=False)
         self._relaunch_popup = popup
 
         def _quit(*_a):
@@ -492,16 +492,18 @@ class EEGMeditationApp(App):
                 kept("levels_collapsed", BOOL, lambda: ds.levels.collapsed, ds.levels.set_collapsed)]
 
     def _display_settings(self) -> list[Setting]:
+        """The Display section's, a desktop's rotation and marker hotkey only there: a phone turns its screen itself, and
+        one stored in a restored desktop database must not turn it."""
         display, ls = self._settings_screen.display, self._live_screen
 
         def apply_rotation(v):
-            display._current_rotation = v
-            display._rotate_btn.text = f"Rotate Screen ({v}°)"
+            display.show_rotation(v)
             Window.rotation = v
 
-        return [held("rotation", INT, display._current_rotation, apply_rotation),
-                kept("marker_hotkey", STR, lambda: display.marker_hotkey,
-                     lambda v: setattr(self._settings_screen, "marker_hotkey", v)),
+        desktop = [] if android_jni.on_android() else [
+            held("rotation", INT, 0, apply_rotation),
+            kept("marker_hotkey", STR, lambda: display.marker_hotkey, lambda v: setattr(display, "marker_hotkey", v))]
+        return [*desktop,
                 kept("stats_view_mode", STR, lambda: ls.stats.mode, ls.stats.set_mode),
                 # Its default is the seed, not the startup profile's theme the UI was built in.
                 theme_setting(self._theme_seed), text_size_setting(), line_colours_setting()]
@@ -559,8 +561,6 @@ class EEGMeditationApp(App):
             logger.exception("flush_pre_app_errors failed")
         render_stats.start()
         self._power.refresh()
-        if not self._gate.active():  # a first run offers it once the profile is picked (ProfileGate._finish_first_run)
-            Clock.schedule_once(lambda _dt: self._power.offer_once(), 1.0)
 
     def on_pause(self) -> bool:
         """Android lifecycle: save settings and allow Kivy to pause cleanly.

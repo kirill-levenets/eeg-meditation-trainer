@@ -9,7 +9,16 @@ import pytest
 import app.session.running_session as rs
 from app.session.bt_wait import BtWait
 from app.session.session_run import Phase, SessionRun
-from tests._app import HEADSET, calls_of, frames, popups, runner_alive, start_connecting
+from tests._app import (
+    HEADSET,
+    IDLE,
+    calls_of,
+    frames,
+    popups,
+    runner_alive,
+    session_buttons,
+    start_connecting,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -66,7 +75,7 @@ def test_a_cancel_before_any_start_is_harmless(build_app):
     app = build_app()
     assert app._session.run is None and not app._session.connecting()
     app._controls.cancel()  # must not raise
-    assert app._session.run is None and not app._live_screen.controls.start.disabled
+    assert app._session.run is None and session_buttons(app) == IDLE
 
 
 def test_failed_connect_exit_releases_wake_lock_and_service(fresh_app, monkeypatch):

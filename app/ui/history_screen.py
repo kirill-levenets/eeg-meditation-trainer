@@ -1,6 +1,7 @@
 """History: the chart area (a day heatmap or 14-day bars, its period and the totals) over the session list, which a day
 tapped on the chart filters, a set (#162) one row of it; the parts are in `history_sections/`."""
 import datetime
+from collections.abc import Callable
 
 from kivy.clock import Clock
 from kivy.metrics import dp
@@ -77,8 +78,7 @@ class HistoryScreen(Screen):
         self.chart_area = ChartArea()
         wire(self.chart_area, on_day_tap=self._on_day_tap)
         self.session_list = SessionList()
-        wire(self.session_list, on_delete=self._confirm_delete, on_delete_set=self._confirm_delete_set,
-             on_selection=self._update_selection_buttons)
+        wire(self.session_list, on_selection=self._update_selection_buttons)
         self._build_title_row()
         self._root.add_widget(self.chart_area)
         self._build_date_row()
@@ -213,6 +213,7 @@ class HistoryScreen(Screen):
         self.session_list.set_select_mode(on)
         self._sync_date_row()
         self._select_bar.reveal(on)
+        self._lay_out_select_bar()  # a text size changed while the bar was away reaches its buttons as they are attached
 
     def export_selected(self) -> None:
         if self.session_list.selected_ids:
@@ -220,7 +221,11 @@ class HistoryScreen(Screen):
 
     def delete_selected(self) -> None:
         if self.session_list.selected_ids:
-            self._confirm_delete(sorted(self.session_list.selected_ids))
+            self.confirm_delete(sorted(self.session_list.selected_ids), self._selection_deleted)
+
+    def _selection_deleted(self, ok: bool) -> None:
+        if ok and self.session_list.select_mode:
+            self.set_select_mode(False)
 
     def label_selected(self) -> None:
         if self.session_list.selected_ids:
@@ -248,8 +253,9 @@ class HistoryScreen(Screen):
         self._btn_combine.disabled = not self._combinable(self.session_list.selected_ids)
         self._lay_out_select_bar()  # a longer count may not fit
 
-    def _confirm_delete(self, session_ids: list[int]) -> None:
-        """Confirm, then delete one session (a row's delete) or the selection (Delete N) through the one callback."""
+    def confirm_delete(self, session_ids: list[int], done: Callable[[bool], None]) -> None:
+        """Confirm, then delete one session (its detail's Delete) or the selection (Delete N) through the one callback;
+        `done(True)` once they are deleted."""
         wanted = set(session_ids)
         sessions = [s for s in self._all if s.get("id") in wanted]  # a set's sessions the label filter hides too
         if len(session_ids) == 1:
@@ -259,17 +265,12 @@ class HistoryScreen(Screen):
             span = "" if not days else f" on {days[0]}" if len(days) == 1 else f" from {days[0]} to {days[-1]}"
             what = f"Delete {format_count(len(session_ids), 'session')}{span}?"
 
-        def _deleted(ok: bool) -> None:
-            if ok and self.session_list.select_mode:
-                self.set_select_mode(False)
+        confirm_popup("Confirm Delete", f"{what}\nThis can't be undone.", "Delete",
+                      lambda: self.on_delete_sessions(list(session_ids), done), ok_color=C.DANGER)
 
-        def _delete() -> None:
-            self.on_delete_sessions(list(session_ids), _deleted)
-
-        confirm_popup("Confirm Delete", f"{what}\nThis can't be undone.", "Delete", _delete, ok_color=C.DANGER)
-
-    def _confirm_delete_set(self, set_id: int) -> None:
-        """A set's delete: ungroup it, its sessions kept, or delete them through the one delete path; or neither."""
+    def confirm_delete_set(self, set_id: int, done: Callable[[bool], None]) -> None:
+        """A set's delete: ungroup it, its sessions kept, or delete them through the one delete path (`done(True)` once
+        they are); or neither."""
         session_set = self.session_set(set_id)
         if session_set is None:
             return
@@ -277,7 +278,7 @@ class HistoryScreen(Screen):
         choice_popup("Delete set", f'"{set_title(session_set)}"\nUngroup keeps its {format_count(n, "session")}. '
                      "Deleting them can't be undone.",
                      [("Ungroup", C.PRIMARY, lambda: self.on_ungroup_set(set_id)),
-                      (f"Delete {n}", C.DANGER, lambda: self.on_delete_sessions(session_set.ids, lambda _ok: None))])
+                      (f"Delete {n}", C.DANGER, lambda: self.on_delete_sessions(session_set.ids, done))])
 
     # ── The sessions ──
 
@@ -476,8 +477,9 @@ class HistoryScreen(Screen):
             self._settled_log_ev.cancel()
             self._settled_log_ev = None
         self._current_header = header
-        self.session_list.show(list_entries(sessions, self._all, self._set_names),
-                               empty_list_text(self._filtered_date is not None, bool(self._label_filter)))
+        by_day, by_label = self._filtered_date is not None, bool(self._label_filter)
+        self.session_list.show(list_entries(sessions, self._all, self._set_names), empty_list_text(by_day, by_label),
+                               offer_start=not (by_day or by_label))
         self._show_count()
         self._settled_log_ev = Clock.schedule_once(self._log_settled, 1.0)  # a method: Clock holds it weakly
 

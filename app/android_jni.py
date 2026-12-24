@@ -4,6 +4,8 @@ from collections.abc import Callable
 
 from app.logger import logger
 
+_FLAG_DEBUGGABLE = 2  # android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
+
 
 def java_string(text: str):
     """A real java.lang.String: pyjnius resolves a Python str to a char[] overload, and never to CharSequence."""
@@ -16,6 +18,17 @@ def on_android() -> bool:
     """The one Android check: it needs no Kivy, so config.py can ask before Kivy loads; read at call time, so a test
     fakes it here."""
     return hasattr(sys, "getandroidapilevel")
+
+
+def debug_build() -> bool:
+    """A build made to debug: an Android APK its developer can attach to, or a desktop run from the source, not packaged."""
+    if not on_android():
+        return not getattr(sys, "frozen", False)
+    try:
+        return bool(activity().getApplicationInfo().flags & _FLAG_DEBUGGABLE)
+    except Exception:
+        logger.exception("Couldn't read the build's flags: taken for a release")
+        return False
 
 
 def activity():

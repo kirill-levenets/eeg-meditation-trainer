@@ -1,5 +1,5 @@
-"""Settings → Timer / Program: Simple or Program mode, the simple timer, the program editor in Program mode, and the
-timer's end sound, which either mode plays."""
+"""Settings → Timer / Program: Simple or Program mode, the program editor in Program mode, and the timer's end sound,
+which either mode plays."""
 from collections.abc import Callable
 
 from kivy.metrics import dp
@@ -7,30 +7,26 @@ from kivy.uix.boxlayout import BoxLayout
 
 from app.logger import logger
 from app.ui.hooks import Hook
-from app.ui.settings_sections.common import checkbox_row, open_sound_picker, source_label
+from app.ui.settings_sections.common import open_sound_picker, source_label
 from app.ui.settings_sections.program_editor import ProgramEditor
 from app.ui.theme import (
     C,
     F,
     S,
     ThemedLabel,
-    TouchSlider,
     fit_height_to_children,
-    fit_width_to_text,
+    fit_height_to_text,
     text_fills_box,
-    text_width,
 )
 from app.ui.widgets.choice_toggle import ChoiceToggle
-from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
 
-_PRESETS = (("5m", 5), ("10m", 10), ("15m", 15), ("20m", 20), ("30m", 30), ("1h", 60), ("1h30", 90), ("2h", 120))
 _TIMER_SOUND_OPTIONS: tuple[tuple[str, str], ...] = (("Default bell", ""), ("Custom file...", "custom"))
 
 
 class TimerSection:
-    """Builds the mode and the simple timer into `section`, and shows the mode's controls: Simple's Enable Timer,
-    duration and presets, or Program's editor (`editor`). A pick of the mode is reported through its hook."""
+    """Builds the mode into `section` with what it runs: Program's editor (`editor`), or where a simple session's length
+    is set. A pick of the mode is reported through its hook."""
 
     on_mode = Hook()
 
@@ -48,65 +44,27 @@ class TimerSection:
         self._mode_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP_SM)
         fit_height_to_children(self._mode_box)
         section.add_widget(self._mode_box)
-        self._simple_box = self._build_simple()
+        self._simple = self._simple_note()
         self.show_mode("simple")
 
-    def _build_simple(self) -> BoxLayout:
-        """Enable Timer (Program mode always times), the duration slider and its presets."""
-        box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
-        fit_height_to_children(box)
-        enable_row, self._enable_box = checkbox_row("Enable Timer", active=False)
-        box.add_widget(enable_row)
-        row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        label = ThemedLabel(text="Duration:", font_size=F.BODY, color=C.TEXT_SECONDARY, size_hint_x=None)
-        fit_width_to_text(label)
-        self._slider = TouchSlider(min=1, max=120, value=20, step=1)
-        self._minutes_label = ThemedLabel(text="20 min", font_size=F.BODY, bold=True, color=C.TEXT, size_hint_x=None)
-        self._slider.bind(value=lambda _slider, value: setattr(self._minutes_label, "text", f"{int(value)} min"))
-        F.add_listener(self._fit_minutes)
-        self._fit_minutes()
-        row.add_widget(label)
-        row.add_widget(self._slider)
-        row.add_widget(self._minutes_label)
-        box.add_widget(row)
-        per_row = 4  # two rows: eight buttons at the touch floor don't fit across a phone
-        for i in range(0, len(_PRESETS), per_row):
-            box.add_widget(PresetRow(items=list(_PRESETS[i:i + per_row]), cells=per_row,
-                                     callback=lambda v: setattr(self._slider, "value", v)))
-        return box
-
-    def _fit_minutes(self, *_args) -> None:
-        """The minutes as wide as their widest, so the slider keeps its width as it moves."""
-        self._minutes_label.width = text_width(f"{int(self._slider.max)} min", F.BODY, bold=True) + S.GAP_SM
+    @staticmethod
+    def _simple_note() -> ThemedLabel:
+        note = ThemedLabel(text="Set a simple session's length beside Start, on the Session screen.", font_size=F.SMALL,
+                           color=C.TEXT_SECONDARY, size_hint_y=None, halign="left")
+        fit_height_to_text(note)
+        return note
 
     def show_mode(self, mode: str) -> None:
         """The mode on its toggle, with its controls (nothing reported)."""
         mode = "program" if mode == "program" else "simple"
         self._mode_toggle.show(mode)
         self._mode_box.clear_widgets()
-        self._mode_box.add_widget(self.editor.box if mode == "program" else self._simple_box)
+        self._mode_box.add_widget(self.editor.box if mode == "program" else self._simple)
 
     def _on_mode_chosen(self, mode: str) -> None:
         logger.info(f"Timer mode -> {mode}")
         self.show_mode(mode)
         self.on_mode(mode)
-
-    @property
-    def timer_enabled(self) -> bool:
-        return self._enable_box.active
-
-    @timer_enabled.setter
-    def timer_enabled(self, value: bool) -> None:
-        self._enable_box.active = value
-
-    @property
-    def timer_minutes(self) -> int:
-        return int(self._slider.value)
-
-    @timer_minutes.setter
-    def timer_minutes(self, value: int) -> None:
-        self._slider.value = value
-        self._minutes_label.text = f"{value} min"
 
 
 def _timer_sound_label(path: str) -> str:
@@ -132,6 +90,7 @@ class TimerSound:
         self.button = StyledButton(text=_timer_sound_label(self.path), font_size=F.SMALL, bg_color=C.BG_CARD,
                                    text_color=C.TEXT, size_hint_x=0.75)
         self.button.bind(on_release=lambda *_a: open_sound_picker("Timer end sound", _TIMER_SOUND_OPTIONS,
+                                                                  "custom" if self.path else "",
                                                                   lambda _source, path: self._apply(path)))
         # Test doubles as Stop: a long custom file would otherwise play on with nothing to interrupt it.
         self.test_button = StyledButton(text="Test", font_size=F.SMALL, bg_color=C.PRIMARY_DIM, size_hint_x=0.25)

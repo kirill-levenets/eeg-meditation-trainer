@@ -1,8 +1,7 @@
 """History's session list: one row per shown session or set (#162) (row widgets only for those on screen), select mode,
-the inline rename, and one touch router for the rows."""
+and one touch router for the rows."""
 import weakref
 
-from kivy.clock import Clock
 from kivy.graphics import Color, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
@@ -13,17 +12,17 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
 from app.session.session_set import SessionSet, entry_ids
-from app.ui.history_sections.common import score_colour
+from app.ui.history_sections import common
+from app.ui.history_sections.score_curve import ScoreCurve
 from app.ui.hooks import Hook
 from app.ui.session_labels import (
-    session_label,
+    given_name,
+    row_facts,
+    row_metric,
+    row_number,
+    row_title,
     session_labels_line,
     session_notes_line,
-    session_stats_line,
-    session_title,
-    set_label,
-    set_stats_line,
-    set_title,
 )
 from app.ui.theme import (
     ICONS_AVAILABLE,
@@ -36,10 +35,10 @@ from app.ui.theme import (
     fit_height_to_children,
     fit_height_to_text,
     text_fills_box,
+    text_width,
 )
-from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.scroll_jump import ScrollJump, rest_at
-from app.ui.widgets.styled_button import StyledButton, delete_button
+from app.ui.widgets.styled_button import StyledButton
 
 
 class _StableScrollView(ScrollView):
@@ -62,9 +61,9 @@ class _StableScrollView(ScrollView):
 
 
 _ROW_H = dp(56)
-_LINE_H = dp(20)  # a labels or notes line under the stats
-_ACTIONS_GAP = S.GAP  # a finger's room between rename and delete (ui-design.md, rule 3)
-_ACTIONS_W = 2 * S.TOUCH + _ACTIONS_GAP  # rename and delete, at the touch floor each
+_LINE_H = dp(20)  # a name, labels or notes line under the stats
+_CURVE_W = dp(104)  # the score curve's width where the title leaves it that much
+_CURVE_MIN_W = dp(40)  # ... and the least it says something at: a row with less room has none
 
 
 def _checkbox_glyph(selected: bool) -> str:
@@ -73,13 +72,23 @@ def _checkbox_glyph(selected: bool) -> str:
     return "[x]" if selected else "[ ]"
 
 
+def _line(**kwargs) -> ThemedLabel:
+    """One line of a row's text, cut with an ellipsis: a long name or note never wraps out of its row."""
+    label = ThemedLabel(halign="left", valign="middle", shorten=True, shorten_from="right", **kwargs)
+    text_fills_box(label)
+    return label
+
+
 class _SessionRow(RecycleDataViewBehavior, BoxLayout):
-    """One History row, reused for whichever session or set scrolls into it: every refresh sets everything it shows."""
+    """One History row, reused for whichever session or set scrolls into it: every refresh sets everything it shows.
+    Its head is the title over the facts, the score curve and the number; the name, labels and notes run under it."""
 
     def __init__(self, **kwargs):
         super().__init__(orientation="vertical", **kwargs)
         self.key = None  # a session's id, or ("set", its id)
         self.session_ids: frozenset = frozenset()  # the sessions it stands for
+        self._curve_of: tuple[int, ...] = ()  # ... in start order, as their curve runs
+        self._metric = ""  # what that curve is of
         self._card = Card(orientation="horizontal", size_hint_y=None, height=_ROW_H, bg_color=C.BG_CARD,
                           spacing=S.GAP_SM, padding=0)
         self._checkbox = ThemedLabel(font_name="Icons" if ICONS_AVAILABLE else "Roboto", font_size=F.H2,
@@ -89,27 +98,29 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
             self._score_color = Color(1, 1, 1, 1)
             rect = RoundedRectangle(pos=score_bar.pos, size=score_bar.size, radius=[dp(2)])
         score_bar.bind(pos=lambda w, v: setattr(rect, "pos", v), size=lambda w, v: setattr(rect, "size", v))
-        self._info = info = BoxLayout(orientation="vertical", padding=[dp(6), 0])
-        # One line each, cut with an ellipsis: a long name or note never wraps out of its row.
-        self._name_label = ThemedLabel(font_size=F.BODY, color=C.TEXT, halign="left", valign="middle",
-                                       size_hint_y=0.55, shorten=True, shorten_from="right")
-        self._stats_label = ThemedLabel(font_size=F.TINY, color=C.TEXT_MUTED, halign="left", valign="middle",
-                                        size_hint_y=0.45, shorten=True, shorten_from="right")
-        self._labels_label = ThemedLabel(font_size=F.TINY, color=C.PRIMARY, halign="left", valign="middle",
-                                         size_hint_y=0.45, shorten=True, shorten_from="right")
-        self._notes_label = ThemedLabel(font_size=F.TINY, color=C.TEXT_MUTED, halign="left", valign="middle",
-                                        size_hint_y=0.45, shorten=True, shorten_from="right")
-        for label in (self._name_label, self._stats_label, self._labels_label, self._notes_label):
-            text_fills_box(label)
-        info.add_widget(self._name_label)
-        info.add_widget(self._stats_label)
-        # Rename + delete are drawn only: the list's router hit-tests the strip (see SessionList._list_touch_down).
-        self._actions = BoxLayout(orientation="horizontal", size_hint_x=None, width=_ACTIONS_W, spacing=_ACTIONS_GAP)
-        self._actions.add_widget(StyledButton(text="", icon=Icons.PENCIL, bg_color=C.PRIMARY, text_color=C.PRIMARY,
-                                              font_size=F.SMALL, size_hint_y=1, bold=False, tonal=True))
-        self._actions.add_widget(delete_button(size_hint_y=1))
-        for w in (score_bar, info, self._actions):
-            self._card.add_widget(w)
+        self._title_label = _line(font_size=F.BODY, color=C.TEXT, size_hint_y=0.55)
+        self._stats_label = _line(font_size=F.TINY, color=C.TEXT_MUTED, size_hint_y=0.45)
+        self._curve = ScoreCurve(size_hint_x=None)
+        self._number_label = ThemedLabel(font_size=F.H2, bold=True, color=C.TEXT, halign="right", valign="middle",
+                                         size_hint_x=None)
+        text_fills_box(self._number_label)
+        first_lines = BoxLayout(orientation="vertical")
+        first_lines.add_widget(self._title_label)
+        first_lines.add_widget(self._stats_label)
+        self._head = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=S.GAP)
+        self._head.add_widget(first_lines)
+        self._head.add_widget(self._number_label)
+        self._head.bind(width=self._fit_curve)
+        for label in (self._title_label, self._stats_label, self._number_label):
+            label.bind(font_size=self._fit_curve)  # another text size
+        under = {"font_size": F.TINY, "size_hint_y": None, "height": _LINE_H}
+        self._name_label = _line(color=C.TEXT, **under)
+        self._labels_label = _line(color=C.PRIMARY, **under)
+        self._notes_label = _line(color=C.TEXT_MUTED, **under)
+        self._body = BoxLayout(orientation="vertical", padding=[dp(6), 0, dp(12), 0])
+        self._body.add_widget(self._head)
+        self._card.add_widget(score_bar)
+        self._card.add_widget(self._body)
         self.add_widget(self._card)
 
     def on_parent(self, _row, parent):
@@ -119,54 +130,66 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
             return
         if parent is not None:
             # Back at the position it last showed, Kivy reuses a row without refresh_view_attrs: it may have
-            # missed a select-mode, selection or rename change while it was off screen.
+            # missed a select-mode or selection change while it was off screen.
             self.sync(owner)
-        elif owner._rename_row.parent is self:
-            # Scrolled off, a row keeps its widgets until it is reused: it mustn't keep the editor. A relayout also
-            # removes and re-adds every row, so the focus (the keyboard) is dropped only if no row takes it back.
-            self.remove_widget(owner._rename_row)
-            owner._rename_focus_check()
 
     def refresh_view_attrs(self, rv, index, data):
         # Size and position come from the layout; nothing else in the data is a view property.
         self._owner = weakref.ref(rv.owner)  # weak: Kivy keeps unused rows in a global cache, which mustn't keep the list
-        self.key, self.session_ids = data["key"], data["session_ids"]
-        self._name_label.text = data["name"]
+        self.key, self.session_ids = data["key"], frozenset(data["session_ids"])
+        self._curve_of, self._metric = data["session_ids"], data["metric"]
+        self._title_label.text = data["title"]
         self._stats_label.text = data["stats"]
+        self._number_label.text = data["number"]
+        self._name_label.text = data["name"]
         self._labels_label.text = data["labels"]
         self._notes_label.text = data["notes"]
-        lines = [self._name_label, self._stats_label, *(label for label in (self._labels_label, self._notes_label)
-                                                         if label.text)]
-        if list(reversed(self._info.children)) != lines:
-            self._info.clear_widgets()
-            for line in lines:
-                self._info.add_widget(line)
+        parts = [self._head, *(label for label in (self._name_label, self._labels_label, self._notes_label) if label.text)]
+        if list(reversed(self._body.children)) != parts:
+            self._body.clear_widgets()
+            for part in parts:
+                self._body.add_widget(part)
         self._card.height = data["card_h"]
         self._score_color.rgba = data["color"]
         self.sync(rv.owner)
+        self._fit_curve()
 
     def sync(self, owner: "SessionList") -> None:
-        """Show the list's state for this row: select mode, its checkbox (a set's ticked when all its sessions are), the
-        rename editor."""
+        """Show the list's state for this row: select mode, its checkbox (a set's ticked when all its sessions are), its
+        curve once read."""
         select = owner._select_mode
         if select != (self._checkbox.parent is not None):
             if select:
                 self._card.add_widget(self._checkbox, index=len(self._card.children))
-                self._card.remove_widget(self._actions)
             else:
                 self._card.remove_widget(self._checkbox)
-                self._card.add_widget(self._actions)
         selected = bool(self.session_ids) and self.session_ids <= owner._selected_ids
         self._checkbox.text = _checkbox_glyph(selected)
         self._checkbox.color = C.ACCENT if selected else C.TEXT_SECONDARY
-        editor = owner._rename_row
-        if owner._renaming == self.key and self.key is not None:
-            if editor.parent is not self:
-                if editor.parent is not None:
-                    editor.parent.remove_widget(editor)
-                self.add_widget(editor)
-        elif editor.parent is self:
-            self.remove_widget(editor)
+        self.show_curve(owner.curve(self._curve_of), self._curve_of)
+
+    def show_curve(self, curve: tuple, session_ids: tuple[int, ...]) -> None:
+        """The curve just read, when it is this row's."""
+        if session_ids == self._curve_of:
+            self._curve.show(curve, self._metric)
+
+    def _fit_curve(self, *_args) -> None:
+        """The curve is as wide as the two lines beside it leave room for, up to _CURVE_W; where that is too little, the
+        facts are cut for it, never the title, and with no room beside the title either the row has no curve. The
+        number's column holds "100%" on every row, so the curves end on one line."""
+        number = self._number_label
+        number.width = max(text_width(text, number.font_size, bold=True) for text in ("100%", number.text))
+        title, facts = (text_width(label.text, label.font_size) for label in (self._title_label, self._stats_label))
+        free = self._head.width - number.width - 2 * self._head.spacing - dp(1)  # its own width rounded down is a cut text
+        room = free - max(title, facts)
+        if room < _CURVE_MIN_W:
+            room = free - title
+        if (room >= _CURVE_MIN_W) != (self._curve.parent is not None):
+            if room >= _CURVE_MIN_W:
+                self._head.add_widget(self._curve, index=1)  # before the number
+            else:
+                self._head.remove_widget(self._curve)
+        self._curve.width = min(room, _CURVE_W)
 
 
 class _SessionRecycleView(_StableScrollView, RecycleView):
@@ -184,26 +207,28 @@ class _SessionRecycleView(_StableScrollView, RecycleView):
 
 class SessionList(BoxLayout):
     """The sessions and sets its screen shows, select mode and its selection (session ids: a set's row stands for its
-    sessions), and the one rename editor under the row being renamed; a row's tap opens, renames, deletes or (in select
-    mode) selects."""
+    sessions); a row's tap opens or (in select mode) selects. What is done with one is on its own page."""
 
     on_open = Hook()  # a session's row tapped: its id
     on_open_set = Hook()  # a set's row tapped: its id
-    on_rename = Hook()  # (session id, name): a rename saved, already in the session's dict
-    on_rename_set = Hook()  # (set id, name): a rename saved, already in the set
-    on_delete = Hook()  # [session id]: a session's row's delete, to confirm
-    on_delete_set = Hook()  # a set's row's delete: its id
+    on_start = Hook()  # with no session yet: the way to the first one
     on_selection = Hook()  # the selection changed: how many sessions are selected
+    on_curve = Hook()  # a row shown for the first time: its sessions' ids, for whoever reads its score curve
 
     def __init__(self, **kwargs) -> None:
         super().__init__(orientation="vertical", **kwargs)
         self._shown: list[dict | SessionSet] = []
         self._select_mode = False
         self._selected_ids: set[int] = set()
-        self._renaming = None  # the key of the row being renamed
-        self._build_rename_row()
+        self._curves: dict[tuple[int, ...], tuple] = {}  # each shown row's, () until read; an ended session's stay
+        self._empty = BoxLayout(orientation="vertical", size_hint_y=None)
+        fit_height_to_children(self._empty)
         self._empty_label = ThemedLabel(font_size=F.BODY, color=C.TEXT_MUTED, size_hint_y=None, halign="center")
         fit_height_to_text(self._empty_label, extra=dp(16))
+        self._empty.add_widget(self._empty_label)
+        self._start_btn = StyledButton(text="Open the session screen", bg_color=C.ACCENT, hugs=True,
+                                       pos_hint={"center_x": 0.5})
+        self._start_btn.bind(on_release=lambda *_a: self.on_start())
         self._rv = _SessionRecycleView(self)
         self._rv.layout_manager.bind(on_touch_down=self._list_touch_down)
         self._jump = ScrollJump(self._rv, self._rv.layout_manager)
@@ -215,28 +240,33 @@ class SessionList(BoxLayout):
     def shown(self) -> list[dict | SessionSet]:
         return self._shown
 
-    def show(self, entries: list[dict | SessionSet], empty_text: str) -> None:
+    def show(self, entries: list[dict | SessionSet], empty_text: str, offer_start: bool = False) -> None:
         """A new list, from the top: one data item per session or set, rows built only for what fits on screen; with
-        none, `empty_text` says why."""
-        self._empty_label.text = empty_text
+        none, `empty_text` says why, over the way to a first session when `offer_start`."""
+        self._say_when_empty(empty_text, offer_start)
         self._jump.stop()  # a jump's glide would carry the new list away from its top
         rest_at(self._rv, 1)
-        self.close_rename()
         self._shown = entries
         self._show_items()
+
+    def _say_when_empty(self, text: str, offer_start: bool) -> None:
+        self._empty_label.text = text
+        if offer_start != (self._start_btn.parent is not None):
+            if offer_start:
+                self._empty.add_widget(self._start_btn)
+            else:
+                self._empty.remove_widget(self._start_btn)
 
     def replace(self, entries: list[dict | SessionSet]) -> None:
         """The same list changed in place (sessions deleted, sets combined or ungrouped): the scroll position stays,
         the selection keeps only sessions still listed."""
-        if self._renaming is not None and self._renaming not in {_key(e) for e in entries}:
-            self.close_rename()
         self._shown = entries
         self.keep_selected(self._selected_ids & {sid for e in entries for sid in entry_ids(e)})
         self._show_items()
 
     def update(self, key) -> None:
         """Re-derive the row of a session (its own, or its set's) after its dict changed in place (a rename, notes,
-        labels), or a row's (its key) after its editor opened or closed."""
+        labels)."""
         for i, entry in enumerate(self._shown):
             if key == _key(entry) or (isinstance(entry, SessionSet) and key in entry.ids):
                 self._rv.data[i] = self._item(entry)
@@ -253,43 +283,61 @@ class SessionList(BoxLayout):
         key = _key(entry)
         if isinstance(entry, SessionSet):
             labels = " · ".join(sorted({name for m in entry.members for name in m.get("labels") or []}, key=str.casefold))
-            name, stats, notes = set_title(entry), set_stats_line(entry), ""
-            colour = score_colour(entry.weighted("avg_shamatha") or 0)
+            started, name, notes = entry.date_time, entry.name, ""
+            colour = common.score_colour(entry.weighted("avg_shamatha") or 0)
         else:
             labels, notes = session_labels_line(entry), session_notes_line(entry)
-            name, stats = session_title(entry), session_stats_line(entry)
-            colour = score_colour(entry.get("avg_shamatha", 0) or 0)
-        card_h = _ROW_H + _LINE_H * (bool(labels) + bool(notes))
+            started, name = entry.get("date_time") or "", given_name(entry)
+            colour = common.score_colour(entry.get("avg_shamatha", 0) or 0)
+        card_h = _ROW_H + _LINE_H * (bool(name) + bool(labels) + bool(notes))
         return {
             "key": key,
-            "session_ids": frozenset(entry_ids(entry)),
+            "session_ids": tuple(entry_ids(entry)),
+            "title": row_title(started, common.today()),
+            "number": row_number(entry),
+            "metric": row_metric(entry),
+            "stats": row_facts(entry),
             "name": name,
-            "stats": stats,
             "labels": labels,
             "notes": notes,
             "color": colour,
             "card_h": card_h,
-            "height": card_h + (RenameRow.HEIGHT if key == self._renaming else 0),
+            "height": card_h,
         }
 
     def _show_items(self) -> None:
         self._rv.data = [self._item(s) for s in self._shown]
         empty = not self._shown
-        if empty and self._empty_label.parent is None:
-            self.add_widget(self._empty_label, index=len(self.children))
-        elif not empty and self._empty_label.parent is not None:
-            self.remove_widget(self._empty_label)
+        if empty and self._empty.parent is None:
+            self.add_widget(self._empty, index=len(self.children))
+        elif not empty and self._empty.parent is not None:
+            self.remove_widget(self._empty)
+
+    def _views(self) -> list[_SessionRow]:
+        return [view for view in self._rv.layout_manager.children if isinstance(view, _SessionRow)]
 
     def _sync_rows(self) -> None:
-        for view in self._rv.layout_manager.children:
-            if isinstance(view, _SessionRow):
-                view.sync(self)
+        for view in self._views():
+            view.sync(self)
+
+    # ── The rows' score curves ──
+
+    def curve(self, session_ids: tuple[int, ...]) -> tuple:
+        """The sessions' curve, end to end; () until it is read, which the first row to show it asks for."""
+        if session_ids not in self._curves:
+            self._curves[session_ids] = ()
+            self.on_curve(session_ids)
+        return self._curves[session_ids]
+
+    def show_curve(self, session_ids: tuple[int, ...], curve: tuple) -> None:
+        self._curves[session_ids] = curve
+        for view in self._views():
+            view.show_curve(curve, session_ids)
 
     def state_text(self) -> str:
         """Its rows, heights and scroll state, for a device log of where a list ended up (#56)."""
         rv, ey = self._rv, self._rv.effect_y
-        views = sum(1 for w in rv.layout_manager.children if isinstance(w, _SessionRow))
-        return (f"sessions={len(rv.data)} row_widgets={views} list_h={rv.layout_manager.height:.0f} "
+        return (f"sessions={len(rv.data)} row_widgets={len(self._views())} list_h={rv.layout_manager.height:.0f} "
                 f"viewport_h={rv.height:.0f} scroll_y={rv.scroll_y:.3f} effect={ey.value:.1f} "
                 f"bounds=({ey.min:.1f},{ey.max:.1f}) v={ey.velocity:.1f}")
 
@@ -306,7 +354,6 @@ class SessionList(BoxLayout):
     def set_select_mode(self, on: bool) -> None:
         """Enter or leave select mode; leaving drops the selection. The rows on screen gain or lose their checkbox."""
         self._select_mode = bool(on)
-        self.close_rename()
         self.keep_selected(self._selected_ids if on else set())
 
     def toggle(self, ids) -> None:
@@ -323,56 +370,8 @@ class SessionList(BoxLayout):
         self._sync_rows()
         self.on_selection(len(self._selected_ids))
 
-    # ── Inline rename: one editor, shown under the row being renamed ──
-
-    def _build_rename_row(self) -> None:
-        self._rename_row = RenameRow(self._do_rename, padding=[dp(10), S.GAP, dp(10), S.GAP_SM])
-        self._rename_input = self._rename_row.input
-        self._rename_focus_check = Clock.create_trigger(self._drop_rename_focus_if_hidden)
-
-    def _drop_rename_focus_if_hidden(self, _dt) -> None:
-        if self._rename_row.parent is None:
-            self._rename_input.focus = False
-
-    def _toggle_rename(self, key) -> None:
-        """Open the editor on this row (a session's or a set's), or close it if it is already open there."""
-        reopen = self._renaming != key
-        self.close_rename()
-        entry = self._entry(key)
-        if not reopen or entry is None:
-            return
-        self._renaming = key
-        self._rename_input.text = set_label(entry) if isinstance(entry, SessionSet) else session_label(entry)
-        self.update(key)
-        self._sync_rows()
-        self._rename_row.focus_soon()
-
-    def close_rename(self) -> None:
-        key, self._renaming = self._renaming, None
-        if key is None:
-            return
-        self._rename_row.close()
-        self.update(key)
-
-    def _do_rename(self) -> None:
-        key = self._renaming
-        entry = self._entry(key)
-        txt = self._rename_input.text.strip()
-        if isinstance(entry, SessionSet):
-            if txt and txt != set_label(entry):  # unchanged: the stored name stays
-                entry.name = txt  # the set this list shows
-                self.on_rename_set(entry.id, txt)
-        elif txt and entry is not None and txt != session_label(entry):
-            entry["session_name"] = txt  # the model row this list shows
-            self.on_rename(key, txt)
-        self.close_rename()
-
     def _list_touch_down(self, rows, touch) -> bool:
-        """The one touch router for the rows.
-
-        Bypasses Kivy's flaky nested dispatch for row actions: find the visible row the tap landed in and route to
-        select / rename / delete / open by position.
-        """
+        """The one touch router for the rows: the visible row the tap landed in is selected or opened."""
         if not rows.collide_point(*touch.pos):
             return False
         for view in rows.children:
@@ -381,22 +380,9 @@ class SessionList(BoxLayout):
             if self._select_mode:
                 self.toggle(view.session_ids)
                 return True
-            # The open editor (its input and Save) gets the touch the normal way.
-            if self._rename_row.parent is view and self._rename_row.collide_point(*touch.pos):
-                return False
             entry = self._entry(view.key)
-            set_id = entry.id if isinstance(entry, SessionSet) else None
-            actions_left = view.right - _ACTIONS_W
-            if touch.x >= actions_left:
-                if touch.x < actions_left + S.TOUCH + _ACTIONS_GAP / 2:
-                    self._toggle_rename(view.key)
-                elif set_id is not None:
-                    self.on_delete_set(set_id)
-                else:
-                    self.on_delete([view.key])
-                return True
-            if set_id is not None:
-                self.on_open_set(set_id)
+            if isinstance(entry, SessionSet):
+                self.on_open_set(entry.id)
             else:
                 self.on_open(view.key)
             return True

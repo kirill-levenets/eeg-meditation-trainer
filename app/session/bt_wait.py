@@ -64,7 +64,7 @@ class BtWait:
             return self._connect_failed(name)
         if elapsed > self.CONNECT_TIMEOUT:
             logger.error("BT connection timed out")
-            return WaitEnd(False, f"Connection to {name} timed out.\nMake sure the device is turned on\nand in range.")
+            return WaitEnd(False, f"Connection to {name} timed out.\nMake sure the device is turned on and in range.")
         remaining = int(self.CONNECT_TIMEOUT - elapsed)
         self._emit(run, Waiting(f"Connecting to {name}...\nTimeout in {remaining}s"))
         return None

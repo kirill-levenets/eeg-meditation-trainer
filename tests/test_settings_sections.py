@@ -9,6 +9,7 @@ from kivy.clock import Clock
 from app.ui.hooks import Hook, is_wired, wire
 from app.ui.settings_screen import SettingsScreen
 from app.ui.settings_sections.developer import CRASHES
+from app.ui.theme import C
 
 
 @pytest.fixture(scope="module")
@@ -53,6 +54,7 @@ def test_data_backup_s_buttons_report_their_action(screen):
     buttons["Backup database"].dispatch("on_release")
     buttons["Restore database"].dispatch("on_release")
     assert pressed == ["backup", "restore"]
+    assert list(buttons["Restore database"].text_color) == list(C.DANGER)  # it replaces every session
     wire(screen.backup, on_backup=None, on_restore=None)
 
 

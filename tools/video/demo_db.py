@@ -125,12 +125,11 @@ class Builder:
     def _run(self):
         yield 2.0
         app = self.app
-        timer = app._settings_screen.timer
         began = time.monotonic()
         for i, s in enumerate(self.planned, 1):
             self.clock.now = s.start.timestamp()
             app._settings_screen.threshold.value = s.threshold  # the Settings threshold, which a Start reads
-            timer.timer_enabled, timer.timer_minutes = True, s.minutes
+            app._program_settings.on_duration(s.minutes)  # as the picker beside Start sets it
             random.seed(SEED * 1000 + s.days_back)  # the mock draws its signal from the global random
             app._session.mock_stream = demo_link.ScriptedMock(s.script, virtual_clock=True)
             app._session.start_running = lambda: None  # no runner: this step is the session's writer, as in the tests

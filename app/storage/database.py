@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 import threading
+from collections.abc import Sequence
 from contextlib import contextmanager
 from datetime import datetime
 
@@ -276,6 +277,28 @@ class DatabaseManager:
             (session_id,),
         )
         return [dict(row) for row in cursor.fetchall()]
+
+    def get_score_curve(self, session_ids: Sequence[int], points: int, top: float,
+                        headroom: float) -> tuple[tuple[float, float | None], ...]:
+        """(average score, target) of each of up to `points` equal parts of the sessions end to end, both as shares of
+        the curve's height: its top is `top`, or `headroom` times the highest target when that is more. A score past 0
+        or the top counts as that: one tick of a formula can be thousands of times the rest. A session from before
+        ticks kept their score reads as Shamatha, with no target. Averaged in SQLite, which lets the other threads run."""
+        members = ", ".join("(?, ?)" for _ in session_ids)
+        rows = self._conn.execute(
+            f"""WITH member(id, place) AS (VALUES {members}),
+                tick AS (
+                    SELECT place, timestamp, COALESCE(score_value, shamatha_score) AS score, score_target AS target,
+                           MAX(?, ? * COALESCE(MAX(score_target) OVER (), 0)) AS top
+                    FROM member JOIN metrics ON session_id = member.id
+                    WHERE COALESCE(score_value, shamatha_score) IS NOT NULL),
+                scored AS (
+                    SELECT MAX(0, MIN(score, top)) / top AS score, target / top AS target,
+                           (ROW_NUMBER() OVER (ORDER BY place, timestamp) - 1) * ? / COUNT(*) OVER () AS part
+                    FROM tick)
+                SELECT AVG(score), MAX(target) FROM scored GROUP BY part ORDER BY part""",
+            (*(value for place, sid in enumerate(session_ids) for value in (sid, place)), top, headroom, points))
+        return tuple((score, target) for score, target in rows)
 
     def get_session_band_totals(self, session_id: int) -> dict[str, float]:
         """Summed raw power per frequency band over the whole session (0.0 if no rows)."""

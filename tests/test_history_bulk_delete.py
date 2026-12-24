@@ -3,6 +3,7 @@
 import os
 import sqlite3
 import tempfile
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -113,7 +114,8 @@ class _Deferred:
 
     def __init__(self, monkeypatch):
         self.workers, self.main = [], []
-        monkeypatch.setattr(history_flow.threading, "Thread", lambda target, **k: MagicMock(start=lambda: self.workers.append(target)))
+        monkeypatch.setattr(history_flow, "threading", SimpleNamespace(
+            Thread=lambda target, **k: SimpleNamespace(start=lambda: self.workers.append(target))))
 
     def run(self):
         while self.workers or self.main:
@@ -138,7 +140,8 @@ class _Flows:
         ctx = stub_context(db=db, user_id=lambda: user_id, on_main=self.deferred.main.append, info=self.info,
                            running_id=lambda: self.running_id)
         self.history = HistoryFlow(ctx, self.history_screen, FormulaSlots(), self.overlay,
-                                   on_sessions_deleted=lambda ids: self.shown.on_sessions_deleted(ids))
+                                   on_sessions_deleted=lambda ids: self.shown.on_sessions_deleted(ids),
+                                   on_notes_saved=lambda sid, notes: self.shown.on_notes_saved(sid, notes))
         self.shown = ShownSession(ctx, self.live_screen, self.audio, self.history, MagicMock(session_id=None))
 
     def delete(self, ids: list[int]) -> None:
@@ -308,7 +311,7 @@ def test_delete_n_asks_with_the_count_and_the_days(confirm):
         h.session_list.toggle({sid})
     text, buttons = confirm(h.delete_selected)
     assert "Delete 3 sessions from 2026-09-26 to 2026-09-28?" in text and "can't be undone" in text
-    assert list(buttons) == ["Delete", "Cancel"]  # the order every confirm in the app uses
+    assert list(buttons) == ["Cancel", "Delete"]  # the order every popup in the app uses
 
 
 def test_cancel_deletes_nothing_and_confirm_deletes_the_selection_then_leaves_select_mode(confirm):
@@ -363,14 +366,14 @@ def test_select_all_then_delete_takes_every_session_in_the_filter(confirm):
     assert h.session_list._rv.data == [] and h._date_label.text == "All sessions (0 sessions)"
 
 
-def test_a_row_delete_asks_with_its_title_and_takes_the_same_path(confirm):
+def test_one_sessions_delete_asks_with_its_title_and_takes_the_same_path(confirm):
     h = _history()
-    deleted = []
+    deleted, told = [], []
     wire(h, on_delete_sessions=lambda ids, done: (deleted.append(ids), done(True)))
-    text, buttons = confirm(lambda: h._confirm_delete([2]))
+    text, buttons = confirm(lambda: h.confirm_delete([2], told.append))
     assert "2026-09-27 10:00 - Session 2" in text and "can't be undone" in text
     buttons["Delete"].dispatch("on_release")
-    assert deleted == [[2]]
+    assert deleted == [[2]] and told == [True]
 
 
 # ---- History lists finished sessions only ----

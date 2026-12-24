@@ -26,7 +26,9 @@ from app.eeg import bt_links
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.storage.database import DatabaseManager
 from app.ui.line_colours import LINE_COLOURS
-from app.ui.theme import C, F
+from app.ui.session_sections import control_bar
+from app.ui.theme import C, F, Icons
+from app.ui.widgets.styled_button import StyledButton
 
 
 def frames(n: int = 10) -> None:
@@ -54,8 +56,10 @@ def drop_dead_widgets() -> None:
 
 
 def frames_until(done, seconds: float = 3.0) -> None:
+    """Frames until `done()`; a wait that runs out fails its test, or a popup that never closes would pass for closed."""
     end = time.monotonic() + seconds
-    while not done() and time.monotonic() < end:
+    while not done():
+        assert time.monotonic() < end, f"still waiting after {seconds} s"
         EventLoop.idle()
         time.sleep(0.002)  # what is waited for is mostly another thread's work: spinning frames takes its CPU
 
@@ -75,9 +79,11 @@ class KivyClock:
         self._ahead = 0.0  # how far tests moved the Clock past real time
         self._held: float | None = None  # the Clock's time while `held`
         Clock.time = self.time
-        # They read Python's clock: a touch's times, a double or triple tap's, a flick's speed, a press's least show.
-        for module in (motionevent, doubletap, tripletap, kinetic, scroll_effect, button_behavior):
+        # They read Python's clock: a touch's times, a double or triple tap's, a flick's speed, a press's least show, the
+        # control bar's last change.
+        for module in (motionevent, doubletap, tripletap, kinetic, scroll_effect, button_behavior, control_bar):
             module.time = self.time
+        control_bar.monotonic = lambda: self.time() + 1000  # another origin than the wall clock's, as in the app
 
     def time(self) -> float:
         return self._real() + self._ahead if self._held is None else self._held
@@ -139,6 +145,31 @@ def on_window(*widgets) -> Iterator[None]:
 
 def tap(parent, label: str) -> None:
     next(w for w in parent.walk() if getattr(w, "text", None) == label).dispatch("on_release")
+
+
+def pick(button, label: str) -> list[str]:
+    """Open the list a picker's button opens and tap `label` in it; the rows offered, top to bottom."""
+    before = popups()
+    button.dispatch("on_release")
+    [opened] = [p for p in popups() if p not in before]
+    rows = [w.text for w in opened.content.walk(restrict=True) if isinstance(w, StyledButton) and w.text != "Cancel"]
+    tap(opened.content, label)
+    return rows
+
+
+def ticked(popup) -> list[str]:
+    """The rows a list popup marks as the ones in use."""
+    return [w.text for w in popup.content.walk(restrict=True) if isinstance(w, StyledButton) and w.icon == Icons.CHECK]
+
+
+IDLE, RUNNING, PAUSED = ["Start", "duration"], ["Pause", "Stop", "Mark"], ["Resume", "Stop"]
+
+
+def session_buttons(app) -> list[str]:
+    """What the Session screen's control bar holds, left to right (IDLE, RUNNING or PAUSED); the duration picker's button
+    shows the length, so it goes by "duration"."""
+    bar = app._live_screen.controls
+    return ["duration" if button is bar.duration.button else button.text for button in reversed(bar.children)]
 
 
 def tap_profile(app, name: str) -> None:
@@ -240,7 +271,7 @@ def open_detail(app, sid: int) -> None:
     open_history(app, sid)
     app._detail.on_session_select(sid)
     detail = app._diary_screen
-    frames_until(lambda: detail._session_id == sid and detail.graphs._ready >= {"metrics", "raw", "freq"}
+    frames_until(lambda: detail.session_id == sid and detail.graphs._ready >= {"metrics", "raw", "freq"}
                  and not detail.bands.loading and not detail.levels.loading and not detail.what_if.loading)
 
 

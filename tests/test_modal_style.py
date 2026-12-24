@@ -21,7 +21,7 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
 from app import android_jni
-from app.ui.detail_sections.export import show_export_result
+from app.crash_handler import Report
 from app.ui.diary_screen import DiaryScreen
 from app.ui.history_screen import HistoryScreen
 from app.ui.live_session import LiveSessionScreen
@@ -45,7 +45,7 @@ from app.ui.theme import (
 )
 from app.ui.widgets.popups import ModalPanel, ThemedPopup, make_message_popup, make_scroll_popup
 from app.ui.widgets.styled_button import StyledButton
-from tests._app import on_window, settle
+from tests._app import KIVY_CLOCK, on_window, settle
 from tests._shared_screens import SharedScreens, sections
 from tests.test_theme_switch import _own_instructions, stale_colours
 
@@ -221,13 +221,12 @@ def test_the_end_cards_notes_field_shows_two_lines_of_its_text_whole(end_card, s
 
 
 def test_a_card_turned_to_two_columns_at_the_largest_size_gives_the_notes_field_the_room(end_card):
-    """One column made Save notes two lines of the field tall; turned, it is a button again under a taller field."""
     F.set_scale(max(size for size, _name in TEXT_SIZES))
     try:
         card = end_card(_PORTRAIT).end_card
-        tall = card.save_notes_btn.height
+        tall = card._notes.height
         card = end_card(_LANDSCAPE).end_card
-        assert tall > S.TOUCH == card.save_notes_btn.height
+        assert S.TOUCH < tall < card._notes.height
         assert card._notes.minimum_height <= card._notes.height
     finally:
         F.set_scale(1.0)
@@ -235,7 +234,7 @@ def test_a_card_turned_to_two_columns_at_the_largest_size_gives_the_notes_field_
 
 def test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar(end_card):
     # A just-saved session always has its metric: Metric and Threshold make it the tallest card. Above the bottom bar
-    # a landscape phone has 360 dp less the bar: OK and Save notes show without scrolling.
+    # a landscape phone has 360 dp less the bar: OK shows without scrolling.
     screen = end_card(_LANDSCAPE)
     assert len(screen.end_card._stats.rows) == 6
     panel = next(w for w in screen.end_card.walk(restrict=True) if isinstance(w, ModalPanel))
@@ -290,24 +289,18 @@ def test_the_end_cards_title_follows_the_width_and_the_session(end_card):
 
 def test_a_landscape_phone_shows_the_stats_beside_the_notes(end_card):
     screen = end_card(_LANDSCAPE)
-    card, notes, save = screen.end_card._stats_card, screen.end_card._notes, screen.end_card.save_notes_btn
-    c, n, s = _win(card), _win(notes), _win(save)
+    c, n = _win(screen.end_card._stats_card), _win(screen.end_card._notes)
     d, o = _win(screen.end_card.delete_btn), _win(screen.end_card.ok_btn)
     assert c[2] <= n[0]  # the stats on the left, the notes on the right
-    assert c[3] == pytest.approx(n[3])  # both columns start under the title
-    assert n[1] >= s[3] and s[2] == pytest.approx(n[2])  # Save notes under the field, at its right edge
-    assert s[1] == pytest.approx(c[1])  # ...and level with the bottom of the stats
-    assert max(d[3], o[3]) <= min(c[1], s[1])  # Delete and OK under both columns
-    assert notes.height == pytest.approx(card.height - S.GAP - save.height)  # the rest of the column: a few lines
+    assert (n[1], n[3]) == pytest.approx((c[1], c[3]))  # as tall as they are: a few lines
+    assert max(d[3], o[3]) <= c[1]  # Delete and OK under both columns
 
 
 def test_a_portrait_phone_keeps_one_column(end_card):
     screen = end_card(_PORTRAIT)
-    card, notes, save = screen.end_card._stats_card, screen.end_card._notes, screen.end_card.save_notes_btn
-    c, n, s = _win(card), _win(notes), _win(save)
+    c, n = _win(screen.end_card._stats_card), _win(screen.end_card._notes)
     assert n[3] <= c[1]  # the notes under the stats
-    assert n[2] <= s[0] and n[1] == pytest.approx(s[1])  # Save notes beside the field
-    assert c[2] == pytest.approx(s[2])  # the stats as wide as the card
+    assert (c[0], c[2]) == pytest.approx((n[0], n[2]))  # both as wide as the card
 
 
 def test_turning_the_phone_rearranges_the_open_card_and_keeps_the_notes(end_card):
@@ -321,16 +314,14 @@ def test_turning_the_phone_rearranges_the_open_card_and_keeps_the_notes(end_card
         assert screen.end_card._notes.text == "calm after ten minutes"
 
 
-def test_the_notes_field_is_as_tall_as_save_notes_next_to_it(end_card):
-    screen = end_card(_PORTRAIT)
-    assert screen.end_card._notes.height == screen.end_card.save_notes_btn.height
+_REPORT = Report("Report", (("App", "1.0"), ("Session", "IDLE")), "Detail", "line 1\nline 2")
 
 
 @pytest.mark.parametrize("theme", ["Light Cream", "Dark Blue"])
 def test_the_diagnostic_dialog_is_the_themed_panel_with_readable_text(theme):
     from app.crash_handler import CrashDialog
     C.set_theme(theme)
-    CrashDialog.show("report body\nline 2", app=None, fatal=False, title="Diagnostic report")
+    CrashDialog.show(_REPORT, app=None, fatal=False, title="Diagnostic report")
     popup = CrashDialog._shown.popup
     _pump()
     try:
@@ -415,20 +406,13 @@ def test_the_app_selected_states_are_readable(theme, screens):
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
-def test_starts_timer_part_is_a_tint_of_starts_colour_and_greys_with_it(theme, screens):
-    """The timer length or "P" beside Start: a dropdown tinted with Start's colour, so Start stays the bar's one fill;
-    disabled, both grey alike."""
+def test_starts_timer_part_is_a_tint_of_starts_colour(theme, screens):
+    """The timer length or "P" beside Start: a dropdown tinted with Start's colour, so Start stays the bar's one fill."""
     C.set_theme(theme)
     live = screens(LiveSessionScreen)
     pill, start = live.controls.duration.button, live.controls.start
-    try:
-        with on_window(live):  # as the app shows it: a theme change reaches a screen as it is attached
-            assert pill.tonal and list(pill.bg_color)[:3] == pytest.approx(list(start.bg_color)[:3])
-            pill.disabled = start.disabled = True
-            _pump()
-            assert list(pill._label.color) == pytest.approx(list(start._label.color))
-    finally:
-        pill.disabled = start.disabled = False
+    with on_window(live):  # as the app shows it: a theme change reaches a screen as it is attached
+        assert pill.tonal and list(pill.bg_color)[:3] == pytest.approx(list(start.bg_color)[:3])
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
@@ -671,7 +655,7 @@ def test_a_list_popup_is_as_tall_as_its_rows_capped():
     popup = make_scroll_popup("List", rows, footer=footer)
     assert rows[3].height == S.TOUCH  # a row that brings no height
     assert rows[2].height == S.TOUCH  # a control under the touch floor is raised to it
-    assert popup.height == pytest.approx(dp(100) + rows[1].height + S.TOUCH + S.TOUCH + footer.height + 5 * S.GAP_SM
+    assert popup.height == pytest.approx(dp(100) + rows[1].height + S.TOUCH + S.TOUCH + footer.height + 5 * S.GAP
                                          + dp(90))
     tall = make_scroll_popup("List", [StyledButton(text=str(i)) for i in range(40)])
     assert tall.height == pytest.approx(Window.height * POPUP_MAX_HEIGHT)  # the list scrolls
@@ -764,24 +748,34 @@ def test_a_selected_file_stays_readable(tmp_path):
 
 
 @pytest.mark.parametrize(("fatal", "close"), [(False, "Close"), (True, "Dismiss & Exit")])
-def test_the_diagnostic_dialogs_copy_and_dismiss_work_while_only_it_holds_itself(monkeypatch, fatal, close):
+def test_a_report_is_read_first_and_copied_by_its_copy_alone(monkeypatch, fatal, close):
     from kivy.core.clipboard import Clipboard
 
     from app.crash_handler import _STATE, CrashDialog
     copied, app = [], MagicMock()
     monkeypatch.setattr(Clipboard, "copy", copied.append)
     _STATE["in_dialog"] = True  # as the report that opened it set it
-    CrashDialog.show("report body", app=app, fatal=fatal)
+    CrashDialog.show(_REPORT, app=app, fatal=fatal)
     popup = CrashDialog._shown.popup
     _pump()
     buttons = {w.text: w for w in popup.content.walk() if isinstance(w, StyledButton)}
     dismissed = []
     popup.bind(on_dismiss=lambda *_a: dismissed.append(True))
     gc.collect()  # the buttons hold its handlers weakly
-    buttons["Copied"].dispatch("on_release")
+    row = [w.text for w in reversed(buttons["Copy"].parent.children)]
+    assert row == [close, "Copy"] and copied == []
+    shown = next(w for w in popup.content.walk() if isinstance(w, TextInput))
+    assert shown.text == "App: 1.0\nSession: IDLE\n\nDetail:\nline 1\nline 2"  # to read, not Markdown
+    buttons["Copy"].dispatch("on_release")
+    assert copied == [_REPORT.markdown()] and buttons["Copy"].text == "Copied"
+    KIVY_CLOCK.advance(CrashDialog._COPIED_S - 0.5)
+    buttons["Copy"].dispatch("on_release")  # again: its answer stays its own two seconds
+    KIVY_CLOCK.advance(CrashDialog._COPIED_S - 0.5)
+    assert buttons["Copy"].text == "Copied"
+    KIVY_CLOCK.advance(0.6)
+    assert buttons["Copy"].text == "Copy"  # offered again
     buttons[close].dispatch("on_release")
     _pump()
-    assert copied == ["report body", "report body"]  # at the open, then by Copy
     assert dismissed and not _STATE["in_dialog"] and CrashDialog._shown is None
     assert app.stop.called is fatal  # only a fatal one stops the app
     assert popup.title == ("Unexpected error" if fatal else "Diagnostic report")  # no title given
@@ -795,7 +789,7 @@ def test_the_diagnostic_dialog_falls_back_to_plain_widgets_if_the_themed_one_fai
         raise RuntimeError("theme broke")
 
     monkeypatch.setattr(popups, "ThemedPopup", broken)
-    CrashDialog.show("report body", app=None, fatal=False, title="Diagnostic report")
+    CrashDialog.show(_REPORT, app=None, fatal=False, title="Diagnostic report")
     popup = CrashDialog._shown.popup
     _pump()
     try:
@@ -912,21 +906,6 @@ def test_a_popup_given_no_size_keeps_kivys_full_size():
     content = ModalPanel()
     popup = ThemedPopup(title="x", content=content)
     assert tuple(popup.size_hint) == (1, 1) and popup._fitted is None
-
-
-@pytest.mark.parametrize("theme", list(THEMES))
-def test_the_export_result_message_is_readable(theme, screens):
-    C.set_theme(theme)
-    screen = screens(DiaryScreen)
-    for success in (True, False):
-        popup = show_export_result("Saved to /tmp/session_1.csv" if success else "Export error:\nno space",
-                                   success=success)
-        _pump()
-        try:
-            assert not unreadable_text(popup, {_frame(popup)}), unreadable_text(popup, {_frame(popup)})
-        finally:
-            popup.dismiss()
-            _pump()
 
 
 @pytest.mark.parametrize("theme", list(THEMES))

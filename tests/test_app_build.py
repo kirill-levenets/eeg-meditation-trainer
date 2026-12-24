@@ -46,6 +46,8 @@ def test_the_built_app_restores_its_profile_and_the_hooks_reach_their_flows(buil
     frames()
     assert app._history_screen.chart_area._view_mode == "bars" and audio.alerts["sinking_alert"].active
     assert audio.alerts["subtle_alert"].active and Window.rotation == 90
+    tap(app._settings_screen.display._rotate_btn.parent, "Rotate Screen (90°)")  # on from the loaded one
+    assert Window.rotation == 180
 
 
 def test_with_no_profile_to_restore_the_gate_blocks_the_app_until_one_is_made(build_app):
@@ -207,7 +209,7 @@ def test_a_duration_tap_while_a_program_previews_saves_nothing_of_it(fresh_app):
     saved = _saved_selection(app, ["shamatha_score", "distraction"])
     app._program_settings.segments = [dict(s) for s in _DEEP]
     app._program_settings.on_mode_change("program")
-    app._program_settings.on_duration_preset(20)  # the Session screen's duration: simple mode, the settings saved
+    app._program_settings.on_duration(20)  # the Session screen's duration: simple mode, the settings saved
     assert app._db.get_user_json_setting(uid, "graph_series_live_metrics") == saved
     assert not app._live_screen.graphs.metrics.is_visible("program_formula")
 

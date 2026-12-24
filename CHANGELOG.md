@@ -12,11 +12,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The Session screen shows only the buttons the session can use** (#187): before a session, Start and its length; while it runs, Pause, Stop and Mark; while it is paused, Resume and Stop.
+  Before, all five sat in one row, those without a use greyed.
+  One is filled at a time, Start or Stop, and Stop is no longer red: it saves the session, after the same question as before.
+  A paused session says so: the header reads "Paused", and Resume has the play icon.
+- A button's icon stands beside its text in the middle of a wide button (the export's Save), not alone at its left side (#187).
+- **What you set for a session is set on the Session screen** (#187):
+  - tap **Target** in the stats row to set the threshold, before a session or during it; with no session it shows the next one's;
+  - the picker beside Start is the one place for a session's length, with a slider for any length up to 2 hours; Settings › Timer keeps the programs and the end sound, without Enable Timer and its own slider.
+- **A row in History shows how the session went** (#187): a small curve of its score over the threshold, and its average as a number at the end, so sessions compare at a glance.
+  - A program, whose segments can use different metrics, shows the share of the time on target instead ("35%"); it showed no number.
+  - The row starts with the day and time ("Wed 23 Dec · 07:05"); a name you gave has its own line, and the headset's, the same on every row, is on the session's page.
+  - The metric is named only when it isn't Shamatha, and notes take the row's full width.
+- **A session is renamed and deleted on its own page** (#187), a set too: History's rows lose the pencil and the bin, and Select mode still deletes several at once.
+- **Notes and mood have no Save button** (#187): leaving a session's page or closing the saved card saves them, as it already did.
+  An unrated session reads "Not rated" instead of 3 on the slider and 0 in the stats, and the slider's ends say what 1 and 5 mean.
+- **Fewer popups** (#187):
+  - a backup or an export that worked says so in a short message that names the file, not in a dialog; a longer message stays long enough to read;
+  - on Android, the note on what lets a session run with the screen locked comes with the first Start, not with the app's.
+- **Dialogs follow one order** (#187): Cancel on the left, the action on the right; the duration picker has a Cancel, and a list to pick from (sounds, metrics, formulas, programs) ticks the current choice.
+- **Settings keeps to what applies** (#187): Developer Tools only in a debug build, Rotate Screen and Marker Hotkey only on a desktop; Restore database looks as destructive as it is.
+- **The diagnostic report is shown first, as plain text, and copied only when you tap Copy** (#187); a crash report too.
+  It was copied to the clipboard, with the headset's address and the paired devices, before you saw it.
+- The label filter only filters; labels are renamed and deleted in the list that puts them on sessions (#187).
+- On a computer, backup and restore start in your Documents folder; the backups saved beside the app's database stay a button away (#187).
+- Empty screens say what to do next (#187): History opens the Session screen, the label list asks for a first label, Settings › Device says where to pair a headset.
 - **Readable and touchable in every theme and at every text size** (#186):
   - text reaches 4.5:1 contrast on what it is drawn on in all four themes: the muted text, the series' and states' colours (darker on the light themes, so the graph lines are too), the status and link colours, the fields' hints and the graphs' own numbers;
-  - every control is at least 48 dp each way, as Android asks: the switches, toggles, presets, sliders, fields, the History row's pencil and bin, the bottom tabs; the Session screen's stats bar is taller, and its graph shorter at the desktop's default window;
+  - every control is at least 48 dp each way, as Android asks: the switches, toggles, presets, sliders, fields, the bottom tabs; the Session screen's stats bar is taller, and its graph shorter at the desktop's default window;
   - controls side by side or one over another are 8 dp apart, so a finger meant for one doesn't land on the other:
-    the History row's pencil and bin, Start and the timer length, the select bar, the lists of profiles, headsets, labels, saved formulas and programs, a set's sessions, a section's controls and its heading;
+    Start and the timer length, the select bar, the lists of profiles, headsets, labels, saved formulas and programs, a set's sessions, a section's controls and its heading;
     a choice's options (a toggle's segments, a row of presets, the bottom tabs) still touch;
   - a program's lines on the graph and the third custom formula's have new colours, which stay apart from every other line once the light themes draw them darker;
   - on/off options are switches and the audio metric's choices radio buttons, drawn in the theme's colours instead of Kivy's images, near invisible on the light themes;
@@ -27,7 +52,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - History: Cal / 14d sits beside the period's arrows and both charts are one height, so a switch moves nothing under them; the list's heading goes over its buttons when a word of it wouldn't fit beside them; the select bar takes as many rows as its buttons need;
   - the session detail's Band Power and Time at levels are one table style, Detailed / Grouped spans the table, and the three section titles have one weight;
   - a program's segments are a table, a line each under one line of column names, and a tap on a segment opens its fields in a dialog;
-  - every row's delete is one button, a bin on a tinted fill (profiles, saved programs and formulas, program segments, History, the label list);
+  - every row's delete is one button, a bin on a tinted fill (profiles, saved programs and formulas, program segments, the label list);
   - an empty list leaves no blank space (a new program, Settings › Device before a scan): a program with no segments says so in place of its column names, and an empty Saved Programs or Saved Formulas says what puts one there;
   - text fields are flat with a 1 dp edge in place of Kivy's grey gradient and drawn as tall as a button beside them, and rounded outlines (text fields, dialogs, switches, the press ring) draw in one even shade on a phone; Restore's file list keeps a file's size on one line; an unused formula status takes no room.
 - **The SHAMATHA sign tells the truth** (#186): it lights while the metric the session is scored on holds at or above the target in force, a program segment's included, and reads **On target** when that metric isn't the shamatha score; a pause puts it out.
@@ -36,6 +61,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Restore no longer takes the app's own database for a backup** (#187): on a computer its file list offered the database in use.
+- **Notes typed on the saved card no longer replace newer ones** (#187): with the card left open behind another tab, its OK put its older text back over what you had since written on the session's page.
+  Opening another tab now saves the card's notes, and the card shows the ones last saved.
+- On a computer, exports go to your Documents folder whatever it is called and wherever it was moved (another system language, OneDrive), not to a new folder named "Documents" (#187).
+- With Bluetooth off or not allowed, Start said only to pair the headset; it now says to check Bluetooth too (#187).
+- **Back closes the diagnostic report** (#187): it put the app in the background, and Esc on a computer closed the app; a crash's report and the message after a Restore stay until answered.
+- History's Select buttons all take the text size and theme in use (#187): after a pick of a profile with another text size, some kept the old one and the rest were squeezed beside them.
+- The duration picker fills the choice in force (#187): with a program loaded it showed the last length as set.
+- **A marker hotkey you set is there again after a restart** (#187), and follows the profile: it was saved, but the app went back to "m".
+- Graphs get their room back when the text size goes from a larger one to a smaller one, instead of keeping the larger text's margins (#187).
 - The Session tab's icon is the brain it was meant to be, not a box with a left chevron that read as a back button: the icon's code point named another glyph of the icon font.
   Every icon's code point is now checked against the glyph the font names there.
 

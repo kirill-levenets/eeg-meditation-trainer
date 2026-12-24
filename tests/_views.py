@@ -11,7 +11,7 @@ from kivy.uix.label import Label
 from kivy.uix.widget import Widget
 
 from app.config import APP
-from app.crash_handler import CrashDialog, _themed_makers
+from app.crash_handler import CrashDialog, Report, _themed_makers
 from app.metrics.custom_formula import compile_formula
 from app.metrics.engine import MetricsEngine
 from app.session.level_bands import band_times
@@ -20,17 +20,20 @@ from app.session.session_set import SessionSet
 from app.session.session_watch import LIMIT_ALERT, LOW_BATTERY_ALERT, NOISE_ALERT, STALE_DATA_ALERT
 from app.ui.device_labels import device_row_text
 from app.ui.diary_screen import DiaryScreen
-from app.ui.headset import PICK_PROMPT
+from app.ui.headset import NO_MINDWAVE, PICK_PROMPT
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections.session_list import _checkbox_glyph
 from app.ui.hooks import wire
 from app.ui.live_session import LiveSessionScreen
+from app.ui.power_exemption import PowerExemption
+from app.ui.session_sections.duration_picker import DurationPicker
 from app.ui.settings_screen import SettingsScreen
 from app.ui.settings_sections.program_editor import ProgramEditor
 from app.ui.theme import F
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
 from tests._app import settle
+from tests._context import stub_context
 
 # The widest values the stats bar shows: a slot that can't hold one runs it into the next (#113).
 WIDE_SCORE = LiveScore(value=188, target=120, streak=3599, average=187.55, segmented=True, time_above=3599,
@@ -62,6 +65,8 @@ def _session_states(screen):
         yield f" {state}", lambda state=state: header.update_state(state)
     yield " in shamatha", lambda: header.set_shamatha(True)
     yield " a 105 min timer", lambda: screen.controls.duration.refresh(True, 105)
+    yield " running", screen.controls.show_running
+    yield " paused", lambda: (screen.controls.show_paused(), header.set_shamatha(False), header.update_state("Paused"))
     yield " a filled stats bar", lambda: (screen.graphs.metrics.set_series_name("custom_formula", "Alpha calm, evening"),
                                           screen.set_training_series("custom_formula"), screen.stats.update(WIDE_SCORE))
     yield " its AVG side", lambda: screen.stats.set_mode("aggregate")
@@ -75,12 +80,12 @@ def _session_states(screen):
 def _history_states(screen):
     yield "", lambda: screen.load_sessions(
         [_member(i, f"2026-10-0{i} 07:30", avg_score=60.0 + 10 * i, avg_shamatha=60.0 + 10 * i) for i in (1, 2, 3)])
-    yield " a row renamed", lambda: screen.session_list._toggle_rename(2)
     yield " select mode", lambda: (screen.set_select_mode(True), screen._update_selection_buttons(12))
     yield " rows ticked", lambda: screen.session_list.toggle({1, 2})
     yield " a day picked", lambda: (screen.set_select_mode(False), screen._on_day_tap("2026-10-03"))
     yield " 14 days", lambda: screen.chart_area.set_view_mode("bars")
     yield " a long label filtering it", lambda: screen.set_label_filter({1: "After a long walk by the river"})
+    yield " no sessions yet", lambda: (screen.set_label_filter({}), screen._reset_filter(), screen.load_sessions([]))
 
 
 def _settings_states(screen):
@@ -99,6 +104,8 @@ def _settings_states(screen):
                                        "close the app and end a session.", battery=True, maker="App launch"),
         screen.device._device_section.open())
     yield " pick prompt", lambda: screen.device.focus_device_section(PICK)
+    yield " no MindWave paired", lambda: (screen.device.populate_bt_devices([], hint=NO_MINDWAVE),
+                                          screen.device._device_section.open())
     yield " headsets, one connected", lambda: _headsets(screen.device)
     yield " a headset renamed", lambda: screen.device._toggle_device_rename("00:00:00:00:00:02")
     yield " formula statuses", lambda: (screen.formulas.slots[0].show_status(FORMULA_STATUSES[0]),
@@ -143,6 +150,8 @@ def _member(sid: int, start: str, **fields) -> dict:
 
 def _detail_states(screen):
     yield "", lambda: screen.show_session(_member(1, "2026-10-10 07:30", labels=["Morning"]))
+    yield " renamed", screen._toggle_rename
+    yield " not rated", lambda: screen.show_session(_member(2, "2026-10-10 08:10", mood_rating=0))
     yield " band power", lambda: screen.bands.show_totals(
         {"delta": 4e6, "theta": 2e6, "alpha1": 8e5, "alpha2": 6e5, "beta1": 4e5, "beta2": 3e5, "gamma1": 1e5,
          "gamma2": 6e4})
@@ -157,12 +166,18 @@ def _only_state(_widget):
     yield "", None
 
 
-def _crash_dialog(fatal: bool):
-    """The crash dialog's content, out of its popup."""
-    report = "Traceback (most recent call last):\n  File \"mock.py\", line 1, in <module>\nValueError: mock"
-    content = CrashDialog(report, None, fatal, "", _themed_makers()).popup.content
+def _out_of(popup):
+    """A popup's content on its own."""
+    content = popup.content
     content.parent.remove_widget(content)
     return content
+
+
+def _crash_dialog(fatal: bool):
+    """The crash dialog's content, out of its popup."""
+    report = Report("Report", (("App", "1.0"), ("Session", "IDLE")), "Traceback",
+                    "Traceback (most recent call last):\n  File \"mock.py\", line 1, in <module>\nValueError: mock")
+    return _out_of(CrashDialog(report, None, fatal, "", _themed_makers()).popup)
 
 
 def _label_list():
@@ -170,8 +185,7 @@ def _label_list():
     rows = [PickerRow(1, "Morning", "Morning", ALL), PickerRow(2, "After coffee", "After coffee", SOME),
             PickerRow(3, "A label with rather a long name", "A label with rather a long name")]
     picker = LabelPicker("Label 12 sessions", rows, new_entry=True)
-    content = picker.popup.content
-    content.parent.remove_widget(content)
+    content = _out_of(picker.popup)
     content.picker = picker  # its states reach the picker's rename through it
     return content
 
@@ -180,9 +194,23 @@ def _segment_dialog():
     """A program segment's dialog content, out of its popup: a saved formula's name."""
     editor = ProgramEditor(lambda: [])
     editor.show(PROGRAM, "")
-    content = editor.rows[1].edit().popup.content
-    content.parent.remove_widget(content)
-    return content
+    return _out_of(editor.rows[1].edit().popup)
+
+
+def _duration_dialog():
+    """The durations beside Start, out of their popup: a length set on the slider, a program with a long name."""
+    picker = DurationPicker()
+    picker.refresh(True, 25)
+    picker.set_programs(SAVED_PROGRAMS, "Evening wind-down")
+    picker._open_popup()
+    popup = picker._popup
+    popup.dismiss(animation=False)
+    return _out_of(popup)
+
+
+def _battery_alert():
+    """The first Start's alert on the phone with the most to allow, out of its popup."""
+    return _out_of(PowerExemption(stub_context(), None)._alert(False, "huawei", lambda: None))
 
 
 def _label_list_states(content):
@@ -206,9 +234,12 @@ SHOWS = {
     "settings saved formulas": ("Alpha calm", "theta1 * 2"),
     "settings saved programs": ("Morning sit", "Evening wind-down"),
     "settings a headset renamed": ("Save",),
-    "history a row renamed": ("Save",),
+    "history no sessions yet": ("No sessions yet", "Open the session screen"),
+    "settings no MindWave paired": (NO_MINDWAVE,),
     "label list a label renamed": ("Save",),
-    "session detail": ("Mood Rating",),
+    "session detail": ("Mood Rating", "Mood: 4"),
+    "session detail renamed": ("Save",),
+    "session detail not rated": ("Mood: Not rated",),
     "session detail a set": ("Band Power (whole set)",),
 }
 
@@ -223,6 +254,8 @@ VIEWS = [
     ("crash dialog", lambda: _crash_dialog(True), _only_state),
     ("label list", _label_list, _label_list_states),
     ("segment dialog", _segment_dialog, _only_state),
+    ("duration dialog", _duration_dialog, _only_state),
+    ("battery alert", _battery_alert, _only_state),
     ("diagnostic dialog", lambda: _crash_dialog(False), _only_state),
 ]
 

@@ -7,6 +7,19 @@ from app.ui.toast import show_toast
 from tests._app import KIVY_CLOCK
 
 
+def test_a_long_message_stays_long_enough_to_read():
+    EventLoop.ensure_window()
+    text = "Exported 12 sessions to Documents/EEGMeditation/sessions_20261222_213000.zip"  # 76 characters: 3.8 s
+    with KIVY_CLOCK.held():
+        show_toast(text)
+        toast = _shown(text)
+        KIVY_CLOCK.advance(0)
+        KIVY_CLOCK.run(3.7)
+        assert toast.opacity == 1
+        KIVY_CLOCK.run(0.7)
+        assert _shown(text) is None
+
+
 def _shown(text: str):
     return next((w for w in Window.children if getattr(w, "text", None) == text), None)
 

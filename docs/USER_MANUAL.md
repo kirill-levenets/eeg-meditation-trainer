@@ -40,8 +40,8 @@ The app has three tabs at the bottom:
 
 The button next to **Start** shows what the next session runs: its length (e.g. `10m`, `1h`), `∞` with no timer, or a large **P** in Program mode.
 Tap it to pick a length: 5, 10, 15, 20 or 30 min, 1 h, 1 h 30 min, 2 h, or **Free** (no timer).
+For any other length up to 2 h move the slider (or −/+ by a minute) and tap **Set 25 min**; **Cancel** leaves it as it was.
 The current choice is highlighted, and picking a length switches Program mode off.
-A length set in Settings → Timer / Program (e.g. 25 min) shows on the button too.
 The same list has **Programs…** (**Program: \<name\>** when one is loaded), described under Session Program.
 
 Tap **Start** to begin; the app connects to your headset.
@@ -82,7 +82,9 @@ Markers are saved with the session.
 
 ### Pause / Resume / Stop
 
-- **Pause** stops recording until **Resume**; paused time doesn't count toward the duration.
+The buttons follow the session: before it, **Start** and its length; while it runs, **Pause**, **Stop** and **Mark**; while it is paused, **Resume** and **Stop**.
+
+- **Pause** stops recording until **Resume**; paused time doesn't count toward the duration, and the header reads **Paused**.
 - **Stop** asks **"Stop session?"**: **Stop** saves the session, as the timer's end or a lost signal does; **Cancel** returns to it.
   The session goes on recording while the question is open, so **Cancel** loses nothing.
 
@@ -92,8 +94,8 @@ Every ending (Stop, the timer, a lost signal) shows the same **Session saved** c
 With the phone held sideways, the stats are on the left and the notes on the right:
 - Duration, **Metric** (the one that drove the feedback sound, e.g. "Shamatha"; for a program, its name), **Average** (that metric's, over the session; none for a program) and **Threshold**, then Time Above Threshold and Longest Streak.
   **Threshold** is e.g. "50"; "50 › 65" when you moved it during the session, its first and last value with more than three ("50 › … › 70"); "Per segment" for a program.
-- A quick notes field with **Save notes**, which saves them ("Notes saved") and keeps the card open.
-- **OK** closes the card; notes you typed but didn't save are saved then, or when the app goes to the background or closes.
+- A quick notes field: what you type is saved when the card closes, when you open another tab, or when the app goes to the background or closes ("Notes saved").
+- **OK** closes the card.
 - **Delete session** deletes the session for good, after a confirmation ("This can't be undone"); **Cancel** keeps it.
 
 ### Session Limit
@@ -108,6 +110,12 @@ The stats row under the graph follows the metric the session is scored on, the o
 **AVG** shows the numbers the end-of-session card will show: the **Average**, the time **On target** (above the threshold) and the **Best streak** (the longest).
 In a program the row follows each segment's metric and target; its average is the running segment's (**Segment avg**), since segments can use different metrics, while the times are the whole session's.
 Tap **LIVE** or **AVG** to switch; your choice is remembered.
+
+**Setting the target.** In **LIVE**, tap the number under **Target** to set your threshold without going to Settings: pick a preset, or move the slider and tap **Set 85**.
+It is the same threshold as in Settings → Threshold.
+With no session running it is the next session's; during one it applies at once.
+A program sets its own targets, so with one loaded or running a message says so instead.
+
 Distraction, Sinking and the NeuroSky values can be shown on the graph from its series list.
 
 ### Locked-screen sessions (Android)
@@ -118,7 +126,7 @@ If the session ends unexpectedly (no EEG data for 10 seconds), a short warble pl
 
 Some phones close background apps to save battery, notification or not: Huawei, Xiaomi, Samsung, OnePlus, Oppo, Vivo and others.
 A locked session then ends early; what was saved up to the last minute is kept.
-At the first start the app says what your phone needs and opens the screens:
+When you first tap **Start**, the app says what your phone needs, with buttons that open the phone's screens; **Start session** then begins the session, and **Cancel** asks again at the next Start:
 - **Battery** asks Android to leave the app out of battery optimisation.
 - On Huawei and Honor, **App launch** opens the phone's own setting, or its Battery screen where App launch is listed: set EEG Meditation to **Manage manually** with all three switches on.
 - On other makers, **App info** opens the app's info, where its battery or background setting is.
@@ -128,8 +136,8 @@ The same buttons are under Settings → Device → **Locked-screen sessions**.
 
 ### If the app crashes
 
-A dialog shows the crash report, already copied to your clipboard.
-Paste it into a new issue at `github.com/kirill-levenets/eeg-meditation-trainer/issues`, then tap **Dismiss & Exit**.
+A dialog shows the crash report.
+Tap **Copy**, paste it into a new issue at `github.com/kirill-levenets/eeg-meditation-trainer/issues`, then tap **Dismiss & Exit**.
 On Linux the copy lasts only while the app is open, unless your desktop keeps clipboard history, so paste it first.
 
 ---
@@ -162,8 +170,9 @@ Each row shows its session's labels in a blue line under its stats.
 **Label**, beside **Select** above the list, filters the page by labels: tick one or more labels in the list it opens (or **No label**, for sessions with none) and close it with **Done**;
 the list, the chart and the totals then show only the sessions that carry any of them.
 The button then shows the label's name, or how many are ticked, and the heading over the list names them ("Morning or No label"); open the list again to change the ticks, or tap **All sessions** to clear them.
-The list shows how many sessions carry each label; a label's pencil renames it, and its bin deletes it after a confirmation (its sessions stay).
+The list shows how many sessions carry each label.
 In selection mode, **Label N** puts a label on every chosen session, or takes it off when they all carry it: a tick marks a label all of them carry, a dash one some of them carry, and a name typed at the bottom adds a new label to them all.
+There a label's pencil renames it, and its bin deletes it after a confirmation (its sessions stay).
 A name a label already has (in any letter case) puts that label on them instead, and a short message says so; a name stops at 40 characters.
 A session's detail shows its labels too (see Session detail).
 
@@ -186,19 +195,22 @@ Tap it again, or **Show All**, to list every session and go back to today's tota
 
 Each row shows:
 - a colour mark for its score
-- **date, start time and name**, e.g. "2026-09-26 14:30 - MindWave Mobile", or "2026-09-26 14:30 - Morning sit" once renamed (the date and time always show, in a day's list too)
-- **score line**: the metric the session was scored on (the one that drove the feedback sound) with its average, the duration and the longest streak above the threshold, e.g. "Shamatha 72 · 25m 00s · Streak 4m 30s".
-  A program session shows the program's name instead of an average, and a streak of 0 is left out.
-  Sessions recorded before the app saved their scored metric show the average Shamatha and the duration ("Shamatha 50 · 15m 00s").
-- **notes**: the first line of the session's notes, if any
-- **pencil**: rename the session in place (you edit the name; the date and time stay)
-- **trash**: delete it, after a confirmation
+- **date and start time**, e.g. "Sat 26 Sep · 14:30", with the year when it isn't this one
+- the **duration** and the **longest streak** above the threshold, e.g. "25m 00s · Streak 4m 30s" (a streak of 0 is left out).
+  A session scored on another metric than Shamatha, or a program session, starts with its name: "Evening · 25m 00s · Streak 52s".
+- a small **curve** of the score through the session, over a thin line at its threshold, which steps where a program's target changes.
+  Rows with a threshold up to 100 have the same scale, so you can compare them; with a large text size on a narrow phone a row may have no room for it.
+- a **number**: the session's average score, or for a program, whose segments can use different metrics, the share of the time on target ("35%")
+- the **name** you gave the session, its labels, and the first line of its **notes**, if any
 
+Sessions recorded before the app saved their scored metric show their Shamatha: its average and its curve, with no threshold line and no streak.
 Long names and notes are cut with "…" to fit.
-Tap a row to open the session.
+The headset's name is on the session's own page.
+Tap a row to open the session, where you can rename and delete it.
+With no sessions yet, a button there opens the Session screen.
 
 **Export several sessions:** tap **Select** (right of the list's heading) to enter selection mode, tap rows to tick them (or **Select all**), then **Export N**.
-It saves them as one **ZIP** with a CSV per session in `Documents/EEGMeditation/` (on desktop, the Documents folder in your home folder).
+It saves them as one **ZIP** with a CSV per session in `Documents/EEGMeditation/` (on desktop, in your Documents folder), and a short message names the file.
 **Cancel** leaves selection mode.
 
 **Delete several sessions:** in selection mode, **Delete N** deletes the chosen sessions after one confirmation that says how many and over which days.
@@ -211,8 +223,9 @@ Deleting the session the Session screen still shows clears it from there too.
 ### Session Detail
 
 Tapping a session opens it at once, at its title: its stats and notes are there straight away, and the band power, the time at levels and the graphs show "Loading…" until their data is in.
-Titled like its row, it shows Duration, **Metric**, **Average** and **Threshold** as the Session saved card does, then Time Above Threshold, Longest Streak and Mood Rating.
+Under its date, time and name, it shows Duration, **Metric**, **Average** and **Threshold** as the Session saved card does, then Time Above Threshold, Longest Streak and Mood Rating.
 Sessions recorded before the app saved their scored metric show **Avg Shamatha** and **Threshold Used** in place of Metric, Average and Threshold.
+The **pencil** beside the title renames the session: you edit the name, the date and time stay.
 Under the stats come **Try another threshold**, **Band Power (whole session)**, **Time at levels**, the notes, labels and mood, and three graph tabs (the Metrics legend marks the scored series with **»**):
 - **Metrics**: all computed metrics; the dashed threshold line steps where the threshold changed (a moved slider, a program's segments)
 - **Raw EEG**: a waveform synthesized from the stored band powers
@@ -236,8 +249,9 @@ The chevron right after its title folds it away (Reset stays beside it); each pr
 
 **Labels** shows the session's labels as chips; tap one, or **+ Label**, to open the label list, where a tap puts a label on the session or takes it off, at once.
 Tags typed into earlier versions' Tags field became labels, split at the commas.
-**Save Notes** saves the notes and mood as the screen shows them ("Notes saved").
-Leaving the session (**Back**, another tab, the app going to the background) saves what you changed, and only that, with the same "Notes saved": leaving without a change writes nothing, and it never rates a session you haven't rated.
+**Mood** rates the session from 1 (low) to 5 (high): tap or drag the slider.
+A session you haven't rated reads **Not rated**, and its slider has no knob until you touch it.
+The notes and the mood are saved as you leave the session (**Back**, another tab, the app going to the background), with a short "Notes saved"; leaving without a change writes nothing.
 
 **Band Power (whole session)** is a sortable table of each band's total power over the session: coloured bars scaled by each band's share of the total, plus Power and Share columns, a quick read of where your brainwave energy was concentrated.
 **Detailed / Grouped** switches between the 8 bands and 5 grouped ones (Alpha = Alpha 1 + Alpha 2, Beta = Beta 1 + Beta 2, Gamma = Gamma 1 + Gamma 2).
@@ -255,8 +269,10 @@ A session whose custom formula can't be rebuilt says it can't be replayed, as Tr
 Its chevron folds it away like Band Power's; each profile remembers whether it was folded.
 
 **Export CSV** saves the session's data under a file name you can change (`session_<id>.csv`): on Android into `Documents/EEGMeditation/`, on desktop into a folder you pick.
-On Android a name already there gets a number (`session_<id> (1).csv`), and the message names the file written.
+On Android a name already there gets a number (`session_<id> (1).csv`), and a short message names the file written.
 Each row also says what it was scored on: `score_key` (the metric), `score_value` (its value) and `score_target` (the threshold in force); these are empty for sessions recorded before the app saved them.
+
+**Delete session**, under Export CSV, deletes it for good after a confirmation, and returns to History.
 
 ### Session Sets
 
@@ -265,16 +281,17 @@ In selection mode, tick two or more sessions and tap **Combine N**: they become 
 Ticking a set's row ticks all its sessions, so **Combine N** with a set and other sessions ticked adds them to that set, and with two sets ticked merges them.
 A session is in one set at most.
 
-A set's row starts at its first session's date and time and shows its name, or how many sessions it holds ("2026-09-26 07:00 - 3 sessions"); its pencil names it.
-Its score line adds its sessions up: their metric and average (weighted by length), or **Mixed** when they were scored on different metrics, their total time and the longest streak in any one of them.
+A set's row starts at its first session's date and time and shows how many sessions it holds, and its name once you give it one.
+It adds its sessions up: their total time, the longest streak in any one of them, their curves one after another and their average (weighted by length);
+when they were scored on different metrics it says **Mixed** and shows the share of the time on target instead of an average.
 The label filter and a picked day show a set when any of its sessions passes them, with all its sessions; the totals still count each session once.
 In selection mode **Export N**, **Label N** and **Delete N** act on a set's sessions.
-A set's bin asks what to delete: **Ungroup** puts its sessions back on rows of their own, **Delete N** deletes the sessions themselves (it can't be undone).
 
-Tapping a set opens it like a session.
+Tapping a set opens it like a session; the pencil beside its title names it.
 Its stats are its sessions' total Duration, how many **Sessions** it holds, its **Metric** (**Mixed** with **Threshold Per session** when they differ), Time Above Threshold and its longest streak; a set has no notes, mood or labels of its own.
 Under **Sessions in this set**, tap a session to open it (**Back** returns to the set where you left it), or **Remove** to take it out of the set after a confirmation; it isn't deleted, and a set left with one session is ungrouped.
 **Ungroup** ends the set and keeps its sessions.
+**Delete set** asks what to delete: **Ungroup** puts its sessions back on rows of their own, **Delete N** deletes the sessions themselves (it can't be undone).
 Its graphs show its sessions one after another, a dashed vertical line where the next one starts, and the whole set however long it is; a custom formula's line shows only when every session recorded the same formula.
 **Try another threshold** gets a slider per session (per segment for a program session), titled with its number, start time, metric and recorded target, then the **Whole set** totals; a streak never runs from one session into the next.
 **Export CSV** saves all its sessions' data in one file (`set_<id>.csv`).
@@ -308,9 +325,11 @@ Settings → **Data Backup** saves a copy of your sessions to a file and restore
 
 - **Backup database** saves your current settings, then writes a transaction-safe copy of the whole database (all profiles).
   The suggested file name carries the profile name and the date and time, e.g. `eeg_backup_Anna_2026-09-29_17-49.db`.
-  You choose where: on Android in the system's save dialog (Downloads, Documents, a cloud drive...), on desktop in a file dialog.
-  A **Backup saved** dialog confirms it.
+  You choose where: on Android in the system's save dialog (Downloads, Documents, a cloud drive...), on desktop in a file dialog that starts in your Documents folder.
+  A short message names the file saved.
 - **Restore database**: pick a backup file.
+  On desktop the dialog starts in your Documents folder; when the app's own folder holds backups saved there by an earlier version, a button shows them.
+  The database in use isn't offered: it is no backup of itself.
   The app checks it (a SQLite file with `users` and `sessions` tables), asks you to confirm, then replaces the database and exits; relaunch it to see the restored history.
 
 Before restoring, know that:
@@ -321,10 +340,8 @@ Before restoring, know that:
 ### Timer
 
 The **Simple | Program** toggle at the top of Settings → Timer / Program picks the mode.
-**Simple** mode is a single timer:
-- **Enable Timer** turns it on or off.
-- **Duration**: a slider from 1 to 120 minutes, with presets 5m, 10m, 15m, 20m, 30m, 1h, 1h30 and 2h.
-- With the timer on, the session stops and is saved at the end, and the timer end sound plays.
+In **Simple** mode a session's length is the one picked beside **Start** on the Session screen (see Starting a Session).
+With a length set, the session stops and is saved at the end, and the timer end sound plays.
 
 **Timer End Sound** (both modes): its button picks **Default bell** or **Custom file...** (a file of your own, picked the same way as a custom feedback sound); the button then shows the file.
 **Test** plays it.
@@ -334,7 +351,7 @@ If the app can't play the file, the timer ends with the default bell, and **Test
 
 #### Session Program
 
-In **Program** mode, Enable Timer and the duration give way to an editor of timed segments, run from top to bottom (a program always runs its own timer).
+In **Program** mode there is an editor of timed segments, run from top to bottom (a program always runs its own timer).
 The segments form a table, a line each under the column names:
 
 - **Min**: its length in minutes
@@ -379,6 +396,7 @@ Loading a program switches to Program mode.
 - The connection status and mode.
 - **Use Mock Data (off for a real headset)**: simulated EEG (demo mode); switch it off for a real headset.
 - **Scan Paired Devices** lists the paired Bluetooth devices, each with its name and address: every MindWave has the same Bluetooth name.
+  When there is no MindWave among them, it says where to pair one.
 - Tap a device to use it; this also turns Mock Data off.
   The row of the headset in use is filled, and the connected one shows a Bluetooth sign (with Mock Data on, none is marked).
   You can't switch headsets or change Mock Data while a session runs or connects.
@@ -386,10 +404,11 @@ Loading a program switches to Program mode.
   The name is the same for every profile on the phone and shows in the device status, on the Session screen and in the names of new sessions.
   Leave it blank to go back to the Bluetooth name.
 - **Locked-screen sessions** (Android): whether battery optimisation applies to the app, with the buttons that open the phone's settings (see Locked-screen sessions above).
+- **Show diagnostics** opens a report on the app, the headset and the paired devices, to read first; **Copy** copies it, to paste where you ask for help.
 
 ### Threshold
 
-- A slider from 20 to 180 (−/+ by 5), with presets 50, 80, 100, 130 and 160.
+- A slider from 20 to 180 (−/+ by 5), with presets 50, 80, 100, 130 and 160; the same threshold as the Session screen's **Target**.
 - It sets the dashed line on the graphs, the time above threshold and the feedback sound's target.
 - Moving it during a session changes the threshold once the slider stays put for half a second (a drag is one change, at the value it stops on).
   The feedback sound, Time Above Threshold, Longest Streak and the on-target badge (**SHAMATHA** or **On target**) follow it, and the graph's dashed line steps at the change, live and later in History.
@@ -437,7 +456,7 @@ Loading a program switches to Program mode.
   In a program each part of the graph colours the line its segment trained, and a new segment leaves what is already drawn as it was.
   It applies at once.
 - **Line Width**: a slider from 0.5 to 4.0, with presets.
-- **Rotate Screen**: each tap turns the screen 90° (0, 90, 180, 270).
+- **Rotate Screen** (desktop): each tap turns the screen 90° (0, 90, 180, 270).
 - **Marker Hotkey** (desktop): the key that places a marker.
 
 ### Custom Formula
@@ -452,7 +471,7 @@ Three slots (**Formula 1**, **2** and **3**), each with:
 
 **Saved Formulas** below the slots is your library: tap one to put it into the first empty slot (Formula 1 when all three are in use), or its bin to delete it (after a confirmation).
 A saved formula with an error (one saved before Save checked it) can't go into a slot, from this list or through **Choose…**: the slot and its fields stay as they were, and a message says why.
-**Export to .txt** writes the library's formulas, one per line, to `Documents/EEGMeditation/formulas_user_<n>.txt` (on a computer, `~/Documents/EEGMeditation/`), and a message says where.
+**Export to .txt** writes the library's formulas, one per line, to `Documents/EEGMeditation/formulas_user_<n>.txt` (on a computer, `EEGMeditation` in your Documents folder), and a short message says where.
 On Android, exporting again keeps the earlier file and names the new one with a number, such as `formulas_user_1 (1).txt`.
 
 To put a saved formula into a slot without opening Settings, tap **Choose…** on that slot's row in the live metrics graph's series list.

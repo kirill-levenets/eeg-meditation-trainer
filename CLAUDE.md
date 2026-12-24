@@ -89,14 +89,14 @@ Read it before changing that subsystem.
   `graph_series.py` `GraphSeries` (the series picker, each graph's saved selection), `line_colours.py` (the scored line's gradient), `graph_runs.py` (the run fold, Kivy-free);
   `graph_gestures.py` (its touch), `graph_glyphs.py` (its corner buttons), `graph_scroll.py` `GraphAwareScrollView` (a page of graphs), `touch_utils.py`, `render_stats.py`. → [graphs](docs/architecture/graphs.md)
 - `app/session/bt_wait.py` `BtWait` (the BT wait at a session's start: connect, first data, give up),
-  `session_watch.py` `SessionWatch` (each tick's checks: recording limit, headset link, stale data, battery, line noise)
+  `session_watch.py` `SessionWatch` (each tick's checks)
   · `app/ui/headset.py` `Headset` (which headset: a profile's own, found by its one scan path; its name; Settings → Device)
   · `app/ui/power_exemption.py` `PowerExemption` (what may close a locked session: battery optimisation, the maker's power manager;
-  the first-start alert and Settings → Device's row → [app-platform](docs/architecture/app-platform.md#background-running-android))
+  the first Start's alert and Settings → Device's row → [app-platform](docs/architecture/app-platform.md#background-running-android))
   · `app/ui/live_session.py` (its parts in `session_sections/`: header, live graphs, stats strip, control bar with the duration picker, end card, connection overlay),
-  `shown_session.py` `ShownSession` (the session the screen shows: its graphs' mirror, its end card, the screen's part of every session event and of a resume),
+  `shown_session.py` `ShownSession` (the session the screen shows, the screen's part of every session event),
   `settings_screen.py` (its folds, each a section in `settings_sections/`), `device_labels.py` → [live-session-and-settings](docs/architecture/live-session-and-settings.md);
-  `history_screen.py` (its parts in `history_sections/`: charts, chart area, session list), `period_totals.py`, `history_flow.py` `HistoryFlow` (what the app does with History's rows), `labels_flow.py` `LabelsFlow` (the label filter and list), `sets_flow.py` `SetsFlow` (sets) → [history](docs/architecture/history.md);
+  `history_screen.py` (its parts in `history_sections/`), `period_totals.py`, `history_flow.py` `HistoryFlow` (what is done with its rows), `row_curves.py` `RowCurves` (reads the rows' curves), `labels_flow.py` `LabelsFlow` (label filter, list), `sets_flow.py` `SetsFlow` (sets) → [history](docs/architecture/history.md);
   `diary_screen.py` (session detail; its parts in `detail_sections/`), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it) → [session-detail](docs/architecture/session-detail.md);
   `session_labels.py` → [session](docs/architecture/session.md)
 - `app/crash_handler.py`, `app/logger.py`, `app/android_jni.py`, `app/ui/kivy_providers.py` (the Kivy providers the app picks itself),
@@ -237,10 +237,9 @@ a `Hook` on its class, plugged in with `wire()` and called when used, never read
 · a saved session's program `session_program.recorded_plan`
 · a saved formula into a slot `FormulaSettings.assign_saved`
 · message `make_message_popup` / `_info_popup`
-· list picker `make_scroll_popup`
-· sound source picker `settings_sections.common.open_source_picker`, a sound's with its Custom file `open_sound_picker`
-· sound file `open_audio_file_chooser`
-· Cancel/Close `cancel_button()`, a minor action `text_button()`, a row's delete `delete_button()`
+· list popup `make_scroll_popup`, one to pick from `pick_one_popup`, a number to set `value_popup`, a file chooser's `file_dialog`, any popup's buttons `button_row`
+· a sound's picker `open_sound_picker`, its file `open_audio_file_chooser`
+· Cancel/Close `cancel_button()`, a minor action `text_button()`, a destructive one `danger_button()`, a row's delete `delete_button()`, a rename's pencil `rename_button()`
 · a table's cell `table.table_cell`
 · toast `_toast`
 · modal surface `paint_panel`, outline `theme.outline`

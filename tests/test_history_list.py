@@ -22,7 +22,6 @@ from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections.session_list import _checkbox_glyph, _SessionRow
 from app.ui.hooks import wire
-from app.ui.theme import S
 from tests._context import stub_context
 
 
@@ -162,11 +161,11 @@ def test_select_mode_and_cancel_create_no_row_widgets(history, created):
     history.set_select_mode(True)
     _frames()
     rows = list(_views(history).values())
-    assert rows and all(v._checkbox.parent is not None and v._actions.parent is None for v in rows)
+    assert rows and all(v._checkbox.parent is not None for v in rows)
     history.set_select_mode(False)
     _frames()
     rows = list(_views(history).values())
-    assert rows and all(v._checkbox.parent is None and v._actions.parent is not None for v in rows)
+    assert rows and all(v._checkbox.parent is None for v in rows)
     assert created[0] == built
 
 
@@ -198,7 +197,7 @@ def test_a_row_shows_its_sessions_name_after_reuse(history):
     for y in (1, 0.4, 0):
         _scroll(history, y)
         for sid, view in _views(history).items():
-            assert view._name_label.text.endswith(f" - Session {sid}")
+            assert view._name_label.text == f"Session {sid}"
 
 
 def test_select_all_selects_every_session_in_the_filter_including_rows_never_shown(history):
@@ -236,32 +235,9 @@ def test_a_tap_on_a_row_opens_its_session(history):
     history.load_sessions(_sessions(20))
     _frames()
     sid, view = next(iter(sorted(_views(history).items())))
-    _tap(view, dx=-view.width / 4)
-    assert opened == [sid]
-
-
-def test_the_action_strip_renames_and_deletes_its_row(history):
-    """The pencil and the bin at the touch floor with a finger's room between them, which each takes half of."""
-    asked, opened = [], []
-    wire(history.session_list, on_delete=lambda ids: asked.append(ids), on_open=opened.append)
-    history.load_sessions(_sessions(20))
-    _frames()
-    sid, view = next(iter(sorted(_views(history).items())))
-    pencil_left = view.right - 2 * S.TOUCH - S.GAP
-
-    def tap_at(x: float) -> None:
-        card = _views(history)[sid]._card  # its row now, the card: an open editor under it makes the row taller
-        _tap(card, dx=x - card.center_x)
-
-    tap_at(pencil_left + dp(2))  # the pencil's edge
-    assert history.session_list._renaming == sid and opened == []
-    assert history.session_list._rename_row.parent is _views(history)[sid]
-    tap_at(pencil_left + S.TOUCH + S.GAP / 2 - dp(1))  # the gap's half by the pencil: rename again, which closes it
-    assert history.session_list._renaming is None and asked == []
-    tap_at(pencil_left + S.TOUCH + S.GAP / 2 + dp(1))  # the bin's half
-    assert asked == [[sid]]
-    tap_at(pencil_left - dp(2))  # beside the strip: the row
-    assert opened == [sid]
+    for dx in (-view.width / 4, view.width / 2 - dp(20)):  # its right end too: a row holds no other control
+        _tap(view, dx=dx)
+    assert opened == [sid, sid]
 
 
 def test_a_tap_in_select_mode_toggles_its_row(history):
@@ -275,111 +251,6 @@ def test_a_tap_in_select_mode_toggles_its_row(history):
     assert view._checkbox.text == _checkbox_glyph(True)
     _tap(view)
     assert history.session_list.selected_ids == set()
-
-
-# ---- rename ----
-
-
-def test_the_rename_editor_follows_its_session_while_scrolling(history):
-    renamed = []
-    wire(history.session_list, on_rename=lambda sid, name: renamed.append((sid, name)))
-    history.load_sessions(_sessions(300))
-    _frames()
-    history.session_list._toggle_rename(0)
-    _frames()
-    assert history.session_list._rename_row.parent is _views(history)[0]
-    assert history.session_list._rename_input.focus  # opening it relaid out every row: the keyboard stays
-    history.session_list._rename_input.text = "Evening sit"
-    _scroll(history, 0)
-    assert 0 not in _views(history)
-    assert history.session_list._rename_row.parent is None  # not on another session's row
-    assert not history.session_list._rename_input.focus  # no keyboard typing into a row that isn't on screen
-    _scroll(history, 1)
-    assert history.session_list._rename_row.parent is _views(history)[0]
-    assert history.session_list._rename_input.text == "Evening sit"
-    history.session_list._rename_input.dispatch("on_text_validate")
-    _frames()
-    assert renamed == [(0, "Evening sit")]
-    assert history._sessions[0]["session_name"] == "Evening sit"
-    assert _views(history)[0]._name_label.text == "2026-09-28 10:00 - Evening sit"
-    assert history.session_list._rename_row.parent is None and history.session_list._renaming is None
-    assert _views(history)[0].height == dp(56)
-
-
-def test_the_rename_editor_stays_with_its_session_when_a_row_above_is_deleted(history):
-    history.load_sessions(_sessions(20))
-    _frames()
-    history.session_list._toggle_rename(3)
-    history.session_list._rename_input.text = "Evening sit"
-    _frames()
-    history.remove_sessions([1])  # every row below shifts up one
-    _frames()
-    views = _views(history)
-    assert history.session_list._rename_row.parent is views[3]
-    assert history.session_list._rename_input.text == "Evening sit"
-    assert [sid for sid, v in views.items() if v.height > dp(56)] == [3]
-
-
-def test_a_new_list_closes_the_rename_editor_and_its_keyboard(history):
-    history.load_sessions(_sessions(20))
-    _frames()
-    history.session_list._toggle_rename(2)
-    _frames()
-    assert history.session_list._rename_input.focus
-    history.load_sessions(_sessions(10))  # e.g. History marked dirty and reloaded
-    _frames()
-    assert history.session_list._renaming is None and history.session_list._rename_row.parent is None
-    assert not history.session_list._rename_input.focus
-
-
-def test_the_rename_editor_fits_inside_its_row(history):
-    # A Save button taller than the editor reached over the row's rename/delete strip, which took those taps.
-    history.load_sessions(_sessions(5))
-    _frames()
-    history.session_list._toggle_rename(1)
-    _frames()
-    row = history.session_list._rename_row
-    for w in row.walk(restrict=True):
-        assert row.y - 0.5 <= w.y and w.top <= row.top + 0.5, (type(w).__name__, w.y, w.top, row.y, row.top)
-
-
-def test_the_rename_save_label_is_one_line(history):
-    from kivy.core.text import Label as CoreLabel
-
-    from app.ui.widgets.styled_button import StyledButton
-    history.load_sessions(_sessions(5))
-    _frames()
-    history.session_list._toggle_rename(1)
-    _frames()
-    save = next(w for w in history.session_list._rename_row.children if isinstance(w, StyledButton))
-    label = save._label
-    one_line = CoreLabel(text=label.text, font_size=label.font_size, bold=label.bold)
-    one_line.refresh()
-    # The label's texture is its text_size box, so the test is whether the text fits that width on one line.
-    assert one_line.texture.size[0] <= label.width, f"'Save' needs {one_line.texture.size[0]} px, has {label.width}"
-
-
-def test_a_tap_on_the_pencil_opens_the_editor_with_the_keyboard(history):
-    history.load_sessions(_sessions(5))
-    _frames()
-    sid, view = next(iter(sorted(_views(history).items())))
-    _tap(view, dx=view.width / 2 - dp(60))
-    _frames()
-    assert history.session_list._rename_row.parent is _views(history)[sid]
-    assert history.session_list._rename_input.focus
-
-
-def test_the_row_being_renamed_is_taller_and_the_others_are_not(history):
-    history.load_sessions(_sessions(20))
-    _frames()
-    history.session_list._toggle_rename(1)
-    _frames()
-    heights = {sid: v.height for sid, v in _views(history).items()}
-    assert heights[1] > dp(56)
-    assert all(h == dp(56) for sid, h in heights.items() if sid != 1)
-    history.session_list._toggle_rename(1)  # the pencil again closes it
-    _frames()
-    assert history.session_list._renaming is None and _views(history)[1].height == dp(56)
 
 
 # ---- delete keeps the user's place ----
@@ -403,17 +274,29 @@ def test_an_empty_list_shows_the_message_and_no_rows(history):
     history.load_sessions([])
     _frames()
     assert history.session_list._rv.data == [] and _views(history) == {}
-    assert history.session_list._empty_label.parent is not None and history.session_list._empty_label.text == "No sessions yet"
+    empty = history.session_list._empty
+    assert empty.parent is history.session_list and history.session_list._empty_label.text == "No sessions yet"
+    started = []
+    wire(history.session_list, on_start=lambda: started.append(1))
+    _tap(history.session_list._start_btn)  # the way to a first one
+    assert started == [1]
     history.load_sessions(_sessions(3))
     _frames()
-    assert history.session_list._empty_label.parent is None and len(_views(history)) == 3
+    assert empty.parent is None and len(_views(history)) == 3
 
 
 # ---- the app ----
 
 
 def _flow(history_screen, **ctx_fields) -> HistoryFlow:
-    return HistoryFlow(stub_context(**ctx_fields), history_screen, FormulaSlots(), MagicMock(), on_sessions_deleted=MagicMock())
+    return HistoryFlow(stub_context(**ctx_fields), history_screen, FormulaSlots(), MagicMock(),
+                       on_sessions_deleted=MagicMock(), on_notes_saved=MagicMock())
+
+
+def test_an_empty_historys_button_opens_the_session_screen(fresh_app):
+    fresh_app._nav.switch("history")
+    fresh_app._history_screen.session_list._start_btn.dispatch("on_release")
+    assert fresh_app._sm.current == "live_session" and fresh_app._bottom_nav.active_tab == "session"
 
 
 def test_history_loads_without_the_full_screen_spinner(monkeypatch):

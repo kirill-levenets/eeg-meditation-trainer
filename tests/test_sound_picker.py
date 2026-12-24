@@ -6,7 +6,6 @@ import os
 import threading
 import time
 from pathlib import Path
-from unittest.mock import Mock
 
 import pytest
 from kivy.clock import Clock
@@ -17,6 +16,8 @@ from app import android_jni
 from app.config import APP
 from app.ui.hooks import wire
 from app.ui.settings_screen import SettingsScreen
+from app.ui.widgets.popups import ThemedPopup
+from tests._app import frames_until, pick, popups, tap, ticked
 
 BOWL = "content://com.android.providers.media.documents/document/audio%3A41"
 RAIN = "content://com.android.providers.downloads.documents/document/77"
@@ -67,15 +68,7 @@ def _sounds() -> Path:
     return Path(APP.DB_PATH).parent / "sounds"
 
 
-def _custom_file(button, monkeypatch):
-    """A sound picker's button, choosing Custom file... in the list it opens."""
-    rows = []
-    monkeypatch.setattr(common, "make_scroll_popup", lambda title, buttons, **k: rows.extend(buttons) or Mock())
-    button.dispatch("on_release")
-    next(b for b in rows if b.text == "Custom file...").dispatch("on_release")
-
-
-def test_every_sound_picker_opens_the_system_picker_for_audio(phone, monkeypatch):
+def test_every_sound_picker_opens_the_system_picker_for_audio(phone):
     screen = SettingsScreen()
     screen.timer.editor.show([{"minutes": 10, "target": 50, "formula": "shamatha_score"}], "")
     segment = screen.timer.editor.rows[0].edit()
@@ -84,7 +77,7 @@ def test_every_sound_picker_opens_the_system_picker_for_audio(phone, monkeypatch
                            (screen.timer_sound.button, lambda: screen.timer_sound.path),
                            (segment.feedback_button, lambda: segment.feedback)):
         phone["picks"].append(BOWL)
-        _custom_file(button, monkeypatch)
+        pick(button, "Custom file...")
         _settle(picked)
     assert phone["launched"] == [common._AUDIO_TYPES] * 4 and common._AUDIO_TYPES[0] == "audio/*"
     assert (screen.audio.feedback.path == screen.audio.reward.path == screen.timer_sound.path
@@ -143,7 +136,7 @@ def test_the_desktop_keeps_kivys_file_browser(monkeypatch):
     monkeypatch.setattr(android_jni, "on_android", lambda: False)
     monkeypatch.setattr(saf, "open_document", lambda *a, **k: pytest.fail("the document picker opened on the desktop"))
     opened = []
-    monkeypatch.setattr(common.ThemedPopup, "open", lambda popup, *a, **k: opened.append(popup))
+    monkeypatch.setattr(ThemedPopup, "open", lambda popup, *a, **k: opened.append(popup))
     common.open_audio_file_chooser(lambda p: None)
     [popup] = opened
     [chooser] = [w for w in popup.content.walk() if isinstance(w, common.ThemedFileChooser)]
@@ -205,17 +198,15 @@ def test_a_failing_callback_does_not_stop_later_imports(phone):
     assert [Path(p).read_bytes() for p in got] == [b"ID3 rain"]
 
 
-def test_every_sound_picker_has_a_cancel_that_picks_nothing(monkeypatch):
-    opened = []
-    monkeypatch.setattr(common, "make_scroll_popup", lambda title, rows, footer=None, **k: opened.append(
-        (title, footer, Mock())) or opened[-1][2])
+def test_every_sound_picker_ticks_the_sound_in_use_and_has_a_cancel_that_picks_nothing():
     screen = SettingsScreen()
     changes = []
     wire(screen.audio, on_feedback_source_change=lambda *a: changes.append(a))
-    for picker in (screen.audio.feedback, screen.audio.reward):
+    screen.audio.feedback.show("tone", "")
+    for picker in (screen.audio.feedback, screen.audio.reward, screen.timer_sound):
         picker.button.dispatch("on_release")
-    for title, footer, popup in opened:
-        assert footer is not None and footer.text == "Cancel", title
-        footer.dispatch("on_release")
-        popup.dismiss.assert_called_once()
+        popup = popups()[0]
+        assert ticked(popup) == [picker.button.text]
+        tap(popup.content, "Cancel")
+        frames_until(lambda: not popups())
     assert changes == []

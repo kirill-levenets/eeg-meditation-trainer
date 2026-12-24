@@ -53,6 +53,20 @@ class SessionDetailFlow:
         if back is None or not self._open_set(*back):
             self._ctx.switch_screen(self._session_detail_back)
 
+    def confirm_delete(self) -> None:
+        """The detail's Delete: its session, or its set, through History's confirmations."""
+        d = self._diary_screen
+        if d.shown_set is not None:
+            self._history_screen.confirm_delete_set(d.shown_set.id, self._deleted)
+        elif d.session_id is not None:
+            self._history_screen.confirm_delete([d.session_id], self._deleted)
+
+    def _deleted(self, ok: bool) -> None:
+        """What the detail showed is gone: back, its unsaved edits dropped with it."""
+        if ok and self._sm.current == "diary":
+            self._diary_screen.notes.forget()
+            self.on_diary_back()
+
     def sets_changed(self) -> None:
         """The sets changed: the set on screen shows itself as it is now, where it was, or once it is gone, the detail
         goes back."""

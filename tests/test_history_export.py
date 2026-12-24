@@ -31,7 +31,7 @@ def exporting(tmp_path, monkeypatch):
     reported = []
     monkeypatch.setattr(history_flow, "report_soft_error", lambda label, detail="", **_k: reported.append(label))
     flow = HistoryFlow(stub_context(db=db, user_id=lambda: uid, info=MagicMock()), MagicMock(), FormulaSlots(),
-                       MagicMock(), on_sessions_deleted=MagicMock())
+                       MagicMock(), on_sessions_deleted=MagicMock(), on_notes_saved=MagicMock())
     try:
         yield flow, db, uid, reported
     finally:
@@ -40,16 +40,32 @@ def exporting(tmp_path, monkeypatch):
 
 def _export(flow, sid: int, folder) -> str:
     """The CSV the session's export wrote into `folder`, under its default name."""
-    message, ok = flow.on_export_csv([sid], str(folder), f"session_{sid}.csv")
-    assert ok, message
-    return os.path.join(folder, f"session_{sid}.csv")
+    path = os.path.join(folder, f"session_{sid}.csv")
+    flow.on_export_csv([sid], str(folder), f"session_{sid}.csv")
+    assert _said(flow) == f"Exported to {folder}/\nsession_{sid}.csv"
+    return path
+
+
+def _said(flow) -> str:
+    """The toast of an export that went well: no popup with it."""
+    flow._ctx.info.assert_not_called()
+    return flow._ctx.toast.call_args.args[0]
+
+
+def _refused(flow) -> str:
+    """Why the popup says the export failed."""
+    flow._ctx.toast.assert_not_called()
+    title, why = flow._ctx.info.call_args.args
+    assert title == "Export failed"
+    return why
 
 
 def test_a_sessions_csv_goes_to_the_folder_picked_under_the_name_typed(exporting, tmp_path):
     flow, db, uid, _reported = exporting
     sid = _session(db, uid, 4, "Morning sit", 100.0)
     folder = tmp_path / "picked" / "new"  # made if it isn't there
-    assert flow.on_export_csv([sid], str(folder), "  morning ") == (f"File saved:\n{folder / 'morning.csv'}", True)
+    flow.on_export_csv([sid], str(folder), "  morning ")
+    assert _said(flow) == f"Exported to {folder}/\nmorning.csv"
     with open(folder / "morning.csv") as f:
         assert len(f.read().splitlines()) > 4  # a header and the ticks
 
@@ -64,27 +80,29 @@ def test_with_no_folder_it_goes_on_to_documents_and_leaves_no_private_copy(expor
         copied[display_name] = open(path).read()
         return f"Documents/EEGMeditation/{display_name}" if delivered else None
     monkeypatch.setattr(android_share, "copy_to_documents", copy)
-    message, ok = flow.on_export_csv([sid], None, "morning.csv")
+    flow.on_export_csv([sid], None, "morning.csv")
     private = os.path.join(os.path.dirname(db._db_path), "exports", "morning.csv")
     assert len(copied["morning.csv"].splitlines()) > 4
     if delivered:
-        assert (message, ok) == ("Saved to:\nDocuments/EEGMeditation/morning.csv\n\nVisible in file browser", True)
+        assert _said(flow) == "Exported to Documents/EEGMeditation/\nmorning.csv"
         assert not os.path.exists(private)
     else:  # kept, and named: no Share button to point to
-        assert (message, ok) == (f"Couldn't copy it to Documents. It is kept in the app's storage:\n{private}", False)
+        kept = f"{os.path.dirname(private)}/\nmorning.csv"
+        assert _refused(flow) == f"Couldn't copy it to Documents. It is kept in the app's storage:\n{kept}"
         assert os.path.exists(private)
 
 
 def test_an_export_that_fails_says_why(exporting, tmp_path, monkeypatch):
     flow, db, uid, _reported = exporting
     sid = _session(db, uid, 4, "Morning sit", 100.0)
-    assert flow.on_export_csv([sid + 1], str(tmp_path), "x") == ("No data to export", False)
+    flow.on_export_csv([sid + 1], str(tmp_path), "x")
+    assert _refused(flow) == "No data to export."
 
     def denied(*_a, **_k):
         raise PermissionError(13, "Permission denied")
     monkeypatch.setattr(history_flow, "write_file_atomic", denied)
-    assert flow.on_export_csv([sid], str(tmp_path), "x") == (f"Permission denied for:\n{tmp_path}\n\nTry a different "
-                                                             "folder.", False)
+    flow.on_export_csv([sid], str(tmp_path), "x")
+    assert _refused(flow) == f"Permission denied for:\n{tmp_path}\n\nTry a different folder."
 
 
 def test_an_export_leaves_the_running_formulas_averages(exporting, tmp_path):
@@ -109,7 +127,7 @@ def test_each_exported_session_averages_only_its_own_rows(exporting, tmp_path):
     assert float(first["custom_formula"]) == 0.0
 
 
-def test_a_selection_is_exported_as_one_zip_and_said_where(exporting):
+def test_a_selection_is_exported_as_one_zip_and_one_kept_in_the_app_says_where(exporting):
     flow, db, uid, reported = exporting
     flow._formulas.evaluators[0].set_formula("avg(alpha1, 4)")
     ids = [_session(db, uid, 4, name, power) for name, power in (("Loud sit", 100.0), ("Quiet sit", 0.0))]
@@ -117,9 +135,9 @@ def test_a_selection_is_exported_as_one_zip_and_said_where(exporting):
     flow._loading.show.assert_called_once()
     flow._loading.hide.assert_called_once()
     flow._history_screen.set_select_mode.assert_called_once_with(False)
-    title, message = flow._ctx.info.call_args.args
-    dest = message.split("to:\n")[1]
-    assert title == "Export complete" and "2 sessions" in message and not reported
+    why = _refused(flow)  # not in Documents (the fixture's), so the user can't open it: named, not announced
+    dest = why.split("storage:\n")[1].replace("\n", "")  # its name is on a line of its own
+    assert "Couldn't copy it to Documents" in why and not reported
     with zipfile.ZipFile(dest) as z:
         assert len(z.namelist()) == 2
         firsts = [next(csv.DictReader(io.StringIO(z.read(f"session_{sid}.csv").decode()))) for sid in ids]
@@ -137,11 +155,22 @@ def test_a_selection_with_no_data_says_so(exporting, monkeypatch):
     flow._loading.show.assert_called_once()
 
 
+def test_a_selection_whose_export_fails_says_so_and_frees_the_screen(exporting, monkeypatch):
+    flow, db, _uid, reported = exporting
+
+    def full(*_a, **_k):
+        raise OSError("No space left on device")
+    monkeypatch.setattr(db, "export_csv", full)
+    flow.on_export_sessions_csv([7])
+    assert reported == ["export_failed"]
+    flow._loading.hide.assert_called_once()
+    flow._ctx.toast.assert_not_called()
+
+
 def test_a_selection_delivered_to_documents_leaves_no_zip_in_app_storage(exporting, monkeypatch):
     flow, db, uid, reported = exporting
     monkeypatch.setattr(android_share, "copy_to_documents",
                         lambda path, display_name: f"Documents/EEGMeditation/{display_name}")
     flow.on_export_sessions_csv([_session(db, uid, 4, "Morning sit", 100.0)])
-    _title, message = flow._ctx.info.call_args.args
-    assert message.split("to:\n")[1].startswith("Documents/EEGMeditation/sessions_") and not reported
+    assert _said(flow).startswith("Exported 1 session to Documents/EEGMeditation/\nsessions_") and not reported
     assert not [f for f in os.listdir(os.path.dirname(db._db_path)) if f.endswith(".zip")]

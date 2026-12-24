@@ -10,6 +10,7 @@ from app.ui.history_screen import NO_LABEL
 from app.ui.labels_flow import ALL_SESSIONS, exists_message
 from app.ui.theme import Icons
 from app.ui.widgets.label_picker import ALL, MAX_NAME, SOME
+from app.ui.widgets.styled_button import StyledButton
 from tests._app import (
     calls_of,
     frames,
@@ -256,22 +257,23 @@ def _line(app_, key):
 
 def test_an_empty_list_says_what_filters_it(labelled):
     screen = labelled._history_screen
-    message = screen.session_list._empty_label
+    message, box = screen.session_list._empty_label, screen.session_list._empty
     spare = labelled._db.labels.create(labelled._current_user_id, "Spare")
     labelled._labels._changed()
     screen.set_label_filter({spare: "Spare"})
     frames()
-    assert _listed(labelled) == [] and message.parent is not None and message.text == "No sessions match the label filter"
+    assert _listed(labelled) == [] and box.parent is not None and message.text == "No sessions match the label filter"
     day = screen.all_sessions[0]["date_time"][:10]
     screen._on_day_tap(day)
     assert message.text == "No sessions on this day match the label filter"
     screen.set_label_filter({})
-    assert _listed(labelled) and message.parent is None
+    assert _listed(labelled) and box.parent is None
     screen._on_day_tap("2020-01-01")
-    assert message.parent is not None and message.text == "No sessions on this day"
+    assert box.parent is not None and message.text == "No sessions on this day"
+    assert screen.session_list._start_btn.parent is None  # there are sessions, only not here
     screen._reset_filter()
     screen.load_sessions([])  # a profile with none; the next test's fixture reloads the profile's own
-    assert message.parent is not None and message.text == "No sessions yet"
+    assert message.text == "No sessions yet" and screen.session_list._start_btn.parent is box
 
 
 def test_the_label_filter_sits_beside_select(labelled):
@@ -292,7 +294,7 @@ def test_the_label_filter_sits_beside_select(labelled):
 
 def test_the_bin_of_a_list_just_opened_asks_to_delete(labelled):
     """Tapped before any other change in the list: its rows were built before the app's handlers were plugged in."""
-    lists = (labelled._labels.pick_filter, lambda: labelled._labels.label_sessions(labelled.ids[:2]),
+    lists = (lambda: labelled._labels.label_sessions(labelled.ids[:2]),
              lambda: labelled._labels.label_session(labelled.ids[0]))
     for open_list in lists:
         open_list()
@@ -301,6 +303,14 @@ def test_the_bin_of_a_list_just_opened_asks_to_delete(labelled):
         for popup in popups():
             popup.dismiss()
         frames_until(lambda: not popups(), 2)
+
+
+def test_the_filters_list_only_picks(labelled):
+    """What filters is no place to rename or delete a label for every session."""
+    labelled._labels.pick_filter()
+    line = _line(labelled, labelled.morning)
+    [only] = [w.text for w in line.walk(restrict=True) if isinstance(w, StyledButton)]
+    assert only.startswith("Morning")
 
 
 def test_a_typed_name_a_label_has_puts_that_label_on_and_says_so(labelled, monkeypatch):
@@ -360,10 +370,11 @@ def test_a_name_that_wraps_grows_its_row(labelled):
     assert _line(labelled, long_id).height >= wrapped.texture.size[1]
 
 
-def test_a_list_with_no_labels_leaves_no_room_above_the_new_label_field(fresh_app):
+def test_a_list_with_no_labels_says_how_to_make_one(fresh_app):
     fresh_app._labels.label_session(saved_session(fresh_app, name="only"))
     frames()
-    assert fresh_app._labels._picker._rows.height == 0
+    [line] = fresh_app._labels._picker._rows.children
+    assert line.text == "No labels yet: name one below." and fresh_app._labels._picker._rows.height == line.height
 
 
 def test_a_name_stops_at_its_cap_typed_or_pasted(labelled):

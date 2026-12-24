@@ -118,7 +118,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         self.canvas.add(self._gfx)
         self.bind(size=self._redraw, pos=self._redraw)
         TC.add_listener(self._redraw)
-        F.add_listener(self._redraw)  # its labels, and the margins they take
+        F.add_listener(self._on_text_size)
         LINE_COLOURS.add_listener(self._on_line_colours)
         # Bind Window scroll for zoom (bypasses ScrollView interception)
         Window.bind(on_mouse_down=self._on_window_mouse_down)
@@ -806,6 +806,11 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
 
     def set_zoom_seconds(self, seconds: float) -> None:
         self._set_viewport(int(seconds * self._sample_rate))
+
+    def _on_text_size(self) -> None:
+        """Its labels changed size: the margins start from them, or a smaller text kept a larger one's."""
+        self._pads_floor = None
+        self._redraw()
 
     def _new_data(self) -> None:
         """Another session's data: the fit (if on) shows it whole and the margins start from its labels."""
