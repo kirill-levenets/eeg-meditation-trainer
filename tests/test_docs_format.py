@@ -8,7 +8,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MAX_LINE = 400  # a sentence or clause; tables and fenced code can't wrap and are exempt
-CLAUDE_MD_MAX = 30_000  # loaded into every Claude Code session, with ~/.claude/CLAUDE.md, under a combined cap
+CLAUDE_MD_MAX = 12_000  # loaded into every Claude Code session, with ~/.claude/CLAUDE.md, under a combined cap
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
