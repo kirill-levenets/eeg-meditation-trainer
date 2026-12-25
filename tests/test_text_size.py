@@ -34,6 +34,7 @@ from app.ui.hooks import wire
 from app.ui.labels_flow import exists_message
 from app.ui.live_session import LiveSessionScreen
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
+from app.ui.session_sections.start_picker import StartChoice
 from app.ui.settings_screen import SettingsScreen
 from app.ui.startup import startup_text_size, text_size_setting
 from app.ui.theme import (
@@ -55,7 +56,7 @@ from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
 from tests._app import settle
 from tests._design_inventory import CUT_AT_LARGEST, OUTGROWN_AT_LARGEST
-from tests._views import ALERTS, LONG_NAME, PICK, WIDE_SCORE, _open, check_views
+from tests._views import ALERTS, LONG_NAME, PICK, WIDE_SCORE, check_views
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"  # the source tree, from wherever pytest runs
 ROLES = {"DISPLAY": 48, "H1": 22, "H2": 16, "H3": 14, "BODY": 14, "SMALL": 12, "TINY": 11}
@@ -156,6 +157,16 @@ def test_narrow_buttons_keep_their_text_on_one_line_at_the_largest_size():
         assert _fits(btn.text, btn._label.font_size, width, btn.padding[0], btn._label.bold), btn.text
 
 
+def test_a_button_too_narrow_for_its_text_still_asks_for_the_width_of_its_full_size():
+    """What lays buttons out in rows (History's select bar) asks them, whatever width an earlier layout gave them."""
+    F.set_scale(LARGEST)
+    btn = StyledButton(text="Export 12", size_hint_x=None, width=dp(200))
+    asked = btn.natural_width()
+    btn.width = dp(70)
+    assert btn._label.font_size < btn.font_size
+    assert btn.natural_width() == asked and not btn.fits_on_one_line(dp(70))
+
+
 def test_a_button_draws_its_text_bold_as_it_is_set_after_it_is_built():
     btn = StyledButton(text="Cal", bold=True)
     btn.bold = False
@@ -201,14 +212,22 @@ def test_an_icon_only_button_leaves_room_for_its_glyph():
 
 
 @pytest.mark.parametrize("scale", [1.0, LARGEST])
-def test_the_timer_pill_holds_every_timer_on_one_line(scale):
-    """Every length the slider sets (1 to 120 min), no timer and a program's P: the pill is as wide as its text."""
+def test_the_picker_beside_start_shows_every_length_whole(scale, phone):
+    """Every length the slider sets (1 to 120 min) and no limit, on a 360 dp phone; a program's long name is cut on its
+    line, its length whole above it."""
     F.set_scale(scale)
     screen = LiveSessionScreen()
-    pill = screen.controls.duration.button
-    for timer in [(False, 20, False), (True, 20, True), *((True, minutes, False) for minutes in range(1, 121))]:
-        screen.controls.duration.refresh(*timer)
-        assert pill.fits_on_one_line(pill.width), pill.text
+    phone.add_widget(screen)
+    settle()
+    picker = screen.controls.picker
+    for minutes in (None, *range(1, 121)):
+        picker.show(StartChoice(minutes))
+        for line in (picker.kind, picker.what):
+            assert text_width(line.text, line.font_size, line.bold, line.font_name) <= line.width, line.text
+    picker.show(StartChoice(program={"id": "a", "name": LONG_NAME, "segments": [{"minutes": 115, "target": 50}]}))
+    settle()
+    assert text_width(picker.kind.text, picker.kind.font_size) <= picker.kind.width, picker.kind.text
+    assert picker.what.texture_size[0] <= picker.what.width + 1.5
 
 
 def test_a_swapped_icon_is_measured_for_the_padding():
@@ -679,21 +698,6 @@ def test_the_stats_bars_titles_and_values_keep_to_their_thirds(phone):
         for label in screen.stats._titles[1:] + screen.stats._values:
             assert _drawn_whole(label).width <= label.width + 1.5, (mode, label.text, label.width)
 
-def test_a_segments_long_metric_name_keeps_to_one_line_of_its_column(phone):
-    """A saved formula's name is as long as it was typed: on a 360 dp phone at the largest size its column cuts it on
-    the one line every value of the table takes."""
-    F.set_scale(LARGEST)
-    screen = SettingsScreen()
-    phone.clear_widgets()
-    phone.add_widget(screen)
-    screen.timer.show_mode("program")
-    screen.timer.editor.show([{"minutes": 10, "target": 60, "formula": {"name": LONG_NAME, "formula": "alpha1"}}], "")
-    _open(screen, "Timer / Program")
-    settle()
-    minutes, metric = screen.timer.editor.rows[0]._cells.children[:-3:-1]
-    assert text_width(metric.text, metric.font_size, metric.bold, metric.font_name) > metric.width  # too long for it
-    assert _drawn_whole(metric).height == _drawn_whole(minutes).height
-
 
 def _layout(root, where: str) -> list[tuple]:
     """Each widget's kind, text, font and size, in tree order."""
@@ -719,7 +723,6 @@ def test_the_largest_size_also_fits_at_a_phones_pixel_density():
     chart's 100). The density is fixed when Kivy starts, so the checks run again in a process of their own."""
     checks = [f"{__file__}::{name}" for name in ("test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal",
                                                  "test_narrow_buttons_keep_their_text_on_one_line_at_the_largest_size",
-                                                 "test_the_timer_pill_holds_every_timer_on_one_line",
                                                  "test_the_stats_bars_titles_and_values_keep_to_their_thirds",
                                                  "test_no_message_set_after_its_screen_is_built_is_cut",
                                                  "test_a_toast_keeps_a_files_name_whole_where_it_fits_at_the_normal_size")]

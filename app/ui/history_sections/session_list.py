@@ -8,7 +8,6 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.recycleboxlayout import RecycleBoxLayout
 from kivy.uix.recycleview import RecycleView
 from kivy.uix.recycleview.views import RecycleDataViewBehavior
-from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
 from app.session.session_set import SessionSet, entry_ids
@@ -34,31 +33,12 @@ from app.ui.theme import (
     ThemedLabel,
     fit_height_to_children,
     fit_height_to_text,
+    one_line_label,
     text_fills_box,
     text_width,
 )
-from app.ui.widgets.scroll_jump import ScrollJump, rest_at
+from app.ui.widgets.scroll_jump import ScrollJump, StableScrollView, rest_at
 from app.ui.widgets.styled_button import StyledButton
-
-
-class _StableScrollView(ScrollView):
-    """A ScrollView whose content height changes while it may be scrolled: a change keeps the pixel offset from the top."""
-
-    def _update_effect_y_bounds(self, *args):
-        # Kivy 2.3 rescales the fraction (max * scroll_y): past an edge the overscroll grew with every height change
-        # until the list ran out of view (#56). Keep the offset from the top, where the list starts.
-        effect = self.effect_y
-        if not self._viewport or not effect:
-            return
-        new_max = self.height - self.viewport_size[1]
-        if new_max == effect.max:  # the touch start/stop resync: keep Kivy's own overscroll bounce
-            super()._update_effect_y_bounds(*args)
-            return
-        from_top = effect.max * (self.scroll_y - 1)
-        effect.min = 0 if new_max < 0 else new_max
-        effect.max = new_max
-        effect.value = new_max + from_top
-
 
 _ROW_H = dp(56)
 _LINE_H = dp(20)  # a name, labels or notes line under the stats
@@ -70,13 +50,6 @@ def _checkbox_glyph(selected: bool) -> str:
     if ICONS_AVAILABLE:
         return Icons.CHECKBOX_MARKED if selected else Icons.CHECKBOX_BLANK_OUTLINE
     return "[x]" if selected else "[ ]"
-
-
-def _line(**kwargs) -> ThemedLabel:
-    """One line of a row's text, cut with an ellipsis: a long name or note never wraps out of its row."""
-    label = ThemedLabel(halign="left", valign="middle", shorten=True, shorten_from="right", **kwargs)
-    text_fills_box(label)
-    return label
 
 
 class _SessionRow(RecycleDataViewBehavior, BoxLayout):
@@ -98,8 +71,8 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
             self._score_color = Color(1, 1, 1, 1)
             rect = RoundedRectangle(pos=score_bar.pos, size=score_bar.size, radius=[dp(2)])
         score_bar.bind(pos=lambda w, v: setattr(rect, "pos", v), size=lambda w, v: setattr(rect, "size", v))
-        self._title_label = _line(font_size=F.BODY, color=C.TEXT, size_hint_y=0.55)
-        self._stats_label = _line(font_size=F.TINY, color=C.TEXT_MUTED, size_hint_y=0.45)
+        self._title_label = one_line_label(font_size=F.BODY, color=C.TEXT, size_hint_y=0.55)
+        self._stats_label = one_line_label(font_size=F.TINY, color=C.TEXT_MUTED, size_hint_y=0.45)
         self._curve = ScoreCurve(size_hint_x=None)
         self._number_label = ThemedLabel(font_size=F.H2, bold=True, color=C.TEXT, halign="right", valign="middle",
                                          size_hint_x=None)
@@ -114,9 +87,9 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         for label in (self._title_label, self._stats_label, self._number_label):
             label.bind(font_size=self._fit_curve)  # another text size
         under = {"font_size": F.TINY, "size_hint_y": None, "height": _LINE_H}
-        self._name_label = _line(color=C.TEXT, **under)
-        self._labels_label = _line(color=C.LABEL, **under)
-        self._notes_label = _line(color=C.TEXT_MUTED, **under)
+        self._name_label = one_line_label(color=C.TEXT, **under)
+        self._labels_label = one_line_label(color=C.LABEL, **under)
+        self._notes_label = one_line_label(color=C.TEXT_MUTED, **under)
         self._body = BoxLayout(orientation="vertical", padding=[dp(6), 0, dp(12), 0])
         self._body.add_widget(self._head)
         self._card.add_widget(score_bar)
@@ -192,7 +165,7 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         self._curve.width = min(room, _CURVE_W)
 
 
-class _SessionRecycleView(_StableScrollView, RecycleView):
+class _SessionRecycleView(StableScrollView, RecycleView):
     """One data item per shown session or set, row widgets only for the rows on screen."""
 
     def __init__(self, owner: "SessionList", **kwargs):

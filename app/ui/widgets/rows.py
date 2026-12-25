@@ -1,4 +1,4 @@
-"""Rows: quick-pick presets for a value, a slider with its −/+ steps, the inline name editor under a list's row, and a
+"""Rows: quick-pick presets for a value, a number and a slider with their −/+ steps, the inline name editor under a list's row, and a
 session's stats rows."""
 
 from collections.abc import Callable, Sequence
@@ -56,15 +56,15 @@ class PresetRow(BoxLayout):
         # numeric presets
         presets = PresetRow(values=[30, 50, 70], callback=slider_set, fmt="{}")
 
-        # labelled presets (allows non-numeric entries like "Free")
+        # labelled presets (allows non-numeric entries like "No limit")
         presets = PresetRow(
-            items=[("5 min", 5), ("Free", None)],
+            items=[("5 min", 5), ("No limit", None)],
             callback=handler,
         )
 
     Optional selection highlight:
         presets.set_selected(5)      # highlights the "5 min" button
-        presets.set_selected(None)   # highlights "Free" if present, else clears all
+        presets.set_selected(None)   # highlights "No limit" if present, else clears all
 
     `cells` divides the row into that many equal cells, fewer buttons sitting in the middle ones between empty cells,
     so a short last row of a grid keeps the grid's button width.
@@ -126,6 +126,35 @@ class PresetRow(BoxLayout):
                 btn.bold = False
 
 
+def _step_button(text: str, on_tap: Callable[[], None]) -> StyledButton:
+    button = StyledButton(text=text, font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
+    button.bind(on_release=lambda *_a: on_tap())
+    return button
+
+
+class NumberRow(BoxLayout):
+    """A whole number to type, between − and + that move it by `step`; `least` is the lowest it can be."""
+
+    def __init__(self, value: int, step: int, least: int, **kwargs) -> None:
+        super().__init__(size_hint_y=None, height=S.TOUCH, spacing=S.GAP, **kwargs)
+        self._least = least
+        self.input = CenteredTextInput(text=str(value), input_filter="int", multiline=False, font_size=F.BODY)
+        self.add_widget(_step_button("−", lambda: self._move(-step)))
+        self.add_widget(self.input)
+        self.add_widget(_step_button("+", lambda: self._move(step)))
+
+    @property
+    def value(self) -> int:
+        """What is typed, raised to the least; the least for nothing typed."""
+        try:
+            return max(int(self.input.text), self._least)
+        except ValueError:
+            return self._least
+
+    def _move(self, delta: int) -> None:
+        self.input.text = str(max(self.value + delta, self._least))
+
+
 class SliderRow(BoxLayout):
     """A whole number on `slider`, between − and + that move it by `step` within its range. `shown` puts what it reads as
     before the +, for a row nothing else names the value of."""
@@ -133,22 +162,17 @@ class SliderRow(BoxLayout):
     def __init__(self, low: int, high: int, value: int, step: int, *, shown: bool = False, **kwargs) -> None:
         super().__init__(size_hint_y=None, height=S.TOUCH, spacing=S.GAP, **kwargs)
         self.slider = TouchSlider(min=low, max=high, value=value, step=1, size_hint_x=1)
-        self.add_widget(self._step_button("−", -step))
+        self.add_widget(_step_button("−", lambda: self._move(-step)))
         self.add_widget(self.slider)
         if shown:
             label = ThemedLabel(text=str(value), font_size=F.H2, bold=True, color=C.TEXT, size_hint_x=None, width=dp(48))
             self.slider.bind(value=lambda _slider, now: setattr(label, "text", str(int(now))))
             self.add_widget(label)
-        self.add_widget(self._step_button("+", step))
+        self.add_widget(_step_button("+", lambda: self._move(step)))
 
     @property
     def value(self) -> int:
         return int(self.slider.value)
-
-    def _step_button(self, text: str, delta: int) -> StyledButton:
-        button = StyledButton(text=text, font_size=F.H2, bg_color=C.BG_CARD, size_hint_x=None, width=S.TOUCH)
-        button.bind(on_release=lambda *_a: self._move(delta))
-        return button
 
     def _move(self, delta: int) -> None:
         slider = self.slider

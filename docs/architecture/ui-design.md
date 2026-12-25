@@ -72,9 +72,9 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
 
 ### Interaction: usually Medium
 
-14. Feedback lives in the interface: an inline status, a button's own confirmation (`flash_confirm`) or a toast (`_toast`), not a popup ([feedback](https://developer.apple.com/design/human-interface-guidelines/feedback)).
+14. Feedback lives in the interface: an inline status or a toast (`_toast`), not a popup ([feedback](https://developer.apple.com/design/human-interface-guidelines/feedback)).
     *Check:* every message popup (`make_message_popup`, `_info_popup`, `ctx.info`) is a problem the user has to act on.
-15. A confirmation is for an uncommon action that can't be undone, with Cancel; a common one is undone instead ([alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)).
+15. A confirmation is for an uncommon action that can't be undone, with Cancel; a common one is undone instead, from the toast that reports it ([alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)).
     Stop is the one common action that keeps its confirmation: undoing it would reopen an ended run, and every ending saves through one path ([session](session.md#persistence)).
     *Check:* every confirmation (`confirm_popup`, `ctx.confirm`, a `choice_popup` that confirms) is for an action with no undo.
 16. No popup at startup but the profile picker, which the app can't be used without (`ProfileGate`);
@@ -122,7 +122,8 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
 ## The rules' tests
 
 `tests/test_design_rules.py` holds rules 2, 3, 9 (one filled action), 10 (red) and 20 on the views `tests/_views.py` builds, the ones `tests/test_text_size.py` walks:
-the Session, History, Settings and session detail screens in their states, the bottom tabs, the crash and diagnostic dialogs, the label list, a program segment's and the duration's dialogs and the battery alert.
+the Session, History, Settings and session detail screens in their states, the bottom tabs, the crash and diagnostic dialogs, the label list, a program's page, its segment's dialog, both sides of the picker beside Start and the battery alert.
+A dialog is walked at the width it has on a 360 dp phone.
 
 - **Contrast** reads each label's colour and the fill drawn under its centre:
   the nearest opaque `Rectangle`, `RoundedRectangle` or `Ellipse` in the canvases of the widgets it is in, a translucent one blended over what is under it, in each of the four themes.

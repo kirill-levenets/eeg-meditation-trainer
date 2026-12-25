@@ -31,7 +31,7 @@ The app has three tabs at the bottom:
 
 - **Session**: the live session, with its graphs and controls
 - **History**: past sessions on a calendar or bar chart, and their list
-- **Settings**: profile, timer and programs, device, backup, threshold, audio, display, formulas, theme and help
+- **Settings**: profile, programs, device, backup, threshold, audio, display, formulas, theme and help
 
 ---
 
@@ -39,11 +39,17 @@ The app has three tabs at the bottom:
 
 ### Starting a Session
 
-The button next to **Start** shows what the next session runs: its length (e.g. `10m`, `1h`), `∞` with no timer, or a large **P** in Program mode.
-Tap it to pick a length: 5, 10, 15, 20 or 30 min, 1 h, 1 h 30 min, 2 h, or **Free** (no timer).
-For any other length up to 2 h move the slider (or −/+ by a minute) and tap **Set 25 min**; **Cancel** leaves it as it was.
-The current choice is highlighted, and picking a length switches Program mode off.
-The same list has **Programs…** (**Program: \<name\>** when one is loaded), described under Session Program.
+The button next to **Start** says what the next session runs: **Timer** with its length (`20 min`, or `No limit`), or **Program** with its length and its name.
+Tap it to change that; the line under **Timer | Program** says what Start runs now, and moving between the two sides changes nothing by itself:
+
+- **Timer**: tap a length, 5 min to 2 h, or **No limit**.
+  For any other length up to 2 h move the slider (or −/+ by a minute) and tap **Set 35 min**.
+- **Program**: tap one of your programs (see Programs), each shown with its length and a bar per segment, as wide as its time and as high as its target.
+  **Manage programs in Settings ›** opens the list to edit them.
+
+The one Start runs has a ring and a tick.
+With a length set, or a program, the session stops and is saved at its end, and the session end sound plays.
+Picking a length turns a program off, and picking a program turns the timer off; **Cancel** leaves it as it was.
 
 Tap **Start** to begin; the app connects to your headset.
 If none is selected yet, it first looks among the paired devices: one MindWave is used, several open Settings → Device to pick one, and none gets a message to pair it.
@@ -337,54 +343,47 @@ Settings → **Data Backup** saves a copy of your sessions to a file and restore
 Before restoring, know that:
 - Restore replaces the **entire database, all profiles** on this device, not just the current one, and can't be undone: use Backup first if you want to keep the current state.
 - A backup holds only the database.
-  **Custom sound files** (feedback, reward, timer) are referenced by their path and are **not** included, so on another device those paths may not resolve.
+  **Custom sound files** (feedback, reward, session end) are referenced by their path and are **not** included, so on another device those paths may not resolve.
 
-### Timer
+### Programs
 
-The **Simple | Program** toggle at the top of Settings → Timer / Program picks the mode.
-In **Simple** mode a session's length is the one picked beside **Start** on the Session screen (see Starting a Session).
-With a length set, the session stops and is saved at the end, and the timer end sound plays.
+A program splits a session into parts, its **segments**, for example 5 minutes easy, then 15 minutes harder: each has its own length, target and sounds.
+Settings → Programs lists yours, each with its length and a bar per segment; the one Start runs says **Start runs this program**.
+Choose the one to run on the Session screen, beside **Start** (see Starting a Session).
+Each profile has its own programs, up to 20.
 
-**Timer End Sound** (both modes): its button picks **Default bell** or **Custom file...** (a file of your own, picked the same way as a custom feedback sound); the button then shows the file.
-**Test** plays it.
-A sound picked during a session rings from the next session; the running one ends with the sound it started with.
-While it rings, other apps' audio is lowered (a session with a feedback sound has already paused it).
-If the app can't play the file, the timer ends with the default bell, and **Test** says so.
+Tap a program to open its page, or **+ New program** to make one.
+Every change is kept as you make it, so there is nothing to save:
 
-#### Session Program
+- **Name**: type another one; a name that is empty or another program's isn't kept, and the page says why.
+- **Segments, in order**: a row each, with its length, metric, sounds and target; **Total** sums their lengths.
+  Tap one to edit it, or **+ Add segment** for one more at the end.
+- **Duplicate program** makes a copy and opens it, to try a change without losing the original.
+- **Delete program** deletes it at once; **Undo**, on screen for 8 seconds, brings it back.
+  If Start ran it, Start runs the timer from then on, and the message says so.
 
-In **Program** mode there is an editor of timed segments, run from top to bottom (a program always runs its own timer).
-The segments form a table, a line each under the column names:
+A new program left without any change isn't kept.
 
-- **Min**: its length in minutes
-- **Metric**: what drives the feedback sound and is scored in this segment: Shamatha, Meditation, NS Attention, NS Meditation or any formula saved in your custom-formula library
-- **Target**: the segment's threshold (its part of the threshold line and of the time above target)
-- **End cue**: the sound when the segment ends, **Chime** (default) or **Warble**
-- **Feedback**: the segment's continuous sound: **Default** (the one set in Settings → Audio), **Rain**, **Tone** or **Custom file...**
-- the bin: removes the segment
+**A segment** has, each in its own field:
 
-Tap a segment to edit it: its fields open in a dialog, and **Done** puts them in the table (**Cancel** leaves it as it was).
-**+ Add Segment** adds a segment; **Total** under the table sums their minutes.
-A program with no segments says so above the button; the column names appear with the first segment.
+- **Length, minutes**
+- **Metric to train**: what drives the feedback sound and is scored: Shamatha, Meditation, NS Attention, NS Meditation or any formula saved in Settings → Custom Formula
+- **Target**: its threshold, usually 50 to 160
+- **Sound while it runs**: **Usual sound** (the one set in Settings → Audio), **Rain**, **Tone** or **Custom file...**
+- **Sound when it ends**: **Chime** or **Warble**; the last segment ends with the session's end sound
+- **Place**: the arrows move it earlier or later in the program
 
-**Saving and loading programs:**
-Type a name and tap **Save** to store the segments in your library.
-Names are unique: saving under a name that exists asks you to confirm the **overwrite**.
-Saved programs are listed below the editor: tap one to **load** it (the app asks first when the current program has unsaved changes), or its bin to **delete** it (after a confirmation).
-**Loaded: \<name\>** at the top of the editor names the program loaded or just saved, and the name field holds that name, so **Save** overwrites it without retyping.
-Each profile has its own library.
+**Done** keeps the segment, **Cancel** leaves it as it was, and **Delete segment** removes it, with **Undo**; a program keeps at least one.
 
-**Quick-loading from the Session screen:**
-In Program mode the button next to **Start** shows a large **P**: the program's total length runs the timer.
-Tap it, then **Program: \<name\>** (or **Programs…**), to pick a saved program without going to Settings; the loaded one is highlighted.
-Loading a program switches to Program mode.
+If you used programs before, everything you had is there: a program you had changed without saving is kept beside the saved one, as "\<name\> (edited)".
 
 **During a session:**
 
-- The timer runs for the program's total length; at its end the session stops with the timer end sound.
+- The timer runs for the program's total length; at its end the session stops with the session end sound (Settings → Audio).
+- A change to the program, or deleting it, applies from the next Start: the session keeps the program it started with.
 - The metrics graph shows the program's lines: each segment's metric or formula.
   Other lines are hidden while it runs (switch any back on in the series list; that isn't saved) and come back as they were when it stops.
-  In Program mode the Session screen shows the program's lines before Start too, and its threshold line is the first segment's target.
+  With a program picked the Session screen shows its lines before Start too, and the threshold line is the first segment's target.
 - A formula with an error (one saved before Save checked it) can't run: its segments use Shamatha, and a message at the start names it.
 - At each boundary the ending segment's end cue plays, and the target, the scored metric and the feedback sound switch to the next segment's.
   Time above target counts against each segment's own target.
@@ -416,7 +415,7 @@ Loading a program switches to Program mode.
   The feedback sound, Time Above Threshold, Longest Streak and the on-target badge (**SHAMATHA** or **On target**) follow it, and the graph's threshold line steps at the change, live and later in History.
   The session keeps each threshold it ran with.
 - With no session running, a new threshold clears the last session from the Session screen (its graphs, numbers, timer and state; it stays in History) and shows the new line.
-  In Program mode the program sets the targets, so moving it changes neither: the line stays at the program's first target, which the next session starts with.
+  With a program picked the program sets the targets, so moving it changes neither: the line stays at the program's first target, which the next session starts with.
 - During a program session the segments set the targets, so the threshold is locked until it stops: the slider, −/+ and presets are dimmed and don't move, and touching them shows **Session in progress** with the reason.
 - **Time above threshold** and **Longest streak** are measured on the **Audio control metric** below, the one that drives the feedback sound; the live graph's legend marks it with **»** when its line is shown.
   Each session records the metric it was scored on; sessions recorded before the app did that were measured on Meditation.
@@ -444,6 +443,11 @@ Loading a program switches to Program mode.
 
   Use it for a positive cue that builds as you deepen.
   The two sounds cross-fade at the threshold; set either to **Off** for silence on that side.
+- **Session end sound (timer or program)**: its button picks **Default bell** or **Custom file...** (a file of your own, picked the same way as a custom feedback sound); the button then shows the file.
+  **Test** plays it.
+  A sound picked during a session rings from the next session; the running one ends with the sound it started with.
+  While it rings, other apps' audio is lowered (a session with a feedback sound has already paused it).
+  If the app can't play the file, the session ends with the default bell, and **Test** says so.
 - **Test Audio** plays the reward sound (Crickets included), then a feedback sweep, the bell, the chime and the warble.
   It is refused during a session (stop it first), and starting a session ends a test still playing.
 - **Enable Sinking Alert Bell**, **Enable Distraction Chime** and **Audio alert on disconnect / signal loss** turn those alerts on (all off by default).

@@ -28,7 +28,7 @@ class AppContext:
     on_main: Callable[[Callable], None]
     switch_screen: Callable[[str], None]
     info: Callable[[str, str], None]
-    toast: Callable[[str], None]
+    toast: Callable[..., None]  # (message, undo=None): `undo` runs from the toast's own button
     confirm: Callable[..., Any]  # (title, message, ok_text, on_ok, ok_color=None, on_cancel=None) -> its popup
     setting: Callable[[str], Any]  # a held setting's value for the active profile
     change_setting: Callable[[str, Any], None]  # a held setting's one change path: hold, apply, persist

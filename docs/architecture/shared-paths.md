@@ -8,7 +8,8 @@ Add a new shared function or widget here in the change that adds it.
 - Session delete `HistoryFlow.delete_sessions(ids)`
 - notes `HistoryFlow.save_notes`, labels `LabelsFlow` / `db.labels`
 - confirm `popups.confirm_popup` (`ctx.confirm`), several choices `choice_popup`
-- save under a unique name, and delete a saved formula or program `settings_sections.common.SavedNames`, listed by `SavedList`
+- a profile's programs `db.programs` (`ProgramStore`), what Start runs `ProgramSettings`, a name none has yet `programs.free_name`
+- a program drawn `widgets.program_graphic.ProgramGraphic`
 - whether a formula can run `custom_formula.compile_formula`
 - a saved session's formula lines `formula_slots.session_formulas`
 - a saved session's program `session_program.recorded_plan`
@@ -18,20 +19,22 @@ Add a new shared function or widget here in the change that adds it.
 - a sound's picker `open_sound_picker`, its file `open_audio_file_chooser`
 - Cancel/Close `cancel_button()`, an action beside the prominent one `neutral_button()`, a minor one `text_button()`, a destructive one `danger_button()`, a row's delete `delete_button()`, a rename's pencil `rename_button()`
 - a table's cell `table.table_cell`
-- toast `_toast`
+- toast `_toast` (`ctx.toast`), with Undo for what a delete took `ctx.toast(message, undo=...)`
 - modal surface `paint_panel`, outline `theme.outline`
 - screen background `fill_background`
 - fold button `folds.FoldChevron`
 - a switch between views `widgets.choice_toggle.ChoiceToggle`, an option's switch or a radio `checkbox_row`
 - a long list's jump to its top or end `widgets.scroll_jump.ScrollJump`
+- a scrolled page whose content changes `widgets.scroll_jump.StableScrollView`
 - a screen's top row with the profile's badge `profile_badge.top_row` / `title_row`
 - label height `fit_height_to_text`, a layout's `fit_height_to_children`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
-- label width `fit_width_to_text`, text cut to a width `theme.fit_to_width`
+- label width `fit_width_to_text`, text cut to a width `theme.fit_to_width`, one line of a row `theme.one_line_label`
 - row height `fit_row_to_text`
 - text width `theme.text_width`, height `text_height`
-- count with its noun `formatting.format_count`
+- count with its noun `formatting.format_count`, a length as it is set `formatting.format_length`
 - a colour that must read on a surface `theme.with_contrast`
-- inline rename `rows.RenameRow`
+- inline rename `rows.RenameRow`, a whole number with − and + `rows.NumberRow`
+- a row or card tapped as a whole, holding several texts or a drawing `styled_button.RowButton`; any other widget made tappable `styled_button.PressBehavior`, never Kivy's `ButtonBehavior`, which acts once per finger; the option in use among several side by side `StyledButton.chosen`
 - a session's stats rows `rows.StatRows`
 - debounced change `UserSettings.after_settle`
 - session titles and stats lines `app/ui/session_labels.py`

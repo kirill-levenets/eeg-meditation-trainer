@@ -10,6 +10,14 @@ TEXTS = {
         "en": "Anna",
         "ua": "Анна",
     },
+    "program.evening": {
+        "en": "Evening sit",
+        "ua": "Вечірня",
+    },
+    "program.ladder": {
+        "en": "Ladder",
+        "ua": "Сходинки",
+    },
     "note.1": {
         "en": "Settled quickly today; the sound faded within the first few minutes.",
         "ua": "Сьогодні швидко заспокоїлася; звук стих у перші хвилини.",
@@ -65,8 +73,8 @@ TEXTS = {
         "ua": "User Profile: профілі на цьому пристрої. Створіть по одному для кожної людини, перемикайтеся тут.",
     },
     "tour.setup_sections": {
-        "en": "Timer, Threshold and Audio set up a session: shown next.",
-        "ua": "Timer, Threshold і Audio налаштовують сесію: про них далі.",
+        "en": "Programs, Threshold and Audio set up a session.",
+        "ua": "Programs, Threshold і Audio налаштовують сесію.",
     },
     "tour.backup": {
         "en": "Data Backup saves all profiles and sessions to a file, and restores them from one.",
@@ -86,12 +94,12 @@ TEXTS = {
     },
     # Scene: setting up a session
     "setup.duration": {
-        "en": "The button beside Start sets how long a session lasts.",
-        "ua": "Кнопка поруч зі Start задає тривалість сесії.",
+        "en": "The button beside Start says what it runs, and sets it.",
+        "ua": "Кнопка поруч зі Start каже, що він запускає, і задає це.",
     },
     "setup.picker": {
-        "en": "Pick a length. Free has no limit; the session runs until you stop it.",
-        "ua": "Оберіть тривалість. Free не має обмеження: сесія триває, доки ви її не зупините.",
+        "en": "Pick a length. With No limit the session runs until you stop it.",
+        "ua": "Оберіть тривалість. З No limit сесія триває, доки ви її не зупините.",
     },
     "setup.duration_set": {
         "en": "10 minutes: the session stops by itself and is saved.",

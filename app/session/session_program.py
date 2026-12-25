@@ -10,13 +10,13 @@ _MINUTES_CEILING = 10**6  # far past any real segment (the editor takes any whol
 
 
 def stored_minutes(seg: dict) -> int:
-    """A segment's minutes as stored, clamped to the ceiling; 0 (not runnable) for a missing, non-numeric or infinite
-    value."""
+    """A segment's minutes as stored, clamped to the ceiling; 0 (not runnable) for a missing, non-numeric, infinite
+    or negative value."""
     try:
         minutes = int(seg.get("minutes", 0))
     except (TypeError, ValueError, OverflowError):
         return 0
-    return min(minutes, _MINUTES_CEILING)
+    return min(max(minutes, 0), _MINUTES_CEILING)
 
 
 def _minutes(seg: dict) -> int:

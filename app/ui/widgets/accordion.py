@@ -48,17 +48,20 @@ class ThemedAccordion(BoxLayout):
         view = self.scroll_view()
         return self.top - section.top - (1 - view.scroll_y) * (self.height - view.height)
 
-    def keep_in_view(self, section, before: float, _dt=None, frames_left: int = 10) -> None:
-        """Once laid out after a tap: the header `before` px below the top, an opened section moved up as its content needs."""
+    def keep_in_view(self, section, before: float, _dt=None, frames_left: int = 10, show_content: bool = True) -> None:
+        """Once laid out: the header `before` px below the top, an open section moved up as its content needs
+        (`show_content`: after a tap on the header)."""
         # Heights settle a frame or more before places do; up to 10 frames (an arbitrary cap).
         if frames_left and any(w._trigger_layout.is_triggered for w in (self, *self._sections, section._content)):
-            Clock.schedule_once(partial(self.keep_in_view, section, before, frames_left=frames_left - 1), 0)
+            Clock.schedule_once(partial(self.keep_in_view, section, before, frames_left=frames_left - 1,
+                                        show_content=show_content), 0)
             return
         view = self.scroll_view()
         scrollable = self.height - view.height if view is not None else 0
         if scrollable <= 0:
             return
-        target = before if section._collapsed else min(before, max(0.0, view.height - section.height))
+        moved_up = show_content and not section._collapsed
+        target = min(before, max(0.0, view.height - section.height)) if moved_up else before
         to = min(1.0, max(0.0, 1 - (self.top - section.top - target) / scrollable))
         view.effect_y.reset(-to * scrollable)  # through the effect: its spring-back would undo a scroll_y set beside it
 
@@ -127,6 +130,17 @@ class _AccordionSection(BoxLayout):
             self._accordion._on_section_open(self)
         if self._collapsed:
             self._set_collapsed(False)
+
+    def open_at_top(self) -> None:
+        """Expanded, its header at the top of the page: for one opened from another screen."""
+        self.open()
+        Clock.schedule_once(partial(self._accordion.keep_in_view, self, 0.0), 0)
+
+    def keep_place(self) -> None:
+        """Called when its content was changed, before that is laid out: open, it stays where it is on the page."""
+        accordion = self._accordion
+        if not self._collapsed and accordion.scroll_view() is not None:
+            Clock.schedule_once(partial(accordion.keep_in_view, self, accordion.below_top(self), show_content=False), 0)
 
     def _set_collapsed(self, collapsed, notify=True):
         self._collapsed = collapsed

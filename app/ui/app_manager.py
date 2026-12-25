@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from collections.abc import Callable
 
 from kivy.app import App
 from kivy.clock import Clock
@@ -54,6 +55,8 @@ from app.ui.live_session import LiveSessionScreen
 from app.ui.navigation import Navigation, ScreenHooks
 from app.ui.power_exemption import PowerExemption
 from app.ui.profiles import ProfileGate, Profiles
+from app.ui.program_editing import ProgramEditing
+from app.ui.program_screen import ProgramScreen
 from app.ui.program_settings import ProgramSettings
 from app.ui.row_curves import RowCurves
 from app.ui.session_controls import SessionControls
@@ -74,8 +77,8 @@ from app.ui.startup import (
     theme_seed,
     theme_setting,
 )
-from app.ui.theme import C, F, fill_background
-from app.ui.toast import android_toast, show_toast
+from app.ui.theme import C, F, S, fill_background
+from app.ui.toast import android_toast, drop_undo_toast, show_toast, show_undo_toast
 from app.ui.user_settings import UserSettings
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.loading_overlay import LoadingOverlay
@@ -133,7 +136,7 @@ class EEGMeditationApp(App):
         return float_root
 
     def _build_screens(self) -> FloatLayout:
-        """The four screens under the bottom nav, with the app-wide overlays (loading, a fullscreen graph) above them."""
+        """The screens under the bottom nav, with the app-wide overlays (loading, a fullscreen graph) above them."""
         root = BoxLayout(orientation="vertical")
         fill_background(root, C.BG_DARK)
         self._sm = ScreenManager(transition=SlideTransition())
@@ -141,10 +144,13 @@ class EEGMeditationApp(App):
         self._settings_screen = SettingsScreen()
         self._history_screen = HistoryScreen()
         self._diary_screen = DiaryScreen()
-        for screen in (self._live_screen, self._history_screen, self._settings_screen, self._diary_screen):
+        self._program_screen = ProgramScreen()
+        for screen in (self._live_screen, self._history_screen, self._settings_screen, self._diary_screen,
+                       self._program_screen):
             self._sm.add_widget(screen)
         self._profile_badges = (self._live_screen.header.profile_badge, self._history_screen.profile_badge,
-                                self._settings_screen.profile_badge, self._diary_screen.profile_badge)
+                                self._settings_screen.profile_badge, self._diary_screen.profile_badge,
+                                self._program_screen.profile_badge)
         root.add_widget(self._sm)
         self._bottom_nav = BottomNav(tabs=[(label, key) for label, key, _screen in Navigation.TABS],
                                      callback=lambda key: self._nav.on_tab(key))
@@ -167,10 +173,12 @@ class EEGMeditationApp(App):
                                     self._settings_screen.timer_sound)
         self._audio_metric = AudioMetric(self._ctx, self._session.program_run, self._settings_screen.metric)
         self._program_settings = ProgramSettings(
-            self._ctx, self._settings_screen.timer, self._live_screen,
+            self._ctx, self._settings_screen.programs, self._live_screen,
             show_saved_series=lambda uid: self._graph_series.apply_saved(self._live_screen.graphs.metrics, uid),
             show_next_threshold=lambda: self._controls.show_next_threshold())
-        self._session_settings = SessionSettings(self._ctx, self._settings_screen, self._program_settings, self._formulas)
+        self._program_editing = ProgramEditing(self._ctx, self._program_screen, self._program_settings)
+        self._session_settings = SessionSettings(self._ctx, self._settings_screen, self._program_screen,
+                                                 self._program_settings, self._formulas)
         self._formula_settings = FormulaSettings(self._ctx, self._settings_screen.formulas, self._live_screen.graphs.metrics,
                                                  self._formulas, scoring_locked=self._audio_metric.formula_scoring_locked)
         self._power = PowerExemption(self._ctx, self._settings_screen.device)
@@ -196,13 +204,14 @@ class EEGMeditationApp(App):
         self._backup_flow = BackupFlow(self._ctx, self._settings_screen.backup, user_name=self._profiles.current_name,
                                        checkpoint=self._session.checkpoint_or_report,
                                        on_db_replaced=self._on_db_replaced)
-        # Entering History reloads a stale list; the Session screen's duration picker shows a Timer change.
+        # Entering History reloads a stale list; the Session screen shows what the next Start runs.
         self._nav = Navigation(self._ctx, self._sm, self._bottom_nav, gate=self._gate, fullscreen=self._fullscreen,
                                screens={"history": ScreenHooks(entering=self._history.refresh,
                                                                 # resumed on another day: the chart and totals move on
                                                                 resumed=self._history_screen.on_pre_enter),
                                         "live_session": ScreenHooks(entering=self._program_settings.sync_picker),
-                                        "diary": ScreenHooks(back=self._detail.on_diary_back)})
+                                        "diary": ScreenHooks(back=self._detail.on_diary_back),
+                                        "program": ScreenHooks(back=self._leave_program)})
 
     def _make_context(self) -> AppContext:
         """What every flow reaches the app through; the callables read the app when called, so they see the profile and
@@ -234,9 +243,10 @@ class EEGMeditationApp(App):
              on_pause=lambda: self._controls.toggle_pause(), on_stop=lambda: self._controls.stop(),
              on_mark=lambda: self._controls.mark())
         wire(
-            self._live_screen.controls.duration,
-            on_duration=self._program_settings.on_duration,
-            on_program_pick=self._program_settings.on_load,
+            self._live_screen.controls.picker,
+            on_timer=self._program_settings.on_timer,
+            on_program=self._program_settings.on_program,
+            on_manage=self._show_programs,
         )
         self._live_screen.connect_overlay.cancel_btn.bind(on_release=lambda _b: self._controls.cancel())
         self._live_screen.connect_overlay.retry_btn.bind(on_release=lambda _b: self._controls.retry())
@@ -272,7 +282,7 @@ class EEGMeditationApp(App):
         self._wire_settings_sections()
 
     def _wire_settings_sections(self) -> None:
-        """The folds the app's parts own: sounds, the headset, the display, formulas and the timer."""
+        """The folds the app's parts own: sounds, the headset, the display, formulas and programs, with their page."""
         ss = self._settings_screen
         wire(ss.audio, on_test_audio=self._sounds.on_test_audio,
              on_alert_toggle=lambda key, on: self._user_settings.change(key, on),
@@ -289,12 +299,22 @@ class EEGMeditationApp(App):
         wire(ss.formulas, on_formula_slot_change=self._formula_settings.on_slot_change,
              on_save_formula=self._formula_settings.on_save, on_load_formula=self._formula_settings.on_load,
              on_delete_formula=self._formula_settings.on_delete, on_export_formulas=self._formula_settings.on_export)
-        programs = self._program_settings
-        wire(ss.timer, on_mode=programs.on_mode_change)
-        wire(ss.timer.editor, on_change=programs.on_changed, on_save=programs.on_save, on_load=programs.on_load,
-             on_delete=programs.on_delete)
+        editing = self._program_editing
+        wire(ss.programs, on_open=editing.open, on_new=editing.new)
+        wire(self._program_screen, on_back=self._leave_program, on_left=editing.left, on_name_typed=editing.rename,
+             on_segment=editing.put_segment, on_delete_segment=editing.delete_segment, on_duplicate=editing.duplicate,
+             on_delete=editing.delete, saved_formulas=lambda: ss.formulas.saved)
         wire(ss.timer_sound, on_change=self._sounds.on_timer_sound_change, on_test=self._sounds.on_test_timer_sound,
              on_stop=self._sounds.on_stop_test_timer_sound)
+
+    def _show_programs(self) -> None:
+        """From the picker beside Start."""
+        self._nav.switch("settings")
+        self._settings_screen.show_programs()
+
+    def _leave_program(self) -> None:
+        """Back to the list of programs as it was left, open and scrolled to the one tapped."""
+        self._nav.switch("settings")
 
     def _wire_history_screens(self) -> None:
         """History's list and chart, and a session's detail."""
@@ -344,7 +364,7 @@ class EEGMeditationApp(App):
         """No active profile (its own was deleted, the gate opens next): its programs leave the UI now."""
         self._current_user_id = None
         self._show_profile()
-        self._program_settings.refresh_saved()
+        self._program_settings.refresh()
 
     def _show_profile(self) -> None:
         """Every screen's badge marks the active profile, or none."""
@@ -389,6 +409,7 @@ class EEGMeditationApp(App):
             # repeated the error, e.g. for a session deleted since.
             if getattr(self, "_diary_screen", None) is not None and self._sm.current == self._diary_screen.name:
                 self._diary_screen.notes.flush()
+            self._program_editing.keep_name()
             self._save_user_settings()
         finally:
             self._leaving = False
@@ -402,11 +423,14 @@ class EEGMeditationApp(App):
 
     _leaving = False  # set while _flush_on_leave runs: nothing the app draws is seen any more
 
-    def _toast(self, message: str) -> None:
-        """A short confirmation above any popup; while the app is leaving, Android's own toast, the one thing still
-        seen then."""
+    def _toast(self, message: str, undo: Callable[[], None] | None = None) -> None:
+        """A short confirmation above any popup, with Undo for what `undo` takes back; while the app is leaving, Android's
+        own toast, the one thing still seen then."""
         if self._leaving and android_jni.on_android():
             android_toast(message)
+        elif undo is not None:
+            foot = self._bottom_nav.height + S.PAGE_PAD + self._live_screen.controls.height + S.GAP
+            show_undo_toast(message, undo, foot)  # it takes taps, and none meant for Start, Pause or Stop
         else:
             show_toast(message)
 
@@ -517,7 +541,6 @@ class EEGMeditationApp(App):
         try:
             self._user_settings.save(uid)  # all scalar per-user settings + theme
             self._formula_settings.persist(uid)
-            self._program_settings.persist(uid)
             self._graph_series.persist_all()  # the on-graph picker is the source of truth
         except sqlite3.Error as e:
             # Runs from UI callbacks (backup, pause, profile switch): report, don't crash.
@@ -531,22 +554,24 @@ class EEGMeditationApp(App):
             self._load_user_settings_inner(user_id)
 
     def _load_user_settings_inner(self, user_id: int) -> None:
+        drop_undo_toast()  # it would undo a delete in the profile left
+        if unreadable := self._db.programs.convert(user_id):
+            report_soft_error("programs_unreadable", "A part of this profile's programs is damaged and can't be read. "
+                              "It isn't in Settings › Programs, but it is still in the app's data "
+                              f"({', '.join(unreadable)}).", app=self, force=True)  # said once: it is moved aside by now
         # Always applies a value (default if absent), so no user inherits the previous user's settings.
         self._user_settings.load(user_id)
 
         # Load formulas BEFORE GraphSeries.restore so the per-slot validity gate
         # sees real is_valid; the picker selection (graph_series_*) decides visibility.
         self._formula_settings.load(user_id)
-        self._program_settings.load(user_id)  # its saved-programs list goes to both UIs at the end (refresh_saved)
 
         self._graph_series.restore(user_id)
 
         self._headset.load(user_id)  # after store.load, which applies use_mock
 
-        # Sync live-screen preset highlight (incl. program "P") with loaded state
-        self._program_settings.sync_picker()
         self._formula_settings.refresh_saved()
-        self._program_settings.refresh_saved()
+        self._program_settings.refresh()
         logger.debug(f"Loaded settings for user {user_id}")
 
     def on_start(self) -> None:

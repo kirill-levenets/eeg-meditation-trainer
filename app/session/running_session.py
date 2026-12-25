@@ -173,7 +173,7 @@ class RunningSession:
             return stats
         if self.program_run.active:
             return {**stats, "score_metric_key": "program",
-                    "score_metric_name": self.program_run.name or "Program", "avg_score": None}
+                    "score_metric_name": self.program_run.name, "avg_score": None}
         key = stats.get("score_metric_key") or self.drive_key()  # no scored tick yet: what it would score
         return {**stats, "score_metric_key": key, "score_metric_name": self.formulas.line_name(key)}
 

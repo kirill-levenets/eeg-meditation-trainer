@@ -15,7 +15,7 @@ from app.ui.hooks import wire
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
 from app.ui.settings_sections.device import DeviceSection
 from app.ui.settings_sections.formulas import FormulaSection
-from app.ui.settings_sections.timer import TimerSound
+from app.ui.settings_sections.timer_sound import TimerSound
 from app.ui.theme import S
 from app.ui.widgets.accordion import ThemedAccordion
 from tests._app import pick
@@ -783,92 +783,3 @@ class TestStyledButtonPressRing(unittest.TestCase):
         self.assertEqual(b._ring_alpha, StyledButton._RING_MAX)
         b.disabled = True
         self.assertEqual(b._ring_alpha, 0.0)
-
-
-class TestStyledButtonFlashConfirm(unittest.TestCase):
-    """Issue #33 Layer 2 (E): flash_confirm briefly morphs the label/icon to a success
-    cue, then reverts to the true original (reentrancy-safe)."""
-
-    def test_swaps_label_then_reverts(self):
-        from app.ui.theme import C
-        from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.GO)
-        b.flash_confirm("Saved")
-        self.assertTrue(b._confirming)
-        self.assertEqual(b._label.text, "Saved")
-        b._end_confirm()
-        self.assertFalse(b._confirming)
-        self.assertEqual(b._label.text, "Save")
-
-    def test_reentrant_keeps_true_original(self):
-        from app.ui.theme import C
-        from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.GO)
-        b.flash_confirm("Saved")
-        b.flash_confirm("Saved")            # tapped again mid-flash
-        self.assertEqual(b._confirm_orig[0], "Save")   # not the intermediate "Saved"
-        b._end_confirm()
-        self.assertEqual(b._label.text, "Save")
-
-    def test_morphs_and_restores_icon(self):
-        from app.ui.theme import C, Icons
-        from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", icon=Icons.PENCIL, bg_color=C.GO)
-        b.flash_confirm("Saved", icon=Icons.CHECK)
-        self.assertEqual(b._icon_label.text, Icons.CHECK)
-        b._end_confirm()
-        self.assertEqual(b._icon_label.text, Icons.PENCIL)
-
-    def test_text_only_button_renders_icon_inline(self):
-        # No _icon_label to morph, so the glyph is drawn inline via Icons-font markup
-        # (a bare MDI codepoint would be tofu in the label's Roboto font).
-        from app.ui.theme import C, Icons
-        from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.GO)
-        self.assertIsNone(b._icon_label)
-        b.flash_confirm("Saved", icon=Icons.CHECK)
-        self.assertTrue(b._label.markup)
-        self.assertIn(Icons.CHECK, b._label.text)
-        self.assertIn("Saved", b._label.text)
-        b._end_confirm()
-        self.assertFalse(b._label.markup)
-        self.assertEqual(b._label.text, "Save")
-
-    def test_original_markup_state_restored(self):
-        # A button that legitimately uses markup must not have it clobbered off by a confirm.
-        from app.ui.theme import C
-        from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.GO)
-        b._label.markup = True                      # pretend this button renders markup
-        b.flash_confirm("Saved", icon=None)
-        b._end_confirm()
-        self.assertTrue(b._label.markup)            # restored, not forced False
-
-    def test_inline_icon_falls_back_when_font_unavailable(self):
-        # Without the MDI font, the inline branch must degrade to plain text, not emit a
-        # [font=Icons] tag that renders tofu.
-        import app.ui.widgets.styled_button as styled_button
-        from app.ui.theme import C, Icons
-        from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.GO)
-        orig_flag = styled_button.ICONS_AVAILABLE
-        styled_button.ICONS_AVAILABLE = False
-        try:
-            b.flash_confirm("Saved", icon=Icons.CHECK)
-            self.assertNotIn("font=Icons", b._label.text)
-            self.assertIn("Saved", b._label.text)
-        finally:
-            styled_button.ICONS_AVAILABLE = orig_flag
-
-    def test_icon_only_button_morphs_icon(self):
-        # Icon-only button (empty text) has its _label off-tree; confirm morphs the icon and
-        # must not push confirm text onto the invisible label.
-        from app.ui.theme import C, Icons
-        from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="", icon=Icons.PENCIL, bg_color=C.GO)
-        self.assertIsNone(b._label.parent)          # label never added for icon-only
-        b.flash_confirm("Saved", icon=Icons.CHECK)
-        self.assertEqual(b._icon_label.text, Icons.CHECK)
-        self.assertEqual(b._label.text, "")         # confirm text not written to off-tree label
-        b._end_confirm()
-        self.assertEqual(b._icon_label.text, Icons.PENCIL)

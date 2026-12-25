@@ -161,8 +161,8 @@ def test_ignores_positive_user_check():
 
 
 def test_flags_ignored_bool_db_call():
-    src = "class A:\n    def h(self):\n        self._db.add_saved_program(1, 'n', [])\n"
-    assert find_ignored_bool_db_calls(src, methods={"add_saved_program"})
+    src = "class A:\n    def h(self):\n        self._db.add_saved_formula(1, 'n', [])\n"
+    assert find_ignored_bool_db_calls(src, methods={"add_saved_formula"})
 
 
 def test_boolish_annotations_are_matched():
@@ -179,8 +179,8 @@ def test_boolish_annotations_are_matched():
 
 
 def test_passes_checked_bool_db_call():
-    src = "class A:\n    def h(self):\n        if not self._db.add_saved_program(1, 'n', []):\n            self._info_popup('x', 'y')\n"
-    assert not find_ignored_bool_db_calls(src, methods={"add_saved_program"})
+    src = "class A:\n    def h(self):\n        if not self._db.add_saved_formula(1, 'n', []):\n            self._info_popup('x', 'y')\n"
+    assert not find_ignored_bool_db_calls(src, methods={"add_saved_formula"})
 
 
 # ---- the rules, enforced across app/ ----

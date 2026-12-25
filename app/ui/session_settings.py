@@ -12,9 +12,10 @@ from app.ui.formatting import format_count
 class SessionSettings:
     """A session reads Settings once, at its Start (`read`); nothing it runs on is read from Settings later."""
 
-    def __init__(self, ctx: AppContext, settings_screen, program_settings, formulas) -> None:
+    def __init__(self, ctx: AppContext, settings_screen, program_page, program_settings, formulas) -> None:
         self._ctx = ctx
         self._settings_screen = settings_screen
+        self._program_page = program_page
         self._program_settings = program_settings
         self._formulas = formulas
 
@@ -54,13 +55,16 @@ class SessionSettings:
         return self._settings_screen.threshold.value
 
     def started(self, config: SessionConfig, refuse: Callable[[], bool]) -> None:
-        """A program's segments own its targets: its threshold controls refuse a touch (`refuse`) until the session ends."""
+        """A program's segments own its targets: its threshold controls refuse a touch (`refuse`) until the session ends.
+        A program's page, open since before a scan, says that a change waits."""
         self._settings_screen.threshold.lock(refuse if config.program else None)
+        self._program_page.show_live(True)
 
     def teardown(self) -> None:
-        """Every ending's, after the session's reset: the threshold controls free, the idle series derived again (while
-        the session still read live, nothing was)."""
+        """Every ending's, after the session's reset: the threshold controls free, a program's page told, the idle series
+        derived again (while the session still read live, nothing was)."""
         self._settings_screen.threshold.lock(None)
+        self._program_page.show_live(False)
         self._program_settings.sync_picker()
 
     def saved(self) -> None:

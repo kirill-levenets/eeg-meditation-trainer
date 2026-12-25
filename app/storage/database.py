@@ -4,7 +4,7 @@ import json
 import os
 import sqlite3
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 
@@ -14,6 +14,7 @@ from app.logger import logger
 from app.metrics.custom_formula import CustomFormulaEvaluator, compile_formula
 from app.metrics.engine import MetricsEngine
 from app.storage.labels import LABELS_SCHEMA, LabelStore
+from app.storage.programs import ProgramStore
 from app.storage.session_sets import SETS_SCHEMA, SetStore
 
 
@@ -170,6 +171,7 @@ class DatabaseManager:
         self._write_lock = threading.RLock()
         self.labels = LabelStore(self._write, lambda: self._conn)
         self.sets = SetStore(self._write, lambda: self._conn)
+        self.programs = ProgramStore(self.get_user_setting, self.set_user_settings)
         self._init_db()
 
     @property
@@ -467,11 +469,12 @@ class DatabaseManager:
         """Set a per-user setting value."""
         self.set_setting(f"user_{user_id}_{key}", value)
 
-    def set_user_settings(self, user_id: int, items: dict[str, str]) -> None:
-        """Set many per-user settings in one transaction (one commit, not one per key)."""
+    def set_user_settings(self, user_id: int, items: dict[str, str], drop: Iterable[str] = ()) -> None:
+        """Set many per-user settings in one transaction (one commit, not one per key), those in `drop` deleted in it."""
         if not items:
             return
         with self._write() as c:
+            c.executemany("DELETE FROM app_settings WHERE key = ?", [(f"user_{user_id}_{key}",) for key in drop])
             c.executemany(
                 "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)",
                 [(f"user_{user_id}_{k}", v) for k, v in items.items()],
@@ -499,70 +502,37 @@ class DatabaseManager:
         """Persist a per-user setting as a JSON string."""
         self.set_json_setting(f"user_{user_id}_{key}", value)
 
-    # ---- Saved lists: a profile's saved formulas (max 50) and programs (max 20) ----
+    # ---- Saved formulas: a profile's (max 50), one JSON list; its programs are in `programs` ----
 
     _MAX_SAVED_FORMULAS = 50
-    _MAX_SAVED_PROGRAMS = 20
-
-    def _saved_list(self, user_id: int, key: str) -> list[dict]:
-        """The JSON list stored under the profile setting `key`; [] when absent or unreadable."""
-        raw = self.get_user_setting(user_id, key)
-        if not raw:
-            return []
-        try:
-            data = json.loads(raw)
-            return data if isinstance(data, list) else []
-        except (json.JSONDecodeError, TypeError):
-            return []
-
-    def _add_saved(self, user_id: int, key: str, entry: dict, cap: int) -> bool:
-        """Append `entry`; False if the list already holds `cap`."""
-        entries = self._saved_list(user_id, key)
-        if len(entries) >= cap:
-            return False
-        self.set_user_setting(user_id, key, json.dumps([*entries, entry]))
-        return True
-
-    def _replace_saved(self, user_id: int, key: str, index: int, entry: dict) -> bool:
-        """Put `entry` at `index`; False if the index is out of range."""
-        entries = self._saved_list(user_id, key)
-        if not (0 <= index < len(entries)):
-            return False
-        entries[index] = entry
-        self.set_user_setting(user_id, key, json.dumps(entries))
-        return True
-
-    def _remove_saved(self, user_id: int, key: str, index: int) -> None:
-        entries = self._saved_list(user_id, key)
-        if 0 <= index < len(entries):
-            entries.pop(index)
-            self.set_user_setting(user_id, key, json.dumps(entries))
 
     def get_saved_formulas(self, user_id: int) -> list[dict[str, str]]:
-        """[{name, formula}, ...]."""
-        return self._saved_list(user_id, "saved_formulas")
+        """[{name, formula}, ...]; [] when none are saved or they can't be read."""
+        saved = self.get_user_json_setting(user_id, "saved_formulas", [])
+        return saved if isinstance(saved, list) else []
 
     def add_saved_formula(self, user_id: int, name: str, formula: str) -> bool:
-        return self._add_saved(user_id, "saved_formulas", {"name": name, "formula": formula}, self._MAX_SAVED_FORMULAS)
+        """At the end; False if the list is full."""
+        saved = self.get_saved_formulas(user_id)
+        if len(saved) >= self._MAX_SAVED_FORMULAS:
+            return False
+        self.set_user_json_setting(user_id, "saved_formulas", [*saved, {"name": name, "formula": formula}])
+        return True
 
     def update_saved_formula(self, user_id: int, index: int, name: str, formula: str) -> bool:
-        return self._replace_saved(user_id, "saved_formulas", index, {"name": name, "formula": formula})
+        """The one at `index` overwritten; False if there is none."""
+        saved = self.get_saved_formulas(user_id)
+        if not (0 <= index < len(saved)):
+            return False
+        saved[index] = {"name": name, "formula": formula}
+        self.set_user_json_setting(user_id, "saved_formulas", saved)
+        return True
 
     def remove_saved_formula(self, user_id: int, index: int) -> None:
-        self._remove_saved(user_id, "saved_formulas", index)
-
-    def get_saved_programs(self, user_id: int) -> list[dict]:
-        """[{name, segments}, ...]."""
-        return self._saved_list(user_id, "saved_programs")
-
-    def add_saved_program(self, user_id: int, name: str, segments: list[dict]) -> bool:
-        return self._add_saved(user_id, "saved_programs", {"name": name, "segments": segments}, self._MAX_SAVED_PROGRAMS)
-
-    def update_saved_program(self, user_id: int, index: int, name: str, segments: list[dict]) -> bool:
-        return self._replace_saved(user_id, "saved_programs", index, {"name": name, "segments": segments})
-
-    def remove_saved_program(self, user_id: int, index: int) -> None:
-        self._remove_saved(user_id, "saved_programs", index)
+        saved = self.get_saved_formulas(user_id)
+        if 0 <= index < len(saved):
+            saved.pop(index)
+            self.set_user_json_setting(user_id, "saved_formulas", saved)
 
     def get_db_size_bytes(self) -> int:
         """Return the database file size in bytes."""

@@ -35,7 +35,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the running session owns its loaded timer/threshold/sound settings and saves under the profile it started with.
   Any other pick there, the active profile's own too, answers with a toast that names the profile (#121).
   Every screen marks the active profile at its top right with a `ProfileBadge` (`app/ui/widgets/profile_badge.py`): its initial in a circle of its own colour, a mark and not a control;
-  `_activate_user` draws the four badges and `_deactivate_user` clears them (`_show_profile`), so no path that changes the profile can leave a screen naming another.
+  `_activate_user` draws the badges and `_deactivate_user` clears them (`_show_profile`), so no path that changes the profile can leave a screen naming another.
 - `DatabaseManager.create_user` raises `UserExistsError(user_id, name)` on a duplicate.
   The first-run popup and Settings → User Profile use the shared `UserPickerForm` widget (`app/ui/widgets/user_picker.py`);
   its "Use existing" button goes through `ProfileGate.pick_existing(user_id)` at the gate, and in Settings switches profile through `Profiles.on_switch`.
@@ -176,7 +176,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   It takes them off at the block's end and puts them back at the size and place they had: the window lays them out at its own size, and a later test on the shared app reads its layout.
 - `tests/test_silent_failure_guardrail.py` is an AST guardrail run on every `pytest` (issue #29 invariant): it scans `app/` and fails on
   a **silent user-gate return** (`if not self._current_user_id: return/pass`, or through a local alias of it, with no user-feedback call)
-  or a **discarded bool-returning DB write** (the result of a public `DatabaseManager` method annotated to return a bool, e.g. `add_saved_program`, ignored).
+  or a **discarded bool-returning DB write** (the result of a public `DatabaseManager` method annotated to return a bool, e.g. `update_session_notes`, ignored).
   A legitimately-silent site is grandfathered with a standalone `# silent-ok: <reason>` marker (not a ruff noqa code) that must carry a reason.
 - `conftest.py` sets `KCFG_GRAPHICS_MAXFPS=0` before Kivy loads: tests pump frames themselves, and the 60 fps cap only slept between them.
   It adds `--run-slow` (tests marked `slow` are skipped without it; the pre-push run passes it) and `_restore_config`, so a test's change to `APP`/`METRICS`/`SIGMOID` doesn't reach the next file.

@@ -12,6 +12,7 @@ from tests._app import (
     frames_until,
     last_used,
     popup_titles,
+    program_mode,
     retire,
     runner_alive,
     tap,
@@ -189,47 +190,44 @@ def test_a_program_session_owns_the_live_graph_until_its_ending_derives_the_idle
                                                                                         monkeypatch):
     app = fresh_app
     uid, g = app._current_user_id, app._live_screen.graphs.metrics
-    app._program_settings.segments = [dict(s) for s in _DEEP]
-    app._program_settings.on_mode_change("program")  # the idle preview: shown, not listed
+    program_mode(app, _DEEP)  # the idle preview: shown, not listed
     assert g.is_visible("program_formula") and _program_rows(app, monkeypatch) == []
     _start_and_tick(app)
     assert _program_rows(app, monkeypatch) == ["Program: Deep"]
     app._profiles.on_switch(uid)  # the active profile re-picked mid-session: the session keeps its graph
     frames()
     assert g.is_visible("program_formula") and _program_rows(app, monkeypatch) == ["Program: Deep"]
-    app._program_settings.on_mode_change("simple")  # Settings > Timer, mid-session
+    program_mode(app, [])  # mid-session
     assert g.is_visible("program_formula")
     app._controls.stop_and_save()
     frames_until(lambda: app._session.run is None, 2.0)
     app._shown.on_ok()
     frames()
-    assert g.program_keys == frozenset() and not g.is_visible("program_formula")  # simple mode: the saved selection
+    assert g.program_keys == frozenset() and not g.is_visible("program_formula")  # a timer: the saved selection
     assert not g.is_visible("meditation_score")  # the program's built-in line went with it
     g.set_visible("distraction", True)
     app._graph_series.persist(g)
     assert "distraction" in app._db.get_user_json_setting(uid, "graph_series_live_metrics")
-    _start_and_tick(app)  # the next, simple, session
+    _start_and_tick(app)  # the next session, a timer's
     assert _program_rows(app, monkeypatch) == []
     app._controls.stop_and_save()
     frames_until(lambda: app._session.run is None, 2.0)
 
 
-def test_a_duration_tap_while_a_program_previews_saves_nothing_of_it(fresh_app):
+def test_a_length_picked_while_a_program_previews_saves_nothing_of_it(fresh_app):
     app = fresh_app
     uid = app._current_user_id
     saved = _saved_selection(app, ["shamatha_score", "distraction"])
-    app._program_settings.segments = [dict(s) for s in _DEEP]
-    app._program_settings.on_mode_change("program")
-    app._program_settings.on_duration(20)  # the Session screen's duration: simple mode, the settings saved
+    program_mode(app, _DEEP)
+    app._program_settings.on_timer(20)
     assert app._db.get_user_json_setting(uid, "graph_series_live_metrics") == saved
     assert not app._live_screen.graphs.metrics.is_visible("program_formula")
 
 
-def test_a_start_derives_the_idle_series_whatever_an_editor_change_left(fast_ticks, fresh_app, monkeypatch):
+def test_a_start_derives_the_idle_series_whatever_a_change_left(fast_ticks, fresh_app, monkeypatch):
     app = fresh_app
-    app._program_settings.segments = [dict(s) for s in _DEEP]
-    app._program_settings.on_mode_change("program")  # the preview, marked
-    app._program_settings.segments = []  # a writer that skipped the derivation: the next Start is a simple session
+    program_mode(app, _DEEP)  # the preview, marked
+    app._user_settings.change("start_program", "")  # a writer that skipped the derivation: the next Start is a timer's
     _start_and_tick(app)
     assert app._live_screen.graphs.metrics.program_keys == frozenset() and _program_rows(app, monkeypatch) == []
     app._controls.stop_and_save()
@@ -240,8 +238,7 @@ def test_an_unrunnable_program_previews_the_saved_selection_and_saves_nothing(fr
     app = fresh_app
     uid = app._current_user_id
     saved = _saved_selection(app, ["shamatha_score", "distraction"])
-    app._program_settings.segments = [{"minutes": 0, "target": 60, "formula": "meditation_score"}]  # a hand-edited record
-    app._program_settings.on_mode_change("program")
-    assert not app._program_settings.governs_live_series()
+    program_mode(app, [{"minutes": 0, "target": 60, "formula": "meditation_score"}])  # a hand-edited record
+    assert app._program_settings.start_program() is None
     app._save_user_settings()
     assert app._db.get_user_json_setting(uid, "graph_series_live_metrics") == saved

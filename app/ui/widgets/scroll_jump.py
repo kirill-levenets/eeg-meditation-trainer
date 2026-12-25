@@ -1,4 +1,5 @@
-"""A long list's jump to its top or its end: a round arrow button over its scroll view, there only while it scrolls."""
+"""What a scrolled page needs beyond Kivy's: a view that keeps its place while its content changes, and a long list's
+jump to its top or its end, a round arrow button over its scroll view, there only while it scrolls."""
 
 from kivy.animation import Animation
 from kivy.clock import Clock
@@ -21,6 +22,25 @@ def rest_at(view: ScrollView, y: float) -> None:
     """`view` at rest at `y` (1 its top, 0 its end): through its effect, whose fling would undo a scroll_y set alone."""
     view.effect_y.reset(view.effect_y.max * y)
     view.scroll_y = y
+
+
+class StableScrollView(ScrollView):
+    """A ScrollView whose content height changes while it may be scrolled: a change keeps the pixel offset from the top."""
+
+    def _update_effect_y_bounds(self, *args):
+        # Kivy 2.3 rescales the fraction (max * scroll_y): past an edge the overscroll grew with every height change
+        # until the list ran out of view (#56). Keep the offset from the top, where the list starts.
+        effect = self.effect_y
+        if not self._viewport or not effect:
+            return
+        new_max = self.height - self.viewport_size[1]
+        if new_max == effect.max:  # the touch start/stop resync: keep Kivy's own overscroll bounce
+            super()._update_effect_y_bounds(*args)
+            return
+        from_top = effect.max * (self.scroll_y - 1)
+        effect.min = 0 if new_max < 0 else new_max
+        effect.max = new_max
+        effect.value = new_max + from_top
 
 
 class ScrollJump(FloatLayout):

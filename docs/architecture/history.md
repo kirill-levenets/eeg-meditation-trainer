@@ -128,7 +128,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Session list
 
 - **The History list is a RecycleView** (#42):
-  `SessionList`'s `_SessionRecycleView` (`_StableScrollView` + `RecycleView`) holds one data item per shown session or set (`_item(entry)`: its key (a session's id, or `("set", id)`), the session ids it stands for, the texts below, score colour, `card_h`, `height`);
+  `SessionList`'s `_SessionRecycleView` (`StableScrollView` + `RecycleView`) holds one data item per shown session or set (`_item(entry)`: its key (a session's id, or `("set", id)`), the session ids it stands for, the texts below, score colour, `card_h`, `height`);
   its head is two lines, a small [score curve](#score-curves) and a number; the name given to it, its labels (`session_labels_line`, in `C.LABEL`) and its notes follow at the row's full width, a line (`_LINE_H`) each, only when it has them;
   the texts are `session_labels`': `row_title` ("Wed 23 Dec · 07:05", the day as the totals name it), `row_facts` (a set's count, the metric or program unless it is Shamatha, the length, the longest streak),
   `row_number` (the average score; for a program or a Mixed set, which have no one average, the share of the time on target, "35%") and `given_name` (none while the name is the default one, so the headset's name, the same on every row, is only on the session's page);
@@ -151,7 +151,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   on every content-height change `_update_effect_y_bounds` re-derives the effect's pixel position as `max * scroll_y`, and past an edge `scroll_y` is outside [0, 1];
   while the list is overscrolled (a fling past the end) and its height changes, the overscroll in pixels grows with the list, the damped-scroll spring pumps it further and the view runs off the content.
   The content height comes from the data, but still changes under the user (a delete, the select bar showing).
-  So when it really changes `_StableScrollView._update_effect_y_bounds` keeps the **pixel offset from the top** (no overscroll growth, no rounding drift, nothing sliding under the finger);
+  So when it really changes `StableScrollView._update_effect_y_bounds` keeps the **pixel offset from the top** (no overscroll growth, no rounding drift, nothing sliding under the finger);
   when the bounds are unchanged it defers to Kivy, which calls it on every touch start/stop: a clamp there would kill the normal edge bounce.
   A new list starts with `effect_y.reset(effect_y.max)` (top, velocity and overscroll 0), since a fling still in flight overwrites an assigned `scroll_y`.
   Scroll programmatically through the effect (`effect_y.reset(effect_y.max * y)`): an assigned `scroll_y` leaves the effect's value behind and its next update moves the list back.

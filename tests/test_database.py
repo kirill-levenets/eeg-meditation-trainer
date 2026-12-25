@@ -374,25 +374,7 @@ def test_session_program_column_roundtrip(tmp_path):
     db.close()
 
 
-def test_saved_programs_roundtrip(tmp_path):
-    from app.storage.database import DatabaseManager
-    db = DatabaseManager(db_path=str(tmp_path / "sp.db"))
-    uid = db.create_user("u")
-    assert db.get_saved_programs(uid) == []
-    segs = [{"minutes": 10, "target": 50, "formula": "shamatha_score"}]
-    assert db.add_saved_program(uid, "Ramp", segs) is True
-    got = db.get_saved_programs(uid)
-    assert got == [{"name": "Ramp", "segments": segs}]
-    assert db.update_saved_program(uid, 0, "Ramp2", segs) is True
-    assert db.get_saved_programs(uid)[0]["name"] == "Ramp2"
-    assert db.update_saved_program(uid, 5, "Nope", segs) is False   # out of range → no write
-    assert db.get_saved_programs(uid)[0]["name"] == "Ramp2"
-    db.remove_saved_program(uid, 0)
-    assert db.get_saved_programs(uid) == []
-    db.close()
-
-
-def test_a_saved_formula_is_overwritten_in_place_as_a_saved_program_is(tmp_path):
+def test_a_saved_formula_is_overwritten_in_place(tmp_path):
     db = DatabaseManager(db_path=str(tmp_path / "sf.db"))
     uid = db.create_user("u")
     db.add_saved_formula(uid, "Calm", "alpha1")

@@ -3,10 +3,10 @@
 from kivy.graphics import Rectangle, RoundedRectangle
 from kivy.metrics import dp
 from kivy.properties import BooleanProperty, StringProperty
-from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 
 from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedColor, ThemedLabel, TouchTarget, fit_height_to_text
+from app.ui.widgets.styled_button import PressBehavior
 
 
 class BottomNav(BoxLayout):
@@ -68,7 +68,7 @@ class BottomNav(BoxLayout):
             tab.active = (key == self.active_tab)
 
 
-class _NavTab(TouchTarget, ButtonBehavior, BoxLayout):
+class _NavTab(TouchTarget, PressBehavior, BoxLayout):
     """Single tab in the bottom nav."""
 
     active = BooleanProperty(False)

@@ -26,6 +26,7 @@ from app.config import APP
 from app.eeg import bt_links
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.storage.database import DatabaseManager
+from app.storage.programs import new_program
 from app.ui.line_colours import LINE_COLOURS
 from app.ui.session_sections import control_bar
 from app.ui.theme import C, F, Icons
@@ -172,14 +173,14 @@ def ticked(popup) -> list[str]:
     return [w.text for w in popup.content.walk(restrict=True) if isinstance(w, StyledButton) and w.icon == Icons.CHECK]
 
 
-IDLE, RUNNING, PAUSED = ["Start", "duration"], ["Pause", "Stop", "Mark"], ["Resume", "Stop"]
+IDLE, RUNNING, PAUSED = ["Start", "picker"], ["Pause", "Stop", "Mark"], ["Resume", "Stop"]
 
 
 def session_buttons(app) -> list[str]:
-    """What the Session screen's control bar holds, left to right (IDLE, RUNNING or PAUSED); the duration picker's button
-    shows the length, so it goes by "duration"."""
+    """What the Session screen's control bar holds, left to right (IDLE, RUNNING or PAUSED); the button beside Start
+    shows what Start runs, so it goes by "picker"."""
     bar = app._live_screen.controls
-    return ["duration" if button is bar.duration.button else button.text for button in reversed(bar.children)]
+    return ["picker" if button is bar.picker.button else button.text for button in reversed(bar.children)]
 
 
 def tap_profile(app, name: str) -> None:
@@ -368,10 +369,12 @@ def calls_of(monkeypatch, obj, name: str, log: list | None = None, label: str | 
     return log
 
 
-def program_mode(app, segments: list[dict]) -> None:
-    """Settings › Timer on Program with `segments` in its editor, as the editor's own handlers leave it."""
-    app._program_settings.segments = [dict(s) for s in segments]
-    app._program_settings.on_mode_change("program")
+def program_mode(app, segments: list[dict], name: str = "Evening sit") -> None:
+    """A program of `segments` kept with the profile's and picked beside Start; with none, the timer is."""
+    program = new_program(name, [dict(s) for s in segments])
+    if segments:
+        app._db.programs.add(app._current_user_id, program)
+    app._program_settings.run_program(program["id"] if segments else "")
 
 
 HEADSET = ("00:11:22:33:44:55", "MindWave Mobile")

@@ -1,4 +1,4 @@
-"""The Session screen's controls: idle, Start with the duration picker beside it; running, Pause, Stop and Mark; paused,
+"""The Session screen's controls: idle, Start with the picker of what it runs beside it; running, Pause, Stop and Mark; paused,
 Resume and Stop."""
 from time import monotonic, time
 
@@ -6,7 +6,7 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.ui.hooks import Hook
-from app.ui.session_sections.duration_picker import DurationPicker
+from app.ui.session_sections.start_picker import StartPicker
 from app.ui.theme import C, Icons, S
 from app.ui.widgets.styled_button import StyledButton, neutral_button
 
@@ -24,7 +24,7 @@ class ControlBar(BoxLayout):
 
     def __init__(self) -> None:
         super().__init__(size_hint_y=None, height=S.TOUCH + dp(4), spacing=S.GAP, padding=[S.GAP, 0])
-        self.duration = DurationPicker()
+        self.picker = StartPicker()
         self.start = self._button("Start", Icons.PLAY, "on_start", filled=True)
         self.pause = self._button("Pause", Icons.PAUSE, "on_pause")
         self.resume = self._button("Resume", Icons.PLAY, "on_pause")
@@ -46,7 +46,7 @@ class ControlBar(BoxLayout):
             getattr(self, hook)()
 
     def show_idle(self) -> None:
-        self._show(self.start, self.duration.button)
+        self._show(self.start, self.picker.button)
 
     def show_running(self) -> None:
         self._show(self.pause, self.stop, self.mark)

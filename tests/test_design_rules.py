@@ -476,7 +476,7 @@ def _red_buttons(root, _where: str) -> set[str]:
 def test_only_what_deletes_or_replaces_something_saved_is_red():
     """Rule 10: Stop, a Cancel and the crash dialog's exit destroy nothing."""
     said = {re.sub(r" \d+$", "", text) for text in _found_by(_red_buttons)}
-    assert said == {"Delete", "Delete session", "Delete set", "Restore database", Icons.DELETE}
+    assert said == {"Delete", "Delete program", "Delete segment", "Delete session", "Delete set", "Restore database", Icons.DELETE}
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
@@ -633,8 +633,9 @@ def test_neighbouring_controls_leave_room_for_a_finger():
     assert _found_by(_crowded) == set()
 
 
-# What keeps its capital inside a sentence: product and proper names, months and days. An acronym (EEG) does by its form.
-NAMES = {"Android", "Bluetooth", "Hz", "Kivy", "MindWave", "NeuroSky", "Shamatha",
+# What keeps its capital inside a sentence: product and proper names, a metric's (Meditation) and a tab's (Settings) as
+# the app shows it, months and days. An acronym (EEG) does by its form.
+NAMES = {"Android", "Bluetooth", "Hz", "Kivy", "Meditation", "MindWave", "NeuroSky", "Settings", "Shamatha",
          *calendar.month_name, *calendar.month_abbr, *calendar.day_name, *calendar.day_abbr}
 # Where a one-line text starts anew: after a colon, at an opening bracket or quote, and on each side of the app's
 # separators (Settings › Device, Timer / Program, a date range's dash, a stats line's dots).

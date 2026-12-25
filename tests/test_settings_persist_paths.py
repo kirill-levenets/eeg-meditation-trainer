@@ -60,11 +60,9 @@ def test_a_stats_view_pick_writes_that_setting_alone(app):
     assert app.writes == [("stats_view_mode", "aggregate")]
 
 
-def test_a_duration_tap_writes_the_timers_two_fields_alone(app):
-    app._program_settings.on_duration(20)
-    # The timer, then the program's mode and name (its segments are JSON, written apart): no batch save of every setting.
-    assert app.writes == [("timer_minutes", "20"), ("timer_enabled", "True"), ("timer_mode", "simple"),
-                          ("session_program_name", "")]
+def test_a_length_picked_writes_what_start_runs_alone(app):
+    app._program_settings.on_timer(20)
+    assert app.writes == [("timer_minutes", "20"), ("timer_enabled", "True"), ("start_program", "")]
 
 
 def test_no_write_is_scheduled_while_settings_load(app):

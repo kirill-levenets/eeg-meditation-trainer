@@ -10,7 +10,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a tap puts it away (it covers the graph's buttons), and the next warning or the next start decides again;
   `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill, and the profile's badge; as tall as the badge, the headset's name or the tallest state name at the state's width (`_fit_height`), so a state change mid-session never moves the page),
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or Raw EEG, the waveform, the band power and its legend, behind their switch, inline, no separate screen; the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
-  `stats` (`StatsStrip`), `controls` (`ControlBar`, a hook per tap; `duration`, its `DurationPicker`),
+  `stats` (`StatsStrip`), `controls` (`ControlBar`, a hook per tap; `picker`, its `StartPicker`, [programs](programs.md#the-picker-beside-start)),
   `end_card` (`EndCard`, the session-end card with quick notes) and `connect_overlay` (`ConnectOverlay`: the `LoadingOverlay` with Cancel, and Retry once the connection failed).
   The screen keeps what spans them: the training mark (`set_training_series`: legend and stats strip), the start time (header and graph) and `clear_readout`.
   The header's headset label (`HeadsetLabel`) draws a marker before the name, in the label's left padding, the name left-aligned after it: a grey ring not connected, an amber ring connecting, a green dot connected, a red dot recording.
@@ -73,13 +73,13 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Settings screen
 
 - **Settings screen** (`settings_screen.py`): its title and the profile's badge (`profile_badge.title_row`, pinned above the folds), then `ThemedAccordion` sections:
-  User Profile, **Timer / Program**, Device, Data Backup, Threshold (max 180), Audio, Display, Custom Formula, Theme, Developer Tools, Help & Troubleshooting.
+  User Profile, **Programs**, Device, Data Backup, Threshold (max 180), Audio, Display, Custom Formula, Theme, Developer Tools, Help & Troubleshooting.
   Developer Tools (crash triggers) is there only in a debug build (`android_jni.debug_build`): an APK a developer can attach to, or a desktop run from the source.
   Help is in the user's language (`help_language()`: Android's locale, or on desktop `LANGUAGE`'s list and then `LC_ALL`/`LC_MESSAGES`/`LANG`; the first language with a help file, else English; Windows and macOS builds usually set none of these).
   Every fold is its own class in `settings_sections/`, built into its accordion section, reporting the user's actions through its hooks and reached as an attribute of the screen:
   `.profile` `ProfileSection`, `.device` `DeviceSection`, `.backup` `BackupSection`, `.audio` `AudioSection`, `.display` `DisplaySection`, `.formulas` `FormulaSection`, `.theme` `ThemeSection`, and the Developer Tools and Help sections;
   the Threshold fold holds two, `.threshold` `ThresholdSlider` (the slider, its steps and presets, its lock while a program runs) and `.metric` `MetricPicker` (the sound's metric), because two owners use them: the threshold the session's controls and Start, the metric `AudioMetric`;
-  so does the Timer fold, `.timer` `TimerSection` (the mode and the program editor, `ProgramSettings`') and `.timer_sound` `TimerSound` (the end sound and its Test, `SoundSources`').
+  so does the Audio fold, `.audio` and `.timer_sound` `TimerSound` (the session end sound and its Test); `.programs` is `ProgramsSection`.
   The screen keeps only the fold order and its on-enter refresh; each part of the app is given the section it owns (`Profiles` the profile section, `BackupFlow` the backup one, `AudioMetric` the picker), as `Headset` is given the device one.
   Its scroll view sits in a `ScrollJump` ([ui-theme](ui-theme.md)): while it scrolls, a round arrow button over its bottom centre jumps to its top or its end.
   The metric picker keeps no copy of the choice: it reads its radios and slot buttons, and the profile's setting is the one owner.
@@ -90,10 +90,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Graph series are picked on the graph (the series picker); `graph_series.FIRST_RUN_LIVE_SERIES` is only the first-run default set.
   Custom Formula has **three named slots** (Formula 1/2/3, named Custom 1–3 by default), one `FormulaSlot` each (`FormulaSection.slots`): name input, expression input, Apply, Save, and per-slot status.
   In Threshold, a `[1][2][3]` button group below the "Custom Formula" audio-metric radio selects which slot drives the audio (`MetricPicker.on_formula_index` → `AudioMetric.on_formula_index`).
-  **Timer / Program** has a **Simple | Program** toggle: Simple = a line that says a simple session's length is set beside Start, its one place;
-  Program = the segment editor (`ProgramEditor`, `settings_sections/program_editor.py`: a table, one `SegmentRow` per segment: duration, formula, target, end cue (Chime/Warble) and feedback source, edited in its `SegmentDialog`);
-  with it the loaded-program line and the saved-programs library (save/load/delete named programs).
-  The toggle swaps the line (`_simple`) or the editor's box into `_mode_box` via `clear_widgets()`/`add_widget()`: a zero-height disabled container still lets children overflow and swallow taps, so the inactive box must be fully detached.
+  **Programs** lists the profile's programs, each opening its page ([programs](programs.md#settings--programs-and-a-programs-page)); which one Start runs, and a timer's length, are picked beside Start only.
 - **Locked-screen sessions** (Settings → Device, Android):
   whether battery optimisation applies to the app and the buttons that open the phone's settings, from `PowerExemption.refresh` ([app-platform](app-platform.md#background-running-android)).
   `DeviceSection.show_power_state` attaches the row, so off Android it never shows; a row with nothing to open has no button row.

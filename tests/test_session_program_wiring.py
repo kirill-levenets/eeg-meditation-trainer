@@ -6,7 +6,6 @@ from app.session.program_run import ProgramRun
 from app.session.session_events import Notice, SegmentStarted
 from app.session.session_program import SessionProgram
 from app.session.session_run import SessionRun
-from app.storage.database import DatabaseManager
 from app.ui.live_session import LiveSessionScreen
 from tests._app import (
     FedSession,
@@ -20,31 +19,6 @@ from tests._app import (
     start_ticked_by_hand,
 )
 from tests._program_run import make_run, shown_on
-from tests._program_settings import make_programs
-
-
-def _program_settings(db, uid, **kw):
-    return make_programs(db, uid, **kw)
-
-
-def test_program_persist_roundtrip(tmp_path):
-    db = DatabaseManager(db_path=str(tmp_path / "sp_wire.db"))
-    uid = db.create_user("u")
-
-    programs = _program_settings(db, uid)
-    segs = [{"minutes": 10, "target": 50, "formula": "shamatha_score"}]
-    programs.segments = segs
-    programs.name = "Ramp"
-    programs.mode = "program"
-    programs.persist(uid)
-
-    # A fresh profile load on the same DB restores the persisted program + name + mode.
-    fresh = _program_settings(db, uid)
-    fresh.load(uid)
-    assert fresh.segments == segs
-    assert fresh.name == "Ramp"
-    assert fresh.mode == "program"
-    db.close()
 
 
 def test_program_transition_fires_once_per_boundary():
@@ -62,78 +36,10 @@ def test_session_program_json_records_the_program_it_began_with():
     import json
 
     snapshot = [{"minutes": 10, "target": 50, "formula": "shamatha_score"}]
-    # What the session records is the run's own program: a mid-session edit in Settings changes the editor, not this.
+    # What the session records is the run's own program: a mid-session edit in Settings changes the stored one, not this.
     assert json.loads(make_run(program=SessionProgram(snapshot)).segments_json()) == snapshot
     # A simple session records nothing.
     assert make_run().segments_json() == ""
-
-
-class _StubEditor:
-    def show_saved(self, progs):
-        self.saved = progs
-
-    def show(self, segs, name):
-        self.loaded = (segs, name)
-
-    def show_name(self, name):
-        self.name = name
-
-    def confirm_saved(self):
-        self.confirmed = True
-
-
-class _StubSettings:
-    def __init__(self):
-        self.editor = _StubEditor()
-
-    def show_mode(self, mode):
-        self.mode = mode
-
-
-class _StubLive:
-    def __init__(self):
-        from types import SimpleNamespace
-        from unittest.mock import MagicMock
-        graph = MagicMock()
-        graph.series_keys.return_value = []  # empty catalog -> preview is a no-op
-        graph.is_visible.return_value = False
-        self.graphs = SimpleNamespace(metrics=graph)
-        self.controls = SimpleNamespace(duration=MagicMock())
-
-    def set_training_series(self, key):
-        self.training = key
-
-
-def test_saved_program_unique_upsert_load_delete(tmp_path):
-    db = DatabaseManager(db_path=str(tmp_path / "u.db"))
-    uid = db.create_user("u")
-    settings = _StubSettings()
-    programs = _program_settings(db, uid, timer_section=settings, live_screen=_StubLive())
-    programs.segments = [{"minutes": 10, "target": 50, "formula": "shamatha_score"}]
-    programs.mode = "program"
-
-    # New name -> added directly (no confirm popup path).
-    programs.on_save("Ramp")
-    progs = db.get_saved_programs(uid)
-    assert [p["name"] for p in progs] == ["Ramp"] and settings.editor.confirmed  # Save says so
-
-    # Same name, edited segments -> overwrite (simulate the confirmed action).
-    programs.segments = [{"minutes": 5, "target": 90, "formula": "meditation_score"}]
-    programs._save(0, "Ramp")
-    progs = db.get_saved_programs(uid)
-    assert len(progs) == 1 and progs[0]["segments"][0]["target"] == 90  # no duplicate
-
-    # Load -> sets segments + mode + reflects the name back into the editor.
-    programs.mode = "simple"
-    programs._load(0, "Ramp")
-    assert programs.mode == "program"
-    assert programs.segments[0]["target"] == 90
-    assert settings.editor.loaded[1] == "Ramp" and settings.mode == "program"
-
-    # Delete -> removed.
-    programs._delete(0)
-    assert db.get_saved_programs(uid) == []
-    db.close()
 
 
 def test_program_custom_formula_plots_and_marks(fresh_app, monkeypatch):
@@ -187,7 +93,7 @@ def test_a_program_start_names_the_formulas_that_cant_run_in_a_popup(formulas, l
         assert notices == []
     else:
         assert notices == [Notice("Formula error in this program", f"Can't run {listed}: Shamatha is used instead."
-                                  "\nSettings › Timer / Program edits the program.")]
+                                  "\nSettings › Programs edits the program.")]
 
 
 def test_the_start_popup_waits_for_the_next_frame(fresh_app, monkeypatch):
@@ -270,8 +176,8 @@ def _saved_live_series(app) -> list | None:
 
 
 def test_idle_program_preview_shows_program_set(fresh_app, monkeypatch):
-    """In program mode with a loaded program, the live graph previews EXACTLY the program's metric set before any
-    session starts, and an ending derives it again; simple mode restores the user's saved selection. A program's set
+    """With a program picked, the live graph previews EXACTLY the program's metric set before any
+    session starts, and an ending derives it again; a timer restores the user's saved selection. A program's set
     is never persisted over it."""
     app = fresh_app
     reload_with(app, {"graph_series_live_metrics": ["shamatha_score"]})
@@ -298,12 +204,10 @@ def test_idle_program_preview_shows_program_set(fresh_app, monkeypatch):
         app._graph_series.persist(g)
         assert _saved_live_series(app) == ["shamatha_score"]
 
-    app._program_settings.on_changed([])  # the program emptied in Settings > Timer: no preview, the saved selection
-    assert set(g.visible_keys()) == {"shamatha_score"} and g.program_keys == frozenset()
-    app._program_settings.on_changed([{"minutes": 1, "target": 50, "formula": "meditation_score"}])
+    program_mode(app, [{"minutes": 1, "target": 50, "formula": "meditation_score"}])  # another picked
     assert g.program_keys == {"meditation_score"}
 
-    app._program_settings.on_mode_change("simple")  # back to simple: the saved selection, the user's own again
+    program_mode(app, [])  # a timer picked: the saved selection, the user's own again
     assert set(g.visible_keys()) == {"shamatha_score"} and g.program_keys == frozenset()
     g.set_visible("distraction", True)
     app._graph_series.persist(g)
@@ -323,37 +227,14 @@ def test_diary_rebuilds_stepped_threshold():
     assert screen.graphs.metrics.threshold_steps is None
 
 
-def test_program_unsaved_changes_detection(tmp_path):
-    from app.storage.database import DatabaseManager
-    db = DatabaseManager(db_path=str(tmp_path / "unsaved.db"))
-    uid = db.create_user("u")
-    db.add_saved_program(uid, "Ramp", [{"minutes": 10, "target": 50, "formula": "shamatha_score"}])
-    programs = _program_settings(db, uid)
-
-    programs.segments = []           # nothing loaded
-    programs.name = ""
-    assert programs.has_unsaved_changes() is False
-
-    programs.segments = [{"minutes": 10, "target": 50, "formula": "shamatha_score"}]
-    programs.name = "Ramp"           # clean load, matches saved
-    assert programs.has_unsaved_changes() is False
-
-    programs.segments = [{"minutes": 20, "target": 50, "formula": "shamatha_score"}]
-    assert programs.has_unsaved_changes() is True   # edited
-
-    programs.name = ""               # unnamed but non-empty
-    assert programs.has_unsaved_changes() is True
-    db.close()
-
-
-def test_a_running_programs_series_are_not_saved_once_settings_is_switched_to_simple(fresh_app):
-    """Settings → Timer can go back to simple during a program session (the edit waits for the next one): the live graph
+def test_a_running_programs_series_are_not_saved_once_start_runs_a_timer(fresh_app):
+    """Its program can be deleted in Settings during a session, which leaves the next Start the timer: the live graph
     still shows the program's set, which closing the series picker must not save as the profile's own selection."""
     app = fresh_app
     reload_with(app, {"graph_series_live_metrics": ["shamatha_score"]})
     program_mode(app, [{"minutes": 1, "target": 50, "formula": "meditation_score"}])
     start_ticked_by_hand(app)
-    app._program_settings.on_mode_change("simple")  # switched back mid-session
+    program_mode(app, [])
     assert app._live_screen.graphs.metrics.visible_keys() == ["meditation_score"]
     app._graph_series.persist(app._live_screen.graphs.metrics)
     assert _saved_live_series(app) == ["shamatha_score"]

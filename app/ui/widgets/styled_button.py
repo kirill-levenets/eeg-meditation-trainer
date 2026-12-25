@@ -2,8 +2,7 @@
 Its box is the touch target; at the touch floor the shape is painted 40 dp tall inside it (Material's 40 in 48)."""
 
 from kivy.animation import Animation
-from kivy.clock import Clock
-from kivy.graphics import Color, RoundedRectangle
+from kivy.graphics import Color, Line, RoundedRectangle
 from kivy.metrics import dp
 from kivy.properties import BooleanProperty, ListProperty, NumericProperty, StringProperty
 from kivy.uix.behaviors import ButtonBehavior
@@ -23,6 +22,7 @@ from app.ui.theme import (
     outline,
     painted_inset,
     readable_fg,
+    stroke,
     text_fills_box,
     text_width,
     text_wraps_at_width,
@@ -32,10 +32,21 @@ from app.ui.theme import (
 _SPARE = dp(1)  # each side's spare beyond the text: a text that just fits wraps on some screens
 BARE = [0, 0, 0, 0]  # a fill that paints nothing: the surface shows through (a text button, a switch's unchosen side)
 _SHADOW = ((dp(4), 0.05), (dp(2.5), 0.07), (dp(1), 0.10))  # a floating circle's: each ring's reach and opacity
+_TICK_W, _TICK_H, _TICK_IN = dp(10), dp(7), dp(4)  # a chosen option's tick, in its top right corner, clear of its text
 _TONAL, _TONAL_DOWN = 0.12, 0.22  # a tonal button's fill: its colour's share over the surface, at rest and pressed
 
 
-class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
+class PressBehavior(ButtonBehavior):
+    """One press is one action: Kivy's acts on every finger's lift, and here only on the last one's to land."""
+
+    def on_touch_up(self, touch) -> bool | None:
+        if touch.grab_current is self and touch is not self.last_touch:
+            touch.ungrab(self)
+            return True
+        return super().on_touch_up(touch)
+
+
+class StyledButton(TouchTarget, ThemedMixin, PressBehavior, BoxLayout):
     """Rounded button with press color shift. Replaces default Kivy Button.
 
     Usage:
@@ -51,6 +62,7 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
     icon = StringProperty("")  # optional left-side icon text
     tonal = BooleanProperty(False)  # its colour at a tint as the fill, the text in the colour: less weight than a fill
     fills_box = BooleanProperty(False)  # painted over its whole box: a row across the screen, such as a fold's heading
+    chosen = BooleanProperty(False)  # the option in use among several laid out side by side: ringed, ticked in its corner
     circle = BooleanProperty(False)  # an icon-only button floating over content: round, outlined, with a shadow
     _ring_alpha = NumericProperty(0.0)  # press-ring opacity: snaps on at press, fades on release
 
@@ -79,9 +91,6 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         self._fit_measure: tuple = ((), 0.0)  # (what was measured, its one-line width)
         self._build_children()
 
-        self._confirming = False
-        self._confirm_orig = None
-        self._confirm_ev = None
 
         self.bind(
             text=self._update_label,
@@ -93,6 +102,7 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
             disabled=self._on_disabled,
             _ring_alpha=self._redraw,
             circle=self._redraw,
+            chosen=self._redraw,
             fills_box=self._redraw,
             tonal=self._redraw,
             font_size=self._follow_font_size,
@@ -154,13 +164,14 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         return self._label.parent is not None and bool(self._label.text) and not self._label.markup
 
     def _one_line_width(self) -> float:
-        """The width the text (and icon) take on one line, measured once per text, icon and size."""
+        """The width the text (and icon) take on one line at the button's own size, whatever size it is drawn at now
+        (_fit_font): measured once per text, icon and size."""
         text_shown = self._measures_text()
-        key = (self._label.text, self.icon, self._label.font_size, self.bold, text_shown, self.spacing)
+        key = (self._label.text, self.icon, self.font_size, self.bold, text_shown, self.spacing)
         if key != self._fit_measure[0]:
             width = 0.0
             if text_shown:
-                width += text_width(self._label.text, self._label.font_size, self.bold)
+                width += text_width(self._label.text, self.font_size, self.bold)
             if self._icon_label is not None:
                 if self._icon_label.size_hint_x is None:
                     width += self._icon_label.width + (self.spacing if text_shown else 0)
@@ -169,9 +180,20 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
             self._fit_measure = (key, width)
         return self._fit_measure[1]
 
+    def _fit_font(self) -> None:
+        """At a larger text size the text grows as far as the button holds it on one line: a second one wouldn't fit a
+        box at the touch floor."""
+        self._label.font_size = self.font_size
+        if F.SCALE == 1 or self._grows or self._hugs or not self._measures_text() or self.fits_on_one_line(self.width):
+            return
+        text = text_width(self._label.text, self.font_size, self.bold)
+        room = self.width - 2 * (S.BTN_PAD_NARROW + _SPARE) - (self._one_line_width() - text)
+        self._label.font_size = self.font_size * max(1 / F.SCALE, room / text)
+
     def _fit_padding(self, *_args) -> None:
         """BTN_PAD sides, narrower (to BTN_PAD_NARROW) on a button too narrow for its text on one line, wider on one with an
         icon beside a centred text, so the two stay together in the middle; a row across the screen keeps its icon left."""
+        self._fit_font()
         side = (self.width - self._one_line_width()) / 2 - _SPARE
         paired = (self._icon_label is not None and self._measures_text() and self._halign == "center"
                   and not self.fills_box)
@@ -186,7 +208,7 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         self.width = max(S.TOUCH, self.natural_width())
 
     def fits_on_one_line(self, width: float) -> bool:
-        """Whether a button `width` wide holds its text on one line, its sides at their narrowest."""
+        """Whether a button `width` wide holds its text on one line at its full size, its sides at their narrowest."""
         return width >= self._one_line_width() + 2 * (S.BTN_PAD_NARROW + _SPARE)
 
     def _ring_rgb(self):
@@ -200,44 +222,6 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         if self._icon_label is not None:
             self._icon_label.text = glyph  # before `icon`, whose change re-fits the sides to the glyph shown
         self.icon = glyph
-
-    def flash_confirm(self, text="Saved", icon=None, duration=1.1):
-        """Briefly morph the label/icon to a success cue, then
-        revert. Main-thread only. Reentrant: a repeat tap restarts the timer but keeps the
-        true original."""
-        if self._confirming:
-            Clock.unschedule(self._confirm_ev)
-        else:
-            orig_icon = self._icon_label.text if self._icon_label else None
-            self._confirm_orig = (self.text, orig_icon, self._label.markup)
-            self._confirming = True
-        if icon is not None and self._icon_label is not None:
-            self._icon_label.text = icon
-        # Only touch the text label when it's actually in the tree (an icon-only button's
-        # _label is never added — writing to it would be invisible). Render the glyph inline
-        # via Icons-font markup for a text-only button, but only when the font is available
-        # (else a bare [font=Icons] tag is tofu); otherwise keep the button's own markup mode.
-        if self._label.parent is not None:
-            use_inline = (icon is not None and self._icon_label is None and ICONS_AVAILABLE)
-            if use_inline:
-                self._label.markup = True
-                self.text = f"[font=Icons]{icon}[/font] {text}"
-            else:
-                self._label.markup = self._confirm_orig[2]
-                self.text = text
-        self._confirm_ev = Clock.schedule_once(self._end_confirm, duration)
-
-    def _end_confirm(self, *_args):
-        if not self._confirming:
-            return
-        text, icon, markup = self._confirm_orig
-        self._label.markup = markup
-        if self._label.parent is not None:
-            self.text = text
-        if icon is not None and self._icon_label is not None:
-            self._icon_label.text = icon
-        self._confirming = False
-        self._confirm_ev = None
 
     def _repaint(self, *_args) -> None:
         """A fill change (AUTO's glyph colour follows it) or a theme switch (the disabled fill and the press
@@ -300,12 +284,22 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
             if self.circle:
                 Color(*C.TEXT_MUTED)
                 outline((x, y, w, h), radius, dp(1))
+            if self.chosen:
+                self._draw_chosen(x, y, w, h)
             # Press ring (issue #33): edge-visible cue that lingers on release. Colour
             # contrasts with the surrounding surface, not the fill (see _ring_rgb).
             if self._ring_alpha > 0 and not self.disabled:
                 Color(*self._ring_rgb(), self._ring_alpha)
                 outline((x, y, w, h), radius, dp(4))
         self._paint_glyphs()
+
+    def _draw_chosen(self, x: float, y: float, w: float, h: float) -> None:
+        """The ring and the tick, in the colour of every choice."""
+        Color(*C.SELECTED)
+        outline((x, y, w, h), S.RADIUS, dp(2))
+        left, top = x + w - _TICK_IN - _TICK_W, y + h - _TICK_IN
+        Line(points=[left, top - _TICK_H * 0.55, left + _TICK_W * 0.35, top - _TICK_H, left + _TICK_W, top],
+             **stroke(dp(1.8)))
 
     def _glyph_color(self) -> list[float]:
         """The text colour; on a tonal button, as near it as reads at TEXT_FLOOR on its pressed tint over a card and
@@ -323,9 +317,12 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         on its grey fill, legible (~4:1) without reading as live; pressed, only the fill dims. A disabled Label draws
         disabled_color, so both are set."""
         fg = dimmed_fg(self._get_bg()) if self.disabled else self._glyph_color()
-        for label in (self._label, self._icon_label):
-            if label is not None:
-                label.color = label.disabled_color = fg
+        for label in self._glyphs():
+            label.color = label.disabled_color = fg
+
+    def _glyphs(self) -> list[Label]:
+        """The labels drawn in the button's own colour."""
+        return [label for label in (self._label, self._icon_label) if label is not None]
 
     def on_state(self, *args):
         if self.state == "down":
@@ -342,6 +339,30 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
             Animation.cancel_all(self, "_ring_alpha")
             self._ring_alpha = 0.0
         self._redraw()
+
+
+class RowButton(StyledButton):
+    """A button that holds what is laid out in it (several texts, a drawing) in place of one text, and is tapped as a
+    whole: a card, a list's row. As tall as that is unless its layout gives it a height; the labels given to `tint`
+    take the button's own colour, any other keeps its role."""
+
+    TICK_ROOM = _TICK_IN + _TICK_W + S.GAP_SM  # what a row that can be `chosen` leaves free at its right for the tick
+
+    def __init__(self, **kwargs) -> None:
+        self._tinted: list[Label] = []
+        fits = "height" not in kwargs and "size_hint_y" not in kwargs
+        kwargs.setdefault("padding", [S.BTN_PAD, S.CARD_PAD])
+        super().__init__(**kwargs)
+        self.remove_widget(self._label)
+        if fits:
+            self.bind(minimum_height=lambda *_a: setattr(self, "height", max(S.TOUCH, self.minimum_height)))
+
+    def tint(self, *labels: Label) -> None:
+        self._tinted += labels
+        self._paint_glyphs()
+
+    def _glyphs(self) -> list[Label]:
+        return self._tinted
 
 
 def text_button(text: str, **kwargs) -> StyledButton:

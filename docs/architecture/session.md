@@ -60,7 +60,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `session_score_rows` gives the `(label, value)` rows above Time Above Threshold and Longest Streak:
   `Metric` + the metric's name, `Average` + its average (left out when no tick was scored) and `Threshold` + the targets in force.
   Those are `_targets_text`: `score_targets` joined by ` › ` (Roboto has no `→` glyph), more than three as first › … › last, or `threshold_used` for a row from before #83.
-  A program gets `Metric` + `<program> (program)` (just `Program` when it was unsaved) and `Threshold` + `Per segment`, with no average (one metric per segment);
+  A program gets `Metric` + `<program> (program)` (just `Program` in a session recorded before every program had a name) and `Threshold` + `Per segment`, with no average (one metric per segment);
   a session that saved no metric gets `Avg Shamatha` + `<avg_shamatha>` and `Threshold Used` + `<threshold_used>`.
   An average reads the same everywhere, through `average_text` (the Session screen's stats bar too).
   `session_notes_line` is the notes' first non-blank line.
@@ -126,7 +126,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Timer
 
 - The meditation timer is split: a headless `TimerState` (`app/session/timer_state.py`) drives the countdown on the session's ticks;
-  the user-visible controls live in Settings → Timer (`app/ui/settings_sections/timer.py`): enable and duration in `TimerSection`, the end-sound picker (Default bell or Custom file..., through the shared source picker) and Test in `TimerSound`.
+  its length is picked beside Start (`StartPicker`, [programs](programs.md#the-picker-beside-start)), and its end sound in Settings → Audio (`TimerSound`: Default bell or Custom file..., through the shared source picker, and Test).
   When the timer expires, the tick runs `_finish(run, "timer")` (as above: claim, mute, save, queue the teardown for the main thread);
   the save left the session FINISHED, so `RunningSession.live()` is False and Restore and the profile switch aren't refused after a timed session;
   then `play_timer_sound()` **last** (a one-shot `MediaPlayer` gong, which rings through the lock), with the end sound the session's config holds.

@@ -38,7 +38,7 @@ def steps(d, app):
     yield from d.tap(d.section("User Profile"))
     yield 0.8
     yield from d.say(t("tour.setup_sections"), d.section("Audio"),
-                     also=[d.section("Timer / Program"), d.section("Threshold")], side="below")
+                     also=[d.section("Programs"), d.section("Threshold")], side="below")
     for title, key in OPENED:
         yield from d.tap(d.section(title))
         yield 1.0

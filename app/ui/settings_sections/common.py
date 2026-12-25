@@ -1,5 +1,5 @@
 """Pieces more than one Settings section builds with: the sound file chooser, the sound picker with its Custom
-file choice, the saved formulas/programs list with its save and delete confirmations, and the checkbox row."""
+file choice, a saved formula's name and the checkbox row."""
 import os
 from collections.abc import Callable
 
@@ -10,10 +10,10 @@ from app import android_jni
 from app.config import APP
 from app.crash_handler import report_soft_error
 from app.storage import android_saf as _saf
-from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_children, fit_height_to_text, fit_row_to_text
+from app.ui.theme import C, F, S, ThemedLabel, fit_row_to_text
 from app.ui.widgets.check_box import ThemedCheckBox
 from app.ui.widgets.popups import ThemedFileChooser, file_dialog, pick_one_popup
-from app.ui.widgets.styled_button import StyledButton, delete_button
+from app.ui.widgets.styled_button import StyledButton
 
 # Feedback / reward sound sources, offered through the shared source picker.
 SOURCE_LABELS: dict[str, str] = {
@@ -81,66 +81,6 @@ def saved_formula_label(index: int, entry: dict) -> str:
     """A saved formula as its list row, a segment's metric picker and its delete confirmation name it: its name, or
     its text when it has none."""
     return entry.get("name") or entry.get("formula", "")[:30]
-
-
-def saved_program_label(index: int, entry: dict) -> str:
-    """A saved program as its list row and its delete confirmation name it."""
-    return entry.get("name", f"Program {index + 1}")
-
-
-class SavedNames:
-    """A library of saved formulas or programs, as its Save and Delete ask: a name no other entry has, overwritten only
-    once confirmed, and a delete confirmed under the name its list row shows."""
-
-    def __init__(self, kind: str, overwrite_with: str, label: Callable[[int, dict], str],
-                 confirm: Callable[..., None]) -> None:
-        self._kind, self._overwrite_with, self._label, self._confirm = kind, overwrite_with, label, confirm
-
-    def save_unique(self, entries: list[dict], name: str, save: Callable[[int | None], None]) -> None:
-        """A new name is added (`save(None)`), and an existing one is overwritten (`save(index)`) once the user confirms."""
-        existing = next((i for i, entry in enumerate(entries) if entry.get("name") == name), None)
-        if existing is None:
-            save(None)
-            return
-        kind = self._kind
-        self._confirm(f"Overwrite {kind}",
-                      f"A {kind} named '{name}' already exists.\nOverwrite it with {self._overwrite_with}?",
-                      "Overwrite", lambda: save(existing), ok_color=C.DESTROY)
-
-    def confirm_delete(self, entries: list[dict], index: int, delete: Callable[[int], None]) -> None:
-        """Ask before deleting the entry at `index`; an index the list no longer has asks nothing."""
-        if 0 <= index < len(entries):
-            kind = self._kind
-            self._confirm(f"Delete {kind}", f"Delete saved {kind} '{self._label(index, entries[index])}'?", "Delete",
-                          lambda: delete(index), ok_color=C.DESTROY)
-
-
-class SavedList(BoxLayout):
-    """The saved formulas or programs, a finger's room between them (ui-design.md, rule 3); with none, a line saying
-    what puts one here (rule 22)."""
-
-    def __init__(self, empty: str) -> None:
-        super().__init__(orientation="vertical", size_hint_y=None, spacing=S.GAP)
-        fit_height_to_children(self)
-        self._none = ThemedLabel(text=empty, font_size=F.SMALL, color=C.TEXT_MUTED, size_hint_y=None, halign="left")
-        fit_height_to_text(self._none)
-        self.add_widget(self._none)
-
-    def fill(self, entries: list[dict], label: Callable, on_load: Callable, on_delete: Callable) -> None:
-        """One row per entry: its name loads it, its bin deletes it."""
-        self.clear_widgets()
-        if not entries:
-            self.add_widget(self._none)
-        for i, entry in enumerate(entries):
-            row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-            load_btn = StyledButton(text=label(i, entry), font_size=F.SMALL, bg_color=C.BG_CARD, text_color=C.TEXT,
-                                    size_hint_x=0.85, bold=False)
-            load_btn.bind(on_release=lambda *_a, i=i: on_load(i))
-            row.add_widget(load_btn)
-            del_btn = delete_button()
-            del_btn.bind(on_release=lambda *_a, i=i: on_delete(i))
-            row.add_widget(del_btn)
-            self.add_widget(row)
 
 
 def checkbox_row(text: str, **checkbox_kwargs) -> tuple[BoxLayout, ThemedCheckBox]:

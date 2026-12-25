@@ -326,7 +326,7 @@ def program_waiting(fresh_app, monkeypatch) -> _Waiting:
 def test_an_ending_derives_the_idle_series_once_the_session_no_longer_reads_live(program_waiting):
     # A Start cancelled in the frame its first data arrived: the session manager is still RUNNING at the teardown.
     app = program_waiting.app
-    app._program_settings.on_mode_change("simple")  # while it waits: the idle series is derived at its ending
+    program_mode(app, [])  # while it waits: the idle series is derived at its ending
     program_waiting.first_data()
     assert app._session.manager.state == SessionState.RUNNING and app._live_screen.graphs.metrics.is_visible("program_formula")
     app._controls.cancel()

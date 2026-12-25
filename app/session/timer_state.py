@@ -3,8 +3,7 @@
 Replaces the orphan `TimerScreen` UI class — which lived in the screen
 manager but had no nav entry, so its file picker / Test Sound / countdown
 display were unreachable. The session-tick path now drives this state
-object, and the Settings → Timer accordion owns all of the user-visible
-controls (enable, duration, custom sound path, browse, test).
+object; its length is picked beside Start, its end sound in Settings → Audio.
 """
 
 from __future__ import annotations

@@ -9,7 +9,7 @@ class TestTimerState(unittest.TestCase):
 
     Replaces the old TimerScreen tests — that Screen was orphaned (no nav
     entry, no UI access path) and was removed when the file picker / Test
-    Sound / countdown display moved into Settings → Timer.
+    Sound / countdown display moved into Settings.
     """
 
     def setUp(self):
