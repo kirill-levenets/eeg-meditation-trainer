@@ -29,7 +29,7 @@ def open_export_dialog(file_name: str, on_save: Callable[[str | None, str], None
     name = CenteredTextInput(text=file_name, multiline=False, font_size=F.BODY, foreground_color=C.TEXT,
                              background_color=C.BG_INPUT)
     name_row.add_widget(name)
-    save = StyledButton(text="Save", icon=Icons.CHECK, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, height=S.TOUCH)
+    save = StyledButton(text="Save", icon=Icons.CHECK, bg_color=C.GO, bg_pressed=C.GO_DIM, height=S.TOUCH)
     popup = file_dialog("Export CSV", chooser or where, save, name_row, size_hint=(0.9, None if on_android else 0.9))
 
     def saved(*_a) -> None:

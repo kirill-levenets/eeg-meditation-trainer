@@ -83,7 +83,7 @@ class AudioSection:
         )
         fit_height_to_text(desc)
         section.add_widget(desc)
-        test_btn = StyledButton(text="Test Audio", font_size=F.H3, bold=True, bg_color=C.PRIMARY, size_hint_y=None,
+        test_btn = StyledButton(text="Test Audio", font_size=F.H3, bold=True, bg_color=C.ACTION, size_hint_y=None,
                                 height=S.TOUCH)
         test_btn.bind(on_release=lambda *_a: self.on_test_audio())
         section.add_widget(test_btn)

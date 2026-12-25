@@ -63,7 +63,7 @@ class Card(Widget):
     def title_card(self) -> None:
         self.start()
         self.y_cursor = H * 0.68
-        self.put(texture(Icons.MEDITATION, 110, C.PRIMARY, font="Icons"))
+        self.put(texture(Icons.MEDITATION, 110, C.ACTION, font="Icons"))
         self.put(texture(t("card.title"), 32, C.TEXT, bold=True, width=W * 0.9), gap=dp(28))
         self.put(texture(t("card.subtitle"), 19, C.TEXT_SECONDARY, width=W * 0.78), gap=dp(22))
         self.rule(dp(34))
@@ -76,7 +76,7 @@ class Card(Widget):
         self.y_cursor -= dp(36)
         for i, (icon, key) in enumerate(STEPS[:rows], 1):
             text = texture(f"{i}.  {t(key)}", 19, C.TEXT, width=W * 0.68, align="left")
-            glyph = texture(icon, 44, C.PRIMARY, font="Icons")
+            glyph = texture(icon, 44, C.ACTION, font="Icons")
             row_h = max(text.height, glyph.height)
             top = self.y_cursor - dp(26)
             with self.canvas:
@@ -88,9 +88,9 @@ class Card(Widget):
     def end_card(self) -> None:
         self.start()
         self.y_cursor = H * 0.66
-        self.put(texture(Icons.DOWNLOAD, 90, C.PRIMARY, font="Icons"))
+        self.put(texture(Icons.DOWNLOAD, 90, C.ACTION, font="Icons"))
         self.put(texture(t("card.end_title"), 24, C.TEXT, bold=True, width=W * 0.9), gap=dp(26))
-        self.put(texture(t("card.url"), 19, C.PRIMARY, bold=True, width=W * 0.9), gap=dp(20))
+        self.put(texture(t("card.url"), 19, C.ACTION, bold=True, width=W * 0.9), gap=dp(20))
         self.put(texture(t("card.free"), 17, C.TEXT_SECONDARY, width=W * 0.9), gap=dp(40))
         self.rule(dp(30))
         self.put(texture(t("card.disclaimer"), 16, C.TEXT_MUTED), gap=dp(22))

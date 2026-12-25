@@ -20,7 +20,7 @@ from app.ui.theme import (
     message_label,
     text_wraps_at_width,
 )
-from app.ui.widgets.styled_button import StyledButton, delete_button
+from app.ui.widgets.styled_button import StyledButton, delete_button, neutral_button
 
 
 def _show_only(panel, *widgets) -> None:
@@ -80,9 +80,9 @@ class _NamePrompt(BoxLayout):
         super().__init__(orientation="vertical", size_hint_y=None, spacing=dp(4))
         fit_height_to_children(self)
         self.offered: int | None = None  # the profile the name belongs to, while it is offered
-        self.label = message_label(dp(4.5), font_size=F.SMALL, color=C.DANGER, halign="left")  # a line: 22 dp
+        self.label = message_label(dp(4.5), font_size=F.SMALL, color=C.WARNING, halign="left")  # a line: 22 dp
         # The name is in the line above: in the button, a long one would be cut at a larger text size.
-        self.use_existing = StyledButton(text="Use existing", bg_color=C.PRIMARY, font_size=F.SMALL)
+        self.use_existing = neutral_button("Use existing", font_size=F.SMALL)
         self.change_name = StyledButton(text="Change name", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
                                         font_size=F.SMALL, bold=False)
         self.use_existing.bind(on_release=lambda *_a: self._use())
@@ -93,7 +93,7 @@ class _NamePrompt(BoxLayout):
 
     def too_short(self) -> None:
         self.offered = None
-        self.label.color = C.DANGER
+        self.label.color = C.WARNING
         self.label.text = "Name must be at least 2 characters"
         _show_only(self, self.label)
 
@@ -143,8 +143,8 @@ class UserPickerForm(BoxLayout):
         """The new profile's name and Create."""
         self._name_input = CenteredTextInput(hint_text="New profile name…", multiline=False, font_size=F.BODY,
                                              foreground_color=C.TEXT, background_color=C.BG_INPUT,
-                                             cursor_color=C.PRIMARY, size_hint_x=0.65)
-        self._create_btn = StyledButton(text="Create", bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, font_size=F.BODY,
+                                             cursor_color=C.SELECTED, size_hint_x=0.65)
+        self._create_btn = StyledButton(text="Create", bg_color=C.GO, bg_pressed=C.GO_DIM, font_size=F.BODY,
                                         size_hint_x=0.35)
         # Create's on_release isn't bound: it comes through Kivy's deferred ScrollView dispatch, which on this platform
         # sometimes drops it (as the input's focus); on_touch_up below routes the tap, reliably.

@@ -3,9 +3,10 @@ the formula lines they share. Kivy-free."""
 
 from dataclasses import dataclass
 
+from app.metrics.formula_slots import FORMULA_KEYS, recorded_formulas
 from app.session.scoring import recorded_score
 
-MIXED = "mixed"  # the score key of a set whose members trained different metrics
+MIXED = "mixed"  # the score key of a set whose members trained different metrics, programs or formulas
 
 
 @dataclass
@@ -41,15 +42,28 @@ class SessionSet:
 
     def score(self) -> tuple[str, str, float | None] | None:
         """(key, name, average) of the metric every member was scored on, the average weighted by length; (MIXED,
-        "Mixed", None) when they trained different ones; None when none saved its metric (before #51)."""
-        scores = [recorded_score(m) for m in self.members]
-        if all(s is None for s in scores):
+        "Mixed", None) when they trained different ones, two programs and two formulas of one slot included; None when
+        none saved its metric (before #51)."""
+        trained = {_trained(m) for m in self.members}
+        if trained == {None}:
             return None
-        keys = {s[0] if s is not None else None for s in scores}
-        if len(keys) != 1:
+        if len(trained) != 1:
             return MIXED, "Mixed", None
-        key, name, _avg = scores[0]
+        key, name, _avg = recorded_score(self.members[0])
         return key, name, None if key == "program" else self.weighted("avg_score")
+
+
+def _trained(session: dict) -> tuple[str, str] | None:
+    """What tells the metric a session was scored on from another's: its key and, as a formula's key is only its slot,
+    the formula recorded (its name can stay as it changes, or change as it stays); a program's name."""
+    score = recorded_score(session)
+    if score is None:
+        return None
+    key, name, _avg = score
+    if key in FORMULA_KEYS:
+        recorded = recorded_formulas(session)[0].get(key)
+        return key, recorded.meaning if recorded is not None else name
+    return key, name if key == "program" else ""
 
 
 def list_entries(shown: list[dict], every: list[dict], names: dict[int, str]) -> list[dict | SessionSet]:
@@ -107,4 +121,4 @@ def shared_formula_series(evaluators: list[dict], series: list[dict[str, list[fl
         return {}
     keys = set(series[0]).intersection(*series[1:])
     return {key: [value for part in series for value in part[key]] for key in sorted(keys)
-            if len({ev[key].formula for ev in evaluators}) == 1}
+            if len({ev[key].meaning for ev in evaluators}) == 1}

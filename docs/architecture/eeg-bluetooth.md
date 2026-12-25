@@ -36,7 +36,12 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   In mock mode the label shows the mock and Settings the saved headset; only the BT wait's connecting screen draws its own (`Connecting`).
 - **The app reads paired devices and never discovers, so it asks for no location permission on any Android version** (`buildozer.spec`, `tests/test_android_manifest.py`):
   `BLUETOOTH_SCAN` is declared `neverForLocation` and used only for the `cancelDiscovery()` before a connect, and `BLUETOOTH`/`BLUETOOTH_ADMIN` stop at API 30, which Android 12 replaced.
-  `request_bt_permissions` asks for `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` at a connect and a paired scan, on Android 12+ only and only for the ones not granted yet.
+  `request_bt_permissions` asks for `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` at a paired scan, on Android 12+ only and only for the ones not granted yet (`missing_permissions`).
+  It waits for the user's answer (p4a's `android.permissions`, up to `_ANSWER_S`), so the scan goes on with it: a fixed 2 s wait found no headset when the answer took longer.
+  A connect never asks: its own time limit is shorter than a slow answer, so a Start without the permission scans first, the profile's headset saved or not (`Headset.ready`), and a refusal ends it on the retry screen.
+  The main thread makes the request, the asking thread waits: p4a hears the answer through a Java callback, whose classes a thread started by Python doesn't find (`ClassNotFoundException`, and no question on screen).
+- **Android's question comes only after the user knows why**: its own text names "nearby devices" and no reason.
+  A new profile's scan first shows a card (`headset.WHY_BLUETOOTH`: Not now, which leaves the profile on the mock, or Continue), a profile load doesn't scan while a permission is missing, and Start and Settings' Scan and Show diagnostics ask when tapped.
 - **The selected headset is the active profile's own, or none.**
   Every profile load (`_load_user_settings` → `Headset.load`, so startup, a switch and a first-run pick) selects the profile's saved `bt_device_address`, or none (`set_device(None)`), which closes a link to the last profile's headset:
   a profile with none used to keep the last one's for the rest of the run, unsaved, and get a different answer after a restart.
@@ -44,14 +49,15 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **One scan finds a profile's headset** (`Headset.scan` → `find_paired`, which lists the paired devices off the main thread, then `adopt` on it).
   `adopt` makes the single paired device matching the `mindwave`/`neurosky` name filter (`headset.filter_mindwave`) the profile's headset, unless it has one, through `on_select`, which saves it to the profile;
   Settings → Device then lists the matches, or every paired device when none matches.
-  A profile load scans for a real-mode profile without a headset, so with one MindWave paired every profile ends up with it saved and a restart agrees; a profile on Mock Data doesn't scan.
+  A profile load scans for a real-mode profile without a headset (once Bluetooth is allowed), so with one MindWave paired every profile ends up with it saved and a restart agrees; a profile on Mock Data doesn't scan.
   A new profile (`ProfileGate.complete_first_run`) is saved on the mock, loaded, then scanned for (`scan_for_new_profile`): a MindWave found takes it off the mock, the single one selected; none leaves it on the mock (demo mode).
   A scan's result does nothing when it ends after another profile loaded, a headset was picked, the mode changed, another profile scan began (each moves `Headset._scan_seq`) or a session started (`session_live`):
   a launch's scan used to pick a headset under a just-started session (a "Session in progress" refusal) or open Settings in its middle.
   Settings → Device's Scan (`on_scan`) and Show diagnostics list the paired devices through `find_paired` too:
   Scan lists every paired device and lets a profile scan still running make its pick (a pick, not a Scan, keeps a late profile scan from replacing the list it came from).
 - **Only Start sends the user to Settings → Device.**
-  Start with no headset selected runs `find_paired` and `adopt` itself: a headset then selected (the single MindWave, or one picked in Settings while it scanned) connects;
+  Start with no headset selected, or without the Bluetooth permission, runs `find_paired` and `adopt` itself:
+  a headset then selected (the profile's own, the single MindWave, or one picked in Settings while it scanned) connects once Bluetooth is allowed;
   several MindWaves route the user to Settings → Device, where `DeviceSection.focus_device_section(message)` expands the section, scrolls it into view and shows a "pick one" banner over a list of only the matching devices;
   none gets a retry screen.
   Its result does nothing for a Start already ended or replaced (its run is no longer `RunningSession.run`), and ends the Start (`SessionControls.cancel`) when another profile was picked while it scanned.

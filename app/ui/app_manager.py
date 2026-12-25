@@ -310,7 +310,7 @@ class EEGMeditationApp(App):
         )
         wire(self._diary_screen.members, on_open=self._detail.open_member, on_remove=self._sets.confirm_remove)
         wire(self._diary_screen.bands, on_view_change=self._detail.persist_band_view,
-             on_collapse=lambda _collapsed: self._user_settings.changed("band_power_collapsed"))
+             on_collapse=lambda _collapsed: self._user_settings.changed("band_power_folded"))
         wire(self._diary_screen.levels, on_collapse=lambda _collapsed: self._user_settings.changed("levels_collapsed"))
 
         wire(
@@ -420,7 +420,7 @@ class EEGMeditationApp(App):
         return None
 
     def _info_popup(self, title: str, message: str) -> None:
-        ok_btn = StyledButton(text="OK", bg_color=C.ACCENT)
+        ok_btn = StyledButton(text="OK", bg_color=C.GO)
         popup = make_message_popup(title, message, [ok_btn])
         ok_btn.bind(on_release=popup.dismiss)
         popup.open()
@@ -438,7 +438,7 @@ class EEGMeditationApp(App):
         is shut down at that point, so the only way forward is a real relaunch."""
         if getattr(self, "_relaunch_popup", None) is not None:
             return
-        ok = StyledButton(text="OK", bg_color=C.ACCENT)
+        ok = StyledButton(text="OK", bg_color=C.GO)
         popup = make_message_popup("Restore complete", "Database restored.\n\nThe app will now exit — please relaunch.",
                                    [ok], auto_dismiss=False)
         self._relaunch_popup = popup
@@ -488,7 +488,8 @@ class EEGMeditationApp(App):
         hs, ds = self._history_screen, self._diary_screen
         return [kept("history_chart_collapsed", BOOL, lambda: hs.chart_collapsed, hs.set_chart_collapsed),
                 kept("what_if_collapsed", BOOL, lambda: ds.what_if.collapsed, ds.what_if.set_collapsed),
-                kept("band_power_collapsed", BOOL, lambda: ds.bands.collapsed, ds.bands.set_collapsed),
+                # Not its key before #188, band_power_collapsed: that one holds "open" for every profile, chosen or not.
+                kept("band_power_folded", BOOL, lambda: ds.bands.collapsed, ds.bands.set_collapsed),
                 kept("levels_collapsed", BOOL, lambda: ds.levels.collapsed, ds.levels.set_collapsed)]
 
     def _display_settings(self) -> list[Setting]:

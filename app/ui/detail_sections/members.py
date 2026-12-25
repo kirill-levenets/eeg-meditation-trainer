@@ -41,7 +41,7 @@ class SetMembers(BoxLayout):
         open_ = StyledButton(text=f"{session_title(member)}\n{session_stats_line(member)}", halign="left", grows=True,
                              font_size=F.SMALL, bg_color=C.BG_CARD, text_color=C.TEXT, bold=False, height=_ROW_H)
         open_.bind(on_release=lambda *_a: self.on_open(sid), height=row.setter("height"))
-        remove = StyledButton(text="Remove", font_size=F.SMALL, bg_color=C.PRIMARY, text_color=C.PRIMARY, tonal=True,
+        remove = StyledButton(text="Remove", font_size=F.SMALL, bg_color=C.ACTION, text_color=C.ACTION, tonal=True,
                               bold=False, size_hint_x=None, height=_ROW_H, pos_hint={"center_y": 0.5})
         remove.width = text_width(remove.text, remove.font_size) + 2 * S.BTN_PAD
         remove.bind(on_release=lambda *_a: self.on_remove(sid))

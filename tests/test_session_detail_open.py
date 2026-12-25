@@ -251,9 +251,9 @@ def test_the_band_tables_view_is_kept_per_profile_for_the_next_detail(app):
     _select(a, a.sessions["A"])
     table = a._diary_screen.bands.totals
     table._set_mode("grouped")
-    table._toggle_sort("power")  # the user's taps: by power, largest first
+    table._toggle_sort("percent")  # the user's taps: by share, largest first
     _select(a, a.sessions["B"])
-    assert (table._mode, table._sort_by, table._descending) == ("grouped", "power", True)
+    assert (table._mode, table._sort_by, table._descending) == ("grouped", "percent", True)
     other = a._db.create_user("other")
     a._db.set_user_setting(other, "use_mock", "True")
     theirs = _session(a._db, other, 10, "Their sit", 50.0)

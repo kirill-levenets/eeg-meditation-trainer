@@ -7,6 +7,7 @@ import json
 import pytest
 
 from app.metrics.custom_formula import compile_formula
+from app.metrics.formula_slots import FormulaSlots
 from app.session.session_set import MIXED, SessionSet, list_entries, set_of, shared_formula_series
 from app.session.what_if import Segment, join_ticks, line_steps, rescore, scored_ticks
 from app.ui.detail_sections.graphs import detail_graph_data, steps_from_ticks
@@ -43,6 +44,49 @@ def test_members_that_trained_different_metrics_are_mixed_with_no_average_and_th
     assert row_facts(s) == "2 sessions · Mixed · 20m 00s · Streak 30s" and row_number(s) == "17%"  # 200 of 1,200 s
     old = SessionSet(1, "", [_member(1, "18:00"), _member(2, "19:00", score_metric_key="")])  # one from before #51
     assert old.score()[0] == MIXED
+
+
+@pytest.mark.parametrize(("key", "names"), [("program", ("Settle", "Deepen")), ("custom_formula", ("Calm", "Focus"))])
+def test_members_of_two_programs_or_two_formulas_of_one_slot_are_mixed_and_of_one_are_named(key, names):
+    first, second = names
+    two = SessionSet(1, "", [_member(1, "18:00", score_metric_key=key, score_metric_name=first),
+                             _member(2, "19:00", score_metric_key=key, score_metric_name=second)])
+    assert two.score() == (MIXED, "Mixed", None) and "Mixed" in row_facts(two)
+    one = SessionSet(1, "", [_member(i, f"1{i}:00", score_metric_key=key, score_metric_name=first) for i in (1, 2)])
+    assert one.score()[:2] == (key, first)
+
+
+def _on_slot_1(sid: int, start: str, name: str, formula: str, avg: float) -> dict:
+    """A session scored on formula slot 1, as it is saved: its line's name, and the slots recorded."""
+    slots = FormulaSlots()
+    slots.assign(0, name, formula)
+    return _member(sid, start, score_metric_key="custom_formula", score_metric_name=slots.names[0], avg_score=avg,
+                   custom_formulas=slots.session_record(lambda key: True, "custom_formula"))
+
+
+def test_a_formula_is_told_by_what_it_computes_not_by_its_name():
+    """Two formulas nobody named are both "Custom 1": their scores were averaged as one metric's."""
+    changed = SessionSet(1, "", [_on_slot_1(1, "18:00", "", "alpha1 / beta1", 40.0),
+                                 _on_slot_1(2, "19:00", "", "theta / delta", 80.0)])
+    assert changed.score() == (MIXED, "Mixed", None)
+    renamed = SessionSet(1, "", [_on_slot_1(1, "18:00", "Calm", "alpha1 / beta1", 40.0),
+                                 _on_slot_1(2, "19:00", "Evening calm", "alpha1 / beta1", 80.0)])
+    assert renamed.score() == ("custom_formula", "Calm", pytest.approx(60.0))
+    retyped = SessionSet(1, "", [_on_slot_1(1, "18:00", "Calm", "alpha1 / beta1", 40.0),
+                                 _on_slot_1(2, "19:00", "Calm", "(alpha1)/beta1", 80.0)])
+    assert retyped.score() == ("custom_formula", "Calm", pytest.approx(60.0))
+
+
+@pytest.mark.parametrize("record", ["null", "5", "true", "{}", '[{"slot": 0, "formula": 5}]', "[7]", "not json"])
+def test_a_formula_record_that_cant_be_read_leaves_the_name_to_tell(record):
+    s = SessionSet(1, "", [_member(i, f"1{i}:00", score_metric_key="custom_formula", score_metric_name="Calm",
+                                   custom_formulas=record) for i in (1, 2)])
+    assert s.score() == ("custom_formula", "Calm", pytest.approx(60.0))
+
+
+def test_a_built_in_metric_is_one_whatever_name_a_version_showed_it_under():
+    s = SessionSet(1, "", [_member(1, "18:00", score_metric_name="Shamatha score"), _member(2, "19:00")])
+    assert s.score() == ("shamatha_score", "Shamatha score", pytest.approx(60.0))
 
 
 def test_members_from_before_any_saved_metric_show_their_shamatha_by_length():
@@ -91,7 +135,7 @@ def test_a_formula_line_shows_only_when_every_member_recorded_the_same_formula()
         return {key: compile_formula(text)[0] for key, text in formulas.items()}
 
     first = evaluators(custom_formula="alpha1 / beta1", custom_formula_2="theta * 2", custom_formula_3="delta")
-    second = evaluators(custom_formula="alpha1 / beta1", custom_formula_2="theta * 3")
+    second = evaluators(custom_formula="(alpha1)/beta1", custom_formula_2="theta * 3")
     series = [{"custom_formula": [1, 2], "custom_formula_2": [3], "custom_formula_3": [4]},
               {"custom_formula": [5], "custom_formula_2": [6]}]
     assert shared_formula_series([first, second], series) == {"custom_formula": [1, 2, 5]}

@@ -7,7 +7,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 - **Session screen** (`live_session.py`): its parts in `session_sections/`, built by the screen and reached as its attributes, and a warning over the graph:
   a low headset battery, mains noise, or why a check ended the session (`show_alert`) lies on a panel over the top of the graph, a finger's room under the view switch, and moves nothing: a line in the page's flow pushed the graph down mid-session;
-  a tap puts it away (it covers the graph's corner buttons), and the next warning or the next start decides again;
+  a tap puts it away (it covers the graph's buttons), and the next warning or the next start decides again;
   `header` (`SessionHeader`: the headset, the clock, the state or the SHAMATHA pill, and the profile's badge; as tall as the badge, the headset's name or the tallest state name at the state's width (`_fit_height`), so a state change mid-session never moves the page),
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or Raw EEG, the waveform, the band power and its legend, behind their switch, inline, no separate screen; the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
   `stats` (`StatsStrip`), `controls` (`ControlBar`, a hook per tap; `duration`, its `DurationPicker`),
@@ -81,7 +81,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the Threshold fold holds two, `.threshold` `ThresholdSlider` (the slider, its steps and presets, its lock while a program runs) and `.metric` `MetricPicker` (the sound's metric), because two owners use them: the threshold the session's controls and Start, the metric `AudioMetric`;
   so does the Timer fold, `.timer` `TimerSection` (the mode and the program editor, `ProgramSettings`') and `.timer_sound` `TimerSound` (the end sound and its Test, `SoundSources`').
   The screen keeps only the fold order and its on-enter refresh; each part of the app is given the section it owns (`Profiles` the profile section, `BackupFlow` the backup one, `AudioMetric` the picker), as `Headset` is given the device one.
-  Its scroll view sits in a `ScrollJump` ([ui-theme](ui-theme.md)): round arrow buttons over its bottom centre jump to its top or its end, with room at the accordion's end for them.
+  Its scroll view sits in a `ScrollJump` ([ui-theme](ui-theme.md)): while it scrolls, a round arrow button over its bottom centre jumps to its top or its end.
   The metric picker keeps no copy of the choice: it reads its radios and slot buttons, and the profile's setting is the one owner.
   Audio's feedback and reward pickers are one `SourcePicker` each (a `SourceSpec`: label, title, choices, default), and its alert toggles are a table by setting key with one hook (`on_alert_toggle(key, on)`).
   What more than one section builds with is in `settings_sections/common.py`.
@@ -98,7 +98,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   whether battery optimisation applies to the app and the buttons that open the phone's settings, from `PowerExemption.refresh` ([app-platform](app-platform.md#background-running-android)).
   `DeviceSection.show_power_state` attaches the row, so off Android it never shows; a row with nothing to open has no button row.
 - **Device list** (Settings → Device): one row per paired device, `device_row_text(alias or Bluetooth name, address)` (`app/ui/device_labels.py`): every MindWave advertises the same name, so the address tells rows apart.
-  - **Marks:** the selected headset's row has the accent fill and the connected one the Bluetooth glyph (`DeviceSection.mark_bt_devices`); in mock mode no headset is in use, so none is marked.
+  - **Marks:** the selected headset's row has the `SELECTED` fill and the connected one the Bluetooth glyph (`DeviceSection.mark_bt_devices`); in mock mode no headset is in use, so none is marked.
     The screen reads them from `Headset.state()` (`app/ui/headset.py`, the app's `_headset`) whenever it shows device status:
     a list populate, `update_device_status`, and `on_pre_enter`, since the link can drop between sessions with nothing on screen.
     Every row is built with the glyph so its slot exists (`StyledButton` makes an icon label only at construction) and `set_icon("")` blanks it.
@@ -116,6 +116,6 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 - **First run is the user gate's popup** (`ProfileGate`, see [app-platform](app-platform.md#user-gate-and-profiles)): a `UserPickerForm` to create a profile or pick an existing one (e.g. after a restore) without retyping the name.
   It is a Popup, not a Screen, because a TextInput inside a Screen doesn't get keyboard focus on some Android devices.
-  A new profile (`ProfileGate.complete_first_run`) starts on the mock and is scanned for (`Headset.scan_for_new_profile`): a paired MindWave takes it off the mock, the single one selected, and with several Start asks which;
+  A new profile (`ProfileGate.complete_first_run`) starts on the mock and is scanned for (`Headset.scan_for_new_profile`, after a card that says why Android will ask for Bluetooth, [eeg-bluetooth](eeg-bluetooth.md#connection)): a paired MindWave takes it off the mock, the single one selected, and with several Start asks which;
   a picked one (`ProfileGate.pick_existing`) keeps its own headset and mode, and its load scans for a real-mode profile without a headset ([eeg-bluetooth](eeg-bluetooth.md#connection)).
   Both leave through `ProfileGate._finish_first_run` for the Session screen.

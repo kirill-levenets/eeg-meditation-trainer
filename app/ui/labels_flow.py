@@ -107,7 +107,7 @@ class LabelsFlow:
     def _confirm_delete(self, key) -> None:
         name = next((label.name for label in self._labels() if label.id == key), "")
         self._ctx.confirm("Delete label", f"Delete the label '{name}'?\nIts sessions stay.", "Delete",
-                          lambda: self._delete(key), ok_color=C.DANGER)
+                          lambda: self._delete(key), ok_color=C.DESTROY)
 
     def _delete(self, key) -> None:
         self._ctx.db.labels.delete(key)

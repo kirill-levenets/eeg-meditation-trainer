@@ -16,7 +16,7 @@ class BackupSection:
     def __init__(self, section) -> None:
         note = ThemedLabel(text=SOUND_NOTE, font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_y=None, halign="left")
         fit_height_to_text(note)
-        backup_btn = StyledButton(text="Backup database", bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, font_size=F.BODY,
+        backup_btn = StyledButton(text="Backup database", bg_color=C.GO, bg_pressed=C.GO_DIM, font_size=F.BODY,
                                   size_hint_y=None, height=S.TOUCH)
         restore_btn = danger_button("Restore database")
         self._status = message_label(0, font_size=F.SMALL, color=C.TEXT_MUTED, halign="left")

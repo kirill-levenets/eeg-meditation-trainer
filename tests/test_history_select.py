@@ -1,11 +1,19 @@
 from app.ui.history_screen import HistoryScreen
 from app.ui.hooks import wire
+from app.ui.theme import C
 
 
 def _history():
     h = HistoryScreen()
     h.session_list._shown = [{"id": 1}, {"id": 2}, {"id": 3}]  # "currently shown" sessions
     return h
+
+
+def test_no_action_of_select_mode_is_filled_and_only_delete_is_red():
+    h = HistoryScreen()
+    strong = {tuple(role) for role in (C.GO, C.ACTION, C.SELECTED, C.DESTROY)}
+    assert not [b.text for b in h._select_buttons if tuple(b.bg_color) in strong]
+    assert [b.text for b in h._select_buttons if tuple(b.text_color or ()) == tuple(C.DESTROY)] == ["Delete 0"]
 
 
 def test_select_mode_off_by_default_and_clears_on_exit():

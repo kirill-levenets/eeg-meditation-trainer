@@ -12,11 +12,11 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 ## Features
 
 - **Real-time EEG visualization** — a scrollable graph with the Y-axis up to 200, horizontal grid lines every 20 and vertical ones on the time axis, live value labels, and elapsed and wall-clock time on the X-axis;
-  a dashed threshold line steps where the threshold changed (a moved slider, a program's segments), live and in History.
+  a solid threshold line, its value on it, steps where the threshold changed (a moved slider, a program's segments), live and in History.
 - **Raw EEG view** — the Session screen's Metrics / Raw EEG toggle shows the 512 Hz raw waveform and a frequency-band chart with an adaptive Y-axis.
 - **Scrollable graphs** — drag to scroll, pinch (Android) or mouse wheel (desktop) to zoom, and the graphs of one screen zoom together;
   one tap fits the whole session (the Session screen's as it grows), another opens a graph full screen;
-  a graph's buttons sit in its corners, its margins take only what its labels need, and time labels read hours past an hour.
+  a graph's buttons sit in a strip over it, its margins take only what its labels need, and time labels read hours past an hour.
 - **Meditation scoring** — the Vernihor shamatha formula ([below](#shamatha-formula)), matched against the original Windows app (MSE ~28);
   Distraction and Sinking ported from the original Vernihor app (alpha-gated, shamatha-modulated; Sinking also gamma-damped);
   Subtle Distraction (short-window variance with a warm-up guard); NeuroSky's own eSense Attention and Meditation.

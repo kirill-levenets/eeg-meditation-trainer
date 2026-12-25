@@ -38,7 +38,7 @@ def open_audio_file_chooser(on_select: Callable[[str], None], title: str = "Choo
         path=os.path.expanduser("~"),
         filters=["*.wav", "*.mp3", "*.ogg", "*.flac", "*.m4a"],
     )
-    btn_select = StyledButton(text="Select", bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM)
+    btn_select = StyledButton(text="Select", bg_color=C.GO, bg_pressed=C.GO_DIM)
     popup = file_dialog(title, chooser, btn_select)
 
     def _on_select(*_):
@@ -105,14 +105,14 @@ class SavedNames:
         kind = self._kind
         self._confirm(f"Overwrite {kind}",
                       f"A {kind} named '{name}' already exists.\nOverwrite it with {self._overwrite_with}?",
-                      "Overwrite", lambda: save(existing), ok_color=C.WARM)
+                      "Overwrite", lambda: save(existing), ok_color=C.DESTROY)
 
     def confirm_delete(self, entries: list[dict], index: int, delete: Callable[[int], None]) -> None:
         """Ask before deleting the entry at `index`; an index the list no longer has asks nothing."""
         if 0 <= index < len(entries):
             kind = self._kind
             self._confirm(f"Delete {kind}", f"Delete saved {kind} '{self._label(index, entries[index])}'?", "Delete",
-                          lambda: delete(index), ok_color=C.DANGER)
+                          lambda: delete(index), ok_color=C.DESTROY)
 
 
 class SavedList(BoxLayout):

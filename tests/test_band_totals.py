@@ -4,7 +4,6 @@ from app.ui.widgets.band_totals import (
     GROUPS,
     band_rows,
     band_shares,
-    format_power,
     grouped_totals,
 )
 
@@ -38,22 +37,16 @@ def test_band_rows_grouped_natural_order():
     assert alpha["total"] == 45.0
 
 
-def test_band_rows_sort_by_power_descending():
-    rows = band_rows(_T, mode="detailed", sort_by="power", descending=True)
+def test_band_rows_sort_by_share_descending():
+    rows = band_rows(_T, mode="detailed", sort_by="percent", descending=True)
     totals = [r["total"] for r in rows]
     assert totals == sorted(totals, reverse=True)
     assert rows[0]["key"] == "alpha1"   # 28 is the largest
 
 
-def test_band_rows_sort_by_percent_matches_power_order():
-    by_power = [r["key"] for r in band_rows(_T, mode="detailed", sort_by="power", descending=True)]
-    by_pct = [r["key"] for r in band_rows(_T, mode="detailed", sort_by="percent", descending=True)]
-    assert by_power == by_pct
-
-
 def test_band_rows_ascending_reverses():
-    desc = band_rows(_T, mode="detailed", sort_by="power", descending=True)
-    asc = band_rows(_T, mode="detailed", sort_by="power", descending=False)
+    desc = band_rows(_T, mode="detailed", sort_by="percent", descending=True)
+    asc = band_rows(_T, mode="detailed", sort_by="percent", descending=False)
     assert [r["key"] for r in asc] == [r["key"] for r in reversed(desc)]
 
 
@@ -88,16 +81,6 @@ def test_a_missing_band_is_a_zero_share_row():
     assert shares["delta"] == 1.0
     assert shares["gamma2"] == 0.0
     assert set(shares) == set(BANDS)
-
-
-def test_format_power_scales_to_k_m_g_and_t_so_a_summed_total_keeps_to_seven_characters():
-    assert format_power(0.0) == "0"
-    assert format_power(830.0) == "830"
-    assert format_power(12345.0) == "12.3K"
-    assert format_power(4_210_000.0) == "4.21M"
-    assert format_power(999_990_000.0) == "999.99M"
-    assert format_power(4_000_000_000.0) == "4.00G"  # an hour's delta at 2 Hz sums to billions
-    assert format_power(120_800_000_000_000.0) == "120.80T"
 
 
 def test_get_session_band_totals_sums_raw_bands(tmp_path):
@@ -155,18 +138,26 @@ def test_band_totals_view_grouped_mode_collapses_to_five():
     assert abs(view._bars["alpha"].size_hint_x - 45.0 / sum(_T.values())) < 1e-9
 
 
-def test_band_totals_view_sort_by_power_reorders_and_emits():
+def test_band_totals_view_sort_by_share_reorders_and_emits():
     from app.ui.widgets.band_totals import BandTotalsView
     seen = []
     view = BandTotalsView(on_change=lambda m, s, d: seen.append((m, s, d)))
     view.set_totals(_T)
-    view._toggle_sort("power")
+    view._toggle_sort("percent")
     assert view.current_keys()[0] == "alpha1"      # largest first
-    assert seen[-1] == ("detailed", "power", True)
+    assert seen[-1] == ("detailed", "percent", True)
     # tapping again reverses
-    view._toggle_sort("power")
+    view._toggle_sort("percent")
     assert view.current_keys()[0] == "gamma1"      # smallest (1.0) first
-    assert seen[-1] == ("detailed", "power", False)
+    assert seen[-1] == ("detailed", "percent", False)
+
+
+def test_a_view_saved_sorted_by_the_power_column_it_had_opens_in_the_same_order():
+    from app.ui.widgets.band_totals import BandTotalsView
+    view = BandTotalsView()
+    view.set_totals(_T)
+    view.set_view_state("detailed", "power", True)  # as v1.6.0 saved it
+    assert view.current_keys()[0] == "alpha1" and view._sort_by == "percent"
 
 
 def test_band_totals_view_detailed_grouped_switch_emits_and_shows_the_choice():

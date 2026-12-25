@@ -7,7 +7,7 @@ from app.logger import logger
 from app.ui.app_context import AppContext
 from app.ui.theme import C
 from app.ui.widgets.popups import make_message_popup
-from app.ui.widgets.styled_button import StyledButton, cancel_button
+from app.ui.widgets.styled_button import StyledButton, cancel_button, neutral_button
 
 # dontkillmyapp.com scores these makers 3 of 5 or worse: their power managers close foreground services too.
 AGGRESSIVE_MAKERS = frozenset({
@@ -95,10 +95,10 @@ class PowerExemption:
             settings.append((maker_screen(maker), self.on_maker_settings))
         rows = []
         for text, opens in settings:
-            button = StyledButton(text=text, bg_color=C.PRIMARY)
+            button = neutral_button(text)
             button.bind(on_release=lambda _b, opens=opens: opens())
             rows.append(button)
-        cancel, start = cancel_button(), StyledButton(text="Start session", bg_color=C.ACCENT)
+        cancel, start = cancel_button(), StyledButton(text="Start session", bg_color=C.GO)
         popup = make_message_popup(
             "Locked-screen sessions",
             "To save battery, your phone may close EEG Meditation while the screen is locked, and a session then ends "

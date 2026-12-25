@@ -30,8 +30,8 @@
    at once, Settings' slider once it rests for
    half a second:
    the sound, the stats and the on-target badge
-   follow it, and the graph's dashed line steps
-   there. In a program the segments set the
+   follow it, and the graph's threshold line
+   steps there. In a program the segments set the
    targets: the threshold is locked until it
    stops
 10. Pause, Stop and Mark show once a session
@@ -195,9 +195,9 @@ The chevron next to the History title folds
 the chart and the table away, so the list gets
 the whole screen; tap it again to unfold.
 
-In a long list, round arrow buttons at the
-bottom jump to its top or its end; Settings
-has them too.
+As a long list scrolls, a round button at the
+bottom jumps the way it moves, to its top or
+its end; Settings has it too.
 
 A session's row shows its day and time, how
 long it was, its longest streak, a small curve
@@ -243,12 +243,12 @@ session to open it (Back returns to the set)
 or Remove to take it out of the set; it isn't
 deleted.
 
-The |<->| button in a graph's bottom-right
-corner shows the whole session on it and the
-graphs beside it (Raw EEG: its last minute);
-tap it again to go back to the window you had.
-In full screen the X in the top-right corner
-closes it.
+The buttons over a graph: the list at the left
+picks its lines; the two-way arrow shows the
+whole session on it and the graphs beside it
+(Raw EEG: its last minute), and tapped again
+goes back to the window you had; the last one
+is full screen, and there an X closes it.
 
 ## About
 
@@ -378,12 +378,12 @@ names the formula.
 
 ## Try Another Threshold (session detail)
 
-Open a session in History. Under its stats,
+Open a session in History. Under its graph,
 Try another threshold shows the time above
 threshold and the longest streak at another
 threshold: move the slider (or -/+) and both
 are recalculated from the session's recorded
-data; the graph's dashed line follows. Reset
+data; the graph's threshold line follows. Reset
 goes back to the session as recorded. Nothing
 is saved.
 
@@ -398,7 +398,7 @@ away; it stays folded for your profile.
 
 ## Time at Levels (session detail)
 
-Under Band Power, Time at levels shows how
+Over Band Power, Time at levels shows how
 long the score the session was scored on
 stayed in each 10-point band (under 80, 80–89,
 90–99 and so on up to 200 and over), with each

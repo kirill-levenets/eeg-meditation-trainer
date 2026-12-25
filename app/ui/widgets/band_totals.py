@@ -1,4 +1,4 @@
-"""Per-band total power breakdown for a whole session (issue #8).
+"""Per-band share of a whole session's power (issue #8).
 
 A sortable table with a Detailed (8 sub-bands) / Grouped (5 bands) toggle.
 Grouping and sorting are pure view transforms over the DB band totals.
@@ -13,7 +13,7 @@ from app.eeg import band_spec
 from app.eeg.band_spec import range_text
 from app.ui.theme import ICONS_AVAILABLE, C, Divider, F, Icons, S, ThemedLabel, TouchTarget, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
-from app.ui.widgets.table import CELL_GAP, W_SHARE, W_VALUE, table_cell
+from app.ui.widgets.table import CELL_GAP, W_SHARE, table_cell
 
 BANDS = list(band_spec.BAND_KEYS)
 GROUPS = list(band_spec.GROUP_KEYS)
@@ -55,8 +55,7 @@ def band_rows(
 ) -> list[dict]:
     """Ordered rows (key, name, range, group, total, share) for the table view.
 
-    `mode`: detailed|grouped. `sort_by`: band (frequency order) | power | percent
-    (power and percent order identically, by magnitude).
+    `mode`: detailed|grouped. `sort_by`: band (frequency order) | percent (by share).
     """
     if mode == "grouped":
         spec, vals, order = band_spec.GROUPS, grouped_totals(totals), GROUPS
@@ -70,24 +69,12 @@ def band_rows(
          "share": shares[b.key]}
         for b in spec
     ]
-    if sort_by in ("power", "percent"):
+    if sort_by == "percent":
         rows.sort(key=lambda r: r["total"], reverse=descending)
     else:
         idx = {k: i for i, k in enumerate(order)}
         rows.sort(key=lambda r: idx[r["key"]], reverse=descending)
     return rows
-
-
-_POWER_UNITS = ((1e12, "T", 2), (1e9, "G", 2), (1e6, "M", 2), (1e3, "K", 1))  # (from, unit, decimals)
-
-
-def format_power(v: float) -> str:
-    """Compact power magnitude, 1.21G / 4.21M / 12.3K / 830 / 0: a session's or a set's summed raw power runs to
-    billions, and the column holds seven characters ("999.99M")."""
-    for start, unit, decimals in _POWER_UNITS:
-        if v >= start:
-            return f"{v / start:.{decimals}f}{unit}"
-    return f"{v:.0f}"
 
 
 class Bar(Widget):
@@ -118,7 +105,8 @@ class _HeaderCell(TouchTarget, ButtonBehavior, ThemedLabel):
 
 
 class BandTotalsView(BoxLayout):
-    """Sortable per-band session power table with a Detailed/Grouped toggle."""
+    """Sortable table of each band's share of the session's power, with a Detailed/Grouped toggle. The power itself is not
+    shown: the headset gives it in no unit."""
 
     def __init__(self, on_change=None, **kwargs):
         kwargs.setdefault("orientation", "vertical")
@@ -145,7 +133,7 @@ class BandTotalsView(BoxLayout):
     def set_view_state(self, mode: str, sort_by: str, descending: bool) -> None:
         """Restore a persisted view without firing on_change."""
         self._mode = mode if mode in ("detailed", "grouped") else "detailed"
-        self._sort_by = sort_by if sort_by in ("band", "power", "percent") else "band"
+        self._sort_by = "percent" if sort_by in ("percent", "power") else "band"  # "power": a column v1.6.0 had, same order
         self._descending = bool(descending)
         self._render()
 
@@ -218,7 +206,7 @@ class BandTotalsView(BoxLayout):
         cell = _HeaderCell(
             on_sort=lambda: self._toggle_sort(col),
             text=label, markup=True, font_size=F.SMALL, bold=active,
-            color=C.PRIMARY if active else C.TEXT_SECONDARY,
+            color=C.SELECTED if active else C.TEXT_SECONDARY,
             halign=halign, valign="middle", size_hint_x=None,
         )
         text_fills_box(cell)
@@ -228,7 +216,6 @@ class BandTotalsView(BoxLayout):
         row = BoxLayout(orientation="horizontal", size_hint_y=None, height=S.TOUCH, spacing=CELL_GAP)  # tap to sort
         row.add_widget(self._header_cell("Band", "band", _W_NAME, "left"))
         row.add_widget(Widget())  # share-bar column header (blank)
-        row.add_widget(self._header_cell("Power", "power", W_VALUE, "right"))
         row.add_widget(self._header_cell("Share", "percent", W_SHARE, "right"))
         return row
 
@@ -246,11 +233,9 @@ class BandTotalsView(BoxLayout):
         track.add_widget(bar)
         track.add_widget(Widget(size_hint_x=max(0.0, 1.0 - r["share"])))
 
-        power_lbl = self._box(table_cell(format_power(r["total"]), "right", size_hint_x=None), "width", W_VALUE)
         pct_lbl = self._box(table_cell(f"{round(r['share'] * 100)}%", "right", size_hint_x=None), "width", W_SHARE)
         row.add_widget(name_lbl)
         row.add_widget(track)
-        row.add_widget(power_lbl)
         row.add_widget(pct_lbl)
         self._value_labels[r["key"]] = pct_lbl
         self._bars[r["key"]] = bar

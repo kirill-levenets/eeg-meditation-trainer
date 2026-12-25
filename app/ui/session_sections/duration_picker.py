@@ -37,7 +37,7 @@ class DurationPicker:
 
     def __init__(self) -> None:
         # A dropdown on Start's colour, tinted: Start stays the bar's one strong fill.
-        self.button = StyledButton(text="\u221e", icon=Icons.MENU_DOWN, bg_color=C.ACCENT, text_color=C.ACCENT,
+        self.button = StyledButton(text="\u221e", icon=Icons.MENU_DOWN, bg_color=C.GO, text_color=C.GO,
                                    tonal=True, hugs=True)
         self.button.bind(on_release=self._open_popup)
         self._timer_enabled = False
@@ -52,7 +52,7 @@ class DurationPicker:
         """A preset's button, filled when it is the duration set (None: no timer); a program's own is, with one on."""
         set_to = self._timer_minutes if self._timer_enabled else None
         chosen = not self._program_active and minutes == set_to
-        btn = StyledButton(text=label, bg_color=C.ACCENT if chosen else C.BG_CARD,
+        btn = StyledButton(text=label, bg_color=C.SELECTED if chosen else C.BG_CARD,
                            text_color=None if chosen else C.TEXT_SECONDARY, bold=chosen)
         btn.bind(on_release=lambda _b: self._pick(minutes))
         return btn
@@ -76,7 +76,7 @@ class DurationPicker:
         programs_btn = StyledButton(
             text=(f"Program: {self._program_name}"
                   if self._program_name else "Programs…"),
-            bg_color=C.ACCENT if self._program_active else C.PRIMARY_DIM,
+            bg_color=C.SELECTED if self._program_active else C.ACTION_DIM,
             size_hint_y=None,
             height=S.TOUCH,
         )

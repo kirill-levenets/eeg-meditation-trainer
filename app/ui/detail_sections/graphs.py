@@ -40,6 +40,8 @@ _BAND_FREQS = {
 
 _AMPLITUDE_SCALE: float = 0.0004
 
+_GRAPH_H = dp(280)  # its tools' strip in it; with the stats over it, most of the line is on a phone's first screen
+
 
 _RAW_KEYS = {k: f"{k}_raw" for k in BAND_KEYS}
 # The raw-EEG preview graph's deque is capped at sample_rate*60 (last 60s), so
@@ -129,7 +131,7 @@ class DetailGraphs:
         self._tabs = ChoiceToggle(list(TABS), "metrics", self.show_tab, button={"font_size": F.SMALL},
                                   size_hint_y=None, height=S.TOUCH)
         layout.add_widget(self._tabs)
-        self._area = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(200))  # one graph at a time
+        self._area = BoxLayout(orientation="vertical", size_hint_y=None, height=_GRAPH_H)  # one graph at a time
         layout.add_widget(self._area)
         self._placeholder = ThemedLabel(text="", font_size=F.BODY, color=C.TEXT_SECONDARY)
         self._ready: set[str] = {key for key, _label in TABS}  # the graphs with their data in place

@@ -61,10 +61,10 @@ class DeviceSection:
     def _build_status(self, section) -> None:
         """The banner that asks for a pick (empty until focus_device_section), the link's status and the mode line."""
         # The two-line prompt is 48 dp at the normal size.
-        self._device_picker_banner = message_label(dp(8), font_size=F.BODY, color=C.WARM, bold=True, halign="left")
+        self._device_picker_banner = message_label(dp(8), font_size=F.BODY, color=C.WARNING, bold=True, halign="left")
         section.add_widget(self._device_picker_banner)
         self._device_status_label = ThemedLabel(text="Not connected", font_size=F.BODY, size_hint_y=None,
-                                                height=dp(24), color=C.DISCONNECTED, halign="left")
+                                                height=dp(24), color=C.TEXT_SECONDARY, halign="left")
         text_fills_box(self._device_status_label)
         section.add_widget(self._device_status_label)
         self._device_meta_label = ThemedLabel(text="Mode: Mock Data", font_size=F.SMALL, size_hint_y=None,
@@ -76,7 +76,7 @@ class DeviceSection:
         """Scan, and the paired devices it found."""
         self._bt_section = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
         fit_height_to_children(self._bt_section)
-        self._scan_btn = StyledButton(text="Scan Paired Devices", font_size=F.BODY, bg_color=C.PRIMARY_DIM,
+        self._scan_btn = StyledButton(text="Scan Paired Devices", font_size=F.BODY, bg_color=C.ACTION_DIM,
                                       size_hint_y=None, height=S.TOUCH)
         self._scan_btn.bind(on_release=self._on_scan_pressed)
         self._bt_section.add_widget(self._scan_btn)
@@ -87,7 +87,7 @@ class DeviceSection:
 
     def _build_diagnostics(self, section) -> None:
         """A report to read and copy, for users we can't reach in person (the crash handler's dialog)."""
-        self._diagnostics_btn = StyledButton(text="Show diagnostics", font_size=F.BODY, bg_color=C.PRIMARY_DIM,
+        self._diagnostics_btn = StyledButton(text="Show diagnostics", font_size=F.BODY, bg_color=C.ACTION_DIM,
                                              size_hint_y=None, height=S.TOUCH)
         self._diagnostics_btn.bind(on_release=self._on_diagnostics_pressed)
         section.add_widget(self._diagnostics_btn)
@@ -103,9 +103,9 @@ class DeviceSection:
                                         halign="left")
         fit_height_to_text(self._power_label)
         self._power_buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        self._battery_btn = StyledButton(text="Battery", font_size=F.BODY, bg_color=C.PRIMARY_DIM)
+        self._battery_btn = StyledButton(text="Battery", font_size=F.BODY, bg_color=C.ACTION_DIM)
         self._battery_btn.bind(on_release=lambda *_: self.on_battery_settings())
-        self._maker_btn = StyledButton(text="", font_size=F.BODY, bg_color=C.PRIMARY_DIM)
+        self._maker_btn = StyledButton(text="", font_size=F.BODY, bg_color=C.ACTION_DIM)
         self._maker_btn.bind(on_release=lambda *_: self.on_maker_settings())
         for widget in (title, self._power_label, self._power_buttons):
             self._power_box.add_widget(widget)
@@ -184,7 +184,7 @@ class DeviceSection:
         """Fill the selected headset's row and show the link on the connected one's."""
         selected, connected = self.device_state()
         for address, btn in self._bt_rows.items():
-            btn.bg_color = C.ACCENT if address == selected else C.BG_CARD
+            btn.bg_color = C.SELECTED if address == selected else C.BG_CARD
             btn.set_icon(Icons.BLUETOOTH if address == connected else "")
 
     def relabel_bt_device(self, address: str, alias: str) -> None:
@@ -234,7 +234,7 @@ class DeviceSection:
             self.clear_picker_banner()
         else:
             self._device_status_label.text = "Not connected"
-            self._device_status_label.color = C.DISCONNECTED
+            self._device_status_label.color = C.TEXT_SECONDARY
         self.mark_bt_devices()
         if meta:
             self._device_meta_label.text = meta

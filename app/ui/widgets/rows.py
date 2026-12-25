@@ -25,10 +25,10 @@ class RenameRow(BoxLayout):
         kwargs.setdefault("padding", [0, S.GAP, 0, S.GAP_SM])
         super().__init__(**kwargs)
         self.input = CenteredTextInput(font_size=F.BODY, foreground_color=C.TEXT, background_color=C.BG_INPUT,
-                                       cursor_color=C.PRIMARY, multiline=False, write_tab=False, size_hint_x=1,
+                                       cursor_color=C.SELECTED, multiline=False, write_tab=False, size_hint_x=1,
                                        max_length=max_length)
         # 84 dp: the button's 2 x 12 dp padding and 26 dp icon leave 34 dp, room for "Save" on one line.
-        save = StyledButton(text="Save", icon=Icons.CHECK, bg_color=C.ACCENT, font_size=F.SMALL,
+        save = StyledButton(text="Save", icon=Icons.CHECK, bg_color=C.GO, font_size=F.SMALL,
                             size_hint_x=None, width=dp(84), size_hint_y=1)
         self.add_widget(self.input)
         self.add_widget(save)
@@ -84,8 +84,8 @@ class PresetRow(BoxLayout):
         self._buttons: dict = {}
         self._default_bg = C.BG_CARD
         self._default_text = C.TEXT_MUTED
-        self._selected_bg = C.ACCENT
-        self._selected_text = None  # AUTO on the accent fill
+        self._selected_bg = C.SELECTED
+        self._selected_text = None  # AUTO on the fill
 
         empty = max((cells or len(items)) - len(items), 0)
         for _ in range(empty // 2):
@@ -163,18 +163,20 @@ STAT_GRID_SPACING = (S.GAP, dp(4))  # with the title's own S.GAP, 12 dp between 
 class StatRows:
     """A session's (title, value) rows in `container`, as tall as its lines: the row widgets come from `make_row` as
     needed and are kept, since a session that saved no metric has one threshold row where the others have two.
-    `make_row` returns (the widgets the row adds to the container, its title label, its value label)."""
+    `make_row` returns (the widgets the row adds to the container, its title label, its value label). A line is `line_h`
+    dp at the normal text size and grows with it, up to `cap`."""
 
     def __init__(self, container, make_row: Callable[[], tuple[Sequence, ThemedLabel, ThemedLabel]],
-                 line_h: float) -> None:
+                 line_h: float, cap: float | None = None) -> None:
         self.container = container
         self._make_row = make_row
-        self._line_h = line_h
+        self._line = (line_h, cap)
         self._pool: list[tuple[Sequence, ThemedLabel, ThemedLabel]] = []
         self.rows: list[tuple[ThemedLabel, ThemedLabel]] = []  # (title, value) of the rows shown, in order
+        F.add_listener(self._fit)
 
     def show(self, rows: list[tuple[str, str]]) -> None:
-        """These (title, value) rows, the container as tall as they are."""
+        """These (title, value) rows."""
         while len(self._pool) < len(rows):
             self._pool.append(self._make_row())
         box = self.container
@@ -185,6 +187,12 @@ class StatRows:
             for widget in widgets:
                 box.add_widget(widget)
         self.rows = [(title, value) for _widgets, title, value in used]
+        self._fit()
+
+    def _fit(self) -> None:
+        """Each line as tall as the text size needs, and the container as its lines."""
+        box, line, n = self.container, F.box(*self._line), len(self.rows)
+        for widget in box.children:
+            widget.height = line
         gap = box.spacing[1] if isinstance(box.spacing, (list, tuple)) else box.spacing  # a grid's is (x, y)
-        n = len(rows)
-        box.height = n * self._line_h + max(n - 1, 0) * gap + box.padding[1] + box.padding[3]
+        box.height = n * line + max(n - 1, 0) * gap + box.padding[1] + box.padding[3]

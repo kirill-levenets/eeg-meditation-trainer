@@ -15,8 +15,8 @@ DISABLED_ALPHA = 0.4
 class ThemedCheckBox(TouchTarget, CheckBox):
     """Kivy's CheckBox, its behaviour kept (active, group), drawn in the palette's roles instead of Kivy's images, which
     vanish on a light card. An option on its own is a switch, Android's control: an outlined track with its knob at
-    the left when off, a PRIMARY track with its knob at the right when on. In a group it is a radio button: a ring,
-    PRIMARY with a dot when chosen."""
+    the left when off, a SELECTED track with its knob at the right when on. In a group it is a radio button: a ring,
+    SELECTED with a dot when chosen."""
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -40,9 +40,9 @@ class ThemedCheckBox(TouchTarget, CheckBox):
         x, y = self.center_x - w / 2, self.center_y - h / 2
         knob = h - 2 * dp(STROKE) - (0 if self.active else dp(4))
         if self.active:
-            ThemedColor(C.PRIMARY, alpha=self._alpha())
+            ThemedColor(C.SELECTED, alpha=self._alpha())
             RoundedRectangle(pos=(x, y), size=(w, h), radius=[h / 2])
-            Color(*readable_fg(C.PRIMARY)[:3], self._alpha() or 1.0)
+            Color(*readable_fg(C.SELECTED)[:3], self._alpha() or 1.0)
             Ellipse(pos=(x + w - h / 2 - knob / 2, self.center_y - knob / 2), size=(knob, knob))
         else:
             ThemedColor(C.TEXT_SECONDARY, alpha=self._alpha())
@@ -51,7 +51,7 @@ class ThemedCheckBox(TouchTarget, CheckBox):
 
     def _draw_radio(self) -> None:
         ring = dp(RING)
-        ThemedColor(C.PRIMARY if self.active else C.TEXT_SECONDARY, alpha=self._alpha())
+        ThemedColor(C.SELECTED if self.active else C.TEXT_SECONDARY, alpha=self._alpha())
         Line(circle=(self.center_x, self.center_y, ring / 2 - dp(STROKE) / 2), **stroke(dp(STROKE)))
         if self.active:
             dot = ring / 2

@@ -13,6 +13,16 @@ from app.ui.session_sections.live_graphs import LiveGraphs
 from app.ui.theme import THEMES, C
 
 
+def test_a_sessions_page_shows_its_score_line_before_every_breakdown_and_fills_no_button():
+    detail = DiaryScreen()
+    page = detail._page.children[::-1]
+    order = [page.index(part) for part in (detail.stats.container, detail.graphs._area, detail.what_if,
+                                           detail.levels._header, detail.bands._header, detail._notes_box)]
+    assert order == sorted(order)
+    strong = {tuple(role) for role in (C.GO, C.ACTION, C.SELECTED, C.DESTROY)}
+    assert not [b.text for b in [*detail._buttons.children, detail._ungroup] if tuple(b.bg_color) in strong]
+
+
 def test_one_view_at_a_time_and_only_its_graphs_draw():
     graphs = LiveGraphs()
     assert graphs.view == "metrics" and graphs.metrics._drawing_enabled

@@ -43,7 +43,7 @@ class ChoiceToggle(BoxLayout):
         self.chosen = key
         for k, btn in self.buttons.items():
             on = k == key
-            btn.bg_color = C.PRIMARY if on else BARE
+            btn.bg_color = C.SELECTED if on else BARE
             btn.text_color = None if on else C.TEXT  # None: the glyph colour that reads on the fill; TEXT reads on the track
             btn.bold = on
 

@@ -12,7 +12,8 @@
 When you open the app for the first time, it asks you to **create a profile or pick an existing one**: type your name and tap **Create**, or tap a profile that is already there (after restoring a backup, for example).
 Your profile keeps your sessions and settings.
 
-The app then looks for your headset among the phone's paired Bluetooth devices:
+The app then looks for your headset among the phone's paired Bluetooth devices.
+On Android 12 and later a card first says why Android is about to ask about nearby devices: **Continue** goes on to its question, **Not now** leaves the profile in demo mode, and Settings › Device connects a headset later.
 
 - **One MindWave paired**: it is selected for you.
 - **Several**: tapping **Start** opens Settings → Device so you can pick the one to use.
@@ -70,9 +71,10 @@ It reverts when you drop below (after a short delay, so it doesn't flicker) and 
 
 **Scrolling and zooming:** drag sideways on a graph to scroll back through up to 3 hours.
 Pinch (Android) or the mouse wheel (desktop) zooms the time axis.
-A graph's buttons sit in its corners: the series list top-left (which lines it shows), full screen top-right (in full screen, the ✕ that closes it) and fit bottom-right.
+A graph's buttons sit over it: the list at the left picks which lines it shows; at the right are fit (a two-way arrow) and full screen (in full screen, the ✕ that closes it).
 A drag that starts on a button still scrolls the graph.
-**|↔|** (fit) shows the whole session so far on all three Session graphs and keeps up as it grows; **→|←** goes back.
+**Fit** shows the whole session so far on all three Session graphs and keeps up as it grows; its arrows then point inwards, and a tap goes back.
+The threshold is a solid line in a colour of its own, with its value at its end.
 The zoom remembered for your next session is the one you had before fitting.
 
 ### Markers
@@ -161,7 +163,7 @@ A day is picked when your finger lifts, so a swipe that starts on a day doesn't 
 The chevron right after the **History** title folds the chart and the totals away, so the session list takes the whole screen (handy with the phone held sideways); tap it again to bring them back.
 A tapped day stays selected while folded, and each profile remembers whether it was folded.
 
-In a long session list, round arrow buttons at the bottom jump to the top or the end: the down arrow near the top, the up arrow near the end, both in between.
+As a long session list scrolls, a round arrow button at the bottom jumps the way the list is moving, to its top or its end; it goes shortly after the list stops.
 
 ### Labels
 
@@ -226,19 +228,19 @@ Tapping a session opens it at once, at its title: its stats and notes are there 
 Under its date, time and name, it shows Duration, **Metric**, **Average** and **Threshold** as the Session saved card does, then Time Above Threshold, Longest Streak and Mood Rating.
 Sessions recorded before the app saved their scored metric show **Avg Shamatha** and **Threshold Used** in place of Metric, Average and Threshold.
 The **pencil** beside the title renames the session: you edit the name, the date and time stay.
-Under the stats come **Try another threshold**, **Band Power (whole session)**, **Time at levels**, the notes, labels and mood, and three graph tabs (the Metrics legend marks the scored series with **»**):
-- **Metrics**: all computed metrics; the dashed threshold line steps where the threshold changed (a moved slider, a program's segments)
+Under the stats come three graph tabs (the Metrics legend marks the scored series with **»**), then **Try another threshold**, **Time at levels**, **Band Power (whole session)**, and the notes, labels and mood:
+- **Metrics**: all computed metrics; the threshold line steps, with each level's value on it, where the threshold changed (a moved slider, a program's segments)
 - **Raw EEG**: a waveform synthesized from the stored band powers
 - **Frequencies**: the band powers over time
 
-The **|↔|** button in a graph's bottom-right corner shows the whole session on all three of its graphs (Raw EEG keeps only the session's last minute, so it shows that; a session over 3 hours shows its last 3);
-tap it again (**→|←**) to go back to the window you had.
+The fit button over a graph (a two-way arrow) shows the whole session on all three of its graphs (Raw EEG keeps only the session's last minute, so it shows that; a session over 3 hours shows its last 3);
+tap it again to go back to the window you had.
 It stays on as you open other sessions, and pinching or the mouse wheel zooms on from there.
 Zooming a session's graphs doesn't change the Session screen's, and the reverse.
 Past an hour the time axis reads hours (1:15:00).
 
-**Try another threshold** (under the stats) shows what Time Above Threshold and Longest Streak would have been at another threshold.
-Move the slider (or −/+ by 5): both are recalculated from the session's own recorded data, and the Metrics graph's dashed line moves with it.
+**Try another threshold** (under the graph) shows what Time Above Threshold and Longest Streak would have been at another threshold.
+Move the slider (or −/+ by 5): both are recalculated from the session's own recorded data, and the Metrics graph's threshold line moves with it.
 **Reset** goes back to the session as recorded; the line under the title says what that was ("Recorded at 70", or "70 › 85" when the threshold was moved during it).
 One threshold applies to the whole session.
 A **program** session gets one slider per segment instead, each titled with its number, metric and recorded target and followed by that segment's own time above threshold and streak.
@@ -253,14 +255,14 @@ Tags typed into earlier versions' Tags field became labels, split at the commas.
 A session you haven't rated reads **Not rated**, and its slider has no knob until you touch it.
 The notes and the mood are saved as you leave the session (**Back**, another tab, the app going to the background), with a short "Notes saved"; leaving without a change writes nothing.
 
-**Band Power (whole session)** is a sortable table of each band's total power over the session: coloured bars scaled by each band's share of the total, plus Power and Share columns, a quick read of where your brainwave energy was concentrated.
+**Band Power (whole session)** is a sortable table of each band's share of the session's total power, as a coloured bar and a percentage: a quick read of where your brainwave energy was concentrated.
 **Detailed / Grouped** switches between the 8 bands and 5 grouped ones (Alpha = Alpha 1 + Alpha 2, Beta = Beta 1 + Beta 2, Gamma = Gamma 1 + Gamma 2).
 Each band's frequency range, as the headset measures it, is in a small line under its name:
 Delta 0.5–2.75 Hz, Theta 3.5–6.75, Alpha 1 7.5–9.25, Alpha 2 10–11.75, Beta 1 13–16.75, Beta 2 18–29.75, Gamma 1 31–39.75, Gamma 2 41–49.75 Hz.
 A grouped band shows the span of its two (Alpha 7.5–11.75, Beta 13–29.75, Gamma 31–49.75 Hz), though the headset leaves small gaps between them (9.25–10, 16.75–18 and 39.75–41 Hz).
 Tap a column header to sort by it (tap again to reverse).
 Each profile remembers the view and the sort.
-The chevron right after the **Band Power** title folds the table away (tap it again to bring it back); each profile remembers whether it was folded.
+It starts folded: the chevron right after the **Band Power** title opens the table and folds it away again, and each profile remembers which.
 
 **Time at levels** is how long the score the session was scored on (the one Time Above Threshold measures) stayed in each 10-point band: **under 80**, **80–89**, **90–99** and so on up to **200 and over**, with each band's share of the session.
 The times add up to the session's recorded time and the shares to 100%, give or take rounding; bands above its highest score are left out.
@@ -301,7 +303,7 @@ Its graphs show its sessions one after another, a dashed vertical line where the
 ## Settings
 
 Settings is a list of sections: tap a section's header to open or close it.
-When the list runs longer than a screen, round arrow buttons at the bottom jump to its top or its end, as in History.
+When the list runs longer than a screen, a round arrow button shows while it scrolls and jumps to its top or its end, as in History.
 
 ### User Profile
 
@@ -356,7 +358,7 @@ The segments form a table, a line each under the column names:
 
 - **Min**: its length in minutes
 - **Metric**: what drives the feedback sound and is scored in this segment: Shamatha, Meditation, NS Attention, NS Meditation or any formula saved in your custom-formula library
-- **Target**: the segment's threshold (its part of the dashed line and of the time above target)
+- **Target**: the segment's threshold (its part of the threshold line and of the time above target)
 - **End cue**: the sound when the segment ends, **Chime** (default) or **Warble**
 - **Feedback**: the segment's continuous sound: **Default** (the one set in Settings → Audio), **Rain**, **Tone** or **Custom file...**
 - the bin: removes the segment
@@ -382,12 +384,12 @@ Loading a program switches to Program mode.
 - The timer runs for the program's total length; at its end the session stops with the timer end sound.
 - The metrics graph shows the program's lines: each segment's metric or formula.
   Other lines are hidden while it runs (switch any back on in the series list; that isn't saved) and come back as they were when it stops.
-  In Program mode the Session screen shows the program's lines before Start too, and its dashed line is the first segment's target.
+  In Program mode the Session screen shows the program's lines before Start too, and its threshold line is the first segment's target.
 - A formula with an error (one saved before Save checked it) can't run: its segments use Shamatha, and a message at the start names it.
 - At each boundary the ending segment's end cue plays, and the target, the scored metric and the feedback sound switch to the next segment's.
   Time above target counts against each segment's own target.
 - The legend marks the active segment's metric in bold with **»**.
-- A stepped dashed target line follows each segment's target, on the live graph and in the session's detail.
+- A stepped threshold line follows each segment's target, on the live graph and in the session's detail.
 - In History a program session's detail shows the lines the Session screen showed while it ran, the formula lines too (**Program: \<name\>**), each segment's line coloured as it was during the session;
   a simple session opened next shows your own series again.
 
@@ -409,9 +411,9 @@ Loading a program switches to Program mode.
 ### Threshold
 
 - A slider from 20 to 180 (−/+ by 5), with presets 50, 80, 100, 130 and 160; the same threshold as the Session screen's **Target**.
-- It sets the dashed line on the graphs, the time above threshold and the feedback sound's target.
+- It sets the threshold line on the graphs, the time above threshold and the feedback sound's target.
 - Moving it during a session changes the threshold once the slider stays put for half a second (a drag is one change, at the value it stops on).
-  The feedback sound, Time Above Threshold, Longest Streak and the on-target badge (**SHAMATHA** or **On target**) follow it, and the graph's dashed line steps at the change, live and later in History.
+  The feedback sound, Time Above Threshold, Longest Streak and the on-target badge (**SHAMATHA** or **On target**) follow it, and the graph's threshold line steps at the change, live and later in History.
   The session keeps each threshold it ran with.
 - With no session running, a new threshold clears the last session from the Session screen (its graphs, numbers, timer and state; it stays in History) and shows the new line.
   In Program mode the program sets the targets, so moving it changes neither: the line stays at the program's first target, which the next session starts with.

@@ -126,4 +126,4 @@ def test_the_popup_fills_the_duration_set(picker, timer, filled):
     picker_.set_programs([{"name": "Evening"}], "Evening")  # loaded in every case, in force in one
     picker_.refresh(*timer)
     buttons = [w for w in _opened(picker_).content.walk() if isinstance(w, StyledButton) and w.text]
-    assert [b.text for b in buttons if tuple(b.bg_color) == tuple(C.ACCENT) and not b.text.startswith("Set ")] == [filled]
+    assert [b.text for b in buttons if tuple(b.bg_color) == tuple(C.SELECTED) and not b.text.startswith("Set ")] == [filled]

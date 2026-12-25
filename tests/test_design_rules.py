@@ -85,7 +85,7 @@ def _walked() -> dict:
     """What each check finds in every state of every view, from one walk."""
     assert F.SCALE == 1.0
     return check_views(_small_controls, _empty_at_kivys_default, _deletes, _outside_their_row, _crowded, _title_case,
-                       _low_contrast)
+                       _low_contrast, _strong_actions, _red_buttons)
 
 
 def _found_by(check) -> set:
@@ -281,12 +281,16 @@ def test_a_programs_stepped_threshold_values_are_drawn_in_the_threshold_lines_co
     assert all(seen == {"87": True, "93": True} for seen in drawn.values()), drawn
 
 
+_DRAWN_ON_SURFACES = (*theme_module._METRICS, "TEXT_MUTED", "ACTION", "GO", "WARNING", "DESTROY", "STATE_NEUTRAL",
+                      "SELECTED", "LABEL")
+
+
 @pytest.mark.parametrize("theme", list(THEMES))
 def test_a_role_drawn_on_the_surfaces_reads_on_every_one_of_them(theme):
     """Rule 2 for the palette itself: a role a text or a line is drawn in, on the page, a card, a field and a graph."""
     palette = THEMES[theme]
     low = {(role, surface): round(_contrast(palette[role], palette[surface]), 2)
-           for role in theme_module._ON_SURFACES for surface in ("BG", "BG_CARD", "BG_INPUT", "GRAPH_BG")
+           for role in _DRAWN_ON_SURFACES for surface in ("BG", "BG_CARD", "BG_INPUT", "GRAPH_BG")
            if _contrast(palette[role], palette[surface]) < TEXT_FLOOR - 0.01}
     assert not low
 
@@ -391,7 +395,7 @@ def test_the_colour_distance_is_ciede2000(lab1, lab2, expected):
 
 def test_a_graphs_lines_stay_apart_in_every_theme():
     """Each pair of a graph's lines, as drawn in each theme, at least LINES_APART: a light theme draws them darker to
-    read, which brings hues together. The threshold's dashes tell it from them without its colour."""
+    read, which brings hues together. The threshold's level line with its value at its end needs no colour to be told."""
     close = {}
     for theme in THEMES:
         C.set_theme(theme)
@@ -403,8 +407,8 @@ def test_a_graphs_lines_stay_apart_in_every_theme():
     assert not close
 
 
-def test_a_graphs_corner_buttons_are_at_the_touch_floor_and_apart():
-    """Rule 3 for the buttons a graph draws in its corners, which are no widgets."""
+def test_a_graphs_tools_are_at_the_touch_floor_and_apart():
+    """Rule 3 for the buttons a graph draws over its plot, which are no widgets."""
     graph = ScrollableGraphWidget(METRICS, graph_id="live_metrics")
     graph.size = (dp(360), dp(200))
     for set_callback in (graph.set_series_picker_callback, graph.set_expand_callback, graph.set_fit_callback):
@@ -450,6 +454,40 @@ def test_a_control_is_at_least_48_dp_each_way_but_for_the_known_sizes():
     assert _found_by(_small_controls) == SMALL_CONTROLS
 
 
+def _strong_actions(root, where: str) -> set[tuple]:
+    """(view, their texts) of the filled action buttons within reach, when there is more than one."""
+    strong = [w.text for w, _box, _holders in _reachable_controls(root) if isinstance(w, StyledButton) and not w.tonal
+              and _role(w, "bg_color") in {"GO", "ACTION"}]
+    return {(_view(where), *sorted(strong))} if len(strong) > 1 else set()
+
+
+def test_a_view_has_one_filled_action_but_for_the_known_ones():
+    """Rule 9: the main action is the prominent one, so a second filled button beside it takes its place. A label
+    renamed in the list that adds one: each button is its own field's."""
+    assert _found_by(_strong_actions) == {("label list", "Add", "Save")}
+
+
+def _red_buttons(root, _where: str) -> set[str]:
+    """What each button in the colour of a delete says; a bin says it by its icon."""
+    return {w.text or w.icon for w in root.walk() if isinstance(w, StyledButton) and shown(w)
+            and "DESTROY" in {_role(w, "bg_color"), _role(w, "text_color")}}
+
+
+def test_only_what_deletes_or_replaces_something_saved_is_red():
+    """Rule 10: Stop, a Cancel and the crash dialog's exit destroy nothing."""
+    said = {re.sub(r" \d+$", "", text) for text in _found_by(_red_buttons)}
+    assert said == {"Delete", "Delete session", "Delete set", "Restore database", Icons.DELETE}
+
+
+@pytest.mark.parametrize("theme", list(THEMES))
+def test_the_main_action_takes_the_themes_own_colour_and_shows_a_press(theme):
+    palette = THEMES[theme]
+    assert palette["GO"] == palette["ACTION"] != palette["GO_DIM"]
+    go, connected, on_target = (_lab(palette[role][:3]) for role in ("GO", "CONNECTED", "SHAMATHA"))
+    if "Green" not in theme:  # a green theme's own colour is a status's
+        assert min(_delta_e(go, connected), _delta_e(go, on_target)) >= LINES_APART
+
+
 def _empty_at_kivys_default(root, where: str) -> set[tuple]:
     """(view, class) of each layout with no children at Kivy's default 100 px: one sized to its children that never
     had one."""
@@ -480,7 +518,7 @@ def test_every_rows_delete_looks_the_same():
     found = _found_by(_deletes)
     assert {where for where, _look in found} == {"settings", "label list"}
     [(_text, *look)] = {look for _where, look in found}
-    assert look == [Icons.DELETE, "DANGER", "DANGER", True, S.TOUCH]
+    assert look == [Icons.DELETE, "DESTROY", "DESTROY", True, S.TOUCH]
 
 
 def _window_box(widget) -> tuple[float, float, float, float]:
@@ -684,11 +722,11 @@ def test_bold_large_and_glyph_text_is_held_to_the_lower_floor(phone, dark_blue):
 
 
 def test_a_buttons_text_is_measured_against_its_fill_and_a_faded_text_as_it_is_drawn(phone, dark_blue):
-    button, faded = StyledButton(text="Go", bg_color=C.ACCENT), ThemedLabel(text="faded", color=C.TEXT, opacity=0.3)
+    button, faded = StyledButton(text="Delete", bg_color=C.DESTROY), ThemedLabel(text="faded", color=C.TEXT, opacity=0.3)
     card = _on_a_card(phone, button, faded)
-    assert _surface(button._label)[1] == "ACCENT"
+    assert _surface(button._label)[1] == "DESTROY"
     low = _low_contrast(card)
-    assert [pair for pair in low if pair[1] == "ACCENT"] == []
+    assert [pair for pair in low if pair[1] == "DESTROY"] == []
     assert low[("TEXT", "BG_CARD", BODY_FLOOR)]["Dark Blue"] < BODY_FLOOR
 
 
@@ -722,7 +760,7 @@ def test_a_fill_beside_the_text_is_not_under_it(phone, dark_blue):
     phone.add_widget(row)
     settle()
     with row.canvas.before:  # a strip over the row's left half only, drawn after its card fill
-        Color(*C.ACCENT)
+        Color(*C.GO)
         Rectangle(pos=row.pos, size=(row.width / 2 - dp(1), row.height))
     assert _surface(text)[1] == "BG_CARD"
 
@@ -732,7 +770,7 @@ def test_a_translucent_or_faded_fill_is_seen_over_what_is_under_it(phone, dark_b
     screen, box = BoxLayout(), BoxLayout(opacity=box_opacity)
     fill_background(screen, C.BG)
     with box.canvas.before:
-        Color(*C.ACCENT[:3], fill_alpha)
+        Color(*C.GO[:3], fill_alpha)
         fill = Rectangle()
     box.bind(pos=lambda w, pos: setattr(fill, "pos", pos), size=lambda w, size: setattr(fill, "size", size))
     text = ThemedLabel(text="on it")
@@ -740,7 +778,7 @@ def test_a_translucent_or_faded_fill_is_seen_over_what_is_under_it(phone, dark_b
     screen.add_widget(box)
     phone.add_widget(screen)
     settle()
-    expected = _over((*C.resolve(C.ACCENT)[:3], 0.5), C.resolve(C.BG))
+    expected = _over((*C.resolve(C.GO)[:3], 0.5), C.resolve(C.BG))
     assert all(abs(a - b) < 0.002 for a, b in zip(_surface(text)[0], expected, strict=True))
 
 

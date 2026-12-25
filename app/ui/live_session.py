@@ -65,7 +65,7 @@ class LiveSessionScreen(Screen):
         root.add_widget(self._scroll)
         float_root.add_widget(root)
         self._float_root = float_root
-        self._alert_label = _AlertPanel(font_size=F.SMALL, color=C.WARM, halign="center", size_hint=(None, None),
+        self._alert_label = _AlertPanel(font_size=F.SMALL, color=C.WARNING, halign="center", size_hint=(None, None),
                                         padding=(S.GAP, S.GAP_SM))
         fit_height_to_text(self._alert_label)
         paint_panel(self._alert_label)

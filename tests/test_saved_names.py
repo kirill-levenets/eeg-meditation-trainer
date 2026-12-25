@@ -4,6 +4,7 @@ place; a new name is added without asking."""
 import pytest
 
 from app.storage.database import DatabaseManager
+from app.ui.theme import C
 from tests._formula_settings import make_formula_settings
 from tests._program_settings import make_programs
 
@@ -36,13 +37,14 @@ def _programs(db, uid, confirm):
 def test_saving_under_a_name_that_exists_asks_then_overwrites_it_in_place(db, library, kind, bodies):
     uid = db.create_user("A")
     asked = []
-    save, saved, field = library(db, uid, lambda title, message, ok_text, on_ok, **kw: asked.append((title, on_ok)))
+    save, saved, field = library(db, uid, lambda title, message, ok_text, on_ok, **kw: asked.append((title, on_ok, kw)))
     first, second, new = bodies
     save("Calm", first)
     save("Deep", second)
     assert asked == []  # new names are added without asking
     save("Calm", new)
-    assert [title for title, _ in asked] == [f"Overwrite {kind}"]
+    assert [title for title, *_ in asked] == [f"Overwrite {kind}"]
+    assert asked[0][2]["ok_color"] is C.DESTROY  # it replaces what is saved
     assert [entry["name"] for entry in saved()] == ["Calm", "Deep"]  # nothing written before the answer
     asked[0][1]()  # Overwrite
     assert [entry["name"] for entry in saved()] == ["Calm", "Deep"]  # in place, still one "Calm"

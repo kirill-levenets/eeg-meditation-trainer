@@ -83,7 +83,7 @@ class ChartArea(BoxLayout):
         # A blue glyph: a disabled button greys it, where a grey one would look the same either way.
         self._btn_prev, self._btn_next = (
             StyledButton(text="" if ICONS_AVAILABLE else fallback, icon=icon, bg_color=C.BG_CARD,
-                         text_color=C.PRIMARY, font_size=F.SMALL, size_hint_x=None, width=S.TOUCH)
+                         text_color=C.ACTION, font_size=F.SMALL, size_hint_x=None, width=S.TOUCH)
             for icon, fallback in ((Icons.CHEVRON_LEFT, "‹"), (Icons.CHEVRON_RIGHT, "›")))
         self._period_label = StyledButton(text="", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
                                           font_size=F.SMALL, bold=False)

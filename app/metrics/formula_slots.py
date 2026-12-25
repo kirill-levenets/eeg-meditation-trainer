@@ -113,8 +113,9 @@ def recorded_formulas(session: dict) -> tuple[dict, dict]:
             defs = json.loads(cf_raw)
         except (ValueError, TypeError):
             defs = []
-        for pos, d in enumerate(defs):
-            if not isinstance(d, dict):
+        for pos, d in enumerate(defs if isinstance(defs, list) else []):
+            if not isinstance(d, dict) or not isinstance(d.get("formula", ""), str | None):
+                logger.warning(f"A recorded formula can't be read: {d!r}")
                 continue
             slot = d.get("slot", pos)  # explicit slot; fall back to position for old records
             if not isinstance(slot, int) or not 0 <= slot < len(FORMULA_KEYS):

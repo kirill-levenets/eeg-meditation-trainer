@@ -38,8 +38,8 @@ class LabelChips(StackLayout):
     def _chip(self, text: str, add: bool) -> StyledButton:
         font = F.SMALL
         text = fit_to_width(text, font, max(self.width - 2 * S.BTN_PAD, 0), bold=add)
-        chip = StyledButton(text=text, font_size=font, bg_color=C.PRIMARY if add else C.PRIMARY_DIM,
-                            text_color=C.PRIMARY if add else None, tonal=add, bold=add,
+        chip = StyledButton(text=text, font_size=font, bg_color=C.ACTION if add else C.ACTION_DIM,
+                            text_color=C.ACTION if add else None, tonal=add, bold=add,
                             size_hint=(None, None), height=max(F.box(_CHIP_H), S.TOUCH))
         chip.width = text_width(text, chip.font_size, bold=add) + 2 * S.BTN_PAD
         chip.bind(on_release=lambda *_a: self.on_edit())

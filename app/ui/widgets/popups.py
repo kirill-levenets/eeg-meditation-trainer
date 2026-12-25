@@ -145,7 +145,7 @@ class ThemedFileChooser(FileChooserListView):
                 w.color = C.TEXT_SECONDARY
 
     def on_entry_added(self, node, parent=None):
-        node.color_selected = (*C.PRIMARY[:3], 0.3)  # Kivy's fixed grey made a selected name dark on dark
+        node.color_selected = (*C.SELECTED[:3], 0.3)  # Kivy's fixed grey made a selected name dark on dark
         for w in node.walk(restrict=True):
             if isinstance(w, Label):
                 w.color = C.TEXT
@@ -249,7 +249,7 @@ def value_popup(
         title: str, rows: list, slider: SliderRow, *, set_text: Callable[[int], str], on_set: Callable[[int], None]):
     """A number to set: quick picks in `rows`, which set it at once, and `slider` for any other, set by the button that
     names it (`set_text`); Cancel, or any other close, leaves it. Returns the popup, for the quick picks to close."""
-    set_button = StyledButton(text=set_text(slider.value), bg_color=C.ACCENT)
+    set_button = StyledButton(text=set_text(slider.value), bg_color=C.GO)
     slider.slider.bind(value=lambda *_a: setattr(set_button, "text", set_text(slider.value)))
     cancel = cancel_button()
     popup = make_scroll_popup(title, [*rows, slider], footer=button_row(cancel, set_button))
@@ -264,12 +264,12 @@ def confirm_popup(  # noqa: PLR0913 - none follows from another
     return choice_popup(title, message, [(ok_text, ok_color, on_ok)], on_cancel=on_cancel)
 
 
-def choice_popup(title, message, choices, *, on_cancel=None):
-    """A message with Cancel and a button per (text, colour or None for the accent, action): a button runs its action;
+def choice_popup(title, message, choices, *, on_cancel=None, cancel_text="Cancel"):
+    """A message with Cancel and a button per (text, colour or None for GO, action): a button runs its action;
     every other close (Cancel, a tap outside, Android back) runs on_cancel. It decides once, because Kivy still delivers
     taps to a popup while it fades out."""
-    buttons = [StyledButton(text=text, bg_color=colour or C.ACCENT) for text, colour, _action in choices]
-    cancel_btn = cancel_button()
+    buttons = [StyledButton(text=text, bg_color=colour or C.GO) for text, colour, _action in choices]
+    cancel_btn = cancel_button(cancel_text)
     popup = make_message_popup(title, message, [cancel_btn, *buttons])
     decided = []
 

@@ -14,6 +14,7 @@ from kivy.core.window import Window
 from kivy.graphics import Line
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.button import Button
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.label import Label
 from kivy.uix.popup import Popup
@@ -43,8 +44,8 @@ from app.ui.theme import (
     painted_inset,
     readable_fg,
 )
-from app.ui.widgets.popups import ModalPanel, ThemedPopup, make_message_popup, make_scroll_popup
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.popups import ModalPanel, ThemedPopup, confirm_popup, make_message_popup, make_scroll_popup
+from app.ui.widgets.styled_button import StyledButton, cancel_button
 from tests._app import KIVY_CLOCK, on_window, settle
 from tests._shared_screens import SharedScreens, sections
 from tests.test_theme_switch import _own_instructions, stale_colours
@@ -111,9 +112,9 @@ def _popups():
     """One of each popup kind the app builds: a message, a list, and plain content."""
     msg = make_message_popup("Delete session", "Delete this session permanently? This can't be undone.",
                              [StyledButton(text="Cancel", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY),
-                              StyledButton(text="Delete", bg_color=C.DANGER)])
+                              StyledButton(text="Delete", bg_color=C.DESTROY)])
     rows = [StyledButton(text=f"Series {i}", bg_color=C.BG_CARD, text_color=C.TEXT) for i in range(3)]
-    lst = make_scroll_popup("Graph series", rows, footer=StyledButton(text="Done", bg_color=C.ACCENT))
+    lst = make_scroll_popup("Graph series", rows, footer=StyledButton(text="Done", bg_color=C.GO))
     body = ModalPanel()  # any content: a themed label straight on the popup
     body.add_widget(ThemedLabel(text="Welcome! Create a profile or pick an existing one:", color=C.TEXT,
                                 size_hint_y=None, height=dp(40)))
@@ -382,14 +383,14 @@ def test_a_selected_button_glyph_is_auto_and_readable_on_its_fill(theme):
     # AUTO reaches body text's floor on every fill: near-white or near-black, or pure white or black on a mid-tone one.
     C.set_theme(theme)
     btn = StyledButton(text="Metrics", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY)
-    for fill in (C.PRIMARY, C.ACCENT, C.PRIMARY_DIM, C.SHAMATHA):
+    for fill in (C.ACTION, C.GO, C.ACTION_DIM, C.SHAMATHA):
         btn.bg_color = fill
         btn.text_color = None
         assert _contrast(btn.text_color, fill) >= TEXT_FLOOR, fill.role
     btn.bg_color = C.BG_CARD
     assert list(btn.text_color) in (_FG_DARK, _FG_LIGHT)  # still AUTO, the softer glyph where it reads
     btn.text_color = C.TEXT_SECONDARY
-    btn.bg_color = C.PRIMARY
+    btn.bg_color = C.ACTION
     assert tuple(btn.text_color) == tuple(C.TEXT_SECONDARY)  # an explicit colour stays
 
 
@@ -416,7 +417,7 @@ def test_starts_timer_part_is_a_tint_of_starts_colour(theme, screens):
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
-@pytest.mark.parametrize("role", ["PRIMARY", "DANGER", "ACCENT"])
+@pytest.mark.parametrize("role", ["ACTION", "DESTROY", "GO"])
 def test_a_tonal_buttons_text_reads_on_its_tint_pressed_or_not(theme, role):
     """Its text is in its fill's colour (a row's pencil and bin, a profile's X): on that colour's tint over a card or
     the screen, the text reaches the body text's floor."""
@@ -447,7 +448,7 @@ def test_a_button_is_drawn_40_dp_tall_in_its_touch_box_and_a_tonal_one_deepens_p
         (0, dp(4)), (width, S.TOUCH - dp(8)))
     assert drawn(StyledButton(text="Device", fills_box=True, size_hint_x=None, width=width, pos=(0, 0))) == (
         (0, 0), (width, S.TOUCH))
-    tonal = StyledButton(text="Delete", tonal=True, bg_color=C.DANGER, text_color=C.DANGER)
+    tonal = StyledButton(text="Delete", tonal=True, bg_color=C.DESTROY, text_color=C.DESTROY)
     alphas = []
     for state in ("normal", "down"):
         tonal.state = state
@@ -492,7 +493,7 @@ def test_a_text_field_is_flat_inside_an_edge_that_marks_the_focus():
     Window.add_widget(field)
     try:
         field.focus = True
-        assert edge() == ("PRIMARY", dp(2) / 2)
+        assert edge() == ("SELECTED", dp(2) / 2)
         field.focus = False
         assert edge() == ("TEXT_MUTED", dp(1) / 2)
     finally:
@@ -579,7 +580,7 @@ def test_a_text_fields_edge_is_drawn_1_dp_and_2_dp_focused_at_this_density(focus
         _pump()
         texture = holder.export_as_image().texture
         width, pixels = texture.width, texture.pixels  # RGBA rows, the top one first: its painted bottom at 75.75
-        edge = [round(255 * v) for v in (C.PRIMARY if focus else C.TEXT_MUTED)[:3]]
+        edge = [round(255 * v) for v in (C.SELECTED if focus else C.TEXT_MUTED)[:3]]
 
         def edge_coloured(y: int) -> bool:
             start = 4 * (y * width + 120)
@@ -781,7 +782,21 @@ def test_a_report_is_read_first_and_copied_by_its_copy_alone(monkeypatch, fatal,
     assert popup.title == ("Unexpected error" if fatal else "Diagnostic report")  # no title given
 
 
-def test_the_diagnostic_dialog_falls_back_to_plain_widgets_if_the_themed_one_fails(monkeypatch):
+def test_a_confirmation_takes_the_main_actions_colour_unless_told_it_deletes():
+    """Ungroup, Remove and Continue delete nothing: red is asked for by name."""
+    for colour, drawn in ((None, C.GO), (C.DESTROY, C.DESTROY)):
+        popup = confirm_popup("Ungroup set", "Its 2 sessions stay.", "Ungroup", lambda: None, ok_color=colour)
+        _pump()
+        try:
+            [ok] = [w for w in popup.content.walk() if isinstance(w, StyledButton) and w.text == "Ungroup"]
+            assert list(ok.bg_color) == list(drawn)
+        finally:
+            popup.dismiss(animation=False)
+            _pump()
+
+
+@pytest.mark.parametrize(("fatal", "close"), [(False, "Close"), (True, "Dismiss & Exit")])
+def test_a_report_falls_back_to_plain_widgets_if_the_themed_ones_fail(monkeypatch, fatal, close):
     import app.ui.widgets.popups as popups
     from app.crash_handler import _STATE, CrashDialog
 
@@ -789,11 +804,12 @@ def test_the_diagnostic_dialog_falls_back_to_plain_widgets_if_the_themed_one_fai
         raise RuntimeError("theme broke")
 
     monkeypatch.setattr(popups, "ThemedPopup", broken)
-    CrashDialog.show(_REPORT, app=None, fatal=False, title="Diagnostic report")
+    CrashDialog.show(_REPORT, app=None, fatal=fatal, title="Report")
     popup = CrashDialog._shown.popup
     _pump()
     try:
-        assert isinstance(popup, Popup) and popup.title == "Diagnostic report"
+        assert isinstance(popup, Popup) and popup.title == "Report"
+        assert {w.text for w in popup.content.walk() if isinstance(w, Button)} == {close, "Copy"}
         assert popup.get_root_window() is not None  # it is open
     finally:
         popup.dismiss()
@@ -873,6 +889,7 @@ def test_the_connection_cards_buttons_take_taps_while_it_shows_and_none_once_hid
     screen = LiveSessionScreen()
     Window.add_widget(screen)
     card, hits = screen.connect_overlay, []
+    assert tuple(card.cancel_btn.text_color) == tuple(cancel_button().text_color)  # red is for a delete
     card.cancel_btn.bind(on_release=lambda *_a: hits.append("cancel"))
     card.retry_btn.bind(on_release=lambda *_a: hits.append("retry"))
 
@@ -918,7 +935,7 @@ def test_the_marker_hotkey_capture_state_is_readable(theme, screens):
         assert _contrast(btn.text_color, btn.bg_color) == pytest.approx(_auto_glyph_contrast(btn.bg_color))
     finally:
         s.display._on_hotkey_capture(Window, 109, 0, "m", [])
-    assert tuple(btn.text_color) == tuple(C.PRIMARY)  # back to its resting colour
+    assert tuple(btn.text_color) == tuple(C.ACTION)  # back to its resting colour
 
 
 def test_the_session_end_card_opens_at_its_top():

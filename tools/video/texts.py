@@ -124,8 +124,8 @@ TEXTS = {
         "ua": "Лінія — це Shamatha Score, оновлюється двічі на секунду.",
     },
     "session.threshold": {
-        "en": "The dashed line is the threshold: below it the rain plays, above it the rain fades out.",
-        "ua": "Пунктир — це поріг: нижче нього грає дощ, вище дощ стихає.",
+        "en": "The level line is the threshold: below it the rain plays, above it the rain fades out.",
+        "ua": "Рівна лінія — це поріг: нижче неї грає дощ, вище дощ стихає.",
     },
     "session.stats": {
         "en": "The score now, the target it is scored against, and the streak: how long it has stayed above.",

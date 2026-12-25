@@ -7,7 +7,7 @@ import app.ui.settings_sections.common as common
 from app.ui.hooks import wire
 from app.ui.settings_screen import SettingsScreen
 from app.ui.settings_sections import program_editor
-from app.ui.theme import C, S
+from app.ui.theme import C, Icons, S
 from tests._app import frames_until, pick, popups, tap, ticked
 from tests._views import PROGRAM, _open, settle
 
@@ -225,7 +225,7 @@ def test_save_reports_the_typed_name():
     s.timer.editor._save_button.dispatch("on_release")
     assert saved == ["Ramp"]
     s.timer.editor.confirm_saved()  # the flow's cue once the save is written
-    assert "Saved" in s.timer.editor._save_button.text
+    assert "Saved" in s.timer.editor._save_button.text and Icons.CHECK in s.timer.editor._save_button.text
 
 
 def test_custom_formula_segment_roundtrips():

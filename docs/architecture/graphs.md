@@ -9,18 +9,18 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The app's three kinds, `graph_kinds.METRICS`, `RAW_EEG` and `BAND_POWER`, are shared by the Session screen and the session detail, so each kind draws alike on both.
 - **Plot area.**
   `_label_pads` sizes the margins from the labels at each draw:
-  left the axis's widest label, right the lines' end values and the scalar threshold's label (drawn in that margin), bottom the time rows, and either side at least half a time label (a mark at the plot's edge centres its label on it).
+  left the axis's widest label, right the lines' end values and the threshold's (drawn in that margin), bottom the time rows, top the tools' strip (`_tools_height`), and either side at least half a time label (a mark at the plot's edge centres its label on it).
   They only grow while the data lasts (`_pads_floor`, reset by `clear_data` and a new session's `load_static_data`), so an auto-scaled peak crossing a power of ten or a value gaining a digit doesn't shift the plot sideways at 2 Hz.
   `_plot_rect()` is the one plot rectangle: drawing, glyphs and the pan code read it.
   A line's end label takes the nearest free slot between the plot's bottom and the widget's top (`_free_label_y`, upward first), since the top margin leaves no room above and the bottom one holds the time rows;
-  a threshold step's label at the top of the scale goes under its line.
+  the threshold's value has its slot first, level with its line, so a score on its target is written beside it, not over it.
   The Y grid is bounded: the fixed 20-unit step (`_Y_GRID_STEP`) that would draw more than `_MAX_Y_GRID_LINES` lines gives way to `_compute_nice_step`, since each line carries a label (a 200000 scale at the default 20-unit step would draw 10000).
-- **Glyphs** (the `GraphGlyphs` mixin, `app/ui/graph_glyphs.py`: their callbacks, rects and drawing) sit inside the plot's corners (`_corner_rect`):
-  the series picker top-left, expand top-right (in fullscreen the close cross, `set_expand_callback(cb, closes=True)`), fit bottom-right, hidden on a plot too short for it under expand.
+- **Glyphs** (the `GraphGlyphs` mixin, `app/ui/graph_glyphs.py`: their callbacks, rects and drawing) sit in a strip over the plot, `S.TOUCH` tall (`_tool_rect`), so none lies on a line:
+  the series picker at the left, fit then expand at the right (in fullscreen the close cross, `set_expand_callback(cb, closes=True)`); a graph with no callbacks, or one too small for the strip and a plot under it (`_LEAST_PLOT`), has no strip.
   `GraphSet.wire_glyphs` (`app/ui/graph_set.py`, the app's `_graphs`: its six graphs) wires them on every graph (`GraphSet.all()`), the one place for cross-graph affordances.
-  They are strokes in `TC.TEXT` straight on the graph with no backing (`_draw_icon_backing` only sets the colour), so they contrast on every palette; a fixed backing reads as a grey box on light themes.
+  They are the `Icons` font's, 24 dp at any text size, in `TC.TEXT_SECONDARY`; without the font each is a word (Lines, All, Full).
 - **Glyph touches.**
-  A glyph is a button over the data: `on_touch_down` grabs a touch on it like any other and records the glyph in the finger's record (`_glyph_at`);
+  A glyph is a button of the graph's own: `on_touch_down` grabs a touch on it like any other and records the glyph in the finger's record (`_glyph_at`);
   while the finger stays on it and within `_GLYPH_DRIFT_DP` of where it landed (a fingertip drifts), it stays pressed (a light disc, `_pressed_glyph`) and fires on release where a clean tap would place a marker;
   more drift or leaving the glyph turns the touch into an ordinary gesture, so a pan, pinch or vertical swipe that starts on a glyph still works.
   A second finger makes the gesture a pinch or a two-finger tap: no glyph fires and no marker is placed.
@@ -78,7 +78,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a key that is no series of the graph (a program session's "program" from before per-tick keys, a session from before #51) colours none.
   A program session's detail shows exactly the program's lines, its formula lines too, as the live graph did ([session-detail](session-detail.md)), so every segment's line is drawn and coloured there as it was live.
   Settings → Display shows Mono and the six gradients in a grid of three (`PresetRow(cells=3)`), Mirrored in the middle cell of the third row, each gradient with a `GradientStrip` of itself as the graphs draw it on the current theme; the choice is the per-profile `line_colours` setting.
-- `ScrollableGraphWidget.set_threshold_steps(steps)` draws the dashed threshold line piecewise, along a list of `(start_tick, target)` steps;
+- `ScrollableGraphWidget.set_threshold_steps(steps)` draws the threshold line piecewise, along a list of `(start_tick, target)` steps, one level line per step;
+  either way it is solid, opaque and in a colour of its own, `_THRESHOLD_PX` thick, with the value in force at the plot's right edge and each earlier step's over its own end, on a patch of the graph's colour (none on a step narrower than it);
   steps take precedence over `set_threshold(value)`'s single line, and `set_threshold_steps(None)` reverts to it.
   The live metrics graph and the session detail's step it from the ticks' targets (#83), simple and program sessions alike.
   Live, `add_point(values, threshold=)` extends the steps with `extend_steps` at each point:
@@ -90,8 +91,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Drawing cost
 
 - **Graph drawing cost**: `ScrollableGraphWidget._draw` rebuilds the graph from scratch on every `add_point` (2 Hz per live graph, within the budget of (6)), and GL re-renders it every frame.
-  It draws in this order: the background, the y axis (`_draw_y_axis`), the border, the threshold and reference line (`_draw_threshold`, its dashes `_add_dashed_line`),
-  then, with data in view, the time axis (`_draw_x_axis`), the series (`_draw_lines`, the scored parts last, each end label `_draw_end_label`) the markers (`_draw_markers`) and a set's joins (`_draw_joins`), and the glyphs last;
+  It draws in this order: the background, the y axis (`_draw_y_axis`), the border, the threshold's levels (`_threshold_runs`) and the reference line (`_draw_threshold`) and the value in force (`_draw_threshold_value`),
+  then, with data in view, the time axis (`_draw_x_axis`), the series (`_draw_lines`, the scored parts last, each end label `_draw_end_label`), the earlier thresholds' values (`_draw_past_thresholds`), the markers (`_draw_markers`) and a set's joins (`_draw_joins`), and the glyphs last;
   `_visible_slices` and `_y_scale` give them the window and the scale.
   (1) Axis and value labels come from `_LABEL_CACHE`, an LRU of 512 white `CoreLabel`s keyed by text and size;
   the `CoreLabel` is kept, not just its texture, because it is the texture's reload observer after an Android GL context loss.

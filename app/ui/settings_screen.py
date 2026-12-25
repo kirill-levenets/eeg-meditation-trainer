@@ -54,7 +54,7 @@ class SettingsScreen(Screen):
             DeveloperSection(fold("Developer Tools"))
         HelpSection(fold("Help & Troubleshooting"))
         self._settings_scroll.add_widget(self._accordion)
-        root.add_widget(ScrollJump(self._settings_scroll, self._accordion))
+        root.add_widget(ScrollJump(self._settings_scroll))
         self.add_widget(root)
 
     def on_pre_enter(self, *args) -> None:

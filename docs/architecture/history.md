@@ -68,7 +68,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
     drawing only up to `end` would leave each page's last-week days after `end` on no page, since a page steps 18 weeks.
   - **Paging:** `shift_period(direction)` steps the shown view's `step(end, ±1)` (14 days or 18 weeks).
     Forward stops at today (an offset at or past 0 becomes 0); back stops once the window holds the first session (`_first_day`, from the day buckets).
-  - **Controls:** ‹ and › (`C.PRIMARY` glyphs on the card, so a disabled one greys) around the period's dates (`period_totals.period_text`: `day_range`, the totals' week format, plus the year wherever it isn't today's);
+  - **Controls:** ‹ and › (`C.ACTION` glyphs on the card, so a disabled one greys) around the period's dates (`period_totals.period_text`: `day_range`, the totals' week format, plus the year wherever it isn't today's);
     a tap on the dates goes back to today.
     `place_for` places the row with the table: upright, over the chart inside `_graph_wrap`, so `_graph_row` is the chart's height plus `_PERIOD_H` (`_fit_graph_row`);
     sideways, over the table in `_side_col` beside the chart, which is taller than both, so the list loses nothing.
@@ -87,7 +87,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A session shows when it carries any of the picked labels, matched by name (`session["labels"]`, attached by `history_flow.sessions_for_view` from `db.labels.by_session`) with `casefold`, or has none while `NO_LABEL` is picked; no pick shows every session.
   The filter's button sits in the list's heading row, between Show All and Select, next to the list it filters whether the charts are unfolded or not:
   the heading sits beside the buttons while the room they leave holds its widest word, wrapping there with the row as tall as it, else on a line of its own over them (`_place_heading`): beside them a word of it would break mid-word.
-  The button always opens the app's list (`on_label_filter`): "Label" with a menu glyph while nothing filters; one label's name, or "2 labels", on the accent while something does, cut to `_LABEL_BUTTON_MAX` (150 dp, `fit_to_width`).
+  The button always opens the app's list (`on_label_filter`): "Label" with a menu glyph while nothing filters; one label's name, or "2 labels", in `SELECTED` while something does, cut to `_LABEL_BUTTON_MAX` (150 dp, `fit_to_width`).
   The heading names the picked labels before the day ("Morning or No label · Fri 9 Oct (2 sessions)"; three: "Morning, Evening or No label").
   A selection keeps only the sessions the filter shows, as for another profile: Export N, Label N and Delete N act on what is listed.
   Another profile starts with no label filter (`load_sessions(keep_filter=False)`).
@@ -129,7 +129,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 - **The History list is a RecycleView** (#42):
   `SessionList`'s `_SessionRecycleView` (`_StableScrollView` + `RecycleView`) holds one data item per shown session or set (`_item(entry)`: its key (a session's id, or `("set", id)`), the session ids it stands for, the texts below, score colour, `card_h`, `height`);
-  its head is two lines, a small [score curve](#score-curves) and a number; the name given to it, its labels (`session_labels_line`, in `C.PRIMARY`) and its notes follow at the row's full width, a line (`_LINE_H`) each, only when it has them;
+  its head is two lines, a small [score curve](#score-curves) and a number; the name given to it, its labels (`session_labels_line`, in `C.LABEL`) and its notes follow at the row's full width, a line (`_LINE_H`) each, only when it has them;
   the texts are `session_labels`': `row_title` ("Wed 23 Dec · 07:05", the day as the totals name it), `row_facts` (a set's count, the metric or program unless it is Shamatha, the length, the longest streak),
   `row_number` (the average score; for a program or a Mixed set, which have no one average, the share of the time on target, "35%") and `given_name` (none while the name is the default one, so the headset's name, the same on every row, is only on the session's page);
   it builds `_SessionRow` widgets only for the rows on screen, reused while scrolling.
@@ -167,7 +167,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `chart_h` is the chart row, the chart's height plus, upright, the period row's and the gap under it (`_PERIOD_H`, `S.TOUCH`, and `S.GAP`): the bars' fixed 132 dp, the calendar's width-derived (~150 dp upright).
   `chart_w` is the calendar's width: Kivy's default 100, or 0, while the 14-day bars are shown, since the calendar is then detached.
   Kivy's scroll effect rounds a resting position to a whole pixel, so with a list of fractional height its top is within a pixel of `effect_y.max`, not on it.
-- The list sits in a `ScrollJump` ([ui-theme](ui-theme.md)): round arrow buttons over its bottom centre jump to its top or its end, and its `RecycleBoxLayout` gets room at the end so the last row scrolls out from under them.
+- The list sits in a `ScrollJump` ([ui-theme](ui-theme.md)): while it scrolls, a round arrow button over its bottom centre jumps to its top or its end.
 
 ### Score curves
 

@@ -1,16 +1,20 @@
-"""A long list's jump to its top or its end: round arrow buttons centred over the bottom of its scroll view."""
+"""A long list's jump to its top or its end: a round arrow button over its scroll view, there only while it scrolls."""
 
 from kivy.animation import Animation
-from kivy.uix.boxlayout import BoxLayout
+from kivy.clock import Clock
+from kivy.metrics import dp
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.scrollview import ScrollView
 
 from app.ui.theme import C, F, Icons, S
 from app.ui.widgets.styled_button import StyledButton
 
-SIDE = S.TOUCH  # a circle's diameter: chrome, not text, so it keeps its size at any text size (as its glyph, F.glyph)
-GAP = S.GAP  # under the circles and between them
+SIDE = S.TOUCH  # its touch box, the circle 40 dp in it: chrome, so it keeps its size at any text size (as F.glyph)
+GAP = S.GAP  # under it
 GLIDE_S = 0.6  # a jump's length, whatever the distance (arbitrary: unhurried, still quick)
+LINGER_S = 2.0  # how long the button waits for a tap once the list stands still (arbitrary)
+FADE_S = 0.2
+_TURN = dp(16)  # how far back the list goes before the arrow turns: less is a finger's tremble
 
 
 def rest_at(view: ScrollView, y: float) -> None:
@@ -20,45 +24,33 @@ def rest_at(view: ScrollView, y: float) -> None:
 
 
 class ScrollJump(FloatLayout):
-    """`view` at full size with the circles over its bottom centre: up while the view is more than a screen below its
-    top, down while more than a screen above its end, neither for a list that fits. A FloatLayout moves no
-    coordinates, so the view's touches arrive as before; `content`, the view's laid-out child, gets room at its end so
-    its last row can scroll out from under the circles."""
+    """`view` at full size and, while the user scrolls it, the button over its bottom centre, its arrow the way the list
+    goes: a tap jumps to that end. None within a screen of that end, nor for a list moved in code. A FloatLayout moves
+    no coordinates, so the view's touches arrive as before."""
 
-    def __init__(self, view: ScrollView, content: BoxLayout, **kwargs) -> None:
+    def __init__(self, view: ScrollView, **kwargs) -> None:
         super().__init__(**kwargs)
         self._view = view
         view.size_hint, view.pos_hint = (1, 1), {"x": 0, "y": 0}
         self.add_widget(view)
-        left, top, right, bottom = content.padding
-        content.padding = [left, top, right, bottom + SIDE + 2 * GAP]
-        self.up = self._circle(Icons.ARROW_UP, self.to_top)
-        self.down = self._circle(Icons.ARROW_DOWN, self.to_end)
-        self._row = BoxLayout(size_hint=(None, None), size=(0, SIDE), spacing=GAP)
-        self.add_widget(self._row)
+        self.button = StyledButton(text="", icon=Icons.ARROW_DOWN, circle=True, bg_color=C.BG_CARD, text_color=C.TEXT,
+                                   font_size=F.glyph(18), size_hint=(None, None), size=(SIDE, SIDE), padding=[0, 0])
+        self.button.bind(on_release=self._jump)
+        self._down = True  # the way the list last went
+        self._at = 0.0  # how far below its top the view was then
+        self._wheel = False  # a wheel's step is being taken: it moves the view with no speed and no finger on it
+        self._fade: Animation | None = None  # while the button leaves
+        self._leave_later = Clock.create_trigger(self._leave, LINGER_S)
         self.bind(pos=self._place, size=self._place)
-        self._row.bind(width=self._place)
-        view.bind(scroll_y=self._sync, height=self._sync, viewport_size=self._sync)
+        view.bind(scroll_y=self._moved, height=self._moved, viewport_size=self._moved)
 
-    @staticmethod
-    def _circle(icon: str, jump) -> StyledButton:
-        button = StyledButton(text="", icon=icon, circle=True, bg_color=C.PRIMARY, font_size=F.glyph(18),
-                              size_hint=(None, None), size=(SIDE, SIDE), padding=[0, 0])
-        button.bind(on_release=jump)
-        return button
-
-    def to_top(self, *_args) -> None:
-        self._glide(self._view.effect_y.max)
-
-    def to_end(self, *_args) -> None:
-        self._glide(self._view.effect_y.min)
-
-    def _glide(self, target: float) -> None:
+    def _jump(self, *_args) -> None:
         """Eased through the scroll effect (a scroll_y set beside it is overwritten), stopped first so a fling can't fight it."""
         effect = self._view.effect_y
         self.stop()
         effect.reset(effect.value)
-        Animation(value=target, d=GLIDE_S, t="in_out_sine").start(effect)  # eased at both ends: no jolt at the start
+        end = effect.min if self._down else effect.max
+        Animation(value=end, d=GLIDE_S, t="in_out_sine").start(effect)  # eased at both ends: no jolt at the start
 
     def stop(self) -> None:
         """A glide in progress ends where it is: a finger on the list, or the list moved in code, takes over."""
@@ -67,20 +59,56 @@ class ScrollJump(FloatLayout):
     def on_touch_down(self, touch):
         if self.collide_point(*touch.pos):
             self.stop()
-        return super().on_touch_down(touch)
+            if self.button.parent is not None and self.button.collide_point(*touch.pos):
+                self._stay()
+        self._wheel = touch.is_mouse_scrolling
+        taken = super().on_touch_down(touch)
+        self._wheel = False
+        return taken
 
     def _place(self, *_args) -> None:
-        self._row.pos = (self.center_x - self._row.width / 2, self.y + GAP)
+        self.button.pos = (self.center_x - SIDE / 2, self.y + GAP)
 
-    def _sync(self, *_args) -> None:
-        """The circles with somewhere to jump attached, the others detached (a hidden one would still take taps)."""
-        view = self._view
-        beyond = view.viewport_size[1] - view.height  # the content not on screen
-        shown = [circle for circle, away in ((self.up, (1 - view.scroll_y) * beyond), (self.down, view.scroll_y * beyond))
-                 if away > view.height]
-        if list(reversed(self._row.children)) == shown:
+    def _moved(self, *_args) -> None:
+        view, effect = self._view, self._view.effect_y
+        beyond = max(view.viewport_size[1] - view.height, 0.0)  # the content not on screen
+        at = min(max((1 - view.scroll_y) * beyond, 0.0), beyond)  # the bounce past an end goes nowhere
+        step = at - self._at
+        by_user = self._wheel or effect.is_manual or effect.velocity != 0
+        if by_user and step:
+            if (step > 0) != self._down and abs(step) < _TURN:
+                return  # the next steps back add to this one
+            self._down = step > 0
+        self._at = at
+        if (beyond - at if self._down else at) <= view.height:
+            self._leave()
+        elif by_user and step:
+            self._show()
+
+    def _show(self) -> None:
+        self.button.set_icon(Icons.ARROW_DOWN if self._down else Icons.ARROW_UP)
+        if self.button.parent is None:
+            self.add_widget(self.button)
+        self._stay()
+
+    def _stay(self) -> None:
+        """Whole, for LINGER_S from now."""
+        if self._fade is not None:
+            self._fade.cancel(self.button)
+            self._fade = None
+        self.button.opacity = 1
+        self._leave_later.cancel()
+        self._leave_later()
+
+    def _leave(self, *_args) -> None:
+        if self.button.parent is None or self._fade is not None:
             return
-        self._row.clear_widgets()
-        for circle in shown:
-            self._row.add_widget(circle)
-        self._row.width = len(shown) * SIDE + max(len(shown) - 1, 0) * GAP
+        self._leave_later.cancel()
+        self._fade = Animation(opacity=0, d=FADE_S)
+        self._fade.bind(on_complete=self._left)
+        self._fade.start(self.button)
+
+    def _left(self, *_args) -> None:
+        """Detached: a transparent button would still take the taps on the row under it."""
+        self._fade = None
+        self.remove_widget(self.button)

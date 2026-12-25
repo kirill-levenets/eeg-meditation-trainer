@@ -168,7 +168,7 @@ class BackupFlow:
             show_older = text_button("Backups in the app's folder", height=S.TOUCH)
             show_older.bind(on_release=lambda *_a: setattr(chooser, "path", os.path.dirname(APP.DB_PATH)))
             older.append(show_older)
-        ok = StyledButton(text="Restore", bg_color=C.PRIMARY)
+        ok = StyledButton(text="Restore", bg_color=C.GO)
         popup = file_dialog("Pick a backup", chooser, ok, *older)
 
         def _do_pick(*_a):
@@ -216,7 +216,7 @@ class BackupFlow:
             f"This cannot be undone.",
             "Restore",
             _restore,
-            ok_color=C.DANGER,
+            ok_color=C.DESTROY,
             on_cancel=_done,
         )
 
@@ -256,7 +256,7 @@ class BackupFlow:
             size_hint_y=None,
             height=S.TOUCH,
         )
-        ok = StyledButton(text="Save", bg_color=C.ACCENT)
+        ok = StyledButton(text="Save", bg_color=C.GO)
         popup = file_dialog("Save backup", chooser, ok, name_input)
 
         def _do_save(*_a):

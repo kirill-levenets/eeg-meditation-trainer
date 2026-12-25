@@ -93,7 +93,7 @@ class TimerSound:
                                                                   "custom" if self.path else "",
                                                                   lambda _source, path: self._apply(path)))
         # Test doubles as Stop: a long custom file would otherwise play on with nothing to interrupt it.
-        self.test_button = StyledButton(text="Test", font_size=F.SMALL, bg_color=C.PRIMARY_DIM, size_hint_x=0.25)
+        self.test_button = StyledButton(text="Test", font_size=F.SMALL, bg_color=C.ACTION_DIM, size_hint_x=0.25)
         self.test_button.bind(on_release=self._on_test_pressed)
         row.add_widget(self.button)
         row.add_widget(self.test_button)

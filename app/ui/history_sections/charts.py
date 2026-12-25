@@ -146,7 +146,7 @@ class CalendarHeatmap(DayChart):
     CELL_MAX = dp(28)        # cap so a wide window doesn't make the heatmap huge
     CELL_GAP = dp(2)
     LEFT_MARGIN = dp(22)     # space for day-of-week labels
-    TOP_MARGIN = dp(20)      # space for month labels
+    TOP_MARGIN = dp(20)      # the month names' line: whole at the largest text size
     WEEKS_VISIBLE = 18
 
     def __init__(self, **kwargs):
@@ -187,7 +187,7 @@ class CalendarHeatmap(DayChart):
         cell = self._compute_cell_size()
         gap = self.CELL_GAP
         x0 = self.x + self.LEFT_MARGIN
-        y_top = self.top - dp(18)  # leave space for month labels
+        y_top = self.top - self.TOP_MARGIN
 
         with self.canvas.before:
             current = start
@@ -212,7 +212,7 @@ class CalendarHeatmap(DayChart):
         for date_str, (cx, _cy, _w, _h) in self._cell_positions.items():
             day = datetime.date.fromisoformat(date_str)
             if day.day <= 7 and day.month != prev_month and day.weekday() <= 3:
-                self._add_label(day.strftime("%b"), C.TEXT_SECONDARY, (cx, y_top + dp(2), dp(30), dp(14)), "left")
+                self._add_label(day.strftime("%b"), C.TEXT_SECONDARY, (cx, y_top, F.box(30), self.TOP_MARGIN), "left")
                 prev_month = day.month
 
 
@@ -297,7 +297,7 @@ class Last14DaysBars(DayChart):
 
             # Trend polyline through bar tops (only days with data)
             if len(trend_points) >= 4:
-                Color(*C.PRIMARY)
+                Color(*C.TEXT)
                 Line(points=trend_points, width=1.4)
 
         self._render_labels(graph_y, graph_h)

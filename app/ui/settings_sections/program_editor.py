@@ -144,7 +144,7 @@ class SegmentDialog:
         self.feedback_button = self._picker(feedback_label(row.feedback), self._pick_feedback)
         fields = (("Minutes", self.minutes_input), ("Metric", self.formula_button), ("Target", self.target_input),
                   ("End cue", self.end_cue_button), ("Feedback", self.feedback_button))
-        done = StyledButton(text="Done", bg_color=C.ACCENT)
+        done = StyledButton(text="Done", bg_color=C.GO)
         done.bind(on_release=lambda *_a: self.done())
         cancel = cancel_button()
         form = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP, padding=[0, 0, 0, S.GAP])
@@ -223,7 +223,7 @@ class ProgramEditor:
                             valign="top")
         fit_height_to_text(intro)
         self.box.add_widget(intro)
-        self._loaded_label = self._line("Loaded: (unsaved)", color=C.PRIMARY, bold=True)
+        self._loaded_label = self._line("Loaded: (unsaved)", color=C.SELECTED, bold=True)
         self._rows_area = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)  # _show_rows fills it
         fit_height_to_children(self._rows_area)
         self.box.add_widget(self._rows_area)
@@ -236,7 +236,7 @@ class ProgramEditor:
                                     size_hint_y=None, halign="left")
         fit_height_to_text(self._no_rows)
         self._show_rows()
-        add = StyledButton(text="+ Add Segment", font_size=F.SMALL, bg_color=C.PRIMARY_DIM, size_hint_y=None,
+        add = StyledButton(text="+ Add Segment", font_size=F.SMALL, bg_color=C.ACTION_DIM, size_hint_y=None,
                            height=S.TOUCH)
         add.bind(on_release=lambda *_a: self.add_segment())
         self.box.add_widget(add)
@@ -269,7 +269,7 @@ class ProgramEditor:
         row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         self._name_input = CenteredTextInput(text="", hint_text="program name", multiline=False, font_size=F.SMALL,
                                              foreground_color=C.TEXT, background_color=C.BG_INPUT, size_hint_x=0.7)
-        self._save_button = StyledButton(text="Save", font_size=F.SMALL, bg_color=C.ACCENT, size_hint_x=0.3)
+        self._save_button = StyledButton(text="Save", font_size=F.SMALL, bg_color=C.GO, size_hint_x=0.3)
         self._save_button.bind(on_release=self._on_save_pressed)
         row.add_widget(self._name_input)
         row.add_widget(self._save_button)
@@ -326,7 +326,7 @@ class ProgramEditor:
 
     def confirm_saved(self) -> None:
         """A success cue on Save. Main thread only."""
-        self._save_button.flash_confirm("Saved", icon=Icons.CHECK, confirm_color=C.SHAMATHA)
+        self._save_button.flash_confirm("Saved", icon=Icons.CHECK)
 
     def show_saved(self, programs: list[dict]) -> None:
         """The saved programs: [{name, segments}, ...]."""

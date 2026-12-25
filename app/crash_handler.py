@@ -201,8 +201,7 @@ class _Makers:
     label: Callable[..., Any]
     input: Callable[..., Any]
     action: Callable[[str], Any]  # Copy
-    danger: Callable[[str], Any]  # Dismiss & Exit
-    dismiss: Callable[[str], Any]  # Close
+    dismiss: Callable[[str], Any]  # Close, or Dismiss & Exit
     popup: Callable[..., Any]
 
 
@@ -290,7 +289,7 @@ class CrashDialog:
         from kivy.metrics import dp  # noqa: PLC0415 - keeps app/session Kivy-free
         from kivy.uix.boxlayout import BoxLayout  # noqa: PLC0415 - keeps app/session Kivy-free
 
-        dismiss = self._make.danger("Dismiss & Exit") if self._fatal else self._make.dismiss("Close")
+        dismiss = self._make.dismiss("Dismiss & Exit" if self._fatal else "Close")
         self._copy_button.bind(on_release=self._on_copy)
         dismiss.bind(on_release=self._on_dismiss)
         row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(48), spacing=dp(8))
@@ -356,8 +355,7 @@ def _themed_makers() -> _Makers:
     from app.ui.widgets.styled_button import StyledButton, cancel_button  # noqa: PLC0415 - keeps app/session Kivy-free
 
     return _Makers(label=lambda **kw: ThemedLabel(color=C.TEXT, **kw), input=ThemedTextInput,
-                   action=lambda text: StyledButton(text=text, bg_color=C.PRIMARY),
-                   danger=lambda text: StyledButton(text=text, bg_color=C.DANGER), dismiss=cancel_button,
+                   action=lambda text: StyledButton(text=text, bg_color=C.ACTION), dismiss=cancel_button,
                    popup=ThemedPopup)
 
 
@@ -369,7 +367,7 @@ def _plain_makers() -> _Makers:
     from kivy.uix.textinput import TextInput  # noqa: PLC0415 - keeps app/session Kivy-free
 
     return _Makers(label=Label, input=TextInput, action=lambda text: Button(text=text),
-                   danger=lambda text: Button(text=text), dismiss=lambda text: Button(text=text), popup=Popup)
+                   dismiss=lambda text: Button(text=text), popup=Popup)
 
 
 def _sys_hook(exc_type, exc_value, tb) -> None:

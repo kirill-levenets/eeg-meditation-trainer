@@ -37,9 +37,9 @@ Add a new module here in the change that adds it.
   `app/ui/widgets/` — its widgets: `styled_button.py`, `popups.py` (popups, file chooser, modal card), `folds.py`, `accordion.py`, `label_picker.py`, `scroll_jump.py`, `bottom_nav.py`, `rows.py`, `profile_badge.py`, `check_box.py`, `choice_toggle.py`, `table.py`, `band_totals.py` (a session's band power table), `user_picker.py` (the profile picker's form), legends, overlays;
   `app/ui/formatting.py` — durations and counts as text.
   `app/ui/hooks.py` — `Hook`/`wire()`: the handlers the app plugs into a widget. → [ui-theme](ui-theme.md)
-- `app/ui/raw_eeg_screen.py` — `ScrollableGraphWidget`, the one time-series graph class, built from a `GraphKind` (`graph_kinds.py`: the app's three); `graph_set.py` `GraphSet` (the app's six graphs: zoom groups, line width, corner buttons);
+- `app/ui/raw_eeg_screen.py` — `ScrollableGraphWidget`, the one time-series graph class, built from a `GraphKind` (`graph_kinds.py`: the app's three); `graph_set.py` `GraphSet` (the app's six graphs: zoom groups, line width, buttons);
   `graph_series.py` `GraphSeries` (the series picker, each graph's saved selection), `line_colours.py` (the scored line's gradient), `graph_runs.py` (the run fold, Kivy-free);
-  `graph_gestures.py` (its touch), `graph_glyphs.py` (its corner buttons), `graph_scroll.py` `GraphAwareScrollView` (a page of graphs), `graph_fullscreen.py` `GraphFullscreen` (one graph on the whole screen), `touch_utils.py`, `render_stats.py`. → [graphs](graphs.md)
+  `graph_gestures.py` (its touch), `graph_glyphs.py` (its buttons), `graph_scroll.py` `GraphAwareScrollView` (a page of graphs), `graph_fullscreen.py` `GraphFullscreen` (one graph on the whole screen), `touch_utils.py`, `render_stats.py`. → [graphs](graphs.md)
 - `app/session/bt_wait.py` `BtWait` (the BT wait at a session's start: connect, first data, give up),
   `session_watch.py` `SessionWatch` (each tick's checks)
   · `app/ui/headset.py` `Headset` (which headset: a profile's own, found by its one scan path; its name; Settings → Device)

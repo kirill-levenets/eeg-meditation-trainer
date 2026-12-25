@@ -327,8 +327,8 @@ def test_one_button_is_filled_in_each_state_and_none_in_the_delete_colour(screen
         show()
         settle()
         assert [b for b in bar.children if not b.tonal] == [filled]
-        assert list(filled.bg_color) == list(C.ACCENT) and list(filled.bg_pressed) == list(C.ACCENT_DIM)
-        assert all(list(b.bg_color)[:3] != pytest.approx(list(C.DANGER)[:3]) for b in bar.children)
+        assert list(filled.bg_color) == list(C.GO) and list(filled.bg_pressed) == list(C.GO_DIM)
+        assert all(list(b.bg_color)[:3] != pytest.approx(list(C.DESTROY)[:3]) for b in bar.children)
 
 
 def test_resume_has_the_icon_of_start_not_of_pause():
