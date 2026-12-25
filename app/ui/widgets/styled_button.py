@@ -31,6 +31,7 @@ from app.ui.theme import (
 
 _SPARE = dp(1)  # each side's spare beyond the text: a text that just fits wraps on some screens
 BARE = [0, 0, 0, 0]  # a fill that paints nothing: the surface shows through (a text button, a switch's unchosen side)
+_SHADOW = ((dp(4), 0.05), (dp(2.5), 0.07), (dp(1), 0.10))  # a floating circle's: each ring's reach and opacity
 _TONAL, _TONAL_DOWN = 0.12, 0.22  # a tonal button's fill: its colour's share over the surface, at rest and pressed
 
 
@@ -38,11 +39,11 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
     """Rounded button with press color shift. Replaces default Kivy Button.
 
     Usage:
-        btn = StyledButton(text="Start", bg_color=C.ACCENT)  # glyph colour: AUTO for the fill
+        btn = StyledButton(text="Start", bg_color=C.GO)  # glyph colour: AUTO for the fill
         btn.bind(on_release=callback)
     """
     text = StringProperty("")
-    bg_color = ListProperty(list(C.PRIMARY))
+    bg_color = ListProperty(list(C.ACTION))
     bg_pressed = ListProperty([0, 0, 0, 0])  # auto-derived if left empty
     text_color = ListProperty(list(C.TEXT))
     font_size = NumericProperty(0)  # F.BODY unless given; its text and icon follow it (_follow_font_size)
@@ -50,7 +51,7 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
     icon = StringProperty("")  # optional left-side icon text
     tonal = BooleanProperty(False)  # its colour at a tint as the fill, the text in the colour: less weight than a fill
     fills_box = BooleanProperty(False)  # painted over its whole box: a row across the screen, such as a fold's heading
-    circle = BooleanProperty(False)  # corners of half its height: an icon-only button floating over content
+    circle = BooleanProperty(False)  # an icon-only button floating over content: round, outlined, with a shadow
     _ring_alpha = NumericProperty(0.0)  # press-ring opacity: snaps on at press, fades on release
 
     _RING_MAX = 0.9
@@ -60,7 +61,7 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         kwargs.setdefault("size_hint_y", None)
         if "size" not in kwargs:  # Kivy sets a height given beside it after it
             kwargs.setdefault("height", S.TOUCH)
-        kwargs.setdefault("bg_color", C.PRIMARY)
+        kwargs.setdefault("bg_color", C.ACTION)
         kwargs.setdefault("font_size", F.BODY)
         padding = kwargs.pop("padding", None)  # fixed sides; by default they fit the text (_fit_padding)
         self._halign = kwargs.pop("halign", "center")
@@ -69,7 +70,7 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         self._hugs = kwargs.pop("hugs", False)  # as wide as its text (and icon) on one line, at least S.TOUCH
         # AUTO while text_color is None (the default; assign None to return to it): the light or dark glyph with the
         # higher contrast against THIS button's bg, re-picked whenever the bg changes. A palette text_color (C.X)
-        # follows the theme through ThemedMixin; any other is fixed. A selected state is an accent fill + AUTO.
+        # follows the theme through ThemedMixin; any other is fixed. A selected state is a SELECTED fill + AUTO.
         self._auto_text = True
         super().__init__(**kwargs)
         self._apply_role_text()
@@ -200,15 +201,15 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
             self._icon_label.text = glyph  # before `icon`, whose change re-fits the sides to the glyph shown
         self.icon = glyph
 
-    def flash_confirm(self, text="Saved", icon=None, confirm_color=None, duration=1.1):
-        """Briefly morph the label/icon (and optionally the fill) to a success cue, then
+    def flash_confirm(self, text="Saved", icon=None, duration=1.1):
+        """Briefly morph the label/icon to a success cue, then
         revert. Main-thread only. Reentrant: a repeat tap restarts the timer but keeps the
         true original."""
         if self._confirming:
             Clock.unschedule(self._confirm_ev)
         else:
             orig_icon = self._icon_label.text if self._icon_label else None
-            self._confirm_orig = (self.text, orig_icon, self.assigned_color("bg_color"), self._label.markup)
+            self._confirm_orig = (self.text, orig_icon, self._label.markup)
             self._confirming = True
         if icon is not None and self._icon_label is not None:
             self._icon_label.text = icon
@@ -222,22 +223,19 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
                 self._label.markup = True
                 self.text = f"[font=Icons]{icon}[/font] {text}"
             else:
-                self._label.markup = self._confirm_orig[3]
+                self._label.markup = self._confirm_orig[2]
                 self.text = text
-        if confirm_color is not None:
-            self.bg_color = list(confirm_color)
         self._confirm_ev = Clock.schedule_once(self._end_confirm, duration)
 
     def _end_confirm(self, *_args):
         if not self._confirming:
             return
-        text, icon, bg, markup = self._confirm_orig
+        text, icon, markup = self._confirm_orig
         self._label.markup = markup
         if self._label.parent is not None:
             self.text = text
         if icon is not None and self._icon_label is not None:
             self._icon_label.text = icon
-        self.bg_color = bg
         self._confirming = False
         self._confirm_ev = None
 
@@ -275,9 +273,10 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
 
     def painted(self) -> tuple[float, float, float, float]:
         """The painted shape (x, y, width, height): 4 dp in from the top and bottom of a box at the touch floor or
-        taller, the whole box for a row (fills_box), a circle, or a box under the floor."""
-        inset = 0 if self.fills_box or self.circle else painted_inset(self.height)
-        return self.x, self.y + inset, self.width, self.height - 2 * inset
+        taller, from a circle's sides too; the whole box for a row (fills_box) or a box under the floor."""
+        inset = 0 if self.fills_box else painted_inset(self.height)
+        side = inset if self.circle else 0
+        return self.x + side, self.y + inset, self.width - 2 * side, self.height - 2 * inset
 
     def _radius(self) -> float:
         _x, _y, width, height = self.painted()
@@ -288,11 +287,19 @@ class StyledButton(TouchTarget, ThemedMixin, ButtonBehavior, BoxLayout):
         x, y, w, h = self.painted()
         radius = self._radius()
         with self.canvas.before:
+            if self.circle:
+                for spread, alpha in _SHADOW:
+                    Color(0, 0, 0, alpha)
+                    RoundedRectangle(pos=(x - spread, y - spread - dp(1.5)), size=(w + 2 * spread, h + 2 * spread),
+                                     radius=[radius + spread])
             if self.tonal and not self.disabled:
                 Color(*self.bg_color[:3], _TONAL_DOWN if self.state == "down" else _TONAL)
             else:
                 Color(*self._get_bg())
             RoundedRectangle(pos=(x, y), size=(w, h), radius=[radius])
+            if self.circle:
+                Color(*C.TEXT_MUTED)
+                outline((x, y, w, h), radius, dp(1))
             # Press ring (issue #33): edge-visible cue that lingers on release. Colour
             # contrasts with the surrounding surface, not the fill (see _ring_rgb).
             if self._ring_alpha > 0 and not self.disabled:
@@ -350,7 +357,7 @@ def delete_button(**kwargs) -> StyledButton:
     """A row's delete: the bin on a tonal danger fill, one look wherever a row can be deleted."""
     kwargs.setdefault("size_hint_x", None)
     kwargs.setdefault("width", S.TOUCH)
-    return StyledButton(text="" if ICONS_AVAILABLE else "X", icon=Icons.DELETE, bg_color=C.DANGER, text_color=C.DANGER,
+    return StyledButton(text="" if ICONS_AVAILABLE else "X", icon=Icons.DELETE, bg_color=C.DESTROY, text_color=C.DESTROY,
                         tonal=True, bold=False, font_size=F.SMALL, **kwargs)
 
 
@@ -365,15 +372,21 @@ def rename_button(**kwargs) -> StyledButton:
     """The pencil that opens a name's inline editor (RenameRow), one look wherever a name can be changed."""
     kwargs.setdefault("size_hint_x", None)
     kwargs.setdefault("width", S.TOUCH)
-    return StyledButton(text="", icon=Icons.PENCIL, bg_color=C.PRIMARY, text_color=C.PRIMARY, tonal=True, bold=False,
+    return StyledButton(text="", icon=Icons.PENCIL, bg_color=C.ACTION, text_color=C.ACTION, tonal=True, bold=False,
                         font_size=F.SMALL, **kwargs)
+
+
+def neutral_button(text: str, **kwargs) -> StyledButton:
+    """An action beside a view's prominent one (Pause beside Stop), or one of several alike (Select mode's): a grey
+    tint, no colour of its own."""
+    return StyledButton(text=text, bg_color=C.TEXT, text_color=C.TEXT, tonal=True, **kwargs)
 
 
 def danger_button(text: str, icon: str = "", **kwargs) -> StyledButton:
     """A destructive action on a page or a card (Delete session, Restore): the danger colour on the quiet fill, so it
     never reads as the view's main action. Its confirmation's button takes the danger fill."""
     kwargs.setdefault("bg_color", C.BG_CARD)
-    kwargs.setdefault("text_color", C.DANGER)
+    kwargs.setdefault("text_color", C.DESTROY)
     return StyledButton(text=text, icon=icon, **kwargs)
 
 

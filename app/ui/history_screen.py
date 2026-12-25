@@ -33,7 +33,14 @@ from app.ui.theme import (
 from app.ui.widgets.folds import Fold, FoldChevron, RevealBox, fold_away
 from app.ui.widgets.popups import choice_popup, confirm_popup
 from app.ui.widgets.profile_badge import ProfileBadge, title_row
-from app.ui.widgets.styled_button import BARE, StyledButton, text_button
+from app.ui.widgets.styled_button import (
+    BARE,
+    StyledButton,
+    cancel_button,
+    danger_button,
+    neutral_button,
+    text_button,
+)
 
 NO_LABEL = "no label"  # the label filter's key for the sessions that carry none
 _LABEL_BUTTON_MAX = dp(150)  # a long label's name is cut in the button: the heading beside it keeps its room
@@ -149,27 +156,27 @@ class HistoryScreen(Screen):
         self._date_row.height = max(S.TOUCH, self._date_label.height) if beside else S.TOUCH
 
     def _build_select_bar(self) -> None:
-        """Select mode's actions (issue #7): RevealBox detaches them when hidden, so they can't eat taps meanwhile."""
+        """Select mode's actions (issue #7), none more prominent than the others: which one is meant is the user's.
+        RevealBox detaches them when hidden, so they can't eat taps meanwhile."""
         self._select_bar = RevealBox(S.TOUCH, orientation="vertical", spacing=_BAR_GAP)
         self._select_rows = tuple(BoxLayout(spacing=_BAR_GAP) for _row in range(3))
         self._bar_rows: list[tuple] | None = None  # the buttons of each row laid out
-        self._btn_export = StyledButton(text="Export 0", bg_color=C.ACCENT, font_size=F.SMALL)
+        self._btn_export = neutral_button("Export 0", font_size=F.SMALL)
         self._btn_export.disabled = True
         self._btn_export.bind(on_release=lambda *a: self.export_selected())
-        self._btn_delete = StyledButton(text="Delete 0", bg_color=C.DANGER, font_size=F.SMALL)
+        self._btn_delete = danger_button("Delete 0", font_size=F.SMALL)
         self._btn_delete.disabled = True
         self._btn_delete.bind(on_release=lambda *a: self.delete_selected())
-        self._btn_label_selected = StyledButton(text="Label 0", bg_color=C.PRIMARY, font_size=F.SMALL)
+        self._btn_label_selected = neutral_button("Label 0", font_size=F.SMALL)
         self._btn_label_selected.disabled = True
         self._btn_label_selected.bind(on_release=lambda *a: self.label_selected())
-        self._btn_combine = StyledButton(text="Combine 0", bg_color=C.PRIMARY, font_size=F.SMALL)
+        self._btn_combine = neutral_button("Combine 0", font_size=F.SMALL)
         self._btn_combine.disabled = True
         self._btn_combine.bind(on_release=lambda *a: self.combine_selected())
         self._btn_select_all = StyledButton(text="Select all", bg_color=C.BG_CARD, text_color=C.TEXT,
                                             font_size=F.SMALL)
         self._btn_select_all.bind(on_release=lambda *a: self.session_list.select_all())
-        self._btn_cancel = StyledButton(text="Cancel", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
-                                        font_size=F.SMALL)
+        self._btn_cancel = cancel_button(font_size=F.SMALL)
         self._btn_cancel.bind(on_release=lambda *a: self.set_select_mode(False))
         self._select_buttons = (self._btn_export, self._btn_label_selected, self._btn_combine, self._btn_delete,
                                 self._btn_select_all, self._btn_cancel)
@@ -266,7 +273,7 @@ class HistoryScreen(Screen):
             what = f"Delete {format_count(len(session_ids), 'session')}{span}?"
 
         confirm_popup("Confirm Delete", f"{what}\nThis can't be undone.", "Delete",
-                      lambda: self.on_delete_sessions(list(session_ids), done), ok_color=C.DANGER)
+                      lambda: self.on_delete_sessions(list(session_ids), done), ok_color=C.DESTROY)
 
     def confirm_delete_set(self, set_id: int, done: Callable[[bool], None]) -> None:
         """A set's delete: ungroup it, its sessions kept, or delete them through the one delete path (`done(True)` once
@@ -277,8 +284,8 @@ class HistoryScreen(Screen):
         n = len(session_set.members)
         choice_popup("Delete set", f'"{set_title(session_set)}"\nUngroup keeps its {format_count(n, "session")}. '
                      "Deleting them can't be undone.",
-                     [("Ungroup", C.PRIMARY, lambda: self.on_ungroup_set(set_id)),
-                      (f"Delete {n}", C.DANGER, lambda: self.on_delete_sessions(session_set.ids, done))])
+                     [("Ungroup", C.ACTION, lambda: self.on_ungroup_set(set_id)),
+                      (f"Delete {n}", C.DESTROY, lambda: self.on_delete_sessions(session_set.ids, done))])
 
     # ── The sessions ──
 
@@ -387,7 +394,7 @@ class HistoryScreen(Screen):
         return (NO_LABEL in self._label_filter and not labels) or any(found.casefold() in names for found in labels)
 
     def _fit_label_button(self, *_a) -> None:
-        """Label, or on the accent the filtering label's name (or how many labels filter); as wide as its text, up to
+        """Label, or in SELECTED the filtering label's name (or how many labels filter); as wide as its text, up to
         _LABEL_BUTTON_MAX, at the text size in use. Either opens the list, its ticks the filter's."""
         btn = self._btn_label
         if not self._label_filter:
@@ -396,7 +403,7 @@ class HistoryScreen(Screen):
             names = list(self._label_filter.values())
             name = names[0] if len(names) == 1 else format_count(len(names), "label")
             btn.text = fit_to_width(name, btn.font_size, _LABEL_BUTTON_MAX - self._label_button_chrome())
-            btn.bg_color, btn.text_color = C.PRIMARY, None  # None: the glyph readable on the fill
+            btn.bg_color, btn.text_color = C.SELECTED, None  # None: the glyph readable on the fill
         btn.width = min(text_width(btn.text, btn.font_size) + self._label_button_chrome(), _LABEL_BUTTON_MAX)
         self._place_heading()
 

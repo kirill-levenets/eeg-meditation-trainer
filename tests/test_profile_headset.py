@@ -13,8 +13,11 @@ from app.eeg import bt_links
 from app.session.session_run import Phase
 from app.ui.headset import NOTHING_LISTED, Headset
 from app.ui.theme import ThemedLabel
+from app.ui.widgets.styled_button import StyledButton
+from tests._android import fake_permissions
 from tests._app import (
     IDLE,
+    frames_until,
     popups,
     session_buttons,
 )
@@ -286,6 +289,64 @@ def _new_profile(app, paired) -> int:
     app._headset.scan_for_new_profile()
     paired.arrive()
     return uid
+
+
+@pytest.mark.parametrize("found", [[BLUE], [BLUE, GREY]])
+@pytest.mark.parametrize("answer", ["Continue", "Not now"])
+def test_a_new_profile_is_told_why_before_android_asks_for_bluetooth(app, paired, monkeypatch, answer, found):
+    monkeypatch.setattr(bt_links, "missing_permissions", lambda: ["android.permission.BLUETOOTH_CONNECT"])
+    paired.devices.extend(_mindwave(address) for address in found)
+    _new_profile(app, paired)
+    [card] = popups()
+    assert app._real_stream._device_address is None  # nothing scanned, so nothing asked, before the card is answered
+    said = " ".join(w.text for w in card.walk() if isinstance(w, ThemedLabel))
+    assert headset_module.WHY_BLUETOOTH in said
+    next(w for w in card.walk() if isinstance(w, StyledButton) and w.text == answer).dispatch("on_release")
+    paired.arrive()
+    assert app._real_stream._device_address == (BLUE if answer == "Continue" and len(found) == 1 else None)
+    assert APP.USE_MOCK_DEVICE is (answer == "Not now")
+
+
+def test_a_profile_load_never_makes_android_ask(app, paired, monkeypatch):
+    """A real-mode profile with no headset, after a reinstall: Start and Settings' Scan ask when they are tapped."""
+    monkeypatch.setattr(bt_links, "missing_permissions", lambda: ["android.permission.BLUETOOTH_CONNECT"])
+    paired.devices.append(_mindwave(BLUE))
+    _load(app, _profile(app, "B"))
+    paired.arrive()
+    assert app._real_stream._device_address is None and popups() == []
+    app._controls.start()
+    paired.arrive()
+    assert app._real_stream._device_address == BLUE
+
+
+def test_start_asks_for_bluetooth_before_it_connects_to_a_saved_headset(app, paired, monkeypatch):
+    """A backup restored on a new phone: asked inside the connect, a slow answer outlasted the connect's own time."""
+    missing = ["android.permission.BLUETOOTH_CONNECT"]
+    monkeypatch.setattr(bt_links, "missing_permissions", lambda: list(missing))
+    b = _profile(app, "B", BLUE)
+    _load(app, b)
+
+    def asks_first() -> list[dict]:
+        assert not _connecting(app)
+        missing.clear()
+        return [_mindwave(BLUE), _mindwave(GREY)]
+    monkeypatch.setattr(bt_links, "scan_paired", asks_first)
+    app._controls.start()
+    assert paired.queued and not _connecting(app)
+    paired.arrive()
+    assert _connecting(app) and app._real_stream._device_address == _saved(app, b) == BLUE
+
+
+def test_a_refused_bluetooth_question_ends_the_start_on_the_retry_screen(fresh_app, monkeypatch):
+    """Not in a connect, which would fail for a reason the user can't see."""
+    app, overlay = fresh_app, fresh_app._live_screen.connect_overlay
+    _load(app, _profile(app, "B", BLUE))
+    asked = fake_permissions(monkeypatch, answer=lambda done: done([], []))
+    monkeypatch.setattr(bt_links, "scan_paired", bt_links.AndroidRfcomm.scan_paired)  # the tests' app scans nothing
+    app._controls.start()
+    assert overlay._status.text != NOTHING_LISTED  # it scans
+    frames_until(lambda: overlay._status.text == NOTHING_LISTED)
+    assert len(asked) == 1 and not _connecting(app) and overlay.retry_btn.parent is not None
 
 
 def test_a_new_profile_takes_the_one_paired_mindwave(app, paired):

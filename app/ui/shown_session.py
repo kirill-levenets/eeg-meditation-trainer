@@ -248,7 +248,7 @@ class ShownSession:
 
         # The delete closes the card and stops the gong once the session is gone; a failed one leaves both.
         self._ctx.confirm("Delete session", "Delete this session permanently? This can't be undone.",
-                          "Delete", lambda: self._history.delete_sessions([sid]), ok_color=C.DANGER)
+                          "Delete", lambda: self._history.delete_sessions([sid]), ok_color=C.DESTROY)
 
     def clear(self) -> None:
         """Empty the Session screen of its session: graphs, their mirrors, threshold steps and the readout."""

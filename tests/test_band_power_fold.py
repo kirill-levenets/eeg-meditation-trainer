@@ -43,12 +43,19 @@ def test_totals_arriving_while_folded_show_on_unfolding():
     assert d.bands._holder.children == [d.bands.totals]
 
 
+def test_it_starts_folded():
+    assert DiaryScreen().bands.collapsed
+
+
 def test_a_tap_on_the_chevron_folds_it():
     d = DiaryScreen()
     d.bands.show_totals(TOTALS)
+    d.bands.set_collapsed(False)
     Window.add_widget(d)
     try:
         _frames(6)
+        d._scroll.scroll_to(d.bands.chevron, animate=False)
+        _frames(3)
         x, y = d.bands.chevron.to_window(*d.bands.chevron.center)
         touch = UnitTestTouch(x, y)
         touch.touch_down()
@@ -65,22 +72,33 @@ def test_the_folded_table_is_saved_per_profile(app):  # noqa: F811
     me, d = a._current_user_id, a._diary_screen
     other = a._db.create_user("other")
     a._db.set_user_setting(other, "use_mock", "True")
-    assert not d.bands.collapsed
-    d.bands.chevron.dispatch("on_release")  # "me" folds it
-    assert d.bands.collapsed and a._db.get_user_setting(me, "band_power_collapsed") == "True"
-    a._profiles.on_switch(other)
-    assert not d.bands.collapsed  # the other profile's own state
-    a._profiles.on_switch(me)
     assert d.bands.collapsed
+    d.bands.chevron.dispatch("on_release")  # "me" opens it
+    assert not d.bands.collapsed and a._db.get_user_setting(me, "band_power_folded") == "False"
+    a._profiles.on_switch(other)
+    assert d.bands.collapsed  # the other profile's own state
+    a._profiles.on_switch(me)
+    assert not d.bands.collapsed
+
+
+def test_a_profile_from_before_it_started_folded_opens_folded_too(app):  # noqa: F811
+    """Its settings hold the table as open whether it was chosen or not: every save writes them all."""
+    a, _workers = app
+    old = a._db.create_user("old")
+    a._db.set_user_settings(old, {"use_mock": "True", "band_power_collapsed": "False"})
+    a._diary_screen.bands.set_collapsed(False)
+    a._profiles.on_switch(old)
+    assert a._diary_screen.bands.collapsed
 
 
 def test_the_tables_view_is_saved_per_profile_and_shown_on_the_next_open(app):  # noqa: F811
     a, workers = app
     me, d = a._current_user_id, a._diary_screen
     a._detail.on_session_select(a.sessions["A"])
-    header = next(w for w in d.bands.totals.walk() if type(w).__name__ == "_HeaderCell" and w.text.startswith("Power"))
-    header.dispatch("on_release")  # sort by power, largest first
-    assert a._db.get_user_json_setting(me, "band_breakdown_view") == {"mode": "detailed", "sort": "power", "desc": True}
+    d.bands.set_collapsed(False)
+    header = next(w for w in d.bands.totals.walk() if type(w).__name__ == "_HeaderCell" and w.text.startswith("Share"))
+    header.dispatch("on_release")  # sort by share, largest first
+    assert a._db.get_user_json_setting(me, "band_breakdown_view") == {"mode": "detailed", "sort": "percent", "desc": True}
     d.bands.set_view_state("grouped", "band", False)  # another view shown meanwhile
     a._detail.on_session_select(a.sessions["B"])
-    assert (d.bands.totals._mode, d.bands.totals._sort_by, d.bands.totals._descending) == ("detailed", "power", True)
+    assert (d.bands.totals._mode, d.bands.totals._sort_by, d.bands.totals._descending) == ("detailed", "percent", True)

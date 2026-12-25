@@ -466,10 +466,10 @@ class TestSettingsFormulaSlots(unittest.TestCase):
         from app.ui.theme import C
         self.formulas.slots[1].show_status("boom", is_error=True)
         self.assertEqual(self.formulas.slots[1]._status.text, "boom")
-        self.assertEqual(tuple(self.formulas.slots[1]._status.color), tuple(C.DANGER))
+        self.assertEqual(tuple(self.formulas.slots[1]._status.color), tuple(C.WARNING))
         self.assertEqual(self.formulas.slots[0]._status.text, "")  # slot 0 untouched
         self.formulas.slots[1].show_status("ok")
-        self.assertEqual(tuple(self.formulas.slots[1]._status.color), tuple(C.ACCENT))
+        self.assertEqual(tuple(self.formulas.slots[1]._status.color), tuple(C.TEXT_SECONDARY))
 
 
 class TestAccordionSection(unittest.TestCase):
@@ -492,6 +492,13 @@ class TestAccordionSection(unittest.TestCase):
         self.assertEqual(empty, section._header.height + 2 * S.GAP)  # the content's padding above and below
         self.assertEqual(self._laid_out(section, dp(40)), empty + dp(40))
         self.assertEqual(self._laid_out(section, dp(900)), empty + dp(40) + S.GAP + dp(900))
+
+    def test_a_sections_title_starts_at_the_left_after_its_chevron(self):
+        for icon in ("", "\u2022"):  # the chevron, or an icon of its own
+            header = ThemedAccordion().add_section("Device", collapsed=True, icon=icon)._header
+            header.width = dp(360)
+            header.do_layout()
+            self.assertEqual((header._label.halign, header._label.x), ("left", header._icon_label.right + header.spacing))
 
     def test_a_folded_section_is_its_header_whatever_its_content(self):
         section = ThemedAccordion().add_section("Device", collapsed=True)
@@ -659,7 +666,7 @@ class TestStyledButtonThemeText(unittest.TestCase):
         from app.ui.theme import C, Icons, dimmed_fg
         from app.ui.widgets.styled_button import StyledButton
         b = StyledButton(text="Save", icon=Icons.CHECK, bg_color=C.BG_CARD, text_color=C.TEXT_MUTED, disabled=True)
-        b.text_color = C.ACCENT
+        b.text_color = C.GO
         dimmed = dimmed_fg(b._get_bg())
         for label in (b._label, b._icon_label):
             self.assertEqual(list(label.color), dimmed)
@@ -749,7 +756,7 @@ class TestStyledButtonPressRing(unittest.TestCase):
         from app.ui.theme import C
         from app.ui.widgets.styled_button import StyledButton
         C.set_theme("Dark Blue")
-        b = StyledButton(text="Save", bg_color=C.ACCENT)
+        b = StyledButton(text="Save", bg_color=C.GO)
         self.assertEqual(b._ring_alpha, 0.0)          # idle: no ring
         b.state = "down"
         self.assertEqual(b._ring_alpha, StyledButton._RING_MAX)   # pressed: ring on, immediately
@@ -760,7 +767,7 @@ class TestStyledButtonPressRing(unittest.TestCase):
         from app.ui.theme import C
         from app.ui.widgets.styled_button import StyledButton
         C.set_theme("Dark Blue")
-        b = StyledButton(text="Save", bg_color=C.ACCENT)   # bright fill
+        b = StyledButton(text="Save", bg_color=C.GO)   # bright fill
         self.assertGreater(b._ring_rgb()[0], 0.5)          # light ring on a dark theme
         C.set_theme("Light Cream")
         self.assertLess(b._ring_rgb()[0], 0.5)             # dark ring on a light theme
@@ -771,7 +778,7 @@ class TestStyledButtonPressRing(unittest.TestCase):
         from app.ui.theme import C
         from app.ui.widgets.styled_button import StyledButton
         C.set_theme("Dark Blue")
-        b = StyledButton(text="Save", bg_color=C.ACCENT)
+        b = StyledButton(text="Save", bg_color=C.GO)
         b.state = "down"
         self.assertEqual(b._ring_alpha, StyledButton._RING_MAX)
         b.disabled = True
@@ -785,7 +792,7 @@ class TestStyledButtonFlashConfirm(unittest.TestCase):
     def test_swaps_label_then_reverts(self):
         from app.ui.theme import C
         from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.ACCENT)
+        b = StyledButton(text="Save", bg_color=C.GO)
         b.flash_confirm("Saved")
         self.assertTrue(b._confirming)
         self.assertEqual(b._label.text, "Saved")
@@ -796,7 +803,7 @@ class TestStyledButtonFlashConfirm(unittest.TestCase):
     def test_reentrant_keeps_true_original(self):
         from app.ui.theme import C
         from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.ACCENT)
+        b = StyledButton(text="Save", bg_color=C.GO)
         b.flash_confirm("Saved")
         b.flash_confirm("Saved")            # tapped again mid-flash
         self.assertEqual(b._confirm_orig[0], "Save")   # not the intermediate "Saved"
@@ -806,7 +813,7 @@ class TestStyledButtonFlashConfirm(unittest.TestCase):
     def test_morphs_and_restores_icon(self):
         from app.ui.theme import C, Icons
         from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", icon=Icons.PENCIL, bg_color=C.ACCENT)
+        b = StyledButton(text="Save", icon=Icons.PENCIL, bg_color=C.GO)
         b.flash_confirm("Saved", icon=Icons.CHECK)
         self.assertEqual(b._icon_label.text, Icons.CHECK)
         b._end_confirm()
@@ -817,7 +824,7 @@ class TestStyledButtonFlashConfirm(unittest.TestCase):
         # (a bare MDI codepoint would be tofu in the label's Roboto font).
         from app.ui.theme import C, Icons
         from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.ACCENT)
+        b = StyledButton(text="Save", bg_color=C.GO)
         self.assertIsNone(b._icon_label)
         b.flash_confirm("Saved", icon=Icons.CHECK)
         self.assertTrue(b._label.markup)
@@ -827,23 +834,11 @@ class TestStyledButtonFlashConfirm(unittest.TestCase):
         self.assertFalse(b._label.markup)
         self.assertEqual(b._label.text, "Save")
 
-    def test_tints_bg_then_restores(self):
-        # Text-only buttons need a colour pop to read the confirm; MDI check glyph would
-        # be tofu in the label's Roboto font, so bg tint is the font-safe cue.
-        from app.ui.theme import C
-        from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.ACCENT)
-        orig = list(b.bg_color)
-        b.flash_confirm("Saved", confirm_color=C.SHAMATHA)
-        self.assertEqual(list(b.bg_color), list(C.SHAMATHA))
-        b._end_confirm()
-        self.assertEqual(list(b.bg_color), orig)
-
     def test_original_markup_state_restored(self):
         # A button that legitimately uses markup must not have it clobbered off by a confirm.
         from app.ui.theme import C
         from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.ACCENT)
+        b = StyledButton(text="Save", bg_color=C.GO)
         b._label.markup = True                      # pretend this button renders markup
         b.flash_confirm("Saved", icon=None)
         b._end_confirm()
@@ -855,7 +850,7 @@ class TestStyledButtonFlashConfirm(unittest.TestCase):
         import app.ui.widgets.styled_button as styled_button
         from app.ui.theme import C, Icons
         from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="Save", bg_color=C.ACCENT)
+        b = StyledButton(text="Save", bg_color=C.GO)
         orig_flag = styled_button.ICONS_AVAILABLE
         styled_button.ICONS_AVAILABLE = False
         try:
@@ -870,7 +865,7 @@ class TestStyledButtonFlashConfirm(unittest.TestCase):
         # must not push confirm text onto the invisible label.
         from app.ui.theme import C, Icons
         from app.ui.widgets.styled_button import StyledButton
-        b = StyledButton(text="", icon=Icons.PENCIL, bg_color=C.ACCENT)
+        b = StyledButton(text="", icon=Icons.PENCIL, bg_color=C.GO)
         self.assertIsNone(b._label.parent)          # label never added for icon-only
         b.flash_confirm("Saved", icon=Icons.CHECK)
         self.assertEqual(b._icon_label.text, Icons.CHECK)

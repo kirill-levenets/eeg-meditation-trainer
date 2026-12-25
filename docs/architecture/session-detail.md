@@ -8,7 +8,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Diary detail** (`diary_screen.py`): session stats, notes, labels and mood, graph tabs (metrics/raw/freq).
   Its parts are sections in `app/ui/detail_sections/`, each built into the detail's page by the screen and reached as its attribute:
   `.stats` (the stats grid's `rows.StatRows`), `.bands` `BandSection`, `.notes` `SessionNotes`, `.graphs` `DetailGraphs` (with `detail_graph_data`), and the CSV export dialog (`export.py`); the what-if panel is `.what_if`.
-  Each part keeps its own loading state; the screen keeps the order, the title with its rename, Delete, Back and the what-if's wiring, and `SessionDetailFlow` fills the parts.
+  Each part keeps its own loading state; the screen keeps the order (the stats, the graphs right under them, the what-if, Time at levels, Band Power, the notes, Export CSV and Delete), the title with its rename, Delete, Back and the what-if's wiring, and `SessionDetailFlow` fills the parts.
   **Labels** (#161) are `.labels`, a `LabelChips` (`detail_sections/label_chips.py`, a `StackLayout` that wraps) placed by `SessionNotes` between the notes and the mood:
   a chip per label the session carries, from the row History gave it (`session["labels"]`), then a tinted "+ Label" (`tonal`); each chip is cut to the row's width (`fit_to_width`) and they are laid out again at a width or text size change.
   Any chip fires `on_edit`, which the app wires to `LabelsFlow.label_session(session_id)`: the label list for that one session, where a change is written at once, so the labels are not part of the notes' snapshot.
@@ -17,7 +17,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   **Delete session** (**Delete set**), low-emphasis on a row of its own under Export CSV, asks through History's confirmations (`SessionDetailFlow.confirm_delete` → `HistoryScreen.confirm_delete` / `confirm_delete_set`);
   once the session is gone `_deleted` drops the edits typed for it (`notes.forget`) and goes back.
   Export CSV answers with a toast that names the file; only a failure opens a popup (`HistoryFlow.on_export_csv`).
-  Its stats grid (`StatRows.show`, as the end card's) is Duration, the `session_score_rows` rows, Time Above Threshold, Longest Streak and Mood Rating;
+  Its stats grid (`StatRows.show`, as the end card's; its lines grow with the text size, the end card's keep theirs so the card stays within the screen) is Duration, the `session_score_rows` rows, Time Above Threshold, Longest Streak and Mood Rating;
   the one average it shows is the scored metric's (Avg Shamatha for a session that saved no metric).
   Avg Meditation, Avg Shamatha and Time Shamatha ≥ 90 aren't on the cards but are still stored; the calendar uses Avg Shamatha.
   **Notes are never lost** (#40):
@@ -91,7 +91,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the worker `_load_detail(token, members)` loads it as it loads a session, which is a set of one.
   Its title is its name, else `<start> - N sessions` (`session_labels.set_title`: the default is derived, never stored).
   Its stats are Duration (the sum), Sessions, `set_score_rows`, Time Above Threshold (the sum) and Longest Streak (its sessions' longest); a set has no mood, notes or labels of its own.
-  `set_score_rows` gives the shared metric and its length-weighted average (`SessionSet.score`), "Mixed" for sessions scored on different metrics, "Per segment" for program sessions;
+  `set_score_rows` gives the shared metric and its length-weighted average (`SessionSet.score`), "Mixed" for sessions scored on different metrics (a formula is told by its recorded text as parsed, whatever its spaces and brackets, and a program by its name: `session_set._trained`), "Per segment" for program sessions;
   Threshold is the one all its sessions ran at, else "Per session".
   Band Power ("whole set") sums its sessions' band totals; Time at levels counts all their ticks.
   In the notes' place, "Sessions in this set:" (`detail_sections/members.py` `SetMembers`): a row per session, its title and stats line, which opens its detail (`SessionDetailFlow.open_member`), and Remove, which asks first and takes it out of the set (`SetsFlow.confirm_remove`), never deletes it.
@@ -130,17 +130,18 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Band breakdown
 
-- **Per-band power breakdown** (#8): the diary detail shows total power per frequency band over the whole session via `BandTotalsView` (`app/ui/widgets/band_totals.py`):
-  a **sortable table** of band-colored share bars + Power and Share columns, with a **Detailed (8 sub-bands) / Grouped (5)** toggle across the table's width.
+- **Per-band power breakdown** (#8): the diary detail shows each frequency band's share of the whole session's power via `BandTotalsView` (`app/ui/widgets/band_totals.py`):
+  a **sortable table** of band-colored share bars + a Share column (the power itself is not shown: the headset gives it in no unit), with a **Detailed (8 sub-bands) / Grouped (5)** toggle across the table's width.
   Each row's name has its frequency range in a smaller muted line under it (`range_text`, from `app/eeg/band_spec.py`, the one table of band keys, names and ranges), so the 68 dp name column holds the widest range, "7.5–11.75 Hz".
   It and Time at levels are one table style (`widgets/table.py`): `table_cell` for every cell (`F.SMALL`, a header in `TEXT_SECONDARY`, a value in `TEXT`), its value and share columns (`W_VALUE`, `W_SHARE`), and a `Divider` between rows.
   The `FoldChevron` right after its title folds it:
   `BandSection.set_collapsed` (from `FoldSection`, `app/ui/detail_sections/fold_section.py`, which Time at levels shares) detaches its holder (the table or its placeholder, which keeps updating while detached) and puts it back under the header;
-  saved per profile as `band_power_collapsed` in the settings registry, like `what_if_collapsed`.
+  folded until the user opens it, saved per profile as `band_power_folded` in the settings registry, like `what_if_collapsed`.
+  Its key before #188, `band_power_collapsed`, is not read: a save writes every setting, so it holds "open" for each profile that never chose.
   Computed **on read**: `DatabaseManager.get_session_band_totals(session_id)` runs one `SELECT SUM(<band>_raw)` over the per-tick band powers already recorded, so nothing is stored for it and the live tick path is untouched.
   A text size change re-sizes its rows and columns (`_fit_text_size`, the boxes `_box` recorded as it rendered), and a theme switch leaves it be: its colours are roles and its bar fills fixed.
-  Grouping and sorting are pure view transforms: `grouped_totals(totals)` (alpha1+alpha2→alpha, etc.) and `band_rows(totals, mode, sort_by, descending)` build the ordered rows; `band_shares`/`format_power` are unit-tested too.
-  Tapping a column header (`_HeaderCell`, a `ButtonBehavior` label) sorts (`band` = frequency order, `power`/`percent` = magnitude, largest first); tapping the active column reverses.
+  Grouping and sorting are pure view transforms: `grouped_totals(totals)` (alpha1+alpha2→alpha, etc.) and `band_rows(totals, mode, sort_by, descending)` build the ordered rows; `band_shares` is unit-tested too.
+  Tapping a column header (`_HeaderCell`, a `ButtonBehavior` label) sorts (`band` = frequency order, `percent` = share, largest first); tapping the active column reverses.
   The active column's sort arrow uses the **MDI `Icons` font via Kivy markup**: geometric ↑↓ render as tofu in this Roboto build, the same constraint as the `»` legend marker.
   View state (`mode`/`sort`/`desc`) persists per user as the JSON setting `band_breakdown_view`: the widget's `on_change` → `BandSection.on_view_change` (a hook) → `SessionDetailFlow.persist_band_view`;
   restored when the detail opens (`on_session_select` → `BandSection.set_view_state`), before the totals arrive from the detail's worker, its first step (`_load_detail` → `BandSection.show_totals`).
@@ -148,7 +149,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Time at levels
 
-- **Time at levels** (#160, `app/ui/detail_sections/levels.py` `LevelsSection`, under Band Power): how long the value each tick was scored on spent in each 10-point band, under 80, 80–89 … 190–199, 200 and over, with each band's share of the session.
+- **Time at levels** (#160, `app/ui/detail_sections/levels.py` `LevelsSection`, over Band Power): how long the value each tick was scored on spent in each 10-point band, under 80, 80–89 … 190–199, 200 and over, with each band's share of the session.
   The bands come from `app/session/level_bands.py` `band_times(values)`, a Kivy-free function over the ticks' values, `TICK_SECONDS` each;
   the rows run from under 80 to the band the highest value is in, the empty ones between included, so they add up to the session's ticks.
   The values are `what_if.scored_ticks(session, rows, series).values`, scored once in the detail's worker for the what-if and the levels alike (`_load_detail`), so an older session uses its saved metric and a program each segment's.

@@ -57,7 +57,7 @@ def test_a_switch_moves_its_knob_and_fills_its_track_when_turned_on():
     box.active = True
     on = _shapes(box)
     assert off[0][1] == "Line" and on[0][1] == "RoundedRectangle"
-    assert on[0][0][:3] == pytest.approx(C.resolve(C.PRIMARY)[:3])
+    assert on[0][0][:3] == pytest.approx(C.resolve(C.SELECTED)[:3])
 
 
 def _knob(box) -> tuple[float, float]:
@@ -88,13 +88,13 @@ def test_it_follows_a_theme_switch(theme):
     with on_window(box):  # off the window, a switch reaches it as it is attached
         C.set_theme(theme)
         (track, _), (knob, _) = _shapes(box)
-    assert track[:3] == pytest.approx(C.resolve(C.PRIMARY)[:3])
-    assert knob[:3] == pytest.approx(readable_fg(C.PRIMARY)[:3])
+    assert track[:3] == pytest.approx(C.resolve(C.SELECTED)[:3])
+    assert knob[:3] == pytest.approx(readable_fg(C.SELECTED)[:3])
 
 
 def test_some_two_themes_draw_the_knob_in_another_colour():
     """So the theme-switch test above sees a knob that must be drawn again."""
-    assert len({tuple(readable_fg(THEMES[theme]["PRIMARY"])[:3]) for theme in THEMES}) > 1
+    assert len({tuple(readable_fg(THEMES[theme]["SELECTED"])[:3]) for theme in THEMES}) > 1
 
 
 def test_a_radio_in_a_group_keeps_kivys_behaviour():

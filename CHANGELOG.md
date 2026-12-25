@@ -12,6 +12,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **A colour means one thing** (#188): Start, Stop, OK and Save take the theme's own colour, blue in Dark Blue and Light Cream, so green there says on target or connected; red text is for what deletes or replaces something saved, and amber is for what is wrong or needs you.
+  - Cancel on the connecting card and Dismiss & Exit after a crash are plain buttons, no longer red like a delete;
+  - in Select mode Export, Label and Combine are alike and Delete is the one in red, in place of four strong fills; Export CSV and Ungroup on a session's page are quiet too;
+  - in Settings › Custom Formula, Apply and Save of the three slots are alike and quiet, in place of six strong fills;
+  - the first Start's battery alert and a taken profile name keep one filled button (Start session, Create): the ones beside it are quiet;
+  - an error in a form reads in amber.
+- **The threshold is a solid line in a colour of its own, with its value at its end** (#188), on every graph, a program's steps and a changed threshold too, each step's value on it.
+  It was faint and dashed, and the score's own value covered its value when the two were close; after a switch of profile it could turn solid.
+- **A graph's buttons stand in a strip over it, not on the lines** (#188), drawn from the app's one icon set.
+- **A session's page starts with its graph** (#188), taller and right under the numbers; it was the third screen down.
+  Band power starts folded, for a profile that had it open too, and shows each band's share without the raw power, a number in no unit.
+- **One jump button in a long list** (#188): it shows only while the list scrolls, pointing the way it moves, in place of two that lay over the rows all the time.
+- Settings' section titles start at the left, after their chevron (#188).
+- **On Android the app says why it needs Bluetooth before Android asks** (#188): a profile created in the welcome window gets a card with Not now, and opening a profile never brings Android's question up by itself.
 - **The Session screen shows only the buttons the session can use** (#187): before a session, Start and its length; while it runs, Pause, Stop and Mark; while it is paused, Resume and Stop.
   Before, all five sat in one row, those without a use greyed.
   One is filled at a time, Start or Stop, and Stop is no longer red: it saves the session, after the same question as before.
@@ -61,6 +75,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **A headset is found after a slow answer to Android's Bluetooth question** (#188): the app went on after two seconds, found nothing and left a new profile on mock data, and Start failed for a headset already saved.
+- **A set of two different programs, or of two different formulas from one slot, reads Mixed** (#188): it took the first one's name, and averaged the two formulas' scores as one metric.
+  A formula only renamed between its sessions still counts as one.
+- At the Larger text size the bottom tabs' names, the calendar's month names and the numbers on a session's page are no longer cut (#188).
 - **Restore no longer takes the app's own database for a backup** (#187): on a computer its file list offered the database in use.
 - **Notes typed on the saved card no longer replace newer ones** (#187): with the card left open behind another tab, its OK put its older text back over what you had since written on the session's page.
   Opening another tab now saves the card's notes, and the card shows the ones last saved.

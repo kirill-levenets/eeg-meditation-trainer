@@ -69,7 +69,7 @@ class SessionNotes:
         layout.add_widget(_field_label("Notes:"))
         self.notes_input = ThemedTextInput(hint_text="Enter session notes...", multiline=True, size_hint_y=None,
                                            height=dp(80), font_size=F.BODY, foreground_color=C.TEXT,
-                                           background_color=C.BG_INPUT, cursor_color=C.PRIMARY)
+                                           background_color=C.BG_INPUT, cursor_color=C.SELECTED)
         layout.add_widget(self.notes_input)
         layout.add_widget(_field_label("Labels:"))
         layout.add_widget(labels)

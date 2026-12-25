@@ -13,7 +13,7 @@ def _toggle(chosen: list):
 
 
 def _filled(toggle) -> list[str]:
-    return [k for k, btn in toggle.buttons.items() if list(btn.bg_color) == list(C.PRIMARY) and btn.bold]
+    return [k for k, btn in toggle.buttons.items() if list(btn.bg_color) == list(C.SELECTED) and btn.bold]
 
 
 def test_both_positions_are_shown_with_the_chosen_one_filled():

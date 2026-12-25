@@ -10,7 +10,7 @@ With no active user the first-run popup (the user gate) is shown.
 
 - **Theme system** (`theme.py`): the `C` colour accessor (4 palettes: Dark Blue, Dark Green, Light Cream, Light Green), `F` font sizes, `S` spacing.
   The widgets built on it live in `app/ui/widgets/`:
-  `StyledButton` (`styled_button.py`), the popups and in-screen modal cards (`popups.py`), folds (`folds.py`), the Settings accordion (`accordion.py`), a long list's jump circles (`scroll_jump.py`), the bottom nav (`bottom_nav.py`) and rows (`rows.py`: presets, `SliderRow` (a slider between − and +), the inline rename, `StatRows`, the stats rows the end card and the session detail share).
+  `StyledButton` (`styled_button.py`), the popups and in-screen modal cards (`popups.py`), folds (`folds.py`), the Settings accordion (`accordion.py`), a long list's jump button (`scroll_jump.py`), the bottom nav (`bottom_nav.py`) and rows (`rows.py`: presets, `SliderRow` (a slider between − and +), the inline rename, `StatRows`, the stats rows the end card and the session detail share).
   `format_duration(seconds)` shows seconds under 1 min, minutes under 1 h, hours otherwise.
   `make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True)` builds every list-style select dialog (the series picker, the label list, the pick-one lists, the duration and target popups):
   the `rows` scroll inside a `ScrollView` with the `footer` pinned below, the popup as tall as they are, capped at `POPUP_MAX_HEIGHT` (85% of the window) so long lists scroll instead of overflowing.
@@ -20,28 +20,29 @@ With no active user the first-run popup (the user gate) is shown.
   `pick_one_popup(title, options, current, on_choose, empty="")` is the list to pick one from (a sound, a segment's metric, a saved formula, a program): left-aligned rows (`pick_row`) with a tick on the current one, or `empty` saying what puts one there.
   `value_popup(title, rows, slider, set_text=, on_set=)` is the popup a number is set in (the duration, the target): quick picks in `rows` set it at once, a `SliderRow` any other value, by a button that names it ("Set 25 min").
   Custom widgets: `StyledButton` (rounded, press feedback, MDI icons; `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow` (`cells=n` centres a short row between empty cells, a grid's last row keeping its button width), `RevealBox`, `BottomNav`.
+  `neutral_button(text)` is an action beside a view's prominent one, or one of several alike (Pause beside Stop, Select mode's Export and Label, a formula slot's Apply and Save): a grey tint, no colour of its own.
   `delete_button()` is a list row's bin, `rename_button()` its pencil, and `danger_button(text)` a destructive action on a page or a card (Delete session, Restore database): the danger colour on the quiet fill, its confirmation's button on the danger fill.
   A `StyledButton` with `tonal=True` is a tint of its colour with its text in the colour; `text_button(…)` is a view's low-emphasis action, its text alone until pressed.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
   `StyledButton` resolves its text/icon colour by **role**, re-applied on a bg or theme change:
   no `text_color` (or `text_color = None`, which returns to it) is **AUTO**, `readable_fg(bg_color)`, the light or dark glyph with the higher WCAG contrast against *that button's* background;
-  the softer near-white or near-black where that reaches `TEXT_FLOOR` (4.5:1), else pure white or black: a mid-tone fill (Light Cream `PRIMARY`, Dark Green `PRIMARY_DIM`) held the softer two under it.
+  the softer near-white or near-black where that reaches `TEXT_FLOOR` (4.5:1), else pure white or black: a mid-tone fill (Light Cream `ACTION`, Dark Green `ACTION_DIM`) held the softer two under it.
   A palette `text_color` (`C.X`) follows the theme through `ThemedMixin`; any other colour is fixed.
-  A **selected** state is an accent fill with AUTO (`text_color=None`): `C.TEXT` on a bright fill is 1.5–2:1 in the dark themes.
+  A **selected** state is a `SELECTED` fill with AUTO (`text_color=None`): `C.TEXT` on a bright fill is 1.5–2:1 in the dark themes.
   **Disabled** dims label and icon to a 60/40 blend of `readable_fg(bg)` into the disabled `C.BG_CARD` fill, at least ~4:1 in every theme (the theme's `C.TEXT_MUTED` washes out on light cards).
   The dimmed colour goes to the labels' **`disabled_color`** as well as `color`: Kivy's `Label` draws `disabled_color` (default white@.3, invisible on light cards) whenever the widget is disabled.
   One method writes the label and icon colour, `_paint_glyphs` (on a redraw and a text colour change): a second writer that ignored the disabled state showed live text on a disabled button.
   **Pressed** darkens the background (glyph colour unchanged) **and** raises an edge-visible press ring (issue #33), since a darker fill alone is hidden under the fingertip:
   `on_state` snaps `_ring_alpha` to `_RING_MAX` on `down` and `Animation`-fades it to 0 over `_RING_FADE` on release, so the cue lingers after the finger lifts.
   The ring is a `Line` drawn in `_redraw` at `_ring_rgb()` = `C.TEXT`: its contrast derives from the **surrounding surface** (light on dark themes, dark on light), NOT the button fill, the same rule as the graph expand glyph;
-  `readable_fg(fill)` would give a dark ring on a bright accent button that vanishes on a dark theme.
+  `readable_fg(fill)` would give a dark ring on a bright button that vanishes on a dark theme.
   A pressed tonal button deepens its tint instead (12 % of its colour over the surface at rest, 22 % pressed): its text is in the colour itself, which a darker fill would hide, and is brought to `TEXT_FLOOR` on its pressed tint over a card and over the screen (`_glyph_color`, `with_contrast`), which holds at rest.
-  A button at the touch floor or taller is drawn 4 dp in from its top and bottom (`painted()`, `painted_inset`): a 48 dp box to touch, a 40 dp shape to see, its text inside the shape (`tests/test_text_size.py`); a row across the screen (`fills_box=True`, a fold's heading) and a circle fill their box.
-  `flash_confirm(text="Saved", icon=None, confirm_color=None, duration=1.1)` is the action-confirmation cue (issue #33 E):
-  it morphs the label (and optionally the icon / fill) to a success state, then `Clock`-reverts to the **true** original (reentrancy-safe: a repeat tap restarts the timer without capturing the intermediate state).
+  A button at the touch floor or taller is drawn 4 dp in from its top and bottom (`painted()`, `painted_inset`): a 48 dp box to touch, a 40 dp shape to see, its text inside the shape (`tests/test_text_size.py`); a row across the screen (`fills_box=True`, a fold's heading) fills its box, and a circle is drawn 4 dp in from its sides too.
+  `flash_confirm(text="Saved", icon=None, duration=1.1)` is the action-confirmation cue (issue #33 E):
+  it morphs the label (and optionally the icon) to a success state, then `Clock`-reverts to the **true** original (reentrancy-safe: a repeat tap restarts the timer without capturing the intermediate state).
   Main-thread only.
   On a text-only button the icon is drawn inline in `Icons`-font markup, and only when the font loaded (a bare `[font=Icons]` tag is tofu).
-  The program **Save** success path uses it: `ProgramSettings._save` → `ProgramEditor.confirm_saved()`, "Saved" with a check on a `C.SHAMATHA` green fill.
+  The program **Save** success path uses it: `ProgramSettings._save` → `ProgramEditor.confirm_saved()`, "Saved" with a check, on the button's own fill.
   Roboto in this build has no arrows or geometric triangles (`→`, `↑↓`, `▶` render as tofu); `tests/test_help.py` checks the help files against the font.
   **`RevealBox(content_height)`** is the touch-safe way to show a row conditionally: `set_content(*widgets)` once, then `reveal(bool)`;
   it **detaches** the children when hidden (an empty box at height 0) rather than collapsing them in place.
@@ -50,11 +51,17 @@ With no active user the first-run popup (the user gate) is shown.
   `on_touch_up`/`on_touch_move` ignore it without consuming.
   `tests/test_touch_regression.py` enforces this:
   it mounts screens in a real window and flags actual dead zones, the collapse-in-place anti-pattern (a disabled, collapsed container still holding interactive children) and attached invisible interactive widgets.
+- **A role of `C` says what it means, not its hue** (rule 10 of [ui-design](ui-design.md); the list stands over the palettes in `theme.py`):
+  - actions: `GO`, a view's one prominent action (Start, Stop, OK, Save); `ACTION`, anything else to tap; `DESTROY`, what deletes or replaces something saved; `GO_DIM` and `ACTION_DIM`, that fill pressed or a second action's;
+  - `SELECTED`, the option picked, the active tab, the field in focus; `LABEL`, a session's labels;
+  - statuses: `WARNING`, something is wrong or needs the user (a form's error too); `STATE_*`, `SHAMATHA`, `CONNECTED`, `CONNECTING`, `RECORDING`, the state of the session or the headset;
+  - lines: `THRESHOLD_LINE` and the metrics' own.
+  Two roles may have one hue in a palette; a use is moved to a role by its meaning, so a palette can part them.
 - **Contrast** (rule 2 of [ui-design](ui-design.md)) is computed with WCAG's formula (`theme._contrast`), never estimated.
   `with_contrast(rgb, bg, floor)` keeps a colour's hue and saturation and moves its lightness only as far as reaches the floor on `bg`.
-  A palette gives each role drawn as text or a line on a surface (`_ON_SURFACES`: the series and state colours, `TEXT_MUTED`, `PRIMARY`, `ACCENT`, `WARM`, `DANGER`, `DEVICE_IDLE`, `STATE_NEUTRAL`) its hue;
+  A palette gives each role drawn as text or a line on a surface (`_ON_SURFACES`: the series and state colours, the threshold's line, `TEXT_MUTED`, `ACTION`, `WARNING`, `DESTROY`, `STATE_NEUTRAL`) its hue;
   `THEMES` holds each palette through `_readable`, which brings those roles to `TEXT_FLOOR` (4.5:1) on every surface (`_SURFACES`: `BG`, `BG_CARD`, `BG_INPUT`, `GRAPH_BG`), darker on a light theme, so a series' name in its line's colour reads and its line with it.
-  `THRESHOLD_LINE` is left out: a translucent dashed line, whose value the graph draws in a readable copy of it.
+  `GO`, `SELECTED` and `LABEL` take `ACTION`'s readable colour, the theme's own hue: Start is blue in Dark Blue and Light Cream, where green is left to the statuses (on target, connected).
   Darkening moves hues of a like lightness together, so the series' base colours are picked for what they become: a program's lines (`PROGRAM`, `PROGRAM2`, `PROGRAM3`) and `CUSTOM3` stay at least 10 apart in CIEDE2000 from every other line in every theme (`test_a_graphs_lines_stay_apart_in_every_theme`).
   A text field's hint is `TEXT_MUTED` (Kivy's grey is under 4.5:1 on every theme's field).
 - **Theme colours** follow a runtime switch by role, not by snapshot (#38).
@@ -72,7 +79,7 @@ With no active user the first-run popup (the user gate) is shown.
   `ScrollableGraphWidget`, the History calendar and 14-day bars, `StyledButton`'s disabled or tonal fill and press ring, the duration picker.
   Listeners run after the roles are re-applied; a bound method is held weakly and its entry drops itself when the widget dies; a failing listener or widget repaint is logged without stopping the switch.
   Kivy itself holds a lambda strongly (`Clock.schedule_once`: until it runs; `bind`: while its object lives) and a bound method weakly, so a lambda handed to anything that outlives the widget keeps the widget alive as long.
-  To save and restore a themed colour use `widget.assigned_color(prop)`: a `list()` copy freezes it (`flash_confirm` restores its fill this way).
+  To save and restore a themed colour use `widget.assigned_color(prop)`: a `list()` copy freezes it.
   Code that keeps colours and unpacks them into canvas `Color`s draws `C.resolve(color)`, a palette colour in the current palette and anything else as it is:
   module-level series dicts like `graph_kinds.METRICS_COLORS` are read once at import, and `ScrollableGraphWidget.series_color` resolves them, so a line and its legend swatch agree.
   The Settings → Theme highlight is a listener, so it also follows a theme applied by a profile switch.
@@ -144,7 +151,7 @@ With no active user the first-run popup (the user gate) is shown.
   `test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal` builds the main screens at both sizes in a 360 dp frame and fails on any text that fits its box at the normal size and not at the largest:
   the Session screen, with no timer and a 105 min one, and its saved card; History in both views, with a day picked; every Settings section, a program's segments, a filled profile list and the locked-screen row; the session detail; the bottom nav; the crash and diagnostic dialogs.
   It measures the text, not the label's texture, which is exactly the box when the text area is pinned to it (and cut).
-  A centred line has room above and below its letters, so a box up to 0.3 em shorter only trims that; a pinned label must also fit 1 dp narrower, since a text with nothing spare wraps at another density.
+  A line has room above and below its letters, so a box up to 0.3 em shorter passes while every row of them is drawn (`_ink_rows`; the allowance alone passed the bottom tabs and a "Sep" without its p's tail); a pinned label must also fit 1 dp narrower, since a text with nothing spare wraps at another density.
   A text field must hold its text or hint (wrapped when multi-line, from the top down, so no room is allowed).
   A label also mustn't reach past its parent (a chart's axis label).
   `test_no_text_is_cut_at_the_largest_size_that_is_whole_at_normal` fails on a text cut to its width at the largest size and not at the normal, by Kivy's `shorten` or by `fit_to_width`'s ellipsis,
@@ -163,7 +170,7 @@ With no active user the first-run popup (the user gate) is shown.
   `test_a_control_is_inside_its_row` (`tests/test_design_rules.py`) fails on a control drawn past its row's box, which a row shorter than its controls leaves.
   Neighbouring controls are `S.GAP` (8 dp) apart: a row's or a list's spacing, an accordion section's padding from its headers, the gap a fixed row's height counts (a saved list is `common.SavedList`, the History select bar's height `_BAR_GAP`); `test_neighbouring_controls_leave_room_for_a_finger` measures it.
 - **`ThemedCheckBox`** (`widgets/check_box.py`) is every on/off option and radio button, drawn from `C`:
-  alone it is a switch, Android's control for an option (a `PRIMARY` track with its knob at the right when on, a `TEXT_SECONDARY` outline with the knob at the left when off);
+  alone it is a switch, Android's control for an option (a `SELECTED` track with its knob at the right when on, a `TEXT_SECONDARY` outline with the knob at the left when off);
   in a group it is a radio button (a ring, filled with a dot when picked), so the shape tells the state and the colour only repeats it.
   `settings_sections.common.checkbox_row(text)` is the row of one with its label; Kivy's checkbox images were near invisible on the light themes' cards.
 - **A widget that draws and keeps child widgets draws in `canvas.before` and clears only that**: Kivy draws a child within its parent's `canvas` (`add_widget`),
@@ -194,12 +201,13 @@ With no active user the first-run popup (the user gate) is shown.
   After a tap on a header, `ThemedAccordion.keep_in_view` keeps the header where it was, since Kivy keeps the scroll as a fraction of the page and a long fold opening or closing threw the header off screen;
   an opened fold moves up only as far as its content needs, never its header past the top, once the layout has settled, and the position goes through `effect_y.reset`, as the effect's spring-back would undo a `scroll_y` set beside it.
   The profile picker's list, which scrolls past five rows, is a row's spacing taller than its rows for the same reason.
-- `ScrollJump` (`app/ui/widgets/scroll_jump.py`) holds a long list's scroll view, Settings' and History's session list, and centres round arrow buttons over its bottom (`StyledButton(circle=True)`):
-  up while the view is more than a screen below its top, down while more than a screen above its end, neither for a list that fits; a hidden one is detached.
-  It is a `FloatLayout`, which moves no coordinates, so the view's touches arrive as before, and it gives the view's laid-out child room at its end, a circle and two gaps tall, so the last row scrolls out from under the circles.
+- `ScrollJump` (`app/ui/widgets/scroll_jump.py`) holds a long list's scroll view, Settings' and History's session list, and centres one round arrow button over its bottom (`StyledButton(circle=True)`: the card's fill, an outline and a soft shadow, painted 40 dp in its 48 dp box), there only while the user scrolls:
+  it points the way the list is moving, to its top or its end, and goes `LINGER_S` (2 s) after the list rests, faded out over `FADE_S`, then detached; none within a screen of that end, nor for a list that fits.
+  Only the user's own move shows it (a finger, its fling, the wheel): a fold that opens or a new list moves the view too.
+  It is a `FloatLayout`, which moves no coordinates, so the view's touches arrive as before; the list keeps no room for the button at its end, where there is none.
   A jump glides: it stops the scroll effect where it is (`effect_y.reset`, so a fling still in flight neither fights it nor carries on after it), then eases the effect's `value` to `max` (the top) or `min` (the end) over `GLIDE_S` (0.6 s, `in_out_sine`: eased at both ends) with a Kivy `Animation`;
   it moves through the effect, which a `scroll_y` set beside it would overwrite, and `ScrollJump.stop` ends it where it is: on a touch anywhere on the list, and in `SessionList.show`, whose new list starts from the top.
-  The circles are chrome, a fixed `S.TOUCH` (48 dp) with an `F.glyph` arrow (`Icons.ARROW_UP` / `ARROW_DOWN`; Roboto has no arrows), so they keep their size at any text size.
+  The button is chrome, a fixed `S.TOUCH` (48 dp) with an `F.glyph` arrow (`Icons.ARROW_UP` / `ARROW_DOWN`; Roboto has no arrows), so it keeps its size at any text size.
 - `LabelPicker` (`widgets/label_picker.py`) is the label list in a scroll popup (`make_scroll_popup`): a row per `PickerRow`, its mark a glyph (`Icons.CHECK` for all, `Icons.MINUS` for some), a label's row, where labels are put on sessions, with a pencil (an inline `rows.RenameRow` under it) and a bin;
   optionally a new-label input with Add, and Done (`cancel_button`). What a tap, rename, delete, new name or closing does is its caller's, through its hooks; `show(rows)` updates the rows in place while their labels are the same, and rebuilds them otherwise.
   A row's name is a `StyledButton` with `halign="left"`, `icon_slot=True` (the icon's 26 dp kept while it shows no glyph, so a mark that comes and goes moves no text) and `grows=True`.
@@ -245,9 +253,9 @@ With no active user the first-run popup (the user gate) is shown.
   A file chooser's popup is `file_dialog(title, chooser, action, *rows)`, that row under it.
   A `ThemedPopup` with `size_hint=(w, None)` and no `height` is as tall as its content, capped at `POPUP_MAX_HEIGHT`, the cap `make_scroll_popup` takes too (a fixed `size_hint` height leaves a half-empty panel);
   list pickers go through `make_scroll_popup`, messages through `make_message_popup`.
-  `ThemedTextInput` defaults to the theme's input colours, on a flat fill (Kivy's images drew a grey gradient) with its text 8 dp inside a 1 dp edge in `TEXT_MUTED`, 2 dp in `PRIMARY` while it has the focus (`_draw_edge`, a `theme.outline`), both drawn 40 dp tall as a button is (`painted_inset`);
+  `ThemedTextInput` defaults to the theme's input colours, on a flat fill (Kivy's images drew a grey gradient) with its text 8 dp inside a 1 dp edge in `TEXT_MUTED`, 2 dp in `SELECTED` while it has the focus (`_draw_edge`, a `theme.outline`), both drawn 40 dp tall as a button is (`painted_inset`);
   the fill takes the place of Kivy's in its canvas inside a group of its own, since a shape put in a canvas by `insert()` gets no texture binding and draws with the last texture bound (a button's text showed in the field): the input fill is within 1.1:1 of every surface, so the edge shows where the field is (over 3:1, WCAG's floor for a control's boundary).
-  `ThemedFileChooser` draws its entries and column headers in the theme's text colours and tints a selected entry from `C.PRIMARY`:
+  `ThemedFileChooser` draws its entries and column headers in the theme's text colours and tints a selected entry from `C.SELECTED`:
   Kivy draws white names, unreadable on a light panel, and a fixed grey selection that puts a selected name dark on dark; its labels are Kivy's own, which keep the colour they were given.
   The size column is as wide as its text (Kivy's fixed 100 px wrapped "14 MB" on a dense screen).
   `tests/test_modal_style.py` opens each kind of modal in all four themes:

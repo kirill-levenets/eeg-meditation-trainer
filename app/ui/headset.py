@@ -13,6 +13,7 @@ from app.logger import logger
 from app.settings.registry import BOOL, Setting, held
 from app.ui.app_context import AppContext
 from app.ui.device_labels import MAX_DEVICE_ALIAS, MOCK_LABEL, device_label
+from app.ui.widgets.popups import choice_popup
 
 # Over Settings › Device's list with no MindWave in it.
 NO_MINDWAVE = ("No MindWave among the paired devices. Turn it on and pair it in the system's Bluetooth settings, then "
@@ -20,6 +21,10 @@ NO_MINDWAVE = ("No MindWave among the paired devices. Turn it on and pair it in 
 # There, and on Start's retry screen. The scan can't tell its causes apart: none paired, Bluetooth off or not allowed.
 NOTHING_LISTED = ("No paired devices found. Check that Bluetooth is on and allowed for this app. If the MindWave isn't "
                   "paired yet, pair it in the system's Bluetooth settings, then try again.")
+# Before Android's own question, which names "nearby devices" and no reason.
+WHY_BLUETOOTH = ("The app reads your MindWave over Bluetooth, so Android will ask to let it connect to nearby devices. It "
+                 "looks only at devices already paired with this phone.\n\nNot now leaves the profile on mock data. You "
+                 "can connect a headset later in Settings › Device.")
 # Settings › Device's banner when a Start's scan finds several MindWaves and none is the profile's.
 PICK_PROMPT = "Found {count} MindWave devices.\nPick the one you want to use, then press Start again."
 
@@ -87,6 +92,11 @@ class Headset:
             return None, None
         return stream._device_address, stream._device_address if stream.is_connected else None
 
+    def ready(self) -> bool:
+        """A connect can begin: a headset is selected and Android lets the app reach it. Without the permission a scan
+        goes first, which asks for it and waits: a connect gives up while the question is still open."""
+        return bool(self.stream._device_address) and not bt_links.missing_permissions()
+
     def show_selected(self) -> None:
         """The headset on the Session screen and in Settings: in real mode the selected one's name and the stream's link,
         a live session's lost link as connecting (the reader reconnects); in mock mode the mock, and the saved headset."""
@@ -124,8 +134,8 @@ class Headset:
             self.stream.set_device(address, self._ctx.db.get_user_setting(uid, "bt_device_name") or "")
         self._device_section.clear_picker_banner()  # it asked the last profile
         self.show_selected()
-        if not self.stream._device_address and not APP.USE_MOCK_DEVICE:
-            self.scan()
+        if not self.stream._device_address and not APP.USE_MOCK_DEVICE and not bt_links.missing_permissions():
+            self.scan()  # without the permission Android would ask, unexplained: Start and Settings' Scan ask when tapped
 
     def on_mode_toggle(self, use_mock: bool) -> None:
         """Settings › Device's checkbox: the mode is a held setting (its apply writes `APP.USE_MOCK_DEVICE`), refused
@@ -223,12 +233,17 @@ class Headset:
         self.find_paired(done)
 
     def scan_for_new_profile(self) -> None:
-        """A new profile starts on the mock and leaves it when a MindWave is paired: Start asks which one if several."""
+        """A new profile starts on the mock and leaves it when a MindWave is paired: Start asks which one if several.
+        Before Android asks for the Bluetooth permission, a card says why."""
         def found(mindwaves: list[dict]) -> None:
             if mindwaves:
                 self._use_real_device()
 
-        self.scan(then=found)
+        if not bt_links.missing_permissions():
+            self.scan(then=found)
+            return
+        choice_popup("Connect your headset", WHY_BLUETOOTH, [("Continue", None, lambda: self.scan(then=found))],
+                     cancel_text="Not now")
 
     def on_show_diagnostics(self) -> None:
         """Build a diagnostic report, with the paired devices listed off the main thread, and show it via the

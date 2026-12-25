@@ -12,6 +12,7 @@ import app.ui.app_manager as am
 from app.config import APP
 from app.session.session_set import SessionSet
 from app.ui.formatting import format_path
+from app.ui.theme import C
 from app.ui.widgets.scroll_jump import rest_at
 from tests._app import frames, frames_until, open_history, popups, tap
 
@@ -130,6 +131,7 @@ def test_a_sets_delete_asks_whether_to_ungroup_it_or_delete_its_sessions(three, 
     tap(three._diary_screen, "Delete set")
     (popup,) = popups()
     assert popup.title == "Delete set"
+    assert [b.text for b in popup.content.walk() if list(getattr(b, "bg_color", ())) == list(C.DESTROY)] == ["Delete 2"]
     tap(popup.content, choice)
     frames_until(lambda: not popups())
     if choice != "Cancel":  # the set is gone, its page with it

@@ -13,12 +13,8 @@ from app.eeg import bt_links
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.keep_awake import KeepAwake
 from app.ui.toast import android_toast
-
-
-def _fake_jnius(monkeypatch, classes):
-    jnius = types.ModuleType("jnius")
-    jnius.autoclass = classes.__getitem__
-    monkeypatch.setitem(sys.modules, "jnius", jnius)
+from tests._android import fake_jnius, fake_permissions
+from tests._app import frames, frames_until
 
 
 def _fake_run_on_ui_thread(monkeypatch):
@@ -43,7 +39,7 @@ def _fake_android(monkeypatch) -> types.SimpleNamespace:
     fake.power.newWakeLock.return_value = fake.lock
     fake.activity = types.SimpleNamespace(getWindow=lambda: fake.window,
                                           getSystemService=lambda name: fake.power if name == "power" else None)
-    _fake_jnius(monkeypatch, {
+    fake_jnius(monkeypatch, {
         "org.kivy.android.PythonActivity": types.SimpleNamespace(mActivity=fake.activity),
         "android.view.WindowManager$LayoutParams": types.SimpleNamespace(FLAG_KEEP_SCREEN_ON=128),
         "android.content.Context": types.SimpleNamespace(POWER_SERVICE="power"),
@@ -104,7 +100,7 @@ def test_the_native_toast_gets_the_activity_and_a_java_string(monkeypatch):
             return types.SimpleNamespace(show=lambda: shown.append("show"))
 
     activity = object()
-    _fake_jnius(monkeypatch, {
+    fake_jnius(monkeypatch, {
         "org.kivy.android.PythonActivity": types.SimpleNamespace(mActivity=activity),
         "android.widget.Toast": _Toast,
         "java.lang.String": lambda text: ("JString", text),
@@ -122,23 +118,70 @@ def test_off_android_the_native_toast_is_a_logged_no_op(monkeypatch):
     (33, ["android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"]),
     (30, None),  # BLUETOOTH and BLUETOOTH_ADMIN come at install; the app never discovers, so no location either
 ])
-def test_bluetooth_permissions_are_asked_through_the_activity_only_on_android_12_up(monkeypatch, sdk, expected):
-    monkeypatch.setattr("app.eeg.bt_links.time.sleep", lambda _s: None)
-    asked = []
-    activity = types.SimpleNamespace(checkSelfPermission=lambda perm: -1,
-                                     requestPermissions=lambda perms, code: asked.append((list(perms), code)))
-    _fake_jnius(monkeypatch, {
-        "org.kivy.android.PythonActivity": types.SimpleNamespace(mActivity=activity),
-        "android.content.pm.PackageManager": types.SimpleNamespace(PERMISSION_GRANTED=0),
-        "android.os.Build$VERSION": types.SimpleNamespace(SDK_INT=sdk),
-    })
+def test_bluetooth_permissions_are_asked_only_on_android_12_up(monkeypatch, sdk, expected):
+    asked = fake_permissions(monkeypatch, sdk=sdk, answer=lambda done: done([], []))
+    asker = _off_the_main_thread(bt_links.request_bt_permissions)
+    frames_until(lambda: not asker.is_alive())
+    assert asked == ([expected] if expected else [])
+
+
+def _off_the_main_thread(ask) -> threading.Thread:
+    """`ask` on a thread of its own, as a scan's: the main thread is left to run its frames."""
+    asker = threading.Thread(target=ask, daemon=True)
+    asker.start()
+    return asker
+
+
+def test_a_scan_waits_until_the_user_answers(monkeypatch):
+    """It went on after 2 s, answered or not: a scan asked for on a first run found no headset."""
+    waiting = []
+    fake_permissions(monkeypatch, answer=waiting.append)
+    asker = _off_the_main_thread(bt_links.AndroidRfcomm.scan_paired)
+    frames_until(lambda: waiting)
+    asker.join(0.5)
+    assert asker.is_alive()  # nobody answered yet
+    waiting[0]([], [])
+    asker.join(5)
+    assert not asker.is_alive()
+
+
+def test_a_question_left_open_ends_the_wait_in_time(monkeypatch, caplog):
+    monkeypatch.setattr(bt_links, "_ANSWER_S", 0.2)
+    asked = fake_permissions(monkeypatch, answer=lambda done: None)
+    asker = _off_the_main_thread(bt_links.request_bt_permissions)
+    frames_until(lambda: not asker.is_alive())
+    assert len(asked) == 1 and "No answer to the Bluetooth permission question" in caplog.text
+
+
+def test_a_connect_never_asks(monkeypatch):
+    """Its own time limit is shorter than a slow answer: Start asks before it, through the scan."""
+    asked = fake_permissions(monkeypatch, answer=lambda done: None)
+    with pytest.raises(RuntimeError, match="No Bluetooth adapter"):
+        bt_links.AndroidRfcomm("AA:BB:CC:DD:EE:FF", "MindWave Mobile", threading.Event()).connect()
+    frames()
+    assert asked == []
+
+
+def test_a_request_android_refuses_ends_the_wait_and_is_logged(monkeypatch, caplog):
+    def refused(_done):
+        raise RuntimeError("no activity")
+    fake_permissions(monkeypatch, answer=refused)
+    asker = _off_the_main_thread(bt_links.request_bt_permissions)
+    frames_until(lambda: not asker.is_alive())
+    assert "Couldn't ask for the Bluetooth permissions" in caplog.text
+
+
+def test_a_given_permission_is_not_asked_for_again(monkeypatch):
+    asked = fake_permissions(monkeypatch, answer=lambda done: pytest.fail("asked again"),
+                              granted={"android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"})
     bt_links.request_bt_permissions()
-    assert asked == ([(expected, 1)] if expected else [])
+    frames()
+    assert asked == [] == bt_links.missing_permissions()
 
 
 def test_the_reader_thread_is_raised_only_on_android(monkeypatch):
     calls = []
-    _fake_jnius(monkeypatch, {"android.os.Process": types.SimpleNamespace(setThreadPriority=calls.append)})
+    fake_jnius(monkeypatch, {"android.os.Process": types.SimpleNamespace(setThreadPriority=calls.append)})
     monkeypatch.setattr(android_jni, "on_android", lambda: False)
     NeuroSkyStream._boost_thread_priority()
     assert calls == []

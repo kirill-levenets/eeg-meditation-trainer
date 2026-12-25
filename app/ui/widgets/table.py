@@ -4,7 +4,7 @@ from app.ui.theme import C, F, S, ThemedLabel, text_fills_box
 
 CELL_GAP = S.GAP  # between a row's cells
 LINE = 24  # dp a row of one line takes at the normal text size (F.box)
-W_VALUE = 60  # dp of a value's column at the normal text size: the widest time, "59m 59s", or power, "999.99M"
+W_VALUE = 60  # dp of a value's column at the normal text size: the widest time, "59m 59s"
 W_SHARE = 48  # dp of the share's column: its header "Share" with the sort arrow
 
 

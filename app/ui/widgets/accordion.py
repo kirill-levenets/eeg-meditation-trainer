@@ -79,6 +79,7 @@ class _AccordionSection(BoxLayout):
         self._header = StyledButton(
             text=title,
             icon=icon_text,
+            halign="left",  # after its chevron, as Android's settings start theirs
             bg_color=C.BG_CARD,
             text_color=C.TEXT_SECONDARY,
             font_size=F.H3,

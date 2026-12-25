@@ -95,7 +95,7 @@ class DisplaySection:
                                      callback=lambda v: setattr(self._line_width_slider, "value", v), fmt="{}"))
 
     def _build_rotation(self, section) -> None:
-        self._rotate_btn = StyledButton(text="Rotate Screen (0\u00b0)", font_size=F.BODY, bg_color=C.PRIMARY_DIM,
+        self._rotate_btn = StyledButton(text="Rotate Screen (0\u00b0)", font_size=F.BODY, bg_color=C.ACTION_DIM,
                                         size_hint_y=None, height=S.TOUCH)
         self._rotate_btn.bind(on_release=self._on_rotate_pressed)
         section.add_widget(self._rotate_btn)
@@ -106,10 +106,10 @@ class DisplaySection:
         marker_lbl = ThemedLabel(text="Marker Hotkey:", font_size=F.BODY, color=C.TEXT, size_hint_x=0.35,
                                  halign="left", valign="middle")
         self._marker_hotkey_btn = StyledButton(text="m", font_size=F.BODY, bold=True, bg_color=C.BG_CARD,
-                                               text_color=C.PRIMARY, size_hint_x=0.35)
+                                               text_color=C.ACTION, size_hint_x=0.35)
         self._marker_hotkey_btn.bind(on_release=self._on_marker_hotkey_pressed)
         self._marker_hotkey_clear = StyledButton(text="Clear", font_size=F.SMALL, bg_color=C.BG_CARD,
-                                                 text_color=C.DANGER, size_hint_x=0.3)
+                                                 text_color=C.TEXT_SECONDARY, size_hint_x=0.3)
         self._marker_hotkey_clear.bind(on_release=self._on_marker_hotkey_clear)
         for widget in (marker_lbl, self._marker_hotkey_btn, self._marker_hotkey_clear):
             marker_row.add_widget(widget)
@@ -142,7 +142,7 @@ class DisplaySection:
         """Enter hotkey capture mode — next key press sets the marker hotkey."""
         self._waiting_for_hotkey = True
         self._marker_hotkey_btn.text = "Press a key..."
-        self._marker_hotkey_btn.bg_color = C.WARM
+        self._marker_hotkey_btn.bg_color = C.SELECTED
         self._marker_hotkey_btn.text_color = None  # AUTO on the capture fill
         Window.bind(on_key_down=self._on_hotkey_capture)
 
@@ -154,7 +154,7 @@ class DisplaySection:
         self._waiting_for_hotkey = False
         self.marker_hotkey = key_name(key, codepoint)
         self._marker_hotkey_btn.bg_color = C.BG_CARD
-        self._marker_hotkey_btn.text_color = C.PRIMARY
+        self._marker_hotkey_btn.text_color = C.ACTION
         return True
 
     def _on_marker_hotkey_clear(self, *args) -> None:
@@ -164,7 +164,7 @@ class DisplaySection:
             self._waiting_for_hotkey = False
         self.marker_hotkey = ""
         self._marker_hotkey_btn.bg_color = C.BG_CARD
-        self._marker_hotkey_btn.text_color = C.PRIMARY
+        self._marker_hotkey_btn.text_color = C.ACTION
 
     def is_marker_key(self, key: int, codepoint: str | None) -> bool:
         """The key pressed is the marker hotkey, named as its capture named it (no key matches a cleared one: a name is

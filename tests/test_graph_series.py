@@ -146,7 +146,7 @@ def test_the_custom_formulas_shown_or_hidden_choice_survives_reload(fresh_app, p
 
 
 def _threshold_ys(g) -> tuple[list[float], float, float]:
-    """The y of every threshold dash the graph drew, and its plot area's bottom and top (its outer grid lines)."""
+    """The y of every threshold line the graph drew, and its plot area's bottom and top (its outer grid lines)."""
     from app.ui.theme import C
     ys, grid, colour = [], [], None
     for ins in g._gfx.children:

@@ -149,7 +149,7 @@ def test_a_palette_colour_carries_its_role_and_list_makes_a_fixed_copy():
     (lambda: ThemedTextInput(background_color=C.BG_INPUT), "background_color", "BG_INPUT"),
     (lambda: CenteredTextInput(foreground_color=C.TEXT), "foreground_color", "TEXT"),
     (lambda: StyledButton(text="b", bg_color=C.BG_CARD), "bg_color", "BG_CARD"),
-    (lambda: StyledButton(text="b"), "bg_color", "PRIMARY"),
+    (lambda: StyledButton(text="b"), "bg_color", "ACTION"),
     (lambda: StyledButton(text="b", bg_color=C.BG_CARD, text_color=C.TEXT_MUTED), "text_color", "TEXT_MUTED"),
 ])
 def test_a_widget_given_a_palette_colour_follows_the_switch(make, prop, role, on_window):
@@ -172,10 +172,10 @@ def test_a_literal_colour_stays_and_replacing_a_role_with_a_literal_drops_the_ro
 
 def test_a_palette_colour_kept_from_before_a_switch_paints_the_current_palette():
     C.set_theme("Light Cream")
-    kept = C.ACCENT  # e.g. a widget's stored "selected" colour, assigned on a later tap
+    kept = C.GO  # e.g. a widget's stored "selected" colour, assigned on a later tap
     C.set_theme("Dark Blue")
     w = Card(bg_color=kept)
-    assert _rgb(w.bg_color) == _rgb(THEMES["Dark Blue"]["ACCENT"])
+    assert _rgb(w.bg_color) == _rgb(THEMES["Dark Blue"]["GO"])
 
 
 def test_preset_row_buttons_follow_the_switch_selected_or_not(on_window):
@@ -185,17 +185,17 @@ def test_preset_row_buttons_follow_the_switch_selected_or_not(on_window):
     C.set_theme("Dark Blue")
     row.set_selected(2)
     assert _rgb(row._buttons[1].bg_color) == _rgb(THEMES["Dark Blue"]["BG_CARD"])
-    assert _rgb(row._buttons[2].bg_color) == _rgb(THEMES["Dark Blue"]["ACCENT"])
+    assert _rgb(row._buttons[2].bg_color) == _rgb(THEMES["Dark Blue"]["SELECTED"])
     assert _rgb(row._buttons[1].text_color) == _rgb(THEMES["Dark Blue"]["TEXT_MUTED"])
 
 
 def test_a_button_still_follows_the_switch_after_its_saved_flash(on_window):
     C.set_theme("Light Cream")
-    btn = on_window(StyledButton(text="Save", bg_color=C.ACCENT))
-    btn.flash_confirm("Saved", confirm_color=C.SHAMATHA)
+    btn = on_window(StyledButton(text="Save", bg_color=C.GO))
+    btn.flash_confirm("Saved")
     btn._end_confirm()
     C.set_theme("Dark Blue")
-    assert _rgb(btn.bg_color) == _rgb(THEMES["Dark Blue"]["ACCENT"])
+    assert _rgb(btn.bg_color) == _rgb(THEMES["Dark Blue"]["GO"])
 
 
 def test_an_auto_button_given_a_palette_text_colour_keeps_it_across_a_switch(on_window):
@@ -219,16 +219,16 @@ def test_a_graph_draws_a_series_colour_read_before_the_switch_in_the_current_pal
     from app.ui.graph_kinds import GraphKind
     from app.ui.raw_eeg_screen import ScrollableGraphWidget
     C.set_theme("Dark Blue")
-    colors = {"warm": C.WARM}
+    colors = {"warm": C.WARNING}
     C.set_theme("Light Cream")
     g = ScrollableGraphWidget(GraphKind(colors=colors, scales={"warm": 100}), size=(400, 300), size_hint=(None, None))
     for i in range(5):
         g.add_point({"warm": 10.0 * i})
     g._redraw()
-    want = _rgb(THEMES["Light Cream"]["WARM"])
+    want = _rgb(THEMES["Light Cream"]["WARNING"])
     assert _rgb(g.series_color("warm")) == want
     assert want in {_rgb(i.rgba) for i in _own_instructions(g.canvas) if isinstance(i, Color)}
-    assert _rgb(THEMES["Dark Blue"]["WARM"]) not in {_rgb(i.rgba) for i in _own_instructions(g.canvas)
+    assert _rgb(THEMES["Dark Blue"]["WARNING"]) not in {_rgb(i.rgba) for i in _own_instructions(g.canvas)
                                                      if isinstance(i, Color)}
 
 
@@ -640,6 +640,6 @@ def test_the_theme_selector_shows_the_active_theme_however_it_was_applied():
     C.set_theme("Light Cream")
     selected = {name for name, btn in s.theme._toggle.buttons.items() if btn.bold}
     assert selected == {"Light Cream"}
-    assert _rgb(s.theme._toggle.buttons["Light Cream"].bg_color) == _rgb(THEMES["Light Cream"]["PRIMARY"])
+    assert _rgb(s.theme._toggle.buttons["Light Cream"].bg_color) == _rgb(THEMES["Light Cream"]["SELECTED"])
     unchosen = s.theme._toggle.buttons["Dark Blue"]
     assert list(unchosen.bg_color) == BARE and _rgb(unchosen.text_color) == _rgb(THEMES["Light Cream"]["TEXT"])

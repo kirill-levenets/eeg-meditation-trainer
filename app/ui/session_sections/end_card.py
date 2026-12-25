@@ -55,10 +55,10 @@ class EndCard(ModalScrim):
         """The stats card, then the notes field: arranged by _arrange in one column or two."""
         # One (label, value) row per stat, set by show; lines are 22 dp with no gap between them.
         self._stats_card = Card(orientation="vertical", size_hint_y=None, bg_color=C.BG_CARD, spacing=0)
-        self._stats = StatRows(self._stats_card, self._make_row, dp(22))
+        self._stats = StatRows(self._stats_card, self._make_row, 22, cap=1.0)
         self._body = BoxLayout(size_hint_y=None, spacing=S.GAP)
         self._notes = ThemedTextInput(hint_text="Quick notes: how was the session?", multiline=True, font_size=F.BODY,
-                                      foreground_color=C.TEXT, background_color=C.BG_INPUT, cursor_color=C.PRIMARY,
+                                      foreground_color=C.TEXT, background_color=C.BG_INPUT, cursor_color=C.SELECTED,
                                       size_hint_y=None)
         self._body.add_widget(self._stats_card)
         self._body.add_widget(self._notes)
@@ -68,7 +68,7 @@ class EndCard(ModalScrim):
         """Delete, low-emphasis and kept apart from OK: it is the one destructive action here."""
         buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         self.delete_btn = danger_button("Delete session", icon=Icons.DELETE, hugs=True)
-        self.ok_btn = StyledButton(text="OK", icon=Icons.CHECK, bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM, hugs=True)
+        self.ok_btn = StyledButton(text="OK", icon=Icons.CHECK, bg_color=C.GO, bg_pressed=C.GO_DIM, hugs=True)
         buttons.add_widget(self.delete_btn)
         buttons.add_widget(Widget())
         buttons.add_widget(self.ok_btn)
@@ -107,7 +107,7 @@ class EndCard(ModalScrim):
 
     @staticmethod
     def _make_row() -> tuple[tuple[BoxLayout], ThemedLabel, ThemedLabel]:
-        row = BoxLayout(size_hint_y=None, height=dp(22))
+        row = BoxLayout(size_hint_y=None)
         # The label takes its text's width and the value the rest: a Metric value can be longer than its label. Both
         # capped: the card, stats, notes and its buttons, stays within a phone's screen.
         label = ThemedLabel(text="", font_size=F.capped(F.BODY), color=C.TEXT_SECONDARY, size_hint_x=None)

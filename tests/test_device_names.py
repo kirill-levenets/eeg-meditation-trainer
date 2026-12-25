@@ -311,7 +311,7 @@ def test_the_list_names_each_row_by_its_alias_and_address():
 def test_the_selected_row_is_filled_and_the_connected_one_shows_the_link():
     screen = _settings(selected=BLUE, connected=BLUE)
     rows = screen.device._bt_rows
-    assert tuple(rows[BLUE].bg_color) == tuple(C.ACCENT)
+    assert tuple(rows[BLUE].bg_color) == tuple(C.SELECTED)
     assert tuple(rows[GREY].bg_color) == tuple(C.BG_CARD)
     assert rows[BLUE].icon == Icons.BLUETOOTH
     assert rows[GREY].icon == ""
@@ -327,7 +327,7 @@ def test_the_marks_follow_the_connection_whenever_the_status_changes():
     screen._state.update(selected=GREY, connected=None)
     screen.dispatch("on_pre_enter")  # coming back to Settings after the link dropped between sessions
     assert screen.device._bt_rows[BLUE].icon == ""
-    assert tuple(screen.device._bt_rows[GREY].bg_color) == tuple(C.ACCENT)
+    assert tuple(screen.device._bt_rows[GREY].bg_color) == tuple(C.SELECTED)
 
 
 def test_the_pencil_opens_the_name_editor_under_its_row():

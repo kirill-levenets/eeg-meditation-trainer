@@ -111,9 +111,9 @@ class LabelPicker:
     def _new_row(self) -> BoxLayout:
         row = BoxLayout(size_hint_y=None, height=_ROW_H, spacing=S.GAP)
         self.new_input = CenteredTextInput(hint_text="New label…", font_size=F.BODY, foreground_color=C.TEXT,
-                                           background_color=C.BG_INPUT, cursor_color=C.PRIMARY, multiline=False,
+                                           background_color=C.BG_INPUT, cursor_color=C.SELECTED, multiline=False,
                                            write_tab=False, max_length=MAX_NAME)
-        add = StyledButton(text="Add", bg_color=C.ACCENT, font_size=F.SMALL, size_hint_x=None, width=dp(72),
+        add = StyledButton(text="Add", bg_color=C.GO, font_size=F.SMALL, size_hint_x=None, width=dp(72),
                            height=_ROW_H)
         add.bind(on_release=lambda *_a: self._add())
         self.new_input.bind(on_text_validate=lambda *_a: self._add())

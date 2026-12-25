@@ -1,6 +1,6 @@
-"""The Session screen's controls and the session they start and end: Start (with its headset scan when none is picked),
-the BT wait's Cancel and Retry, Pause, Stop and its confirm, the marker, a profile's discard, the threshold in force,
-and the order the app's part of each session event runs in."""
+"""The Session screen's controls and the session they start and end: Start (with its scan when no headset is picked or
+Bluetooth isn't allowed), the BT wait's Cancel and Retry, Pause, Stop and its confirm, the marker, a profile's discard,
+the threshold in force, and the order the app's part of each session event runs in."""
 from app.config import APP, METRICS
 from app.logger import logger
 from app.session.manager import SessionState
@@ -37,8 +37,8 @@ class SessionControls:
     # ---- Start ----
 
     def start(self) -> None:
-        """The Start button: the session starts on the mock data or the profile's headset, else its headset is first
-        looked for among the paired devices."""
+        """The Start button: the session starts on the mock data or the profile's headset, else (none yet, or Android
+        doesn't allow Bluetooth) the paired devices are scanned first."""
         if self._session.live():
             logger.info("Start ignored: a session runs or connects")  # a second finger's on Start, as it lifts
             return
@@ -48,9 +48,8 @@ class SessionControls:
             logger.warning("Session start blocked: no user selected")
             return
         run = self._session.open(uid)
-        stream = self._headset.stream
-        if APP.USE_MOCK_DEVICE or stream._device_address:  # the profile's headset, or one picked in Settings
-            self._session.stream = self._session.mock_stream if APP.USE_MOCK_DEVICE else stream
+        if APP.USE_MOCK_DEVICE or self._headset.ready():
+            self._session.stream = self._session.mock_stream if APP.USE_MOCK_DEVICE else self._headset.stream
             self._start()
             return
         self._shown.scanning()
@@ -58,15 +57,15 @@ class SessionControls:
         self._headset.find_paired(lambda devices: self._after_scan(run, devices))
 
     def _after_scan(self, run: SessionRun, devices: list[dict]) -> None:
-        """Main thread: the Start's scan of the paired devices ended; start on the profile's headset if it found one,
-        else say what to do."""
+        """Main thread: the Start's scan of the paired devices ended; start on the profile's headset, or the one the scan
+        found for it, else say what to do."""
         if run is not self._session.run:
             return  # cancelled while scanning
         if run.user_id != self._ctx.user_id():
             self.cancel("IDLE")  # the Start was the profile picked away while it scanned
             return
         mindwaves = self._headset.adopt(devices)
-        if self._headset.stream._device_address:
+        if self._headset.ready():
             self._session.stream = self._headset.stream
             self._shown.found(self._headset.name())
             self._start()

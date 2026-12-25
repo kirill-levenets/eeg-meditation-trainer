@@ -165,6 +165,11 @@ class CustomFormulaEvaluator:
         return self._formula
 
     @property
+    def meaning(self) -> str:
+        """The same for one formula typed with other spaces or brackets."""
+        return ast.dump(self._ast_tree) if self._ast_tree is not None else ""
+
+    @property
     def last_error(self) -> str:
         return self._last_error
 

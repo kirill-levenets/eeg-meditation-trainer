@@ -1,6 +1,6 @@
-"""The session detail, opened from History: the session's title and stats, its what-if, band power, notes and graphs,
-each part a section in detail_sections/, with its rename, delete and CSV export; a set's (#162) shows its sessions in
-place of the notes."""
+"""The session detail, opened from History: the session's title and stats, its graphs, its what-if, time at levels, band
+power and notes, each part a section in detail_sections/, with its rename, delete and CSV export; a set's (#162) shows
+its sessions in place of the notes."""
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.screenmanager import Screen
@@ -32,7 +32,7 @@ from app.ui.theme import C, F, Icons, S, ThemedLabel, fill_background, fit_heigh
 from app.ui.widgets.profile_badge import ProfileBadge, top_row
 from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.scroll_jump import rest_at
-from app.ui.widgets.styled_button import StyledButton, danger_button, rename_button
+from app.ui.widgets.styled_button import StyledButton, danger_button, neutral_button, rename_button
 from app.ui.widgets.what_if import NOT_REPLAYABLE, WhatIfPanel
 
 
@@ -58,19 +58,20 @@ class DiaryScreen(Screen):
         page = BoxLayout(orientation="vertical", padding=dp(8), spacing=dp(8), size_hint_y=None)
         fit_height_to_children(page)
         back = StyledButton(text="Back", icon=Icons.CHEVRON_LEFT, font_size=F.BODY, size_hint=(None, None),
-                            width=dp(90), height=S.TOUCH, bg_color=C.BG_CARD, text_color=C.PRIMARY, bold=False)
+                            width=dp(90), height=S.TOUCH, bg_color=C.BG_CARD, text_color=C.ACTION, bold=False)
         back.bind(on_release=lambda *_a: self.on_back())
         self.profile_badge = ProfileBadge()
         page.add_widget(top_row(self.profile_badge, back))
         self._page = page
         self._build_title()
         self.stats = stats_rows(page)
+        self.graphs = DetailGraphs(page)  # the score line is the page's picture: it comes before every breakdown
         # What if the session had run against another threshold (#50): view only.
         self.what_if = WhatIfPanel(on_threshold=self._on_what_if_threshold)
         self._recorded_steps = None  # the metrics graph's line as recorded, which Reset puts back
         page.add_widget(self.what_if)
-        self.bands = BandSection(page)
         self.levels = LevelsSection(page)
+        self.bands = BandSection(page)
         self.labels = LabelChips()
         # A session's notes, or a set's sessions in their place.
         self._notes_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
@@ -80,7 +81,6 @@ class DiaryScreen(Screen):
         self.members = SetMembers()
         page.add_widget(self._notes_box)
         self._build_buttons()
-        self.graphs = DetailGraphs(page)
         self._scroll = GraphAwareScrollView()
         self._scroll.add_widget(page)
         root.add_widget(self._scroll)
@@ -101,9 +101,9 @@ class DiaryScreen(Screen):
 
     def _build_buttons(self) -> None:
         """Export CSV, a set's Ungroup beside it; Delete on a row of its own, away from them."""
-        self._ungroup = StyledButton(text="Ungroup", bg_color=C.PRIMARY, bg_pressed=C.PRIMARY_DIM)
+        self._ungroup = neutral_button("Ungroup")
         self._ungroup.bind(on_release=self._on_ungroup_pressed)
-        export = StyledButton(text="Export CSV", bg_color=C.ACCENT, bg_pressed=C.ACCENT_DIM)
+        export = neutral_button("Export CSV")
         export.bind(on_release=self._on_export_pressed)
         self._buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
         self._buttons.add_widget(export)
@@ -183,7 +183,7 @@ class DiaryScreen(Screen):
         self.what_if.set_session(ticks, note, titles, whole="Whole set" if len(members) > 1 else "Whole session")
 
     def _on_what_if_threshold(self, steps: list[tuple[int, float]] | None) -> None:
-        """The metrics graph's dashed line follows the what-if, and goes back to the recorded one on Reset."""
+        """The metrics graph's threshold line follows the what-if, and goes back to the recorded one on Reset."""
         self.graphs.metrics.set_threshold_steps(steps if steps is not None else self._recorded_steps)
 
     @property

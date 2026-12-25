@@ -18,7 +18,7 @@ class ProfileSection:
     session_counter = Hook(default=0)
 
     def __init__(self, section) -> None:
-        self._current_label = ThemedLabel(text="Current: none", font_size=F.BODY, color=C.PRIMARY, bold=True,
+        self._current_label = ThemedLabel(text="Current: none", font_size=F.BODY, color=C.SELECTED, bold=True,
                                           size_hint_y=None, height=dp(24), halign="left")
         text_wraps_at_width(self._current_label)
         section.add_widget(self._current_label)
@@ -45,4 +45,4 @@ class ProfileSection:
         message = (f'Delete profile "{name}"?\n\n'
                    f"{sessions} and all its settings will be permanently deleted.\n"
                    "This cannot be undone.")
-        confirm_popup("Confirm Delete", message, "Delete", lambda: self.on_delete(user_id), ok_color=C.DANGER)
+        confirm_popup("Confirm Delete", message, "Delete", lambda: self.on_delete(user_id), ok_color=C.DESTROY)

@@ -1,18 +1,20 @@
 """Fit the whole session (#43): a session detail graph shows all of its session at once and goes back to the window it
 had; the shared zoom (the live graphs, the saved zoom) is left alone. Time labels read as hours past an hour."""
 
-
+import pytest
 from kivy.base import EventLoop
 from kivy.core.window import Window
+from kivy.graphics import Rectangle
 from kivy.metrics import dp
 from kivy.tests.common import UnitTestTouch
 
 from app.session.manager import elapsed_clock
+from app.ui import raw_eeg_screen
 from app.ui.diary_screen import DiaryScreen
 from app.ui.graph_kinds import GraphKind
 from app.ui.hooks import wire
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
-from app.ui.theme import F
+from app.ui.theme import F, Icons
 from tests._graph import bare
 
 HOUR = 7200  # ticks at 2 a second
@@ -107,27 +109,32 @@ def test_a_zoom_from_a_linked_graph_ends_the_fit():
 # ---- the glyph ----
 
 
-def test_the_glyphs_sit_in_the_plots_corners_fit_bottom_right():
+def test_the_glyphs_sit_in_a_strip_over_the_plot_series_left_fit_and_expand_right():
     g = _graph()
     assert g._fit_icon_rect() is None  # hidden until wired
+    g._draw()
+    without = g._plot_rect()
     for wire in (g.set_fit_callback, g.set_expand_callback, g.set_series_picker_callback):
         wire(lambda _g: None)
     g._draw()
     px, py, pw, ph = g._plot_rect()
     series, expand, fit = g._series_icon_rect(), g._expand_icon_rect(), g._fit_icon_rect()
-    margin = dp(2)
-    assert (series[0], series[1] + series[3]) == (px + margin, py + ph - margin)  # top-left
-    assert (expand[0] + expand[2], expand[1] + expand[3]) == (px + pw - margin, py + ph - margin)  # top-right
-    assert (fit[0] + fit[2], fit[1]) == (px + pw - margin, py + margin)  # bottom-right
+    assert all(y >= py + ph and y + h <= g.top for _x, y, _w, h in (series, expand, fit))  # none over the lines
+    assert g.x <= series[0] < px + pw / 2 < fit[0] < fit[0] + fit[2] <= expand[0] and expand[0] + expand[2] <= g.right
+    for wire in (g.set_fit_callback, g.set_expand_callback, g.set_series_picker_callback):
+        wire(None)
+    g._draw()
+    assert g._plot_rect() == without  # with no tools the plot has the strip's room
 
 
-def test_the_fit_glyph_hides_on_a_plot_too_short_for_it_under_expand():
+def test_the_glyphs_hide_on_a_graph_too_small_for_them_and_a_plot():
     g = _graph()
     g.set_fit_callback(lambda _g: None)
     g.set_expand_callback(lambda _g: None)
-    g.size = (dp(400), dp(100))
-    g._draw()
-    assert g._fit_icon_rect() is None and g._expand_icon_rect() is not None
+    for size, shown in (((dp(400), dp(100)), False), ((dp(150), dp(300)), False), ((dp(400), dp(200)), True)):
+        g.size = size
+        g._draw()
+        assert (g._fit_icon_rect() is not None) is (g._expand_icon_rect() is not None) is shown, size
 
 
 # ---- the plot's margins ----
@@ -170,26 +177,24 @@ def test_a_tap_on_the_fit_glyph_fits():
         Window.remove_widget(g)
 
 
-def _vertical_bars(g) -> list[float]:
-    """The x of every vertical stroke drawn inside the fit glyph's rect."""
-    x, y, w, h = g._fit_icon_rect()
-    bars = []
-    for ins in g._gfx.children:
-        pts = list(getattr(ins, "points", []) or [])
-        if len(pts) == 4 and pts[0] == pts[2] and pts[1] != pts[3] and x <= pts[0] <= x + w and y <= pts[1] <= y + h:
-            bars.append(pts[0])
-    return sorted(bars)
+def _icon_in(g, rect) -> str:
+    """The icon drawn in the middle of `rect`."""
+    x, y, w, h = rect
+    drawn = {cl.texture: key[0] for key, cl in raw_eeg_screen._LABEL_CACHE.items()}
+    [icon] = [drawn[ins.texture] for ins in g._gfx.children if isinstance(ins, Rectangle) and ins.texture in drawn
+              and ins.pos[0] + ins.size[0] / 2 == pytest.approx(x + w / 2)
+              and ins.pos[1] + ins.size[1] / 2 == pytest.approx(y + h / 2)]
+    return icon
 
 
 def test_the_glyph_draws_what_a_tap_will_do():
     g = _graph()
     g.set_fit_callback(lambda _g: None)
     g._draw()
-    x, _y, w, _h = g._fit_icon_rect()
-    assert len(_vertical_bars(g)) == 2  # |<->|: a bar at each side
+    assert _icon_in(g, g._fit_icon_rect()) == Icons.ARROW_EXPAND_HORIZONTAL
     g.set_fitted(True)
     g._draw()
-    assert _vertical_bars(g) == [x + w / 2]  # ->|<-: one bar in the middle
+    assert _icon_in(g, g._fit_icon_rect()) == Icons.ARROW_COLLAPSE_HORIZONTAL
 
 
 # ---- the session detail ----
@@ -352,24 +357,14 @@ def test_the_zoom_is_saved_and_restored_in_seconds():
     assert g.zoom_seconds == 300
 
 
-def _diagonals_in(g, rect) -> int:
-    x, y, w, h = rect
-    n = 0
-    for ins in g._gfx.children:
-        pts = list(getattr(ins, "points", []) or [])
-        if len(pts) == 4 and pts[0] != pts[2] and pts[1] != pts[3] and x <= pts[0] <= x + w and y <= pts[1] <= y + h:
-            n += 1
-    return n
-
-
-def test_in_fullscreen_the_corner_glyph_draws_the_close_cross():
+def test_in_fullscreen_the_expand_glyph_draws_the_close_cross():
     g = _graph()
     g.set_expand_callback(lambda _g: None)
     g._draw()
-    assert _diagonals_in(g, g._expand_icon_rect()) == 0  # expand: corner brackets
+    assert _icon_in(g, g._expand_icon_rect()) == Icons.FULLSCREEN
     g.set_expand_callback(lambda _g: None, closes=True)
     g._draw()
-    assert _diagonals_in(g, g._expand_icon_rect()) == 2  # the cross
+    assert _icon_in(g, g._expand_icon_rect()) == Icons.CLOSE
 
 
 # ---- the second review's fixes ----
@@ -403,9 +398,10 @@ def test_stacked_end_labels_stay_inside_the_graph():
     assert all(g.y <= r.pos[1] and r.pos[1] + r.size[1] <= g.top for r in labels), [r.pos for r in labels]
 
 
-def test_the_threshold_label_fits_in_the_right_margin():
+@pytest.mark.parametrize("steps", [None, [(0, 40), (900, 12345.0)]])
+def test_the_threshold_label_fits_in_the_right_margin(steps):
     g = _graph()
-    g.set_threshold(12345.0)  # far past the 0-100 axis: the label is wider than any axis label
+    g.set_threshold_steps(steps) if steps else g.set_threshold(12345.0)  # far past the 0-100 axis: the label is wider than any axis label
     g._draw()
     px, _py, pw, _ph = g._plot_rect()
     labels = [ins for ins in g._gfx.children

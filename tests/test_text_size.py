@@ -2,6 +2,7 @@
 theme switch does."""
 
 import ast
+import datetime
 import functools
 import os
 import re
@@ -23,9 +24,12 @@ from kivy.uix.widget import Widget
 
 from app.settings.registry import Setting, SettingsStore
 from app.storage.database import DatabaseManager
+from app.ui.diary_screen import DiaryScreen
 from app.ui.formatting import format_path
 from app.ui.graph_kinds import GraphKind
 from app.ui.history_screen import HistoryScreen
+from app.ui.history_sections import common
+from app.ui.history_sections.charts import CalendarHeatmap
 from app.ui.hooks import wire
 from app.ui.labels_flow import exists_message
 from app.ui.live_session import LiveSessionScreen
@@ -431,6 +435,30 @@ def test_a_change_reaches_every_text_already_built_on_the_window_or_as_it_is_nex
     assert popup.title_size == pytest.approx(dp(14) * 1.2)
 
 
+def test_a_sessions_stat_lines_grow_with_the_text_and_the_saved_cards_keep_theirs(phone):
+    """The saved card stays within the screen, its text capped; the session's page scrolls."""
+    detail, live = DiaryScreen(), LiveSessionScreen()
+    live.end_card.show(1, {"duration": 60})
+    for stats, normal, largest in ((detail.stats, 20, 30), (live.end_card._stats, 22, 22)):
+        stats.show([("Duration", "20m 00s"), ("Metric", "Shamatha")])
+        for scale, line in ((1.0, normal), (LARGEST, largest), (1.0, normal)):  # shown before each change
+            F.set_scale(scale)
+            assert {row.height for row in stats.container.children} == {dp(line)}
+            assert stats.container.height >= 2 * dp(line)
+
+
+@pytest.mark.parametrize("month", range(1, 13))
+def test_every_month_name_is_whole_over_the_calendar_at_every_size(phone, monkeypatch, month):
+    monkeypatch.setattr(common, "today", lambda: datetime.date(2026, month, 28))
+    chart = CalendarHeatmap(size_hint_x=None, width=dp(328))
+    phone.add_widget(chart)
+    chart.set_data({})
+    for scale, _name in TEXT_SIZES:
+        F.set_scale(scale)
+        settle()
+        assert _outgrown(phone, "calendar") == set()  # nor past the chart
+
+
 def test_a_size_not_from_the_roles_stays_fixed():
     glyph = ThemedLabel(text="x", font_size=F.glyph(20))
     reset = ThemedLabel(text="y", font_size=F.SMALL)
@@ -471,16 +499,16 @@ def test_the_band_table_takes_the_new_size_in_the_rows_it_has(phone):
     assert name_column.parent.height == pytest.approx(dp(_BAND_ROW_H) * 1.2)
 
 
-def test_the_band_table_holds_its_widest_names_ranges_and_totals_at_the_largest_size(phone):
-    """At the session detail's width on a phone: "Gamma 2", "7.5–11.75 Hz" and a total of "999.99M" whole, each in
+def test_the_band_table_holds_its_widest_names_ranges_and_shares_at_the_largest_size(phone):
+    """At the session detail's width on a phone: "Gamma 2", "7.5–11.75 Hz" and a share of "100%" whole, each in
     its column."""
     F.set_scale(LARGEST)
     try:
         view = BandTotalsView(size_hint_x=None, width=dp(360) - 2 * S.PAGE_PAD)
         phone.add_widget(view)
-        view.set_totals(dict.fromkeys(BANDS, 999_990_000.0))
+        view.set_totals({**dict.fromkeys(BANDS, 0.0), "delta": 1.0})
         settle()
-        assert "999.99M" in {w.text for w in view.walk() if isinstance(w, Label)}
+        assert "100%" in {w.text for w in view.walk() if isinstance(w, Label)}
         assert _outgrown(view, "bands") | _cut(view, "bands") == set()
     finally:
         F.set_scale(1.0)
@@ -502,8 +530,8 @@ def _only_at_the_largest(check) -> set:
     return largest - normal
 
 
-def _text_size_needed(label: Label) -> tuple[float, float]:
-    """The size `label`'s text takes, wrapped at its width when it wraps. Its texture won't say: when its text area is
+def _drawn_whole(label: Label):
+    """`label`'s text on a texture of the size it takes, wrapped at its width when it wraps. Its texture won't say: when its text area is
     pinned to its box, the texture is the box, and text too large for it is cut. Pinned, it wraps 1 dp inside: a text
     that fits with nothing to spare wraps on another screen density (a fitted label just takes the extra line)."""
     width, height = label.text_size
@@ -513,19 +541,28 @@ def _text_size_needed(label: Label) -> tuple[float, float]:
         padding=label.padding, line_height=label.line_height, shorten=label.shorten, max_lines=label.max_lines,
         text_size=(wrap_at, None))
     core.refresh()
-    return core.texture.size
+    return core.texture
+
+
+def _ink_rows(texture) -> int:
+    """How many of its rows have letters: a line's height has room above and below them."""
+    (width, height), alpha = texture.size, texture.pixels[3::4]
+    return sum(max(alpha[row * width:(row + 1) * width]) > 127 for row in range(height))
 
 
 def _outgrown(root, where: str) -> set[tuple[str, str]]:
     """(where, text) of each label whose text its box cuts, a button's text past the shape drawn inside its touch box,
     or whose box reaches past its parent's (a chart's axis label past the chart's edge is cut off). A line's height has
-    room above and below its letters: a box up to 0.3 em shorter cuts only that. Sizes are whole pixels: 1.5 px either
-    way is rounding."""
+    room above and below its letters: a box up to 0.3 em shorter is one its text outgrows when letters are lost, as the
+    p of "Sep" was. Sizes are whole pixels: 1.5 px either way is rounding."""
     out = set()
     for w in root.walk():
         if isinstance(w, Label) and w.text.strip() and w.width > 1 and w.height > 1:
-            needed_w, needed_h = _text_size_needed(w)
+            whole = _drawn_whole(w)
+            needed_w, needed_h = whole.size
             if needed_h > w.height + 0.3 * w.font_size + 1.5 or needed_w > w.width + 1.5:
+                out.add((where, w.text))
+            elif needed_h > w.height + 1.5 and w.text_size[1] and _ink_rows(w.texture) < _ink_rows(whole):
                 out.add((where, w.text))
             if isinstance(w.parent, StyledButton):  # its text is centred on its label
                 _x, shape_y, _w, shape_h = w.parent.painted()
@@ -640,7 +677,7 @@ def test_the_stats_bars_titles_and_values_keep_to_their_thirds(phone):
         screen.stats.set_mode(mode)
         settle()
         for label in screen.stats._titles[1:] + screen.stats._values:
-            assert _text_size_needed(label)[0] <= label.width + 1.5, (mode, label.text, label.width)
+            assert _drawn_whole(label).width <= label.width + 1.5, (mode, label.text, label.width)
 
 def test_a_segments_long_metric_name_keeps_to_one_line_of_its_column(phone):
     """A saved formula's name is as long as it was typed: on a 360 dp phone at the largest size its column cuts it on
@@ -655,7 +692,7 @@ def test_a_segments_long_metric_name_keeps_to_one_line_of_its_column(phone):
     settle()
     minutes, metric = screen.timer.editor.rows[0]._cells.children[:-3:-1]
     assert text_width(metric.text, metric.font_size, metric.bold, metric.font_name) > metric.width  # too long for it
-    assert _text_size_needed(metric)[1] == _text_size_needed(minutes)[1]
+    assert _drawn_whole(metric).height == _drawn_whole(minutes).height
 
 
 def _layout(root, where: str) -> list[tuple]:

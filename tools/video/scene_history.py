@@ -1,5 +1,5 @@
 """Scene: History, some weeks on. The calendar and the 14-day bars, the totals, the session list, and one session
-opened: its numbers, another threshold tried, its graph. Runs on the demo database (demo_db.py). Run through
+opened: its numbers, its graph, another threshold tried. Runs on the demo database (demo_db.py). Run through
 run_scene.sh."""
 import guard  # noqa: F401  (first: the isolation checks)
 
@@ -32,15 +32,19 @@ def detail_graph(d):
     return d.find(cls=ScrollableGraphWidget, where=lambda w: w.graph_id == "diary_metrics")
 
 
-def bring_to_middle(d):
-    """Drag the detail page until its graph sits mid-screen or the page ends, each drag starting off the graph (a drag on it pans it)."""
+def what_if_title(d):
+    return d.find(text="Try another threshold")
+
+
+def bring_to_middle(d, find=detail_graph):
+    """Drag the detail page until what `find` finds, its graph, sits mid-screen or the page ends, each drag starting off it (a drag on the graph pans it)."""
     last_y = None
     for _ in range(5):
-        graph = detail_graph(d)
-        if graph is None:
+        shown = find(d)
+        if shown is None:
             y0, dy = H * 0.2, H * 0.6
         else:
-            x, y, w, h = d.rect(graph)
+            x, y, w, h = d.rect(shown)
             dy = H * 0.5 - (y + h / 2)
             if abs(dy) < H * 0.05 or (last_y is not None and abs(y - last_y) < dp(30)):
                 return  # in the middle, or the page's end holds it (an overscroll's spring moves it a little)
@@ -73,15 +77,6 @@ def steps(d, app):
     yield d.hide_cursor()
     stats = d.union(d.need(text="Duration"), d.need(text="Mood Rating"))
     yield from d.say(t("history.detail"), (stats[0], stats[1], W - 2 * stats[0], stats[3]), side="below")
-    minus, plus = d.need(text="−", cls=StyledButton), d.need(text="+", cls=StyledButton)
-    yield from d.tap(minus)
-    yield 0.5
-    yield from d.tap(minus)
-    yield 0.8
-    yield d.hide_cursor()
-    fold = d.union(d.need(text="Try another threshold"), plus,
-                   d.need(text="Longest Streak", where=lambda w: d.rect(w)[1] < d.rect(minus)[1]))
-    yield from d.say(t("history.try_threshold"), (fold[0], fold[1], W - 2 * fold[0], fold[3]), side="below")
     yield from bring_to_middle(d)
     graph = d.need(cls=ScrollableGraphWidget, where=lambda w: w.graph_id == "diary_metrics")
     yield d.hide_cursor()
@@ -94,6 +89,16 @@ def steps(d, app):
     gx, gy, gw, gh = graph._plot_rect()
     px, py = graph.to_window(gx, gy)
     yield from d.say(t("history.graph"), (px, py, gw, gh))
+    yield from bring_to_middle(d, what_if_title)
+    minus, plus = d.need(text="−", cls=StyledButton), d.need(text="+", cls=StyledButton)
+    yield from d.tap(minus)
+    yield 0.5
+    yield from d.tap(minus)
+    yield 0.8
+    yield d.hide_cursor()
+    fold = d.union(d.need(text="Try another threshold"), plus,
+                   d.need(text="Longest Streak", where=lambda w: d.rect(w)[1] < d.rect(minus)[1]))
+    yield from d.say(t("history.try_threshold"), (fold[0], fold[1], W - 2 * fold[0], fold[3]), side="below")
     yield 1.0
 
 

@@ -62,7 +62,7 @@ class HelpSection:
 
     def __init__(self, section) -> None:
         for title, text in load_help_topics(help_language()):
-            title_label = ThemedLabel(text=f"[b]{title}[/b]", markup=True, font_size=F.BODY, color=C.PRIMARY,
+            title_label = ThemedLabel(text=f"[b]{title}[/b]", markup=True, font_size=F.BODY, color=C.TEXT,
                                       size_hint_y=None, halign="left")
             fit_height_to_text(title_label)
             section.add_widget(title_label)

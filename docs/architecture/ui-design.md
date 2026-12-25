@@ -46,7 +46,7 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
 3. A control is at least 48 dp in each direction, Android's minimum touch target (the HIG's default for a phone is 44 pt and its minimum 28 pt), and neighbouring controls leave room for a finger between them: 8 dp, Material's spacing for touch targets.
    The 48 dp is the box a finger hits; the shape drawn in it may be smaller, as Material's 40 dp buttons sit in 48 dp targets: a button or a text field is drawn 40 dp tall, 4 dp in from its box's top and bottom (`theme.painted_inset`), so a row of controls reads lighter than its touch boxes and shares one top and bottom.
    The options of one choice may touch, as Material's segmented buttons, navigation bar and lists do, since a wrong one is undone by the next tap: a toggle's segments, a row of presets, the bottom tabs, the Settings sections (one open at a time), the radio buttons of one group.
-   *Check:* `tests/test_design_rules.py`, in dp, for the size and the room, a graph's corner buttons too.
+   *Check:* `tests/test_design_rules.py`, in dp, for the size and the room, a graph's buttons too.
 4. Nothing is said by colour alone: a state shown in colour also has a word or a shape, and the feedback sound has a visual double (the SHAMATHA badge, the line's colour).
    *Check:* review.
 5. Motion is brief and never the only carrier of a meaning.
@@ -58,13 +58,13 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
 7. The back key goes back one step and closes a popup before it leaves a screen (`Navigation`).
 8. A popup holds one short task, says what it is for in its title, and has an obvious way out (`cancel_button()`, the back key); one popup at a time ([modality](https://developer.apple.com/design/human-interface-guidelines/modality)).
 9. The view's own actions sit on it; its main action is the prominent one; a destructive action looks destructive and is never the default.
-   *Check for 6–9:* review.
+   *Check for 6–9:* review; one filled action in a view: `tests/test_design_rules.py`.
 
 ### Visual: High or Medium
 
 10. One colour, one meaning ([color](https://developer.apple.com/design/human-interface-guidelines/color)):
     action colours (go, stop, delete, neutral) and status colours (on target, distracted, sinking, warning, connection) are separate roles in `C`, and a status never borrows an action's colour.
-    *Check:* each `C` role names one meaning; review per screen.
+    *Check:* each `C` role names one meaning; which buttons are red: `tests/test_design_rules.py` on a screen, `tests/test_modal_style.py` in a confirmation; review per screen.
 11. Hierarchy comes from size and weight (`F` roles), not from more colours; details unfold on demand (folds) rather than crowd a screen.
 12. Boldness is spent in one place, the thesis above; a review asks what one element could go without loss.
 13. Icons come from one set (MDI `Icons`) at one weight, matched to the text beside them.
@@ -79,7 +79,8 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
     *Check:* every confirmation (`confirm_popup`, `ctx.confirm`, a `choice_popup` that confirms) is for an action with no undo.
 16. No popup at startup but the profile picker, which the app can't be used without (`ProfileGate`);
     a permission or a system setting is asked for at the first use of what needs it, saying why ([onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding), [alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)).
-    *Check:* `tests/test_power_exemption.py` for the locked-screen alert; review of the first start and of every Start.
+    A new profile's first use of Bluetooth is the search for its headset, right after it is made: a card says why before Android asks.
+    *Check:* `tests/test_power_exemption.py` for the locked-screen alert, `tests/test_profile_headset.py` for the Bluetooth card; review of the first start and of every Start.
 17. An option a task needs lives on the task's screen; Settings holds the general, rarely changed ones ([settings](https://developer.apple.com/design/human-interface-guidelines/settings)).
     What has its control there has no second one in Settings, unless it is a profile's standing value (the threshold).
     *Check:* what is set before or during most sessions (the duration, the threshold) has a control on the Session screen.
@@ -120,8 +121,8 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
 
 ## The rules' tests
 
-`tests/test_design_rules.py` holds rules 2, 3 and 20 on the views `tests/_views.py` builds, the ones `tests/test_text_size.py` walks:
-the Session, History, Settings and session detail screens in their states, the bottom tabs, the crash and diagnostic dialogs and the label list.
+`tests/test_design_rules.py` holds rules 2, 3, 9 (one filled action), 10 (red) and 20 on the views `tests/_views.py` builds, the ones `tests/test_text_size.py` walks:
+the Session, History, Settings and session detail screens in their states, the bottom tabs, the crash and diagnostic dialogs, the label list, a program segment's and the duration's dialogs and the battery alert.
 
 - **Contrast** reads each label's colour and the fill drawn under its centre:
   the nearest opaque `Rectangle`, `RoundedRectangle` or `Ellipse` in the canvases of the widgets it is in, a translucent one blended over what is under it, in each of the four themes.
@@ -131,7 +132,7 @@ the Session, History, Settings and session detail screens in their states, the b
   The graph's own text, drawn on its canvas with no label, has a test of its own: `test_a_graphs_own_text_reaches_its_floor_on_the_graph_in_every_theme`.
 - **Control size** takes a control to be a Kivy button, text field, slider, switch or checkbox, or a widget whose touch handling is the app's own, and its size to be its box;
   a control must also lie inside its row's box, which a row shorter than its controls breaks ([ui-theme](ui-theme.md#widgets)).
-  The graph draws its corner buttons on its canvas, with no widget: `test_a_graphs_corner_buttons_are_at_the_touch_floor_and_apart`.
+  The graph draws its buttons on its canvas, with no widget: `test_a_graphs_tools_are_at_the_touch_floor_and_apart`.
 - **Room between controls** measures each pair of controls a finger can reach, the larger of their gaps across and along:
   at any scroll when they scroll together, else as seen now (one scrolled out of view is not measured);
   a control under a surface drawn over it (the end card: a widget that takes touches and holds controls) is not reachable, a control inside another is part of it, and a button floating over a scroller (the jump to a list's end) has what scrolls under it moved by the user.

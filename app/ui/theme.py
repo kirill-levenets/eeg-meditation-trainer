@@ -85,6 +85,10 @@ class Icons:
     MAP_MARKER = "\U000F034E"
     BRAIN = "\U000F09D1"
     PLUS = "\U000F0415"
+    FORMAT_LIST_BULLETED = "\U000F0279"
+    FULLSCREEN = "\U000F0293"
+    ARROW_EXPAND_HORIZONTAL = "\U000F084E"
+    ARROW_COLLAPSE_HORIZONTAL = "\U000F084C"
     REFRESH = "\U000F0450"
 
 
@@ -119,8 +123,18 @@ def with_contrast(rgb, bg, floor: float = 3.0) -> tuple[float, float, float]:
 
 
 # ── Theme palettes ───────────────────────────────────────────────────
+# A role is picked for what it means, never for its hue (ui-design.md, rule 10):
+#   GO            a view's one prominent action: Start, Stop, OK, Save
+#   ACTION        anything else to tap
+#   DESTROY       an action that deletes or replaces what is saved
+#   *_DIM         that action's fill pressed, or a second action's fill
+#   SELECTED      the option picked, the active tab, the field in focus
+#   LABEL         a session's labels
+#   WARNING       something is wrong, or needs the user
+#   STATE_*, SHAMATHA, CONNECTED, CONNECTING, RECORDING   the state the session or the headset is in
+#   THRESHOLD_LINE, and the metrics' own   a graph's lines
 
-# Metric colors are shared across all themes
+# The lines and the states, the same in every theme
 _METRICS = {
     "SHAMATHA": (0.30, 0.85, 0.55, 1.0),
     "DISTRACTION": (0.90, 0.35, 0.35, 1.0),
@@ -137,14 +151,13 @@ _METRICS = {
     "PROGRAM": (0.80, 0.0, 0.32, 1.0),
     "PROGRAM2": (0.46, 0.24, 0.14, 1.0),
     "PROGRAM3": (0.32, 0.60, 0.0, 1.0),
-    "THRESHOLD_LINE": (0.90, 0.30, 0.90, 0.7),
+    "THRESHOLD_LINE": (0.90, 0.30, 0.90, 1.0),
     "STATE_FOCUS": (0.30, 0.85, 0.50, 1.0),
     "STATE_SUBTLE": (0.85, 0.85, 0.30, 1.0),
     "STATE_DISTRACTED": (0.90, 0.35, 0.35, 1.0),
     "STATE_SINKING": (0.80, 0.55, 0.15, 1.0),
     "CONNECTED": (0.35, 0.80, 0.50, 1.0),
     "CONNECTING": (0.85, 0.75, 0.30, 1.0),
-    "DISCONNECTED": (0.70, 0.30, 0.30, 1.0),
     "RECORDING": (0.90, 0.20, 0.20, 1.0),
 }
 
@@ -155,26 +168,17 @@ _DARK_BLUE = {
     "BG_CARD": (0.12, 0.12, 0.18, 1.0),
     "BG_INPUT": (0.10, 0.10, 0.16, 1.0),
     "BG_OVERLAY": (0.0, 0.0, 0.0, 0.75),
-    "PRIMARY": (0.30, 0.65, 0.90, 1.0),
-    "PRIMARY_DIM": (0.20, 0.45, 0.70, 1.0),
-    "ACCENT": (0.45, 0.80, 0.65, 1.0),
-    "ACCENT_DIM": (0.30, 0.60, 0.45, 1.0),
-    "WARM": (0.85, 0.65, 0.30, 1.0),
-    "WARM_DIM": (0.65, 0.50, 0.20, 1.0),
-    "DANGER": (0.75, 0.30, 0.30, 1.0),
-    "DANGER_DIM": (0.55, 0.20, 0.20, 1.0),
-    "PURPLE": (0.55, 0.35, 0.70, 1.0),
-    "PURPLE_DIM": (0.40, 0.25, 0.55, 1.0),
+    "ACTION": (0.30, 0.65, 0.90, 1.0),
+    "ACTION_DIM": (0.20, 0.45, 0.70, 1.0),
+    "WARNING": (0.85, 0.65, 0.30, 1.0),
+    "DESTROY": (0.75, 0.30, 0.30, 1.0),
     "TEXT": (0.88, 0.88, 0.92, 1.0),
     "TEXT_SECONDARY": (0.55, 0.55, 0.62, 1.0),
     "TEXT_MUTED": (0.40, 0.40, 0.46, 1.0),
-    "TEXT_ON_ACCENT": (0.06, 0.06, 0.10, 1.0),
     "BORDER": (0.22, 0.22, 0.28, 1.0),
-    "BORDER_FOCUS": (0.30, 0.65, 0.90, 0.6),
     "GRAPH_BG": (0.07, 0.07, 0.11, 1.0),
     "GRAPH_GRID": (0.18, 0.18, 0.24, 1.0),
     "GRAPH_BORDER": (0.25, 0.25, 0.32, 1.0),
-    "DEVICE_IDLE": (0.40, 0.65, 0.90, 1.0),
     "STATE_NEUTRAL": (0.55, 0.55, 0.62, 1.0),
 }
 
@@ -184,14 +188,12 @@ _DARK_GREEN = {
     "BG": (0.08, 0.12, 0.09, 1.0),
     "BG_CARD": (0.10, 0.15, 0.11, 1.0),
     "BG_INPUT": (0.09, 0.13, 0.10, 1.0),
-    "PRIMARY": (0.40, 0.75, 0.55, 1.0),
-    "PRIMARY_DIM": (0.28, 0.55, 0.40, 1.0),
+    "ACTION": (0.40, 0.75, 0.55, 1.0),
+    "ACTION_DIM": (0.28, 0.55, 0.40, 1.0),
     "BORDER": (0.18, 0.25, 0.20, 1.0),
-    "BORDER_FOCUS": (0.40, 0.75, 0.55, 0.6),
     "GRAPH_BG": (0.06, 0.09, 0.07, 1.0),
     "GRAPH_GRID": (0.14, 0.20, 0.16, 1.0),
     "GRAPH_BORDER": (0.20, 0.28, 0.22, 1.0),
-    "DEVICE_IDLE": (0.40, 0.70, 0.55, 1.0),
 }
 
 _LIGHT_CREAM = {
@@ -201,26 +203,17 @@ _LIGHT_CREAM = {
     "BG_CARD": (1.00, 0.98, 0.94, 1.0),
     "BG_INPUT": (0.98, 0.96, 0.92, 1.0),
     "BG_OVERLAY": (0.0, 0.0, 0.0, 0.50),
-    "PRIMARY": (0.20, 0.50, 0.75, 1.0),
-    "PRIMARY_DIM": (0.15, 0.40, 0.60, 1.0),
-    "ACCENT": (0.30, 0.65, 0.45, 1.0),
-    "ACCENT_DIM": (0.22, 0.50, 0.35, 1.0),
-    "WARM": (0.80, 0.55, 0.20, 1.0),
-    "WARM_DIM": (0.60, 0.42, 0.15, 1.0),
-    "DANGER": (0.75, 0.25, 0.25, 1.0),
-    "DANGER_DIM": (0.60, 0.18, 0.18, 1.0),
-    "PURPLE": (0.50, 0.30, 0.65, 1.0),
-    "PURPLE_DIM": (0.38, 0.22, 0.50, 1.0),
+    "ACTION": (0.20, 0.50, 0.75, 1.0),
+    "ACTION_DIM": (0.15, 0.40, 0.60, 1.0),
+    "WARNING": (0.80, 0.55, 0.20, 1.0),
+    "DESTROY": (0.75, 0.25, 0.25, 1.0),
     "TEXT": (0.15, 0.15, 0.18, 1.0),
     "TEXT_SECONDARY": (0.40, 0.40, 0.45, 1.0),
     "TEXT_MUTED": (0.60, 0.58, 0.55, 1.0),
-    "TEXT_ON_ACCENT": (0.98, 0.98, 0.96, 1.0),
     "BORDER": (0.82, 0.80, 0.76, 1.0),
-    "BORDER_FOCUS": (0.20, 0.50, 0.75, 0.6),
     "GRAPH_BG": (0.97, 0.95, 0.91, 1.0),
     "GRAPH_GRID": (0.85, 0.83, 0.80, 1.0),
     "GRAPH_BORDER": (0.78, 0.76, 0.72, 1.0),
-    "DEVICE_IDLE": (0.30, 0.55, 0.80, 1.0),
     "STATE_NEUTRAL": (0.45, 0.45, 0.50, 1.0),
 }
 
@@ -230,14 +223,12 @@ _LIGHT_GREEN = {
     "BG": (0.91, 0.95, 0.91, 1.0),
     "BG_CARD": (0.96, 0.99, 0.96, 1.0),
     "BG_INPUT": (0.93, 0.97, 0.93, 1.0),
-    "PRIMARY": (0.25, 0.60, 0.40, 1.0),
-    "PRIMARY_DIM": (0.18, 0.45, 0.30, 1.0),
+    "ACTION": (0.25, 0.60, 0.40, 1.0),
+    "ACTION_DIM": (0.18, 0.45, 0.30, 1.0),
     "BORDER": (0.78, 0.84, 0.78, 1.0),
-    "BORDER_FOCUS": (0.25, 0.60, 0.40, 0.6),
     "GRAPH_BG": (0.93, 0.97, 0.93, 1.0),
     "GRAPH_GRID": (0.82, 0.87, 0.82, 1.0),
     "GRAPH_BORDER": (0.74, 0.80, 0.74, 1.0),
-    "DEVICE_IDLE": (0.30, 0.60, 0.45, 1.0),
 }
 
 DEFAULT_THEME = "Dark Blue"
@@ -246,8 +237,8 @@ TEXT_FLOOR = 4.5  # WCAG's contrast for body text (ui-design.md, rule 2)
 # The surfaces text and lines are drawn on, and the roles drawn on them as text or a line: a palette gives such a role
 # its hue, and its theme draws it as near that as reads at TEXT_FLOOR on every surface, darker on a light theme.
 _SURFACES = ("BG", "BG_CARD", "BG_INPUT", "GRAPH_BG")
-_ON_SURFACES = (*(role for role in _METRICS if role != "THRESHOLD_LINE"),
-                "TEXT_MUTED", "PRIMARY", "ACCENT", "WARM", "DANGER", "DEVICE_IDLE", "STATE_NEUTRAL")
+_ON_SURFACES = (*_METRICS, "TEXT_MUTED", "ACTION", "WARNING", "DESTROY", "STATE_NEUTRAL")
+_IN_THE_THEMES_HUE = ("GO", "SELECTED", "LABEL")  # ... and the hue of what can be tapped, the theme's own
 
 
 def _readable(palette: dict) -> dict:
@@ -258,7 +249,7 @@ def _readable(palette: dict) -> dict:
         for surface in _SURFACES:  # each one moves it further from every surface, so it reads on those before too
             rgb = with_contrast(rgb, palette[surface], TEXT_FLOOR)
         readable[role] = (*rgb, palette[role][3])
-    return readable
+    return readable | dict.fromkeys(_IN_THE_THEMES_HUE, readable["ACTION"]) | {"GO_DIM": palette["ACTION_DIM"]}
 
 
 THEMES = {
@@ -375,7 +366,7 @@ class Listeners(dict):
 
 
 class _ColorAccessor:
-    """The active palette as attributes (C.PRIMARY, C.BG, ...), swappable at runtime.
+    """The active palette as attributes (C.ACTION, C.BG, ...), swappable at runtime.
 
     A colour read from it carries its role. A theme switch re-applies every role a themed widget property
     (ThemedMixin) on the window or a ThemedColor was given, then calls the listeners for bespoke repaints; a widget off
@@ -723,7 +714,7 @@ class ThemedTextInput(TouchTarget, ThemedMixin, TextInput):
     def __init__(self, **kwargs):
         kwargs.setdefault("foreground_color", C.TEXT)
         kwargs.setdefault("background_color", C.BG_INPUT)
-        kwargs.setdefault("cursor_color", C.PRIMARY)
+        kwargs.setdefault("cursor_color", C.SELECTED)
         kwargs.setdefault("hint_text_color", C.TEXT_MUTED)  # Kivy's grey reads under 4.5:1 on every theme's field
         kwargs.setdefault("font_size", F.px(15))  # Kivy's own default size, at the text size in use
         kwargs.setdefault("padding", [S.GAP, S.GAP + _INSET] * 2)  # the text S.GAP inside the painted fill
@@ -748,7 +739,7 @@ class ThemedTextInput(TouchTarget, ThemedMixin, TextInput):
         painted = (self.x, self.y + inset, self.width, self.height - 2 * inset)
         self._fill.pos, self._fill.size = painted[:2], painted[2:]
         self._edge.clear()
-        self._edge.add(ThemedColor(C.PRIMARY if self.focus else C.TEXT_MUTED))
+        self._edge.add(ThemedColor(C.SELECTED if self.focus else C.TEXT_MUTED))
         self._edge.add(outline(painted, S.RADIUS, dp(2 if self.focus else 1)))
 
     def lines_tall(self, lines: int) -> float:

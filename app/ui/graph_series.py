@@ -33,7 +33,7 @@ def _show_row(btn, graph, key: str) -> None:
     """A picker row's look: the series' current name, filled and bold while it shows."""
     btn.text = graph.series_name(key)
     visible = graph.is_visible(key)
-    btn.bg_color = C.ACCENT if visible else C.BG_CARD
+    btn.bg_color = C.SELECTED if visible else C.BG_CARD
     btn.text_color = None if visible else C.TEXT_SECONDARY
     btn.bold = visible
 
@@ -94,7 +94,7 @@ class GraphSeries:
                 rows.append(row)
             else:
                 rows.append(btn)
-        # Neutral, not a fill: a green Close (PRIMARY) collided with the green "selected" pills on the green palettes.
+        # Neutral, not a fill: a green Close collided with the green "selected" pills on the green palettes.
         close_btn = cancel_button("Close", height=S.TOUCH)
         popup = make_scroll_popup("Graph series", rows, footer=close_btn)
         close_btn.bind(on_release=lambda *_a: popup.dismiss())

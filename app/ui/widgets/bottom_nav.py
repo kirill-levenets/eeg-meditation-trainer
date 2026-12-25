@@ -6,7 +6,7 @@ from kivy.properties import BooleanProperty, StringProperty
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 
-from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedColor, ThemedLabel, TouchTarget, text_fills_box
+from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedColor, ThemedLabel, TouchTarget, fit_height_to_text
 
 
 class BottomNav(BoxLayout):
@@ -99,9 +99,8 @@ class _NavTab(TouchTarget, ButtonBehavior, BoxLayout):
             valign="middle",
             color=C.TEXT_MUTED,
             size_hint_y=None,
-            height=dp(14),
         )
-        text_fills_box(self._label)
+        fit_height_to_text(self._label)
         self._indicator = BoxLayout(size_hint_y=None, height=dp(3))
         self._indicator.bind(pos=self._draw_indicator, size=self._draw_indicator)
 
@@ -111,7 +110,7 @@ class _NavTab(TouchTarget, ButtonBehavior, BoxLayout):
         self._redraw()
 
     def _redraw(self, *args):
-        colour = C.PRIMARY if self.active else C.TEXT_MUTED
+        colour = C.SELECTED if self.active else C.TEXT_MUTED
         self._label.color = colour
         if self._icon:
             self._icon.color = colour
@@ -122,5 +121,5 @@ class _NavTab(TouchTarget, ButtonBehavior, BoxLayout):
         self._indicator.canvas.before.clear()
         if self.active:
             with self._indicator.canvas.before:
-                ThemedColor(C.PRIMARY)
+                ThemedColor(C.SELECTED)
                 RoundedRectangle(pos=self._indicator.pos, size=self._indicator.size, radius=[dp(2)])

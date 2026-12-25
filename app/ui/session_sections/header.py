@@ -97,7 +97,7 @@ class SessionHeader(BoxLayout):
         self._device_label = HeadsetLabel(
             text=f"[{MOCK_LABEL}]",
             size_hint=(1 / 3, None),
-            color=C.DEVICE_IDLE,
+            color=C.TEXT_SECONDARY,
             font_size=F.capped(F.SMALL),  # a status line
             pos_hint={"center_y": 0.5},
         )

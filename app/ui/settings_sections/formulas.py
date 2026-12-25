@@ -9,7 +9,7 @@ from app.metrics.formula_slots import FORMULA_KEYS
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import SavedList, saved_formula_label
 from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, fit_height_to_text, message_label, text_fills_box
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import StyledButton, neutral_button
 
 _EXAMPLES = ("Examples:\n"
              "  (alpha1 + alpha2) / (beta1 + beta2 + 1)\n"
@@ -56,12 +56,12 @@ class FormulaSlot:
         self._formula_input.bind(on_text_validate=lambda _w: apply())
         section.add_widget(self._formula_input)
         buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        for text, colour, action in (("Apply", C.PRIMARY, apply), ("Save", C.ACCENT, save)):
-            button = StyledButton(text=text, font_size=F.BODY, bg_color=colour)
+        for text, action in (("Apply", apply), ("Save", save)):  # three slots alike: none has the view's one main action
+            button = neutral_button(text, font_size=F.BODY)
             button.bind(on_release=lambda _w, act=action: act())
             buttons.add_widget(button)
         section.add_widget(buttons)
-        self._status = message_label(0, font_size=F.SMALL, color=C.ACCENT, halign="left")  # no room until it says
+        self._status = message_label(0, font_size=F.SMALL, color=C.TEXT_SECONDARY, halign="left")  # no room until it says
         section.add_widget(self._status)
 
     @property
@@ -79,7 +79,7 @@ class FormulaSlot:
 
     def show_status(self, text: str, is_error: bool = False) -> None:
         self._status.text = text
-        self._status.color = C.DANGER if is_error else C.ACCENT
+        self._status.color = C.WARNING if is_error else C.TEXT_SECONDARY
 
 
 class FormulaSection:

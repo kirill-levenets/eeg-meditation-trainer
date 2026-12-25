@@ -8,7 +8,7 @@ from kivy.uix.boxlayout import BoxLayout
 from app.ui.hooks import Hook
 from app.ui.session_sections.duration_picker import DurationPicker
 from app.ui.theme import C, Icons, S
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import StyledButton, neutral_button
 
 DOUBLE_TAP_S = 0.3  # Android's own: the longest a double tap's second tap comes after the first
 
@@ -36,9 +36,8 @@ class ControlBar(BoxLayout):
 
     def _button(self, text: str, icon: str, hook: str, *, filled: bool = False) -> StyledButton:
         """Filled, the state's one prominent button; else a neutral tint."""
-        look = ({"bg_color": C.ACCENT, "bg_pressed": C.ACCENT_DIM} if filled
-                else {"bg_color": C.TEXT, "text_color": C.TEXT, "tonal": True})
-        button = StyledButton(text=text, icon=icon, **look)
+        button = (StyledButton(text=text, icon=icon, bg_color=C.GO, bg_pressed=C.GO_DIM) if filled
+                  else neutral_button(text, icon=icon))
         button.bind(on_release=lambda pressed: self._report(pressed, hook))
         return button
 

@@ -27,7 +27,7 @@ from app.ui.graph_kinds import GraphKind
 from app.ui.graph_runs import RunExtremes, run_indices
 from app.ui.hooks import Hook
 from app.ui.line_colours import GRADIENT_TOP, LINE_COLOURS, MONO, gradient_texture
-from app.ui.theme import TEXT_FLOOR, F, with_contrast
+from app.ui.theme import TEXT_FLOOR, F, stroke, with_contrast
 from app.ui.theme import C as TC
 
 # Labels by (text, font_size), white: each is drawn in its colour (_paint_text). The CoreLabel is kept since it
@@ -40,6 +40,7 @@ _X_GRID_STEPS_S = (10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200)
 _MAX_Y_GRID_LINES = 20  # a fixed grid step far below the scale gives way to a nice one (each line has a label)
 _MIN_X_LABEL_GAP_DP = 70
 _Y_GRID_STEP = 20.0  # the y grid's step on a fixed scale
+_THRESHOLD_PX = 1.5  # dp, the threshold line's thickness: over a grid line's, under a score line's at its default
 # New data waits its last redraw's cost / _REDRAW_BUDGET once a redraw takes _SLOW_REDRAW_S (graphs.md, item 6).
 _REDRAW_BUDGET = 0.1
 _SLOW_REDRAW_S = 0.025
@@ -102,9 +103,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         self._init_gestures()
         self._threshold_value: float | None = None
         self._threshold_steps: list[tuple[int, float]] | None = None
-        # Reference line: solid horizontal line at a fixed value, drawn
-        # distinctly from the (dashed) threshold line. Used on the metrics
-        # graph to mark level 100 — the per-metric maximum.
+        # Reference line: a thin grey horizontal line at a fixed value. Used on the metrics graph to mark level 100, the
+        # per-metric maximum.
         self._reference_value: float | None = None
         self._start_wall_time: float | None = None
         self._init_glyphs()
@@ -155,10 +155,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         return list(self._threshold_steps) if self._threshold_steps else None
 
     def set_reference_line(self, value: float | None) -> None:
-        """Set a solid horizontal reference line at `value` (graph units).
-
-        Drawn distinctly from the dashed threshold line. Pass None to clear.
-        """
+        """Set the grey horizontal reference line at `value` (graph units); None clears it."""
         self._reference_value = value
         self._redraw()
 
@@ -318,13 +315,13 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             self._follow_fit()
         self._redraw()
 
-    def _make_text_texture(self, text: str, size: float = 10):
-        """Render text to a white texture for canvas drawing; `size` in dp at the normal text size."""
-        font_size = F.px(size)
+    def _make_text_texture(self, text: str, size: float = 10, icon: bool = False):
+        """Render text to a white texture for canvas drawing; `size` in dp at the normal text size, an icon's at any."""
+        font_size = F.glyph(size) if icon else F.px(size)
         key = (text, font_size)
         cl = _LABEL_CACHE.get(key)
         if cl is None:
-            cl = CoreLabel(text=text, font_size=font_size)
+            cl = CoreLabel(text=text, font_size=font_size, **({"font_name": "Icons"} if icon else {}))
             cl.refresh()
             _LABEL_CACHE[key] = cl
             if len(_LABEL_CACHE) > _LABEL_CACHE_MAX:
@@ -376,7 +373,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         max_scale = self._y_scale(slices)
         pads = self._label_pads(max_scale, slices)
         if self._pads_floor is not None:  # margins only grow: a label gaining a digit must not shift the plot back
-            pads = tuple(max(a, b) for a, b in zip(pads, self._pads_floor))
+            pads = (*(max(a, b) for a, b in zip(pads[:3], self._pads_floor[:3], strict=True)), pads[3])
         self._pads = self._pads_floor = pads
         rect = self._plot_rect()
         if rect[2] < 10 or rect[3] < 10:
@@ -388,10 +385,13 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         # Border
         self._gfx.add(Color(*TC.GRAPH_BORDER))
         self._gfx.add(Line(rectangle=rect, width=1))
-        self._draw_threshold(rect, max_scale, start_idx, end_idx)
+        threshold = self._threshold_runs(rect, max_scale, start_idx, end_idx)
+        self._draw_threshold(rect, max_scale, threshold)
+        taken = self._draw_threshold_value(rect, threshold)
         if end_idx > start_idx:
             self._draw_x_axis(rect, start_idx, end_idx)
-            self._draw_lines(rect, max_scale, start_idx, slices)
+            self._draw_lines(rect, max_scale, start_idx, slices, taken)
+            self._draw_past_thresholds(threshold)
             self._draw_markers(rect, start_idx, end_idx)
             self._draw_joins(rect, start_idx, end_idx)
         self._draw_glyphs()
@@ -459,26 +459,38 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
                     ))
                 val += step
 
-    def _draw_threshold(self, rect: tuple[float, float, float, float], max_scale: float, start_idx: int,
-                        end_idx: int) -> None:
-        """The threshold (its steps, or one dashed value and its label) and the reference line over it."""
+    def _threshold_runs(self, rect: tuple[float, float, float, float], max_scale: float, start_idx: int,
+                        end_idx: int) -> list[tuple[float, float, float, float]]:
+        """(left, right, y, value) of each of the threshold's visible runs, in order: a run per step over its ticks, or
+        one across the plot; on the plot's floor and ceiling, as its values are."""
         graph_x, graph_y, graph_w, graph_h = rect
-        # Threshold line (piecewise steps take precedence over a single value)
-        if self._threshold_steps and not self._bipolar:
-            self._draw_threshold_steps(rect, max_scale, start_idx, end_idx)
-        elif self._threshold_value is not None and not self._bipolar:
-            frac_t = min(max(self._threshold_value, 0.0) / max_scale, 1.0) if max_scale > 0 else 0.0
-            y_thresh = graph_y + frac_t * graph_h
-            self._gfx.add(Color(*TC.THRESHOLD_LINE))
-            self._add_dashed_line(graph_x, y_thresh, graph_x + graph_w, y_thresh)
-            if self._show_value_labels:
-                tex = self._make_text_texture(f"{self._threshold_value:.0f}", size=8)
-                self._paint_text(TC.THRESHOLD_LINE)  # the value in its line's colour
-                self._gfx.add(Rectangle(
-                    texture=tex,
-                    pos=(graph_x + graph_w + dp(3), y_thresh - tex.height / 2),
-                    size=tex.size,
-                ))
+        if self._bipolar or max_scale <= 0:
+            return []
+
+        def y_of(value: float) -> float:
+            return self._y_of(value, max_scale, graph_y, graph_h)
+
+        if not self._threshold_steps:
+            value = self._threshold_value
+            return [] if value is None else [(graph_x, graph_x + graph_w, y_of(value), value)]
+        n = max(end_idx - start_idx, 0)
+        vp = max(self._viewport_points, n)
+
+        def x_of(tick: float) -> float:
+            x = graph_x + ((vp - n + tick - start_idx) / max(vp - 1, 1)) * graph_w
+            return min(max(x, graph_x), graph_x + graph_w)
+
+        ends = [tick for tick, _value in self._threshold_steps[1:]] + [end_idx]
+        runs = [(x_of(max(tick, start_idx)), x_of(min(end, end_idx)), y_of(value), value)
+                for (tick, value), end in zip(self._threshold_steps, ends, strict=True)]
+        return [run for run in runs if run[1] > run[0]]  # a step out of view is clipped to nothing
+
+    def _draw_threshold(self, rect: tuple[float, float, float, float], max_scale: float, runs: list) -> None:
+        """The threshold's solid line, level by level, and the reference line over it."""
+        graph_x, graph_y, graph_w, graph_h = rect
+        self._gfx.add(Color(*TC.THRESHOLD_LINE))
+        for left, right, y, _value in runs:
+            self._gfx.add(Line(points=[left, y, right, y], cap="none", **stroke(dp(_THRESHOLD_PX))))
 
         # Reference line (solid, drawn after threshold so it's on top).
         # Used to mark level 100 on the metrics graph.
@@ -538,10 +550,10 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
                 t_mark += grid_sec
 
     def _draw_lines(self, rect: tuple[float, float, float, float], max_scale: float, start_idx: int,
-                    slices: dict[str, list[float]]) -> None:
-        """Each series' line and its end value label; the scored parts last, so no series hides them."""
+                    slices: dict[str, list[float]], taken: list[float]) -> None:
+        """Each series' line and its end value label, clear of those `taken`; the scored parts last, so no series hides
+        them."""
         graph_x, graph_y, graph_w, graph_h = rect
-        label_y_positions: list[float] = []
         scored_parts: list[tuple[list[float], tuple, float]] = []
         colour_by_value = not self._bipolar and LINE_COLOURS.name != MONO
         for key, slice_data in slices.items():
@@ -578,7 +590,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
                     self._add_polyline(points, color)
 
             if self._show_value_labels and slice_data:
-                self._draw_end_label(rect, slice_data[-1], draw_scale, color, label_y_positions)
+                self._draw_end_label(rect, slice_data[-1], draw_scale, color, taken)
         for points, color, draw_scale in scored_parts:
             if colour_by_value:
                 self._add_gradient_line(points, graph_y, graph_h, draw_scale)
@@ -606,7 +618,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         """The session markers' vertical lines."""
         graph_y, graph_h = rect[1], rect[3]
         for x_pos in self._index_xs(rect, self._markers, start_idx, end_idx):
-            self._gfx.add(Color(*TC.THRESHOLD_LINE))
+            self._gfx.add(Color(*TC.TEXT))
             self._gfx.add(Line(points=[x_pos, graph_y, x_pos, graph_y + graph_h], width=1.5))
 
     def _draw_joins(self, rect: tuple[float, float, float, float], start_idx: int, end_idx: int) -> None:
@@ -715,44 +727,32 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             nice = 10
         return nice * magnitude
 
-    def _draw_threshold_steps(self, rect: tuple[float, float, float, float], max_scale: float, start_idx: int,
-                              end_idx: int) -> None:
-        """Draw one dashed horizontal run per step over its visible tick range."""
-        graph_x, graph_y, graph_w, graph_h = rect
-        steps = self._threshold_steps
-        if not steps or max_scale <= 0:
+    def _draw_threshold_value(self, rect: tuple[float, float, float, float], runs: list) -> list[float]:
+        """The value in force at the plot's right edge, beside its line's end; returns where it is, which the lines' own
+        values keep clear of."""
+        if not runs or not self._show_value_labels:
+            return []
+        _left, _right, y, value = runs[-1]
+        tex = self._make_text_texture(f"{value:.0f}", size=9)
+        self._paint_text(TC.THRESHOLD_LINE)  # in its line's colour
+        self._gfx.add(Rectangle(texture=tex, pos=(rect[0] + rect[2] + dp(3), y - tex.height / 2), size=tex.size))
+        return [y]
+
+    def _draw_past_thresholds(self, runs: list) -> None:
+        """Each earlier step's value over its end, on a patch of the graph's own colour: the lines would cover it. A step
+        narrower than its value shows none."""
+        if not self._show_value_labels:
             return
-        n = max(end_idx - start_idx, 0)
-        vp = max(self._viewport_points, n)
-        x_offset = vp - n
-
-        def tick_to_x(tick: float) -> float:
-            i = tick - start_idx
-            x = graph_x + ((x_offset + i) / max(vp - 1, 1)) * graph_w
-            return min(max(x, graph_x), graph_x + graph_w)
-
-        for k, (step_tick, value) in enumerate(steps):
-            next_tick = steps[k + 1][0] if k + 1 < len(steps) else float("inf")
-            seg_start = max(step_tick, start_idx)
-            seg_end = min(next_tick, end_idx)
-            if seg_end <= seg_start:
+        for left, right, y, value in runs[:-1]:
+            tex = self._make_text_texture(f"{value:.0f}", size=9)
+            if right - left < tex.width:
                 continue
-            x_left = tick_to_x(seg_start)
-            x_right = tick_to_x(seg_end)
-            if x_right <= x_left:
-                continue
-            frac = min(max(value, 0.0) / max_scale, 1.0)  # on the graph's floor and ceiling, as its values are
-            y = graph_y + frac * graph_h
-            self._gfx.add(Color(*TC.THRESHOLD_LINE))
-            self._add_dashed_line(x_left, y, x_right, y)
-            if self._show_value_labels:
-                tex = self._make_text_texture(f"{value:.0f}", size=8)
-                self._paint_text(TC.THRESHOLD_LINE)
-                self._gfx.add(Rectangle(
-                    texture=tex,
-                    pos=(x_right - tex.width, y + dp(2) if y + dp(2) + tex.height <= self.top else y - dp(2) - tex.height),
-                    size=tex.size,
-                ))
+            above = y + dp(2)
+            pos = (right - tex.width, above if above + tex.height <= self.top else y - dp(2) - tex.height)
+            self._gfx.add(Color(*TC.GRAPH_BG))
+            self._gfx.add(Rectangle(pos=pos, size=tex.size))
+            self._paint_text(TC.THRESHOLD_LINE)
+            self._gfx.add(Rectangle(texture=tex, pos=pos, size=tex.size))
 
     def _add_dashed_line(self, x0: float, y0: float, x1: float, y1: float) -> None:
         """A dashed line from (x0, y0) to (x1, y1), 6 dp dashes 4 dp apart, in the colour already set."""
@@ -866,12 +866,14 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             axis_w = self._make_text_texture(axis, size=8).width
             left = axis_w + gap + dp(2)
             ends = [self._make_text_texture(f"{v[-1]:.0f}", size=9).width for v in slices.values() if v]
-            if self._threshold_value is not None and not self._threshold_steps and not self._bipolar:
-                ends.append(self._make_text_texture(f"{self._threshold_value:.0f}", size=8).width)
+            if not self._bipolar:
+                targets = [value for _tick, value in self._threshold_steps or [(0, self._threshold_value)]]
+                ends += [self._make_text_texture(f"{value:.0f}", size=9).width for value in targets if value is not None]
             right = max([axis_w, *ends]) + gap + dp(3)
             top = self._make_text_texture("0", size=8).height / 2 + dp(2)
         else:
             left = right = top = gap
+        top = max(top, self._tools_height())
         bottom = gap
         if self._show_timestamps:  # a time mark at either edge centres its label on it: half of one past the plot
             half = self._make_text_texture("0:00:00", size=8).width / 2

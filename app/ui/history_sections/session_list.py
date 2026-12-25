@@ -115,7 +115,7 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
             label.bind(font_size=self._fit_curve)  # another text size
         under = {"font_size": F.TINY, "size_hint_y": None, "height": _LINE_H}
         self._name_label = _line(color=C.TEXT, **under)
-        self._labels_label = _line(color=C.PRIMARY, **under)
+        self._labels_label = _line(color=C.LABEL, **under)
         self._notes_label = _line(color=C.TEXT_MUTED, **under)
         self._body = BoxLayout(orientation="vertical", padding=[dp(6), 0, dp(12), 0])
         self._body.add_widget(self._head)
@@ -165,7 +165,7 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
                 self._card.remove_widget(self._checkbox)
         selected = bool(self.session_ids) and self.session_ids <= owner._selected_ids
         self._checkbox.text = _checkbox_glyph(selected)
-        self._checkbox.color = C.ACCENT if selected else C.TEXT_SECONDARY
+        self._checkbox.color = C.SELECTED if selected else C.TEXT_SECONDARY
         self.show_curve(owner.curve(self._curve_of), self._curve_of)
 
     def show_curve(self, curve: tuple, session_ids: tuple[int, ...]) -> None:
@@ -226,12 +226,12 @@ class SessionList(BoxLayout):
         self._empty_label = ThemedLabel(font_size=F.BODY, color=C.TEXT_MUTED, size_hint_y=None, halign="center")
         fit_height_to_text(self._empty_label, extra=dp(16))
         self._empty.add_widget(self._empty_label)
-        self._start_btn = StyledButton(text="Open the session screen", bg_color=C.ACCENT, hugs=True,
+        self._start_btn = StyledButton(text="Open the session screen", bg_color=C.GO, hugs=True,
                                        pos_hint={"center_x": 0.5})
         self._start_btn.bind(on_release=lambda *_a: self.on_start())
         self._rv = _SessionRecycleView(self)
         self._rv.layout_manager.bind(on_touch_down=self._list_touch_down)
-        self._jump = ScrollJump(self._rv, self._rv.layout_manager)
+        self._jump = ScrollJump(self._rv)
         self.add_widget(self._jump)
 
     # ── The sessions shown ──

@@ -9,7 +9,6 @@ import socket as _socket
 import subprocess
 import sys
 import threading
-import time
 from collections.abc import Callable
 from typing import Any
 
@@ -18,6 +17,7 @@ from app.logger import logger
 
 _IS_WINDOWS: bool = sys.platform == "win32"
 NEUROSKY_SPP_UUID = "00001101-0000-1000-8000-00805F9B34FB"
+_ANSWER_S = 60.0  # the longest wait for the user to answer Android's question (arbitrary)
 
 
 class ConnectAborted(RuntimeError):
@@ -115,29 +115,45 @@ def _close_quietly(sock, label: str) -> None:
         logger.debug(f"closing {label} socket: {e}")
 
 
-def request_bt_permissions() -> None:
-    """Ask for Android 12+'s Bluetooth runtime permissions; below it BLUETOOTH and BLUETOOTH_ADMIN come at install."""
+def missing_permissions() -> list[str]:
+    """Android 12+'s Bluetooth runtime permissions the app hasn't been given; none below it, where BLUETOOTH and
+    BLUETOOTH_ADMIN come at install, and none off Android."""
+    if not android_jni.on_android():
+        return []
     try:
         from jnius import autoclass  # noqa: PLC0415 - Android only (pyjnius)
-    except ImportError:
-        return
-
-    try:
         if autoclass("android.os.Build$VERSION").SDK_INT < 31:
-            return
+            return []
         activity = android_jni.activity()
         granted = autoclass("android.content.pm.PackageManager").PERMISSION_GRANTED
-        missing = [perm for perm in ("android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN")
-                   if activity.checkSelfPermission(perm) != granted]
-        if missing:
-            logger.info(f"Requesting BT permissions: {missing}")
-            activity.requestPermissions(missing, 1)
-            # Brief wait for user to respond to dialog
-            time.sleep(2.0)
-        else:
-            logger.debug("All BT permissions already granted")
-    except Exception as e:
-        logger.warning(f"Permission request failed: {e}")
+        return [perm for perm in ("android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN")
+                if activity.checkSelfPermission(perm) != granted]
+    except Exception:
+        logger.exception("Couldn't read the Bluetooth permissions: taken as given")
+        return []
+
+
+def request_bt_permissions() -> None:
+    """Have Android ask for the missing Bluetooth permissions and wait for the answer, off the main thread, which asks."""
+    missing = missing_permissions()
+    if not missing:
+        return
+    logger.info(f"Requesting BT permissions: {missing}")
+    answered = threading.Event()
+
+    def ask(_dt: float) -> None:
+        try:
+            from android.permissions import request_permissions  # noqa: PLC0415 - Android only
+            request_permissions(missing, lambda *_answer: answered.set())
+        except Exception:
+            logger.exception("Couldn't ask for the Bluetooth permissions")
+            answered.set()
+
+    from kivy.clock import Clock  # noqa: PLC0415 - keeps app/session Kivy-free
+    Clock.schedule_once(ask)  # p4a's Java callback: a thread Python started doesn't find the app's Java classes
+    if not answered.wait(_ANSWER_S):
+        logger.warning(f"No answer to the Bluetooth permission question in {_ANSWER_S:.0f} s")
+    logger.info(f"BT permissions still missing: {missing_permissions() or 'none'}")
 
 
 class AndroidRfcomm(RfcommLink):
@@ -158,8 +174,6 @@ class AndroidRfcomm(RfcommLink):
             raise RuntimeError(
                 "pyjnius not available — real device connection requires Android"
             )
-
-        request_bt_permissions()
 
         BluetoothAdapter = autoclass("android.bluetooth.BluetoothAdapter")
         UUID = autoclass("java.util.UUID")

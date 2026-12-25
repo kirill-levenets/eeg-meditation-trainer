@@ -33,7 +33,7 @@ class TestPresetRow(unittest.TestCase):
         row.set_selected(10)
         self.assertTrue(row._buttons[10].bold)
         self.assertFalse(row._buttons[5].bold)
-        self.assertEqual(list(row._buttons[10].bg_color), list(C.ACCENT))
+        self.assertEqual(list(row._buttons[10].bg_color), list(C.SELECTED))
 
     def test_set_selected_none_clears_all_when_none_not_a_key(self):
         row = PresetRow(items=[("5 min", 5), ("10 min", 10)])

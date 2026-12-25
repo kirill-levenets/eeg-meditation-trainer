@@ -16,7 +16,7 @@ Add a new shared function or widget here in the change that adds it.
 - message `make_message_popup` / `_info_popup`
 - list popup `make_scroll_popup`, one to pick from `pick_one_popup`, a number to set `value_popup`, a file chooser's `file_dialog`, any popup's buttons `button_row`
 - a sound's picker `open_sound_picker`, its file `open_audio_file_chooser`
-- Cancel/Close `cancel_button()`, a minor action `text_button()`, a destructive one `danger_button()`, a row's delete `delete_button()`, a rename's pencil `rename_button()`
+- Cancel/Close `cancel_button()`, an action beside the prominent one `neutral_button()`, a minor one `text_button()`, a destructive one `danger_button()`, a row's delete `delete_button()`, a rename's pencil `rename_button()`
 - a table's cell `table.table_cell`
 - toast `_toast`
 - modal surface `paint_panel`, outline `theme.outline`
@@ -44,5 +44,6 @@ Add a new shared function or widget here in the change that adds it.
 - legends `LegendBar`
 - file copy `copy_file_atomic`, a file the app writes `write_file_atomic`, a file exported to Documents `android_share.move_to_documents`
 - temp removal `discard_file`
-- in tests, a timer's or glide's wait `KIVY_CLOCK.advance` / `run`, a layout's `settle()`, what a theme change must reach `on_window`, the app `fresh_app` (the run's one, on a new profile) or `build_app(seed)` (its own), a flow on `stub_context()`, a session by `tests/_app.py`'s helpers, on its real runner `fast_ticks`, every screen `check_views`:
+- in tests, a timer's or glide's wait `KIVY_CLOCK.advance` / `run`, a layout's `settle()`, what a theme change must reach `on_window`, the app `fresh_app` (the run's one, on a new profile) or `build_app(seed)` (its own), a flow on `stub_context()`, a session by `tests/_app.py`'s helpers, on its real runner `fast_ticks`, every screen `check_views`;
+  Android's Java classes and its Bluetooth question `tests/_android.py`:
   never `__new__` → [app-platform](app-platform.md#tests).

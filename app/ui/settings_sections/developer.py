@@ -5,7 +5,7 @@ import threading
 from kivy.clock import Clock
 
 from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_text
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import neutral_button
 
 
 def _raise(where: str) -> None:
@@ -37,6 +37,6 @@ class DeveloperSection:
         fit_height_to_text(desc)
         section.add_widget(desc)
         for text, crash in CRASHES:
-            btn = StyledButton(text=text, font_size=F.BODY, bg_color=C.DANGER, size_hint_y=None, height=S.TOUCH)
+            btn = neutral_button(text, font_size=F.BODY, size_hint_y=None, height=S.TOUCH)
             btn.bind(on_release=crash)
             section.add_widget(btn)
