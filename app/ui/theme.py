@@ -677,6 +677,13 @@ def message_label(padding_y: float, **kwargs) -> ThemedLabel:
     return label
 
 
+def one_line_label(**kwargs) -> ThemedLabel:
+    """One line of a row's text, cut with an ellipsis: a long name or note never wraps out of its row."""
+    label = ThemedLabel(halign="left", valign="middle", shorten=True, shorten_from="right", **kwargs)
+    text_fills_box(label)
+    return label
+
+
 class TouchTarget:
     """Mixed in ahead of a control's Kivy class: at least S.TOUCH each way, rule 3 of ui-design.md. A size given by
     hand is raised to it; a hint's share holds it through size_hint_min, which a layout honours only along its own

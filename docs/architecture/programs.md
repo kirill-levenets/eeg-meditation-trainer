@@ -1,6 +1,6 @@
 # Session programs
 
-Ordered timed segments: the model, how a program drives the live graph's series, and its Settings and session-screen controls.
+Ordered timed segments: the model, where they are kept, how a program drives the live graph's series, what picks the one Start runs, and its page.
 Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); this file holds how the subsystem works and why.
 
 ## Model and storage
@@ -8,15 +8,22 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Session Program** (`app/session/session_program.py`): headless model.
   `SessionProgram` holds an ordered list of segments (minutes, formula, target, end cue, feedback source);
   it exposes `total_seconds`, `segment_at(elapsed)`, `boundaries` and `threshold_steps(sample_rate)` (`(start_tick, target)` tuples in tick-index space, for the graph).
-  Settings → Timer has a **Simple | Program** toggle;
-  Program mode shows a segment editor (add/delete rows, formula picker with built-ins + saved custom formulas, target, end cue, feedback) and a saved-programs library (save by name, load by tap, delete).
-- `ProgramSettings` (`app/ui/program_settings.py`, the app's `_program_settings`) holds what Settings → Timer edits: `mode` (`simple`/`program`), the editor's `segments` and its `name`.
-  They persist per user as `timer_mode` and `session_program_name` (flat KV) and `session_program` (JSON), and are restored on profile load;
-  the name shows in Settings through `ProgramEditor.show(segments, name)` and in the Session screen's duration picker.
-- The `sessions.session_program` column stores the JSON segments of the program each session started with (`ProgramRun.segments_json`; empty when none ran).
-  The saved-programs library uses `get/add/update/remove_saved_program` in `DatabaseManager` (a JSON list in the user-settings KV store under `user_{id}_saved_programs`).
-  Program Save keeps names unique (`SavedNames.save_unique`, as saved formulas do): an existing name is overwritten after a confirmation;
-  a load and a save show the name in the name field, so the next save goes to the same record.
+- `ProgramStore` (`app/storage/programs.py`, `db.programs`) keeps a profile's programs, each `{id, name, segments}`, as one JSON list in its settings (`saved_programs`), in the order the user sees them.
+  There is one copy of a program, the one listed: what Settings edited used to be a second one, which Start ran and the list didn't show (#195).
+  A program is known by its id, so a rename keeps Start's choice; names are unique all the same (`free_name` numbers a taken one), as the user tells programs apart by them.
+  New and Duplicate stop at `MAX_PROGRAMS`; the conversion and an Undo may pass it, as they drop nothing.
+- `convert(user_id)` runs at every load of a profile and finds something to do once:
+  the profile was last used before programs had ids (after an update, or in a restored backup).
+  Every program gets an id, and the copy Settings edited, which Start ran, becomes a program of its own unless it is what its saved one holds:
+  "Evening sit (edited)" beside "Evening sit", or its own name, or "My program" for one never named.
+  Start keeps running it if Program mode was on, and the old keys (`timer_mode`, `session_program`, `session_program_name`) go in the same transaction.
+- A damaged record stops no load: a read gives a program's missing parts and a repeated id a new one, and drops a segment with no length and a sound that isn't a text.
+  A value that can't be read at all is moved by `convert` to a setting named `unreadable_` and its key, as the next save would write over it, and reported.
+- What Start runs is `ProgramSettings`' (`app/ui/program_settings.py`, the app's `_program_settings`):
+  three settings the store holds, `timer_enabled`, `timer_minutes` and `start_program` (a program's id, "" for the timer).
+  `start_program()` gives the program, None for a timer: an id whose program is gone, or has nothing to run, leaves the timer.
+  What says so on screen (the picker, the list's and the page's mark, a delete's toast) asks it too, never the stored id.
+- The `sessions.session_program` column stores the JSON segments of the program each session started with (`ProgramRun.segments_json`; empty when none ran), so an edit or a delete changes no past session and none that is running.
 
 ## Live series
 
@@ -39,41 +46,54 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `_enter_segment` repoints audio, goal and marker to the segment's key (a built-in key or a program slot);
   its `SegmentStarted` event only relabels and shows a custom segment's line and moves the `»` marker (a built-in segment touches no visibility).
   `end`'s `ProgramDropped` resets all program-slot labels, force-hides all `PROGRAM_FORMULA_KEYS` and clears the mark;
-  every ending then derives the live graph's idle series again (`SessionControls._undo` → `SessionSettings.teardown` → `ProgramSettings.sync_picker`): the loaded program's preview in program mode, else the saved selection.
+  every ending then derives the live graph's idle series again (`SessionControls._undo` → `SessionSettings.teardown` → `ProgramSettings.sync_picker`): the preview of the program the next Start runs, else the saved selection.
   A program's set on the live graph, and its mark, have two writers, the running program and that idle derivation (`refresh_live_series`, `GraphSeries.apply_saved`, also run at Start before `begin`);
   the idle one does nothing while a session runs or connects: the session owns the graph, a re-pick of the active profile included.
 - `PROGRAM_FORMULA_KEYS` stay out of persistence, so they never leak into `graph_series_*`:
   `GraphSeries.persist` (which `_save_user_settings` runs through `persist_all`) filters them out, and `GraphSeries.restore`/`apply_saved` force-hide them.
   `GraphSeries.present_picker` lists one (as `Program: <name>`) on the live graph **only while the running program computes it**: marked, while the session runs or connects.
   It lists one on the session detail's metrics graph too, while it shows a program session's lines (the graph's `program_keys`, [session-detail](session-detail.md)).
-  Idle preview (`ProgramSettings.refresh_live_series`, run by `sync_picker` on a mode change, a program edit, entering the Session screen, a profile load and every session ending;
-  not while a session runs or connects): in program mode with a runnable program (`governs_live_series`, the program the next Start runs) it shows the program's set via `show_program_series` before Start;
+  Idle preview (`ProgramSettings.refresh_live_series`, run by `sync_picker` on a pick beside Start, a program's edit, entering the Session screen, a profile load and every session ending;
+  not while a session runs or connects): when the next Start runs a program it shows the program's set via `show_program_series` before Start;
   otherwise `GraphSeries.apply_saved` restores the user's saved selection.
   Either way it then puts the next Start's threshold in force, drawn as the idle line (`SessionControls.show_next_threshold`): the program's first segment target, else the Settings value ([metrics-scoring](metrics-scoring.md#scoring)).
   A graph marked with a program's lines (`program_keys`: a running program's, the idle preview's) skips `persist`, so a program's visible set never overwrites the saved manual selection:
-  Settings → Timer can go back to simple during a program session while the graph still shows the program's set.
+  a timer can be picked beside Start during a program session while the graph still shows the program's set.
   The detail's metrics graph skips `persist` the same way while it shows a program session's lines.
 - Legend "training now" marker: `LegendBar.set_items(items, active_text=None)` bolds the matching item and prefixes it with `"» "` (geometric triangles render as tofu in this Kivy/Roboto build).
   `LiveSessionScreen.set_training_series(key)` passes the active key to the legend (the line's colouring comes per point with the tick's scored key, [graphs](graphs.md));
   `ProgramRun`'s `SegmentStarted` sets it at each segment boundary crossing, and `SessionControls._start` and `SessionControls._undo` clear it (`None`).
 
-## Settings and pickers
+## The picker beside Start
 
-- Settings Timer / Program swap: `TimerSection._mode_box` holds either `_simple`, a line saying that a simple session's length is set beside Start, or the program editor's box (`TimerSection.editor`, a `ProgramEditor` in `settings_sections/program_editor.py`); the other is detached from the tree.
-  The editor's Loaded line shows `"Loaded: <name>"` (`ProgramEditor.show_name`) for the program loaded (`ProgramEditor.show(segments, name)`, which rebuilds the rows and reports nothing) or just saved.
-  The rows are one `SegmentRow` each, in insertion order, top to bottom: its values (minutes, metric, target, end cue, feedback) and `segment()`, the segment as a program stores it.
-  The segments are a table: one line of column names (`_column_header`), then a line per segment, its values as text over one button (`SegmentRow`) beside the shared delete button; the header and the rows build their columns by one function (`_columns`, shares in `_COLUMNS`), so each name sits over its values.
-  Five fields and a delete button at the touch floor left each field under 48 dp on a 360 dp phone; text needs less, and the columns hold their names and the built-in values at the largest text size.
-  A tap on a segment opens its fields in a `SegmentDialog`: Done puts them in its row (`SegmentRow.put`, which reports the edit), any other close leaves the row as it was.
-  The header, the rows and the Total line come with the first row and go with the last (`ProgramEditor._show_rows`); with none, one line says "No segments yet: add one below.", over + Add Segment (design rule 22).
-  Saved Programs, like Settings › Custom Formula's Saved Formulas, is a `common.SavedList`: a row per entry, or with none a line saying what puts one there.
-- A simple session's length has one control, the Session screen's duration picker (`DurationPicker`, `session_sections/duration_picker.py`): quick picks, Free, Programs, and a slider with −/+ for any length up to 2 h.
-  A pick goes to `ProgramSettings.on_duration(minutes)` (None: no timer), which stores `timer_minutes` and `timer_enabled`, the profile's settings with no widget of their own, and leaves program mode.
-  `ProgramSettings.sync_picker` shows on its button what the next Start runs: a large `"P"` in program mode with a loaded program, else the duration.
-  It re-syncs on entering the Session screen, on profile load and on each mode change, program load or duration pick.
-  The duration popup's `"Programs…"` button (`"Program: <name>"` once one is loaded, filled while it is what a Start runs) lists the saved programs, the loaded one highlighted, and loads the one picked (`ProgramSettings.on_load`);
-  `DurationPicker.set_programs(programs, current_name)` gives it the list and the name.
-- Per-segment **feedback source picker** (issue #10): each segment row has a "Feedback" column, a picker with Default / Rain / Tone / Custom file.
-  "Default" inherits the global Settings → Audio selection.
+`StartPicker` (`session_sections/start_picker.py`, `controls.picker`) is the one place that sets what Start runs, on a phone and a computer.
+
+- `show(StartChoice)` gives it what is in force: `ProgramSettings._show_choice` calls it on every change of the choice or of the programs.
+  Its button says it in words, the kind over the length or the name.
+- Its popup has a side per kind, Timer and Program, behind a `ChoiceToggle`; it opens on the side in force.
+  Moving between them changes nothing: a line under the toggle says what Start runs now and what a pick on the side shown turns off (`StartChoice.says`).
+  The popup is as tall as its timer side whichever is shown (`make_scroll_popup(as_tall_as=)`), so the toggle stays under the finger, and a longer list of programs scrolls.
+- A pick closes the popup and goes to `ProgramSettings.on_timer(minutes)` (None: no limit), which turns a program off, or `on_program(id)`.
+  The choice in force is ringed and ticked (`StyledButton.chosen`), as a list's current choice is.
+- "Manage programs in Settings ›" is its `on_manage` hook: Settings with the Programs fold open at the top of the screen, the others closed (`SettingsScreen.show_programs`).
+
+A program is drawn as `ProgramGraphic` (`widgets/program_graphic.py`): a bar per segment, as wide as its share of the time, as high as its target, in the colour the graphs draw its metric in.
+A list gives its rows one scale (`highest_target`), so their bars compare.
+
+## Settings › Programs and a program's page
+
+- The fold (`ProgramsSection`, `settings_sections/programs.py`) lists the programs, a `ProgramCard` each; the one Start runs says so.
+  It picks nothing: a tap opens the program's page, and Back finds the list scrolled as it was left, with a program more or fewer too (`keep_place` of its fold).
+- The page (`ProgramScreen`, `program_screen.py`, the screen `program`) shows the program it is given and reports each edit through a hook; `ProgramEditing` (`program_editing.py`) stores each edit as it is made.
+  There is no Save, so no unsaved state to ask about on leaving.
+  - A new program is stored with its first edit; one left as it came is dropped, and a toast says so.
+  - The name typed is kept once the typing settles (`after_settle`), or when the page or the app is left (`keep_name`); a name that is empty or taken is refused under the field.
+  - A deleted segment or program goes at once, with Undo in a toast ([ui-theme](ui-theme.md#widgets)).
+    Undo puts it back in its place, on the program as it is by then; a program whose name was given away meanwhile, on an open page too, comes back numbered.
+    Deleting the program Start runs leaves its id as the choice, which runs the timer meanwhile: Undo gives Start its program back unless something was picked since.
+  - While a session runs, a line says that a change waits for the next Start, put there and taken away by the session's start and ending too (`SessionSettings`).
+- A segment is edited in a `SegmentDialog` (`program_sections/segment_dialog.py`), its values as a program stores them (`segment()`), its place moved by two arrows; Done hands it over, any other close leaves it as it was.
+  The last segment's end cue never plays, the session's end sound does, so words stand in its place; the cue it has is kept for when it is moved up.
+- Per-segment **sound** (issue #10): "Usual sound" is the Settings → Audio choice in force at Start, else Rain, Tone or a file.
   The source switches at each segment boundary via `set_active_feedback` (setVolume-only, tick-/lock-safe).
   See [audio.md](audio.md) for the engine architecture.

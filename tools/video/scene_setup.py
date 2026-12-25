@@ -1,4 +1,4 @@
-"""Scene: setting a session up. The duration button beside Start and its picker; Settings > Threshold: the metric the
+"""Scene: setting a session up. The picker beside Start; Settings > Threshold: the metric the
 sound follows and the threshold; Settings > Audio: the feedback sound and its test. Runs on the tour scene's database
 and leaves a 10-minute timer for the session scene. Run through run_scene.sh."""
 import guard  # noqa: F401  (first: the isolation checks)
@@ -21,7 +21,7 @@ W, H = scene.WIDTH, scene.HEIGHT
 def steps(d, app):
     yield d.show_cursor(W * 0.55, H * 0.30)
     yield 0.8
-    picker = d.need(where=lambda w: type(w).__name__ == "ControlBar").duration.button
+    picker = d.need(where=lambda w: type(w).__name__ == "ControlBar").picker.button
     yield from d.say(t("setup.duration"), picker)
     yield from d.tap(picker)
     yield 1.0

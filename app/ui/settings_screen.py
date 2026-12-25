@@ -14,9 +14,10 @@ from app.ui.settings_sections.display import DisplaySection
 from app.ui.settings_sections.formulas import FormulaSection
 from app.ui.settings_sections.help import HelpSection
 from app.ui.settings_sections.profile import ProfileSection
+from app.ui.settings_sections.programs import ProgramsSection
 from app.ui.settings_sections.theme_choice import ThemeSection
 from app.ui.settings_sections.threshold import MetricPicker, ThresholdSlider
-from app.ui.settings_sections.timer import TimerSection, TimerSound
+from app.ui.settings_sections.timer_sound import TimerSound
 from app.ui.theme import C, S, fill_background
 from app.ui.widgets.accordion import ThemedAccordion
 from app.ui.widgets.profile_badge import ProfileBadge, title_row
@@ -24,8 +25,8 @@ from app.ui.widgets.scroll_jump import ScrollJump
 
 
 class SettingsScreen(Screen):
-    """The folds, each its section; Timer and Threshold hold two each, which two owners use: the timer and its end sound,
-    the slider and the sound's metric."""
+    """The folds, each its section; Threshold and Audio hold two each: the slider and the sound's metric, a session's
+    sounds and the one it ends with."""
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -38,15 +39,15 @@ class SettingsScreen(Screen):
         self._accordion = ThemedAccordion()
         fold = self._accordion.add_section
         self.profile = ProfileSection(fold("User Profile", collapsed=False))
-        timer = fold("Timer / Program")
-        self.timer = TimerSection(timer, saved_formulas=lambda: self.formulas.saved)
-        self.timer_sound = TimerSound(timer)
+        self.programs = ProgramsSection(fold("Programs"))
         self.device = DeviceSection(fold("Device"), scroll=self._settings_scroll)
         self.backup = BackupSection(fold("Data Backup"))
         threshold = fold("Threshold")
         self.threshold = ThresholdSlider(threshold)
         self.metric = MetricPicker(threshold)
-        self.audio = AudioSection(fold("Audio"))
+        audio = fold("Audio")
+        self.audio = AudioSection(audio)
+        self.timer_sound = TimerSound(audio)
         self.display = DisplaySection(fold("Display"))
         self.formulas = FormulaSection(fold("Custom Formula"))
         self.theme = ThemeSection(fold("Theme"))
@@ -56,6 +57,10 @@ class SettingsScreen(Screen):
         self._settings_scroll.add_widget(self._accordion)
         root.add_widget(ScrollJump(self._settings_scroll))
         self.add_widget(root)
+
+    def show_programs(self) -> None:
+        """The programs' fold, from the picker beside Start."""
+        self.programs.reveal()
 
     def on_pre_enter(self, *args) -> None:
         # The link may have dropped between sessions, with nothing on screen to report it.

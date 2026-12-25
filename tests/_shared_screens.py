@@ -23,8 +23,7 @@ def _restore_history(h: HistoryScreen, state: tuple) -> None:
 
 
 def _restore_settings(s: SettingsScreen, state: tuple) -> None:
-    s.timer.show_mode(state[0])
-    for sec, collapsed in zip(sections(s), state[1], strict=True):
+    for sec, collapsed in zip(sections(s), state, strict=True):
         sec._set_collapsed(collapsed, notify=False)
 
 
@@ -34,8 +33,7 @@ _VIEW = {
                         _restore_live),
     HistoryScreen: (lambda h: (h.chart_area._view_mode, h.session_list._select_mode), _restore_history),
     DiaryScreen: (lambda d: (d.graphs.tab,), lambda d, state: d.graphs.show_tab(state[0])),
-    SettingsScreen: (lambda s: (s.timer._mode_toggle.chosen, tuple(x._collapsed for x in sections(s))),
-                     _restore_settings),
+    SettingsScreen: (lambda s: tuple(x._collapsed for x in sections(s)), _restore_settings),
 }
 
 

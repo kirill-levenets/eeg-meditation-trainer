@@ -10,7 +10,6 @@ SMALL_CONTROLS: set = set()
 
 # One-line texts with a capital inside that no name or acronym explains.
 TITLE_CASE = {
-    "+ Add Segment",
     "App Crashes",
     "Audio Feedback",
     "Band Power (whole set)",
@@ -38,15 +37,12 @@ TITLE_CASE = {
     "Mode: Real Device",
     "Mood Rating",
     "NS Attention",
-    "NS Meditation",
     "Quick Start",
     "Rotate Screen (0°)",
     "Saved Formulas:",
-    "Saved Programs:",
     "Scan Paired Devices",
     "Scored Line Colours",
     "Sensor Contact",
-    "Session Program",
     "Several Headsets",
     "Shamatha Score",
     "Stable Focus",
@@ -58,7 +54,6 @@ TITLE_CASE = {
     "Threshold Used",
     "Time Above Threshold",
     "Time at Levels (session detail)",
-    "Timer End Sound (optional)",
     "Try Another Threshold (session detail)",
     "Use Mock Data (off for a real headset)",
     "User Profile",

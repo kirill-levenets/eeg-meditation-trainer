@@ -4,10 +4,9 @@
 2. Turn on your MindWave headset
 3. Pair it in system Bluetooth settings
 4. Go to Session tab. The button next to Start
-   shows the length (10m, 1h, ∞ = no timer, P =
-   a program): tap it to pick 5, 10, 15, 20 or
-   30 min, 1 h, 1 h 30 min, 2 h, Free or
-   Programs…, or any length on its slider,
+   says what it runs: a timer (20 min, No limit)
+   or a program. Tap it to pick a length, any
+   other on its slider, or one of your programs,
    then press Start
 5. The app auto-detects and connects
 6. Meditate! Audio feedback guides you
@@ -138,11 +137,12 @@ the Audio section above:
   (a session that stops because no data arrives
   warbles anyway)
 
-The timer's end sound (Settings > Timer / Program) is picked
-the same way: Default bell or Custom file...; Test
-plays it. A file the app can't play rings the
-default bell, and Test says so. A sound picked
-during a session rings from the next session.
+The session end sound (Settings > Audio), a
+timer's or a program's, is picked the same way:
+Default bell or Custom file...; Test plays it. A
+file the app can't play rings the default bell,
+and Test says so. A sound picked during a session
+rings from the next session.
 
 ## Themes
 
@@ -328,40 +328,38 @@ Switching to another profile clears the last
 session from the Session screen; it stays in
 History.
 
-## Session Program
+## Programs
 
-Settings > Timer / Program > Simple | Program
-toggle. In Simple mode a session's length is the
-one picked beside Start.
+A program splits a session into parts, its
+segments, for example 5 minutes easy, then 15
+minutes harder. At each boundary the ending
+segment's sound plays, and the target, the metric
+and the sound switch to the next segment's. The
+session stops when the last segment ends, with
+the session end sound.
 
-Program mode builds a sequence of timed
-segments, each with its own metric, target,
-end cue and feedback sound. At each boundary
-the ending segment's end cue plays, and the
-target and the sound switch to the next
-segment's. The session stops when the last
-segment ends, with the timer's end sound.
+Pick the one to run on the Session screen: tap
+the button next to Start, then Program. Picking a
+length there turns the program off.
 
-Each segment is a line of a table: Min (its
-length), Metric (Shamatha / Meditation / NS
-Attention / NS Meditation / a saved custom
-formula), Target, End cue (Chime or Warble),
-Feedback (Default / Rain / Tone / Custom
-file...; Default uses the Audio setting). Tap a
-segment to edit it; its bin removes it.
+Settings > Programs lists your programs. Tap one
+to open its page, or "+ New program". Every
+change is kept as you make it: the name, the
+segments and their order. "Duplicate program"
+makes a copy to try a change on. "Delete program"
+deletes at once; Undo brings it back for 8
+seconds.
 
-Add rows with "+ Add Segment". Save the whole
-program by name; re-saving under the same name
-overwrites it. Loading another program asks
-first only when the editor has unsaved changes;
-deleting one always asks. The editor shows the
-loaded program's name, and saved programs
-appear in a list you can tap to load.
+Tap a segment to edit it: its length, the metric
+to train (Shamatha / Meditation / NS Attention /
+NS Meditation / a saved custom formula), its
+target, the sound while it runs (Usual sound is
+the one in Settings > Audio), the sound when it
+ends (Chime or Warble) and its place in the
+program.
 
-On the Session screen, the button next to Start
-shows "P" in program mode. Tap it, then
-Programs…, to quick-load a saved program; the
-list ticks the loaded one.
+A change made while a session runs applies from
+the next Start.
 
 During a program the graph shows each segment's
 metric, and the legend marks the active one with

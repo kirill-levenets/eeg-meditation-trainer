@@ -97,7 +97,7 @@ The subsystem's file explains each rule.
 - Roboto has no arrows or triangles: use `›`, `»` or the `Icons` font.
 - Give the Clock, `Window` or a global cache a bound method, never a lambda, which keeps the widget alive.
 - A row Kivy caches holds its owner by `weakref`.
-- A ScrollView whose content changes while it may be scrolled needs `_StableScrollView`.
+- A ScrollView whose content changes while it may be scrolled needs `scroll_jump.StableScrollView`.
 - Scroll from code with `scroll_jump.rest_at`, never `scroll_y` alone.
 - Graph touch hit-tests are in window coordinates (`to_window`).
 - A `Mesh` is split at `_MESH_MAX_QUADS`.

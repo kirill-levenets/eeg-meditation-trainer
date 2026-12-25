@@ -16,7 +16,8 @@ from app.storage.android_share import copy_to_documents
 from app.storage.fileops import discard_file
 from app.ui.app_context import AppContext
 from app.ui.formatting import format_count, format_path
-from app.ui.settings_sections.common import SavedNames, saved_formula_label
+from app.ui.settings_sections.common import saved_formula_label
+from app.ui.theme import C
 
 
 class FormulaSettings:
@@ -29,7 +30,6 @@ class FormulaSettings:
         self._ctx = ctx
         self._section = section  # Settings' FormulaSection
         self._slots = section.slots
-        self._names = SavedNames("formula", "this formula", saved_formula_label, ctx.confirm)
         self._graph = live_graph
         self._formulas = formulas
         self._scoring_locked = scoring_locked  # (slot key, doing): True, after saying why, while a session scores it
@@ -93,8 +93,12 @@ class FormulaSettings:
             return
         # Fall back to a truncated formula as the display name when none is given.
         label = name or (formula[:40] + ("..." if len(formula) > 40 else ""))
-        self._names.save_unique(self._ctx.db.get_saved_formulas(uid), label,
-                                lambda index: self._save(idx, index, label, formula))
+        existing = next((i for i, saved in enumerate(self._ctx.db.get_saved_formulas(uid)) if saved.get("name") == label), None)
+        if existing is None:
+            self._save(idx, None, label, formula)
+            return
+        self._ctx.confirm("Overwrite formula", f"A formula named '{label}' already exists.\nOverwrite it with this formula?",
+                          "Overwrite", lambda: self._save(idx, existing, label, formula), ok_color=C.DESTROY)
 
     @staticmethod
     def _refusal(formula: str) -> str:
@@ -142,11 +146,14 @@ class FormulaSettings:
         self._slots[idx].show(self._formulas.names[idx], self._formulas.evaluators[idx].formula)
 
     def on_delete(self, index: int) -> None:
-        """Delete a saved formula, after a confirmation as a saved program's delete asks."""
+        """Delete a saved formula, after a confirmation under the name its row shows."""
         uid = self._ctx.require_user("delete a formula")
         if uid is None:
             return
-        self._names.confirm_delete(self._ctx.db.get_saved_formulas(uid), index, self._delete)
+        saved = self._ctx.db.get_saved_formulas(uid)
+        if 0 <= index < len(saved):  # else the list no longer has it
+            self._ctx.confirm("Delete formula", f"Delete saved formula '{saved_formula_label(index, saved[index])}'?",
+                              "Delete", lambda: self._delete(index), ok_color=C.DESTROY)
 
     def _delete(self, index: int) -> None:
         self._ctx.db.remove_saved_formula(self._ctx.user_id(), index)

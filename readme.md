@@ -30,17 +30,17 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **Scoring against the threshold in force** — moving the threshold during a session moves the feedback sound, Time Above Threshold, Longest Streak and the on-target badge (SHAMATHA or On target) together, once the slider stays put for half a second;
   every recorded tick stores the metric it was scored on, its value and the threshold in force (also in CSV exports), and the session cards list the thresholds in order ("70 › 85").
 - **Meditation timer** — 1-120 min or none, countdown, auto-stop, and an end sound (default bell or your own file) with a test button.
-  The duration button next to Start shows the choice ("10m", "1h", "∞" for Free, "P" for a program) and opens a picker: quick picks from 5 min to 2 h, Free, a saved program, or any length on a slider.
-- **Session Program** — Settings → Timer / Program has a **Simple | Program** toggle; a program is an ordered list of timed segments.
-  Each segment has its own formula (Shamatha, Meditation, NS Attention, NS Meditation or a saved custom formula), target, end cue (Chime or Warble) and feedback sound (Default, the Audio setting; Rain; Tone; a file).
-  The program's total duration runs the session timer; at each boundary the segment's end cue plays and the target, scored metric and feedback sound switch, also with the screen locked.
+  The button next to Start says what it runs ("Timer, 20 min", or "Program, 25 min" with its name) and opens the one place to pick it: lengths from 5 min to 2 h, no limit, any length on a slider, or a program.
+- **Programs** — a program splits a session into timed segments, for example 5 minutes easy, then 15 minutes harder.
+  Each segment has its own metric (Shamatha, Meditation, NS Attention, NS Meditation or a saved custom formula), target, sound while it runs (the usual one, Rain, Tone or a file) and sound when it ends (Chime or Warble).
+  The program's total duration runs the session timer; at each boundary the segment's end sound plays and the target, scored metric and feedback sound switch, also with the screen locked.
   The live graph shows each segment's formula and marks the one in training; a stepped threshold line follows the targets live and in History, which keeps the program each session ran.
-  Programs are saved under unique names; overwriting, loading or deleting one asks first.
+  Settings → Programs lists them, up to 20 a profile; each has a page to rename it, edit and reorder its segments, copy it or delete it with an Undo, and every edit is kept as it is made.
 - **NeuroSky MindWave Mobile 2** — Bluetooth Classic RFCOMM on Android (pyjnius) and Linux (Python socket), the headset's COM port on Windows (pyserial), or a serial device given with `--serial`;
   a ThinkGear parser (8 band powers, attention, meditation, signal quality, 512 Hz raw wave) on a background reader thread that reconnects after a read error.
   At Start the app waits for the connection and the first data and shows its status;
   Settings → Device lists the paired headsets, marks the one in use and the connected one, and lets you name each.
-- **Settings panel** — accordion sections: User Profile, Timer / Program, Device, Data Backup, Threshold (20-180), Audio, Display, Custom Formula, Theme, Help & Troubleshooting, and Developer Tools in a debug build;
+- **Settings panel** — accordion sections: User Profile, Programs, Device, Data Backup, Threshold (20-180), Audio, Display, Custom Formula, Theme, Help & Troubleshooting, and Developer Tools in a debug build;
   preset buttons under the sliders; settings are saved per profile.
   Help & Troubleshooting shows in Ukrainian on a phone set to Ukrainian, English otherwise.
   Display holds the text size (Normal / Large / Larger), the scored line's colours (mono or one of six gradients), line width and, on a desktop, screen rotation and the marker hotkey.

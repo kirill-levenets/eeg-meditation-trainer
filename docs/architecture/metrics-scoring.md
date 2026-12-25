@@ -34,7 +34,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a formula that doesn't compile changes neither the slot nor its inputs, so a draft typed there stays
   (a scoring-lock refusal puts the inputs back to the formula the session is scored on, as it does for Apply).
   A profile's load leaves a slot empty when its stored formula doesn't compile (`FormulaSlots.load`), where a failed set would have kept the last profile's formula.
-  Saved formulas and programs keep unique names through `settings_sections.common.SavedNames.save_unique`: a new name is added, an existing one is overwritten after a confirmation.
+  Saved formulas keep unique names (`FormulaSettings`): a new name is added, an existing one is overwritten after a confirmation.
   Export writes the library to a private file and delivers it with `copy_to_documents` ([storage](storage.md#exports-to-shared-storage)): `EEGMeditation/` in the user's Documents, on Android through MediaStore.
   A toast says where, as the backup's does: slot 1's status line is far from the button and clipped at the larger text sizes.
   Each tick the session's `formulas.evaluate_into` writes every valid line into `metrics` through `custom_formula.evaluate_series`, the same function a running program's formulas use.
@@ -81,8 +81,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Every such refusal is `SessionControls.refused(doing, why="")`: "Session in progress" / "<why> Stop the current session before <doing>.";
   the others are the profile switch, a headset switch and the device mode, both Restore checks, Settings › Audio's Test and a running program's threshold.
   Every checkpoint passes its stats through `RunningSession.with_score`, which fills the key (the current drive key when none was scored) and adds `score_metric_name` (`FormulaSlots.line_name(key)`: the session's own formula line's name, else the line's default in `SERIES_NAMES`).
-  For a program it sets `"program"`, the name the program had when the session started (`ProgramRun.name`, `"Program"` if unsaved; Settings may load or save another during the session) and a NULL `avg_score`.
-  `ProgramRun.tick` (called in `RunningSession._session_tick`, program mode only) detects a boundary crossing with the pure `ProgramRun.transition` helper;
+  For a program it sets `"program"`, the name the program had when the session started (`ProgramRun.name`; it can be renamed during the session) and a NULL `avg_score`.
+  `ProgramRun.tick` (called in `RunningSession._session_tick`, a program's session only) detects a boundary crossing with the pure `ProgramRun.transition` helper;
   `_enter_segment` then fires the prior segment's end cue (`AudioEngine.play_transition_cue()` chime, or warble), sets the **transient** `audio_key` to the segment's metric key (precomputed by `begin`);
   it also calls `start_segment` (`set_active_goal`, and the live average starts over: a program's segments differ in metric) and moves the legend marker.
   `audio_key` must not overwrite the user's stored `audio_metric`: a program slot would leak into the baseline, and a later simple session would read that absent key as 0 → constant max noise.
@@ -100,7 +100,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The Session screen's Target sets the same threshold (`SessionControls.pick_target`): it moves the Settings slider (`SessionSettings.set_threshold`), which saves it, and puts it in force at once.
   Both read one range, step and set of quick picks (`METRICS.THRESHOLD_*`).
   With no session running or connecting, the threshold in force is the one the next Start scores against (`SessionControls.show_next_threshold`; its rule is `SessionSettings.next_threshold`, which the Start's config reads too):
-  the program's first segment target in Program mode with a program, else the Settings value, so an idle slider change moves it only in Simple mode.
+  the first segment's target when Start runs a program, else the Settings value, so an idle slider change moves it only with a timer.
   It is derived again wherever the program's idle series is (`ProgramSettings.refresh_live_series`: a mode switch, a program loaded or edited, every session's end, a profile load, entering the Session screen) and on an idle slider change;
   the first segment's target only, not the program's steps: on an empty graph a step at 1:00 would land at the 60-second window's edge.
   A finished session still on the Session screen keeps its own stepped line, which outranks the scalar one, until it leaves the screen (a Start, a profile switch, its delete, an idle slider change).
@@ -120,7 +120,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A profile load that moves the slider schedules one too, which applies the same value again (harmless).
   With no session pipeline live, a slider change (`SessionControls.on_threshold_slider`, which Kivy calls only when the value changes, a profile switch to another stored threshold included) that moves the next Start's threshold clears a finished session off the Session screen;
   `ShownSession.clear` does it (graphs, mirrors, threshold steps and readout; also run at Start and on a change of profile), since the finished session's stepped line would otherwise outrank the new scalar line.
-  It compares the next Start's threshold with the one in force, which while idle is the next Start's as of the last derivation (every ending derives it again), so in Program mode, where the slider moves neither, the finished session stays;
+  It compares the next Start's threshold with the one in force, which while idle is the next Start's as of the last derivation (every ending derives it again), so with a program, where the slider moves neither, the finished session stays;
   re-applying an unchanged Settings value (a profile reload) calls nothing.
   `add_metric` returns what the tick was scored on (`{score_key, score_value, score_target}`, `{}` when not RUNNING);
   it keeps the `(first tick, target)` steps with `scoring.extend_steps`, whose values are the stats' `score_targets` (JSON; `''` with no scored tick).

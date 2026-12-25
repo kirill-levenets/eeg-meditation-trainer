@@ -27,10 +27,11 @@ from app.ui.history_sections.session_list import _checkbox_glyph
 from app.ui.hooks import wire
 from app.ui.live_session import LiveSessionScreen
 from app.ui.power_exemption import PowerExemption
-from app.ui.session_sections.duration_picker import DurationPicker
+from app.ui.program_screen import ProgramScreen
+from app.ui.program_sections.segment_dialog import SegmentDialog
+from app.ui.session_sections.start_picker import StartChoice, StartPicker
 from app.ui.settings_screen import SettingsScreen
-from app.ui.settings_sections.program_editor import ProgramEditor
-from app.ui.theme import F
+from app.ui.theme import F, Icons
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
 from app.ui.widgets.popups import paint_panel
@@ -56,6 +57,7 @@ ALERTS = (STALE_DATA_ALERT, LIMIT_ALERT.format(hours=APP.SESSION_MAX_SECONDS // 
           NOISE_ALERT.format(freq=60))
 PICK = PICK_PROMPT.format(count=2)
 LONG_NAME = "Mock profile with a long name"
+_POPUP_SIDES = dp(24)  # Kivy's Popup: 12 dp each side of its content
 HEADSET = "Mock headset"  # a headset's name is its own (Bluetooth's or its user's), not the app's text
 
 
@@ -66,7 +68,8 @@ def _session_states(screen):
     for state in STATES:  # each colours the header's state label its own way
         yield f" {state}", lambda state=state: header.update_state(state)
     yield " in shamatha", lambda: header.set_shamatha(True)
-    yield " a 105 min timer", lambda: screen.controls.duration.refresh(True, 105)
+    yield " a 105 min timer", lambda: screen.controls.picker.show(StartChoice(105, 105))
+    yield " a program", lambda: screen.controls.picker.show(StartChoice(program=PROGRAMS[1], programs=PROGRAMS))
     yield " running", screen.controls.show_running
     yield " paused", lambda: (screen.controls.show_paused(), header.set_shamatha(False), header.update_state("Paused"))
     yield " a filled stats bar", lambda: (screen.graphs.metrics.set_series_name("custom_formula", "Alpha calm, evening"),
@@ -94,11 +97,8 @@ def _settings_states(screen):
     yield "", None
     for k, section in enumerate(screen._accordion._sections):
         yield f" section {k}", section.open
-    # Before any program: a list that never had a row.
-    yield " empty program", lambda: (screen.timer.show_mode("program"), screen.timer.editor.show([], ""),
-                                     screen.timer.editor.show_saved([]), _open(screen, "Timer / Program"))
-    yield " program", lambda: (screen.timer.show_mode("program"), screen.timer.editor.show(PROGRAM, ""),
-                               _open(screen, "Timer / Program"))
+    yield " no programs", lambda: _open(screen, "Programs")
+    yield " programs", lambda: (screen.programs.show(PROGRAMS, PROGRAMS[1]["id"]), _open(screen, "Programs"))
     yield " profiles", lambda: (screen.profile.show_users([{"id": 1, "name": "Mock"}, {"id": 2, "name": "Second mock"}], 1),
                                 _open(screen, "User Profile"))
     yield " locked-screen row", lambda: (  # attached only on Android: shown here by hand
@@ -114,8 +114,6 @@ def _settings_states(screen):
                                         screen.formulas.slots[1].show_status(FORMULA_STATUSES[1], is_error=True),
                                         _open(screen, "Custom Formula"))
     yield " saved formulas", lambda: (screen.formulas.show_saved(SAVED_FORMULAS), _open(screen, "Custom Formula"))
-    yield " saved programs", lambda: (screen.timer.show_mode("program"), screen.timer.editor.show(PROGRAM, ""),
-                                      screen.timer.editor.show_saved(SAVED_PROGRAMS), _open(screen, "Timer / Program"))
     yield " backup status", lambda: (screen.backup.show_status("Backup saved"), _open(screen, "Data Backup"))
     yield " taken name", lambda: (screen.profile.picker.show_duplicate_error(2, LONG_NAME), _open(screen, "User Profile"))
 
@@ -137,9 +135,10 @@ def _headsets(device):
 
 
 SAVED_FORMULAS = [{"name": "Alpha calm", "formula": "alpha1 / (beta1 + 1)"}, {"name": "", "formula": "theta1 * 2"}]
-SAVED_PROGRAMS = [{"name": "Morning sit", "segments": []}, {"name": "Evening wind-down", "segments": []}]
 PROGRAM = [{"minutes": 10, "formula": "shamatha_score", "target": 60, "end_sound": "warble"},
-           {"minutes": 15, "formula": {"name": "Alpha calm", "formula": "alpha1 / (beta1 + 1)"}, "target": 70}]
+           {"minutes": 15, "formula": {"name": "alpha over beta", "formula": "alpha1 / (beta1 + 1)"}, "target": 70}]
+PROGRAMS = [{"id": "a1", "name": "Morning sit", "segments": [{"minutes": 20, "formula": "meditation_score", "target": 80}]},
+            {"id": "b2", "name": "Evening wind-down by the river", "segments": PROGRAM}]
 
 
 def _member(sid: int, start: str, **fields) -> dict:
@@ -169,9 +168,10 @@ def _only_state(_widget):
 
 
 def _out_of(popup):
-    """A popup's content on its own."""
+    """A popup's content on its own, as wide as the popup makes it on the phone."""
     content = popup.content
     content.parent.remove_widget(content)
+    content.size_hint_x, content.width = None, dp(360) * popup.size_hint_x - _POPUP_SIDES
     return content
 
 
@@ -192,22 +192,42 @@ def _label_list():
     return content
 
 
+def _program_states(screen):
+    """Its page: Start's program, a segment with a saved formula's name; a name that can't be kept; mid-session."""
+    yield "", lambda: screen.show(PROGRAMS[1], runs=True, live=False)
+    yield " a name taken", lambda: setattr(screen.name_error, "text", "Another program has this name.")
+    yield " while a session runs", lambda: screen.show(PROGRAMS[0], runs=False, live=True)
+
+
 def _segment_dialog():
-    """A program segment's dialog content, out of its popup: a saved formula's name."""
-    editor = ProgramEditor(lambda: [])
-    editor.show(PROGRAM, "")
-    return _out_of(editor.rows[1].edit().popup)
+    """A program segment's dialog content, out of its popup: a saved formula's name, a place to move it to."""
+    dialog = SegmentDialog(PROGRAM[1], 1, 3, saved_formulas=lambda: [], on_done=lambda *_a: None, on_delete=lambda: None)
+    content = _out_of(dialog.popup)
+    content.dialog = dialog
+    return content
 
 
-def _duration_dialog():
-    """The durations beside Start, out of their popup: a length set on the slider, a program with a long name."""
-    picker = DurationPicker()
-    picker.refresh(True, 25)
-    picker.set_programs(SAVED_PROGRAMS, "Evening wind-down")
-    picker._open_popup()
-    popup = picker._popup
+def _segment_dialog_states(content):
+    yield "", None
+    yield " of the last segment", lambda: content.dialog._move(1)
+
+
+def _start_dialog(choice):
+    """What Start runs, out of its popup, on the side that is on."""
+    picker = StartPicker()
+    picker.show(choice)
+    picker.open()
+    popup = picker.popup
     popup.dismiss(animation=False)
-    return _out_of(popup)
+    content = _out_of(popup)
+    content.picker = picker
+    return content
+
+
+def _start_dialog_states(content):
+    yield "", None
+    yield " another length", lambda: setattr(content.picker._timer.row.slider, "value", 47)
+    yield " its programs", lambda: content.picker._show_side("program")
 
 
 def _battery_alert():
@@ -234,7 +254,16 @@ SHOWS = {
     "settings formula statuses": FORMULA_STATUSES,
     "settings backup status": ("Backup saved",),
     "settings saved formulas": ("Alpha calm", "theta1 * 2"),
-    "settings saved programs": ("Morning sit", "Evening wind-down"),
+    "settings no programs": ("+ New program",),
+    "settings programs": ("Morning sit", "Evening wind-down by the river", "Start runs this program"),
+    "session a program": ("Program, 25 min", "Evening wind-down by the river"),
+    "program page": (f"[font=Icons]{Icons.CHECK}[/font] Start runs this program", "Total 25 min", "15 min, alpha over beta", "Target 70"),
+    "program page a name taken": ("Another program has this name.",),
+    "program page while a session runs": ("A session is running: a change here applies from the next Start.",),
+    "segment dialog of the last segment": ("3 of 3",),
+    "start dialog another length": ("Set 47 min",),
+    "start dialog its programs": ("Morning sit", "Manage programs in Settings ›"),
+    "start dialog, no programs": ("Create one in Settings ›",),
     "settings a headset renamed": ("Save",),
     "history no sessions yet": ("No sessions yet", "Open the session screen"),
     "settings no MindWave paired": (NO_MINDWAVE,),
@@ -255,8 +284,12 @@ VIEWS = [
                                      callback=lambda *_a: None), _only_state),
     ("crash dialog", lambda: _crash_dialog(True), _only_state),
     ("label list", _label_list, _label_list_states),
-    ("segment dialog", _segment_dialog, _only_state),
-    ("duration dialog", _duration_dialog, _only_state),
+    ("program page", ProgramScreen, _program_states),
+    ("segment dialog", _segment_dialog, _segment_dialog_states),
+    ("start dialog", lambda: _start_dialog(StartChoice(20, 20, programs=PROGRAMS)), _start_dialog_states),
+    ("start dialog, a program on", lambda: _start_dialog(StartChoice(program=PROGRAMS[1], programs=PROGRAMS)), _only_state),
+    ("start dialog, no programs", lambda: _start_dialog(StartChoice()),
+     lambda content: iter([("", lambda: content.picker._show_side("program"))])),
     ("battery alert", _battery_alert, _only_state),
     ("diagnostic dialog", lambda: _crash_dialog(False), _only_state),
 ]

@@ -154,11 +154,13 @@ class ThemedFileChooser(FileChooserListView):
         super().on_entry_added(node, parent)
 
 
-def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True):
+def make_scroll_popup(  # noqa: PLR0913 - none follows from another
+        title, rows, footer=None, *, width_hint=0.85, auto_dismiss=True, as_tall_as=None):
     """Popup with a vertically-scrolling list of `rows` and an optional pinned `footer`, as tall as they are, up to
     POPUP_MAX_HEIGHT of the window: a longer list scrolls. It follows their heights, so a row its layout sizes later,
     or one that changes while it is open, is shown whole (a widget with no height that isn't a layout, which sizes
-    itself, takes _ROW_H). Returns the Popup."""
+    itself, takes _ROW_H). `as_tall_as` gives the rows whose heights it follows in place of `rows`: one that swaps what a
+    row holds keeps its size and place. Returns the Popup."""
     inner = BoxLayout(orientation="vertical", spacing=S.GAP, size_hint_y=None)
     fit_height_to_children(inner)
     for w in rows:
@@ -168,7 +170,7 @@ def make_scroll_popup(title, rows, footer=None, *, width_hint=0.85, auto_dismiss
     scroll.add_widget(inner)
     body = BoxLayout(orientation="vertical", spacing=S.GAP, padding=S.GAP)
     body.add_widget(scroll)
-    parts = list(rows)
+    parts = list(rows if as_tall_as is None else as_tall_as)
     if footer is not None:
         _fix_height(footer)
         body.add_widget(footer)
@@ -192,18 +194,19 @@ def _fix_height(widget) -> None:
         widget.height = _ROW_H
 
 
-def pick_one_popup(title: str, options, current, on_choose: Callable, empty: str = "") -> ThemedPopup:
+def pick_one_popup(  # noqa: PLR0913 - what it lists, what it says around that
+        title: str, options, current, on_choose: Callable, empty: str = "", note: str = "") -> ThemedPopup:
     """Opens a list to pick one of `options`, (label, value) pairs, the value in use ticked: a tap closes it and hands the
-    value on, Cancel leaves it. With no options `empty` says so."""
+    value on, Cancel leaves it. With no options `empty` says so; `note` is a line under them."""
     rows = []
     for label, value in options:
         row = pick_row(label, Icons.CHECK if value == current else "")
         row.bind(on_release=lambda *_a, v=value: (popup.dismiss(), on_choose(v)))
         rows.append(row)
-    if not rows:
-        none = ThemedLabel(text=empty, font_size=F.SMALL, color=C.TEXT_MUTED, size_hint_y=None)
-        fit_height_to_text(none)
-        rows.append(none)
+    if line := note if rows else empty:
+        label = ThemedLabel(text=line, font_size=F.SMALL, color=C.TEXT_MUTED, size_hint_y=None)
+        fit_height_to_text(label)
+        rows.append(label)
     cancel = cancel_button()
     popup = make_scroll_popup(title, rows, footer=cancel)
     cancel.bind(on_release=popup.dismiss)

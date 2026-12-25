@@ -5,7 +5,6 @@ Grouping and sorting are pure view transforms over the DB band totals.
 """
 from kivy.graphics import Color, RoundedRectangle
 from kivy.metrics import dp
-from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
 
@@ -13,6 +12,7 @@ from app.eeg import band_spec
 from app.eeg.band_spec import range_text
 from app.ui.theme import ICONS_AVAILABLE, C, Divider, F, Icons, S, ThemedLabel, TouchTarget, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
+from app.ui.widgets.styled_button import PressBehavior
 from app.ui.widgets.table import CELL_GAP, W_SHARE, table_cell
 
 BANDS = list(band_spec.BAND_KEYS)
@@ -92,7 +92,7 @@ class Bar(Widget):
         self._rect.size = self.size
 
 
-class _HeaderCell(TouchTarget, ButtonBehavior, ThemedLabel):
+class _HeaderCell(TouchTarget, PressBehavior, ThemedLabel):
     """A tap-to-sort column header."""
 
     def __init__(self, on_sort, **kwargs):

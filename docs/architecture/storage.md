@@ -59,10 +59,10 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the settings no other owner reads or changes are the app's: the threshold, declared in `_register_settings` itself, and the alert toggles, fold states and display settings: rotation, marker hotkey, stats view, theme, text size, line colours (`_alert_settings`, `_fold_settings`, `_display_settings`).
   `EEGMeditationApp._register_settings()` hands them all to `UserSettings.register` (`app/ui/user_settings.py`) once, in `build()`, after the screens exist and BEFORE any user load, so each kept default is snapshotted from the app's constructed initial state;
   a load applies them in that order, which matters only within a pair that reads each other (a sound source and its path, the formula slot and the audio metric).
-  They are the threshold, audio metric/index, feedback+reward source/path, alert toggles, timer enable/minutes/sound, line width and colours, graph zoom, stats mode, on a desktop the rotation and the marker hotkey, device mock, the History view, the fold states (History chart, What-if, band power, time at levels), **theme** and text size.
+  They are the threshold, audio metric/index, feedback+reward source/path, alert toggles, timer enable/minutes/sound, the program Start runs, line width and colours, graph zoom, stats mode, on a desktop the rotation and the marker hotkey, device mock, the History view, the fold states (History chart, What-if, band power, time at levels), **theme** and text size.
   `SettingsStore.load(uid)` applies each setting as its parsed stored value **or its default when absent/invalid**
   — it ALWAYS applies a value, so a fresh/partial user can never inherit the previously-active user's in-memory value.
-  `save(uid)` serializes all in **one transaction** (`DatabaseManager.set_user_settings`, one `executemany` + commit, not one commit per key); `persist(uid, key)` writes one key immediately (change-callback path), suppressed while loading.
+  `save(uid)` serializes all in **one transaction** (`DatabaseManager.set_user_settings`, one `executemany` + commit, not one commit per key; `drop=` deletes keys in it); `persist(uid, key)` writes one key immediately (change-callback path), suppressed while loading.
   **The store holds a setting's value** when its descriptor has no `get` (`get=None`): the store's copy is the only one while the profile is active;
   `set` applies it (its consumers and its widget, idempotent), and `SettingsStore.change(key, value)` is its one change path.
   `UserSettings.change(key, value)` is what a widget's hook calls (a flow: `ctx.change_setting`): the store holds and applies the value, then it is persisted at once or, for a continuous input (`settle=True`: a slider, typing), once it settles.
@@ -88,7 +88,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a per-name Kivy `Clock` trigger restarted on every change (`UserSettings.SETTLE_S` = 0.5 s), so a drag is one write, not one fsync per step on the UI thread.
   Nothing is written while a profile's settings load (`UserSettings.loading()`, around the store's load and the aggregates'), so the values a load applies are not written back.
   The app's `_load_user_settings`/`_save_user_settings` order a profile's load and save: the store's (`UserSettings.load`/`save`), then
-  the **aggregates** (custom formulas, saved programs/formulas, the edited program, per-graph series) with their own handling (`FormulaSettings`, `ProgramSettings`, `GraphSeries`).
+  the **aggregates** (custom formulas, saved formulas, per-graph series) with their own handling (`FormulaSettings`, `GraphSeries`).
+  Programs are written as they are edited (`db.programs`, [programs](programs.md#model-and-storage)); a load first converts a profile from before they had ids.
   **Theme is per-user** (its descriptor, `get=C.theme_name`/`set=C.set_theme`);
   the global `theme` key (`theme_seed(db)`), left from before themes were per-user and no longer written, is only the default for a profile with no theme of its own;
   `build()` builds the UI in `startup_theme(db)` (`app/ui/startup.py`) — the startup profile's theme, else that seed — so the profile load applies the theme already showing (a no-op);

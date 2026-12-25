@@ -14,6 +14,14 @@ def format_duration(seconds: int) -> str:
     return f"{h}h {m:02d}m"
 
 
+def format_length(minutes: int | None) -> str:
+    """A session's length as it is set: '20 min', '1 h', '1 h 30 min', 'No limit' for None."""
+    if minutes is None:
+        return "No limit"
+    hours, rest = divmod(minutes, 60)
+    return " ".join(part for part in (f"{hours} h" if hours else "", f"{rest} min" if rest or not hours else "") if part)
+
+
 def format_count(n: int, noun: str) -> str:
     """'1 session', '3 sessions': a count with its noun (a regular one, plural + s), singular for one."""
     return f"{n} {noun}" if n == 1 else f"{n} {noun}s"

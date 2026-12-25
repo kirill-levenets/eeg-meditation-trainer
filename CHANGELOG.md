@@ -12,6 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **What Start runs is picked in one place** (#195): the button beside Start says it in words ("Timer, 20 min", or "Program, 25 min" with the program's name) and opens a picker with a Timer side and a Program side.
+  A line says what Start runs now and what a pick turns off, the choice in force has a ring and a tick, and each program shows a bar per segment, as wide as its time and as high as its target.
+- **Settings › Programs lists your programs, and each has a page of its own** (#195) in place of the Simple | Program switch and the table to load into and save from.
+  - Every edit is kept as you make it: the name, a segment's length, metric, target and sounds, and its place in the program.
+  - Duplicate makes a copy to try a change on; deleting a program or a segment happens at once, with Undo for 8 seconds.
+  - Your programs are all there after the update; one you had changed without saving is kept beside the saved one, as "(edited)", and Start runs what it ran before.
+- The timer's end sound moved to Settings › Audio, as the session end sound: a program ends with it too (#195).
+- Free is now called No limit (#195).
 - **A colour means one thing** (#188): Start, Stop, OK and Save take the theme's own colour, blue in Dark Blue and Light Cream, so green there says on target or connected; red text is for what deletes or replaces something saved, and amber is for what is wrong or needs you.
   - Cancel on the connecting card and Dismiss & Exit after a crash are plain buttons, no longer red like a delete;
   - in Select mode Export, Label and Combine are alike and Delete is the one in red, in place of four strong fills; Export CSV and Ungroup on a session's page are quiet too;
@@ -33,7 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A button's icon stands beside its text in the middle of a wide button (the export's Save), not alone at its left side (#187).
 - **What you set for a session is set on the Session screen** (#187):
   - tap **Target** in the stats row to set the threshold, before a session or during it; with no session it shows the next one's;
-  - the picker beside Start is the one place for a session's length, with a slider for any length up to 2 hours; Settings › Timer keeps the programs and the end sound, without Enable Timer and its own slider.
+  - the picker beside Start is the one place for a session's length, with a slider for any length up to 2 hours, in place of Enable Timer and the slider in Settings.
 - **A row in History shows how the session went** (#187): a small curve of its score over the threshold, and its average as a number at the end, so sessions compare at a glance.
   - A program, whose segments can use different metrics, shows the share of the time on target instead ("35%"); it showed no number.
   - The row starts with the day and time ("Wed 23 Dec · 07:05"); a name you gave has its own line, and the headset's, the same on every row, is on the session's page.
@@ -44,7 +52,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Fewer popups** (#187):
   - a backup or an export that worked says so in a short message that names the file, not in a dialog; a longer message stays long enough to read;
   - on Android, the note on what lets a session run with the screen locked comes with the first Start, not with the app's.
-- **Dialogs follow one order** (#187): Cancel on the left, the action on the right; the duration picker has a Cancel, and a list to pick from (sounds, metrics, formulas, programs) ticks the current choice.
+- **Dialogs follow one order** (#187): Cancel on the left, the action on the right; the picker beside Start has a Cancel, and a list to pick from (sounds, metrics, formulas) ticks the current choice.
 - **Settings keeps to what applies** (#187): Developer Tools only in a debug build, Rotate Screen and Marker Hotkey only on a desktop; Restore database looks as destructive as it is.
 - **The diagnostic report is shown first, as plain text, and copied only when you tap Copy** (#187); a crash report too.
   It was copied to the clipboard, with the headset's address and the paired devices, before you saw it.
@@ -55,7 +63,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - text reaches 4.5:1 contrast on what it is drawn on in all four themes: the muted text, the series' and states' colours (darker on the light themes, so the graph lines are too), the status and link colours, the fields' hints and the graphs' own numbers;
   - every control is at least 48 dp each way, as Android asks: the switches, toggles, presets, sliders, fields, the bottom tabs; the Session screen's stats bar is taller, and its graph shorter at the desktop's default window;
   - controls side by side or one over another are 8 dp apart, so a finger meant for one doesn't land on the other:
-    Start and the timer length, the select bar, the lists of profiles, headsets, labels, saved formulas and programs, a set's sessions, a section's controls and its heading;
+    Start and the picker beside it, the select bar, the lists of profiles, headsets, labels, saved formulas and programs, a set's sessions, a section's controls and its heading;
     a choice's options (a toggle's segments, a row of presets, the bottom tabs) still touch;
   - a program's lines on the graph and the third custom formula's have new colours, which stay apart from every other line once the light themes draw them darker;
   - on/off options are switches and the audio metric's choices radio buttons, drawn in the theme's colours instead of Kivy's images, near invisible on the light themes;
@@ -65,9 +73,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - nothing moves the Session screen mid-session: a warning (low headset battery, mains noise) lies over the top of the graph and a tap puts it away, and the header holds the longest state name ("Gross Distraction" in two lines) whatever the state;
   - History: Cal / 14d sits beside the period's arrows and both charts are one height, so a switch moves nothing under them; the list's heading goes over its buttons when a word of it wouldn't fit beside them; the select bar takes as many rows as its buttons need;
   - the session detail's Band Power and Time at levels are one table style, Detailed / Grouped spans the table, and the three section titles have one weight;
-  - a program's segments are a table, a line each under one line of column names, and a tap on a segment opens its fields in a dialog;
-  - every row's delete is one button, a bin on a tinted fill (profiles, saved programs and formulas, program segments, the label list);
-  - an empty list leaves no blank space (a new program, Settings › Device before a scan): a program with no segments says so in place of its column names, and an empty Saved Programs or Saved Formulas says what puts one there;
+  - every row's delete is one button, a bin on a tinted fill (profiles, saved formulas, the label list);
+  - an empty list leaves no blank space (Settings › Device before a scan), and an empty Saved Formulas says what puts one there;
   - text fields are flat with a 1 dp edge in place of Kivy's grey gradient and drawn as tall as a button beside them, and rounded outlines (text fields, dialogs, switches, the press ring) draw in one even shade on a phone; Restore's file list keeps a file's size on one line; an unused formula status takes no room.
 - **The SHAMATHA sign tells the truth** (#186): it lights while the metric the session is scored on holds at or above the target in force, a program segment's included, and reads **On target** when that metric isn't the shamatha score; a pause puts it out.
   It followed the shamatha score against the Settings threshold whatever the session was scored on, and stayed lit through a pause.
@@ -75,6 +82,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Programs** (#195):
+  - Start could run a program edited but never saved, which the list didn't show: there is one copy now, the one you see;
+  - a program can be renamed; it took saving it again under the new name and deleting the old one;
+  - a deleted program no longer runs: Start went on with the copy it had loaded;
+  - segments can be moved to another place in the program;
+  - the last segment no longer offers an end cue, which never played: the session's end sound plays there.
+- A button pressed with two fingers at once acts once, not once per finger (#195).
+- At the Larger text size "Start session" in the battery alert and "Dismiss & Exit" after a crash fit their buttons on a narrow phone (#195).
 - **A headset is found after a slow answer to Android's Bluetooth question** (#188): the app went on after two seconds, found nothing and left a new profile on mock data, and Start failed for a headset already saved.
 - **A set of two different programs, or of two different formulas from one slot, reads Mixed** (#188): it took the first one's name, and averaged the two formulas' scores as one metric.
   A formula only renamed between its sessions still counts as one.
@@ -86,7 +101,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With Bluetooth off or not allowed, Start said only to pair the headset; it now says to check Bluetooth too (#187).
 - **Back closes the diagnostic report** (#187): it put the app in the background, and Esc on a computer closed the app; a crash's report and the message after a Restore stay until answered.
 - History's Select buttons all take the text size and theme in use (#187): after a pick of a profile with another text size, some kept the old one and the rest were squeezed beside them.
-- The duration picker fills the choice in force (#187): with a program loaded it showed the last length as set.
 - **A marker hotkey you set is there again after a restart** (#187), and follows the profile: it was saved, but the app went back to "m".
 - Graphs get their room back when the text size goes from a larger one to a smaller one, instead of keeping the larger text's margins (#187).
 - The Session tab's icon is the brain it was meant to be, not a box with a left chevron that read as a back button: the icon's code point named another glyph of the icon font.

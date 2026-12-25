@@ -154,6 +154,6 @@ def test_a_switch_from_code_marks_its_screens_tab(app):
 
 def test_entering_the_session_screen_shows_the_length_picked(app):
     app._nav.switch("settings")
-    app._program_settings.on_duration(45)
+    app._program_settings.on_timer(45)
     app._nav.on_tab("session")
-    assert app._live_screen.controls.duration.button.text == "45m"
+    assert app._live_screen.controls.picker.what.text == "45 min"

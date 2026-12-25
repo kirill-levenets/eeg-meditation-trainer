@@ -112,8 +112,8 @@ def test_a_full_rebuild_starts_at_the_top(start):
 def _bare_scroll(content_height: float):
     from kivy.uix.widget import Widget
 
-    from app.ui.history_sections.session_list import _StableScrollView
-    sv = _StableScrollView(size=(300, 400))
+    from app.ui.widgets.scroll_jump import StableScrollView
+    sv = StableScrollView(size=(300, 400))
     content = Widget(size_hint_y=None, height=content_height)
     sv.add_widget(content)
     sv._update_effect_y_bounds()

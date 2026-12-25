@@ -81,7 +81,7 @@ def test_the_idle_preview_lists_no_program_line(app, monkeypatch):
 def test_a_program_waiting_for_the_headset_keeps_its_lines_through_the_idle_refresh(app, monkeypatch):
     program_mode(app, [DEEP])
     start_connecting(app, monkeypatch)  # the BT wait: the program has begun, the session connects
-    app._program_settings.segments = [{"minutes": 5, "target": 60, "formula": "meditation_score"}]  # edited meanwhile
+    program_mode(app, [{"minutes": 5, "target": 60, "formula": "meditation_score"}])  # another picked meanwhile
     app._nav.switch("live_session")  # a Session-tab tap: the idle refresh
     assert app._live_screen.graphs.metrics.is_visible("program_formula")
     assert _program_rows(app, monkeypatch) == ["Program: Deep"]

@@ -20,4 +20,4 @@ class SessionConfig:
     shown: frozenset[str]  # the live graph's shown lines: its formula lines' are saved with the session
     threshold: int  # what it starts scored against: a program's first segment's target, else the Settings slider
     program: SessionProgram | None  # None: a simple session
-    program_name: str  # the program's name at the Start ("" when unsaved or none)
+    program_name: str  # the program's name at the Start ("" when none)

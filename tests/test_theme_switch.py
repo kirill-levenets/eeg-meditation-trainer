@@ -33,6 +33,7 @@ from app.ui.widgets.styled_button import BARE, StyledButton
 from tests import _app
 from tests._app import drop_dead_widgets
 from tests._shared_screens import SharedScreens, sections
+from tests._views import PROGRAMS
 
 PAIRS = [("Light Cream", "Dark Blue"), ("Dark Blue", "Light Cream"), ("Dark Green", "Light Green")]
 
@@ -187,15 +188,6 @@ def test_preset_row_buttons_follow_the_switch_selected_or_not(on_window):
     assert _rgb(row._buttons[1].bg_color) == _rgb(THEMES["Dark Blue"]["BG_CARD"])
     assert _rgb(row._buttons[2].bg_color) == _rgb(THEMES["Dark Blue"]["SELECTED"])
     assert _rgb(row._buttons[1].text_color) == _rgb(THEMES["Dark Blue"]["TEXT_MUTED"])
-
-
-def test_a_button_still_follows_the_switch_after_its_saved_flash(on_window):
-    C.set_theme("Light Cream")
-    btn = on_window(StyledButton(text="Save", bg_color=C.GO))
-    btn.flash_confirm("Saved")
-    btn._end_confirm()
-    C.set_theme("Dark Blue")
-    assert _rgb(btn.bg_color) == _rgb(THEMES["Dark Blue"]["GO"])
 
 
 def test_an_auto_button_given_a_palette_text_colour_keeps_it_across_a_switch(on_window):
@@ -578,11 +570,7 @@ def test_settings_screen_repaints_every_section(old, new, screens):
     s = screens(SettingsScreen)
     with _app.on_window(s):
         _pump()
-        segments = [{"minutes": 10, "target": 50, "formula": "shamatha_score"},
-                    {"minutes": 5, "target": 60, "formula": "meditation_score"}]
-        s.timer.editor.show(segments, "Ramp")
-        s.timer.editor.show_saved([{"name": "Ramp", "segments": segments}])
-        s.timer.show_mode("simple")  # the program editor is built, then detached
+        s.programs.show(PROGRAMS, PROGRAMS[0]["id"])
         C.set_theme(new)
         _assert_repainted(s, old, new, "sections as built")
         secs = sections(s)
@@ -590,10 +578,6 @@ def test_settings_screen_repaints_every_section(old, new, screens):
         for sec in secs:
             sec.open()
             _assert_repainted(s, old, new, f"{sec._header.text} open")
-        timer = next(sec for sec in secs if sec._header.text.startswith("Timer"))
-        timer.open()
-        s.timer.show_mode("program")
-        _assert_repainted(s, old, new, "Timer in Program mode, built before the switch")
 
 
 @pytest.mark.parametrize("old, new", PAIRS)

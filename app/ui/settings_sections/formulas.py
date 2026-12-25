@@ -7,9 +7,19 @@ from kivy.uix.boxlayout import BoxLayout
 
 from app.metrics.formula_slots import FORMULA_KEYS
 from app.ui.hooks import Hook
-from app.ui.settings_sections.common import SavedList, saved_formula_label
-from app.ui.theme import C, CenteredTextInput, F, S, ThemedLabel, fit_height_to_text, message_label, text_fills_box
-from app.ui.widgets.styled_button import StyledButton, neutral_button
+from app.ui.settings_sections.common import saved_formula_label
+from app.ui.theme import (
+    C,
+    CenteredTextInput,
+    F,
+    S,
+    ThemedLabel,
+    fit_height_to_children,
+    fit_height_to_text,
+    message_label,
+    text_fills_box,
+)
+from app.ui.widgets.styled_button import StyledButton, delete_button, neutral_button
 
 _EXAMPLES = ("Examples:\n"
              "  (alpha1 + alpha2) / (beta1 + beta2 + 1)\n"
@@ -82,6 +92,34 @@ class FormulaSlot:
         self._status.color = C.WARNING if is_error else C.TEXT_SECONDARY
 
 
+class _SavedList(BoxLayout):
+    """The saved formulas, a finger's room between them (ui-design.md, rule 3); with none, a line saying what puts one
+    here (rule 22)."""
+
+    def __init__(self) -> None:
+        super().__init__(orientation="vertical", size_hint_y=None, spacing=S.GAP)
+        fit_height_to_children(self)
+        self._none = ThemedLabel(text="None yet: a formula's Save keeps it here.", font_size=F.SMALL, color=C.TEXT_MUTED, size_hint_y=None, halign="left")
+        fit_height_to_text(self._none)
+        self.add_widget(self._none)
+
+    def fill(self, entries: list[dict], on_load: Callable, on_delete: Callable) -> None:
+        """One row per entry: its name loads it, its bin deletes it."""
+        self.clear_widgets()
+        if not entries:
+            self.add_widget(self._none)
+        for i, entry in enumerate(entries):
+            row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
+            load_btn = StyledButton(text=saved_formula_label(i, entry), font_size=F.SMALL, bg_color=C.BG_CARD, text_color=C.TEXT,
+                                    size_hint_x=0.85, bold=False)
+            load_btn.bind(on_release=lambda *_a, i=i: on_load(i))
+            row.add_widget(load_btn)
+            del_btn = delete_button()
+            del_btn.bind(on_release=lambda *_a, i=i: on_delete(i))
+            row.add_widget(del_btn)
+            self.add_widget(row)
+
+
 class FormulaSection:
     """Builds the section's content into `section` and reports the user's actions through its hooks: a slot's by the
     slot's index."""
@@ -99,7 +137,7 @@ class FormulaSection:
         self.slots = [FormulaSlot(section, i, lambda i=i: self._apply(i), lambda i=i: self._save(i))
                       for i in range(len(FORMULA_KEYS))]
         section.add_widget(self._saved_header())
-        self._saved_box = SavedList("None yet: a formula's Save keeps it here.")
+        self._saved_box = _SavedList()
         section.add_widget(self._saved_box)
         section.add_widget(_text(_EXAMPLES, F.BODY, C.TEXT_MUTED, valign="top"))
         section.add_widget(_text(_REFERENCE, F.SMALL, C.TEXT_MUTED, valign="top"))
@@ -128,7 +166,7 @@ class FormulaSection:
     def show_saved(self, formulas: list[dict]) -> None:
         """The saved formulas: [{name, formula}, ...]."""
         self.saved = list(formulas)
-        self._saved_box.fill(formulas, saved_formula_label, lambda i: self.on_load_formula(i),
+        self._saved_box.fill(formulas, lambda i: self.on_load_formula(i),
                              lambda i: self.on_delete_formula(i))
 
 

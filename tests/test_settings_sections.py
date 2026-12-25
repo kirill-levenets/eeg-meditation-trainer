@@ -89,7 +89,7 @@ def test_an_alert_with_no_engine_switch_fails_at_registration_naming_the_fix(fre
 
 
 def _hooked_parts(obj, seen: set) -> list:
-    """The Settings parts under `obj`, at any depth (the timer's program editor), that declare hooks."""
+    """The Settings parts under `obj`, at any depth, that declare hooks."""
     parts = []
     for value in vars(obj).values():
         if id(value) in seen or not type(value).__module__.startswith("app.ui.settings_sections."):
@@ -104,7 +104,7 @@ def _hooked_parts(obj, seen: set) -> list:
 def test_the_app_plugs_a_handler_into_every_settings_hook(fresh_app):
     """A hook left unwired does nothing when its control is tapped, and nothing says so."""
     parts = _hooked_parts(fresh_app._settings_screen, set())
-    assert {type(p).__name__ for p in parts} >= {"TimerSection", "ProgramEditor", "TimerSound", "FormulaSection"}
+    assert {type(p).__name__ for p in parts} >= {"ProgramsSection", "TimerSound", "FormulaSection"}
     unwired = [f"{type(p).__name__}.{name}" for p in parts for k in type(p).__mro__
                for name, v in vars(k).items() if isinstance(v, Hook) and not is_wired(p, name)]
     assert unwired == []

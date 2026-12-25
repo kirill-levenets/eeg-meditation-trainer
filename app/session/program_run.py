@@ -37,7 +37,7 @@ class ProgramRun:
         self._emit = emit
         self._formula_vars = formula_vars
         self.program: SessionProgram | None = None
-        self.name = ""  # the program's name at the start; Settings may load or save another during the session
+        self.name = ""  # the program's name at the start; Settings may rename it, or the profile pick another, during the session
         self.audio_key = ""  # the active segment's metric; transient, never written to the user's baseline
         self.formula_evs: dict[str, CustomFormulaEvaluator] = {}  # slot key -> evaluator, one per distinct custom
         self.seg_idx = -1
@@ -69,7 +69,7 @@ class ProgramRun:
         if plan.unrunnable:
             logger.warning(f"Program formulas that can't run, their segments use shamatha: {plan.unrunnable}")
             listed = ", ".join(f'"{n}"' for n in plan.unrunnable)
-            message = f"Can't run {listed}: Shamatha is used instead.\nSettings › Timer / Program edits the program."
+            message = f"Can't run {listed}: Shamatha is used instead.\nSettings › Programs edits the program."
             self._emit(run, Notice("Formula error in this program", message))  # the next frame: the start's setup first
 
     def end(self) -> None:

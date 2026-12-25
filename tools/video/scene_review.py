@@ -21,8 +21,10 @@ from app.session.session_watch import LOW_BATTERY_ALERT
 from app.ui.app_manager import EEGMeditationApp
 from app.ui.graph_scroll import GraphAwareScrollView
 from app.ui.live_session import LiveSessionScreen
+from app.ui.program_screen import ProgramScreen, SegmentCard
 from app.ui.session_sections.end_card import EndCard
 from app.ui.settings_screen import SettingsScreen
+from app.ui.settings_sections.programs import ProgramCard
 from app.ui.theme import TEXT_SIZES, THEMES, C, F, Icons
 from app.ui.widgets.scroll_jump import rest_at
 from app.ui.widgets.styled_button import StyledButton
@@ -115,9 +117,14 @@ def session(d, shots):
     yield from d.tap(d.nav("Session"))
     yield 1.0
     yield from shots("idle")
-    yield from d.tap(d.need(where=lambda w: type(w).__name__ == "ControlBar").duration.button)
+    yield from d.tap(d.need(where=lambda w: type(w).__name__ == "ControlBar").picker.button)
     yield 1.0
-    yield from shots("duration_picker")
+    yield from shots("picker_timer")
+    yield from d.tap(in_popup(d, "Program"))
+    yield 0.6
+    yield from shots("picker_program")
+    yield from d.tap(in_popup(d, "Timer"))
+    yield 0.6
     yield from d.tap(in_popup(d, "10 min"))
     yield 1.0
     yield from d.tap(d.need(where=lambda w: type(w).__name__ == "_TargetSlot"))
@@ -260,6 +267,30 @@ def profile_toast(d):
     yield 0.3
 
 
+def program_page(d, shots):
+    """A program's page and a segment's dialog, then back in Settings."""
+    page = d.need(cls=ProgramScreen)
+    yield from shots("program_page", page=page._scroll)
+    yield from d.tap(d.need(cls=SegmentCard))
+    yield 1.0
+    yield from shots("segment_dialog")
+    yield from d.tap(in_popup(d, "Cancel"))
+    yield 0.8
+    yield from d.tap(button(d, "Programs"))
+    yield 0.8
+
+
+def program_deleted(d):
+    """The first program deleted, the one before brought back: the toast is gone sooner than eight shots take."""
+    if (undo := d.find(text="Undo", cls=StyledButton)) is not None:
+        yield from d.tap(undo)
+        yield 0.6
+    yield from d.tap(d.need(cls=ProgramCard))
+    yield 0.8
+    yield from tap_on(d, d.need(cls=ProgramScreen)._scroll, button(d, "Delete program"))
+    yield 0.6
+
+
 def settings(d, shots):
     yield from d.tap(d.nav("Settings"))
     yield 1.0
@@ -276,11 +307,12 @@ def settings(d, shots):
         if title.startswith("User"):
             yield from shots("toast", again=lambda: profile_toast(d))
             yield 3.0
-        elif title.startswith("Timer"):
-            yield from tap_on(d, page, button(d, "Program"))
+        elif title == "Programs":
+            yield from tap_on(d, page, d.need(cls=ProgramCard))
             yield 1.0
-            yield from shots("program_editor", page=page, start=section._header, most=SECTION_SCREENS)
-            yield from tap_on(d, page, button(d, "Simple"))
+            yield from program_page(d, shots)
+            yield from shots("undo_toast", again=lambda: program_deleted(d))
+            yield from d.tap(button(d, "Undo"))
             yield 0.6
         elif title == "Device":
             yield from tap_on(d, page, button(d, "Show diagnostics"))

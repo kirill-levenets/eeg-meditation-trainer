@@ -214,7 +214,7 @@ class SessionControls:
 
     def apply_threshold(self, value: int) -> None:
         """The Settings threshold, moved or loaded: in force for a running simple session, never over a running program's
-        targets (a profile reload, a late settle); idle, the next Start's threshold, which it is only in Simple mode."""
+        targets (a profile reload, a late settle); idle, the next Start's threshold, which it is only for a timer."""
         if not self._session.live():
             self.show_next_threshold()
         elif not self._session.program_run.active:  # a program's segments own its targets
@@ -231,8 +231,8 @@ class SessionControls:
             self.refuse_program_threshold()
             return
         if not self._session.live() and self._settings.program_ahead():
-            self._ctx.info("Program targets", "The program loaded sets its own target for every segment. Change them in "
-                                              "Settings › Timer / Program, or pick a duration instead of the program.")
+            self._ctx.info("Program targets", "The program Start runs sets its own target for every segment. Change them in "
+                                              "Settings › Programs, or pick a timer beside Start.")
             return
         presets = PresetRow(values=METRICS.THRESHOLD_PRESETS, callback=lambda v: (popup.dismiss(), self._set_target(v)))
         slider = SliderRow(METRICS.THRESHOLD_MIN, METRICS.THRESHOLD_MAX, self._settings.threshold, METRICS.THRESHOLD_STEP)

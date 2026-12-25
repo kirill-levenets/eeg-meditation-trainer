@@ -227,7 +227,7 @@ def test_every_button_of_every_state_takes_its_tap(screen):
         settle()
         KIVY_CLOCK.advance(1)
         screen.taps.clear()
-        for button in [b for b in bar.children if b is not bar.duration.button]:
+        for button in [b for b in bar.children if b is not bar.picker.button]:
             _tap(button)
         assert set(screen.taps) == expected and len(screen.taps) == len(expected)
 

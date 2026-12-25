@@ -48,6 +48,7 @@ from app.ui.widgets.popups import ModalPanel, ThemedPopup, confirm_popup, make_m
 from app.ui.widgets.styled_button import StyledButton, cancel_button
 from tests._app import KIVY_CLOCK, on_window, settle
 from tests._shared_screens import SharedScreens, sections
+from tests._views import PROGRAMS
 from tests.test_theme_switch import _own_instructions, stale_colours
 
 
@@ -407,11 +408,11 @@ def test_the_app_selected_states_are_readable(theme, screens):
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
-def test_starts_timer_part_is_a_tint_of_starts_colour(theme, screens):
-    """The timer length or "P" beside Start: a dropdown tinted with Start's colour, so Start stays the bar's one fill."""
+def test_the_picker_beside_start_is_a_tint_of_starts_colour(theme, screens):
+    """A dropdown tinted with Start's colour, so Start stays the bar's one fill."""
     C.set_theme(theme)
     live = screens(LiveSessionScreen)
-    pill, start = live.controls.duration.button, live.controls.start
+    pill, start = live.controls.picker.button, live.controls.start
     with on_window(live):  # as the app shows it: a theme change reaches a screen as it is attached
         assert pill.tonal and list(pill.bg_color)[:3] == pytest.approx(list(start.bg_color)[:3])
 
@@ -710,12 +711,10 @@ def test_no_screen_draws_a_fixed_glyph_colour_on_an_accent_fill(theme, screens):
         live.graphs.show_view("metrics")
         hist.chart_area.set_view_mode("bars")
         diary.graphs.show_tab("raw")
-        sett.timer.editor.show([{"minutes": 10, "target": 50, "formula": "shamatha_score"}], "")
-        sett.timer.show_mode("program")
+        sett.programs.show(PROGRAMS, PROGRAMS[0]["id"])
         for sec in sections(sett):
             sec.open()
             bad += _accent_buttons_with_unreadable_text(sett)
-        sett.timer.show_mode("simple")
         for root in (live, hist, diary, sett):
             bad += _accent_buttons_with_unreadable_text(root)
     assert not sorted(set(bad)), sorted(set(bad))

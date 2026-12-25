@@ -15,6 +15,7 @@ import app.ui.settings_sections.common as common
 from app import android_jni
 from app.config import APP
 from app.ui.hooks import wire
+from app.ui.program_sections.segment_dialog import SegmentDialog
 from app.ui.settings_screen import SettingsScreen
 from app.ui.widgets.popups import ThemedPopup
 from tests._app import frames_until, pick, popups, tap, ticked
@@ -70,12 +71,12 @@ def _sounds() -> Path:
 
 def test_every_sound_picker_opens_the_system_picker_for_audio(phone):
     screen = SettingsScreen()
-    screen.timer.editor.show([{"minutes": 10, "target": 50, "formula": "shamatha_score"}], "")
-    segment = screen.timer.editor.rows[0].edit()
+    segment = SegmentDialog({"minutes": 10, "target": 50, "formula": "shamatha_score"}, 0, 1, saved_formulas=lambda: [],
+                            on_done=lambda *_a: None, on_delete=lambda: None)
     for button, picked in ((screen.audio.feedback.button, lambda: screen.audio.feedback.path),
                            (screen.audio.reward.button, lambda: screen.audio.reward.path),
                            (screen.timer_sound.button, lambda: screen.timer_sound.path),
-                           (segment.feedback_button, lambda: segment.feedback)):
+                           (segment.sound_button, lambda: segment.feedback)):
         phone["picks"].append(BOWL)
         pick(button, "Custom file...")
         _settle(picked)
@@ -210,3 +211,52 @@ def test_every_sound_picker_ticks_the_sound_in_use_and_has_a_cancel_that_picks_n
         tap(popup.content, "Cancel")
         frames_until(lambda: not popups())
     assert changes == []
+
+
+def test_set_feedback_source_does_not_fire_callback():
+    s = SettingsScreen()
+    fired = []
+    wire(s.audio, on_feedback_source_change=lambda src, path: fired.append((src, path)))
+    s.audio.feedback.show("custom", "/tmp/x.wav")  # restore -> silent
+    assert fired == []
+    pick(s.audio.feedback.button, "Tone")  # user action -> fires, clears stale custom path
+    assert fired == [("tone", "")]
+
+
+def test_a_sound_picker_given_no_source_shows_its_channel_s_default():
+    s = SettingsScreen()
+    s.audio.feedback.show("", "")
+    s.audio.reward.show("", "")
+    assert (s.audio.feedback.source, s.audio.reward.source) == ("noise", "none")
+    assert (s.audio.feedback.button.text, s.audio.reward.button.text) == ("Rain", "Off")
+
+
+def test_choose_feedback_source_updates_button_label():
+    s = SettingsScreen()
+    pick(s.audio.feedback.button, "Tone")
+    assert s.audio.feedback.button.text == "Tone"
+
+
+def test_choose_reward_crickets_fires_and_labels():
+    s = SettingsScreen()
+    fired = []
+    wire(s.audio, on_reward_source_change=lambda src, path: fired.append((src, path)))
+    pick(s.audio.reward.button, "Crickets")
+    assert fired == [("heartbeat", "")]
+    assert s.audio.reward.button.text == "Crickets"
+
+
+def test_custom_choice_opens_chooser(monkeypatch):
+    calls = []
+    monkeypatch.setattr(common, "open_audio_file_chooser", lambda *a, **k: calls.append(k["title"]))
+    s = SettingsScreen()
+    pick(s.audio.feedback.button, "Custom file...")
+    assert calls == ["Feedback sound file"], "choosing Custom file... should open the chooser"
+
+
+def test_rain_choice_does_not_open_chooser(monkeypatch):
+    calls = []
+    monkeypatch.setattr(common, "open_audio_file_chooser", lambda *a, **k: calls.append(a))
+    s = SettingsScreen()
+    pick(s.audio.feedback.button, "Rain")
+    assert calls == []

@@ -2,7 +2,6 @@
 own, and the LIVE / AVG switch."""
 from dataclasses import replace
 
-from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
 
 from app.session.manager import NO_SCORE, LiveScore
@@ -11,6 +10,7 @@ from app.ui.hooks import Hook
 from app.ui.session_labels import average_text
 from app.ui.theme import ICONS_AVAILABLE, C, Card, F, Icons, S, ThemedLabel, TouchTarget, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
+from app.ui.widgets.styled_button import PressBehavior
 
 # A slot's text grows less than the rest: three slots beside LIVE / AVG hold "Segment avg" over "59m 59s" on a 360 dp
 # phone at the largest size, at any pixel density (tests/test_text_size.py).
@@ -30,7 +30,7 @@ def _format_stats_slots(mode: str, name: str, score: LiveScore) -> tuple[list[st
     return [name, "Target", "Streak"], [value, target, format_duration(int(score.streak))]
 
 
-class _TargetSlot(TouchTarget, ButtonBehavior, BoxLayout):
+class _TargetSlot(TouchTarget, PressBehavior, BoxLayout):
     """The strip's middle slot: a control while it shows the target."""
 
 

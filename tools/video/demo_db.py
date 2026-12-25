@@ -24,6 +24,7 @@ from app.config import APP
 from app.session import manager as session_manager
 from app.session.manager import start_stamp
 from app.storage.database import DatabaseManager
+from app.storage.programs import new_program
 from app.ui.app_manager import EEGMeditationApp
 
 log = tool_log("demo_db")
@@ -32,6 +33,12 @@ SEED = 182  # arbitrary: one fixed history
 DAYS = 42  # six weeks, enough to fill History's calendar
 LIMIT = int(os.environ.get("DEMO_DB_LIMIT", "0"))  # build only the newest N sessions (a quick check); 0 = all
 NOTES = {1: 5, 6: 3, 15: 3, 29: 4}  # the days back that carry a note (texts.py, note.<days>), with the mood that goes with it
+PROGRAMS = {  # by its name's key in texts.py
+    "program.evening": [{"minutes": 5, "target": 60, "formula": "shamatha_score"},
+                        {"minutes": 15, "target": 80, "formula": "shamatha_score"},
+                        {"minutes": 5, "target": 60, "formula": "meditation_score", "feedback_sound": "tone"}],
+    "program.ladder": [{"minutes": 5, "target": target, "formula": "shamatha_score"} for target in (60, 75, 90, 105)],
+}
 
 
 @dataclass
@@ -98,6 +105,8 @@ def seed_profile() -> None:
                        "bt_device_name": demo_link.HEADSET["name"]}.items():
         db.set_user_setting(uid, key, value)
     db.set_user_json_setting(uid, "graph_series_diary_metrics", ["shamatha_score"])  # the detail's graph: the score alone
+    for name, segments in PROGRAMS.items():
+        db.programs.add(uid, new_program(t(name), segments))
     db.close()
 
 
@@ -129,7 +138,7 @@ class Builder:
         for i, s in enumerate(self.planned, 1):
             self.clock.now = s.start.timestamp()
             app._settings_screen.threshold.value = s.threshold  # the Settings threshold, which a Start reads
-            app._program_settings.on_duration(s.minutes)  # as the picker beside Start sets it
+            app._program_settings.on_timer(s.minutes)  # as the picker beside Start sets it
             random.seed(SEED * 1000 + s.days_back)  # the mock draws its signal from the global random
             app._session.mock_stream = demo_link.ScriptedMock(s.script, virtual_clock=True)
             app._session.start_running = lambda: None  # no runner: this step is the session's writer, as in the tests

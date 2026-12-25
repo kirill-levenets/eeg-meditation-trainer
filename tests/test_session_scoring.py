@@ -170,22 +170,24 @@ def test_the_saved_name_of_the_scored_line_is_its_name_when_saved(fresh_app, mon
 
 def _program_session(app, monkeypatch, name: str) -> FedSession:
     reload_with(app, threshold="50")
-    program_mode(app, [{"minutes": 5, "target": 50, "formula": "shamatha_score"}])
-    app._program_settings.name = name
+    program_mode(app, [{"minutes": 5, "target": 50, "formula": "shamatha_score"}], name)
     return FedSession(app, monkeypatch)
 
 
-@pytest.mark.parametrize("name,recorded", [("Evening program", "Evening program"), ("", "Program")])
-def test_a_program_session_records_program_its_name_and_no_average(fresh_app, monkeypatch, name, recorded):
-    _run(_program_session(fresh_app, monkeypatch, name), SHAMATHA_HIGH)
+def test_a_program_session_records_program_its_name_and_no_average(fresh_app, monkeypatch):
+    _run(_program_session(fresh_app, monkeypatch, "Evening program"), SHAMATHA_HIGH)
     row = _saved(fresh_app)
-    assert (row["score_metric_key"], row["score_metric_name"], row["avg_score"]) == ("program", recorded, None)
+    assert (row["score_metric_key"], row["score_metric_name"], row["avg_score"]) == ("program", "Evening program", None)
 
 
 def test_a_program_session_keeps_the_name_of_the_program_it_ran(fresh_app, monkeypatch):
-    # Settings loads or saves another program during the session: the editor's name changes, not the run's.
+    # Renamed in Settings during the session: the next one's name, not the run's.
     _run(_program_session(fresh_app, monkeypatch, "Evening program"), SHAMATHA_HIGH)
-    fresh_app._program_settings.name = "Morning program"
+    (program,) = fresh_app._program_settings.programs()
+    fresh_app._program_editing.open(program["id"])
+    fresh_app._program_screen.name_input.text = "Morning program"
+    fresh_app._program_editing.left()
+    assert fresh_app._program_settings.name == "Morning program"
     assert _saved(fresh_app)["score_metric_name"] == "Evening program"
 
 
@@ -284,10 +286,10 @@ def test_a_program_session_tick_leaves_the_goal_to_the_program(fresh_app, monkey
     assert _scored_on(app) == "shamatha_score" and (score.segmented, score.target) == (True, 60)
 
 
-def test_program_mode_with_no_usable_program_is_scored_like_a_simple_session(fresh_app, monkeypatch):
+def test_a_program_with_nothing_to_run_is_scored_like_a_simple_session(fresh_app, monkeypatch):
     app = fresh_app
     reload_with(app, threshold="50")
-    program_mode(app, [])  # the Settings toggle; the session starts without a program
+    program_mode(app, [{"minutes": 0, "target": 60, "formula": "meditation_score"}])  # a hand-edited record: nothing to run
     FedSession(app, monkeypatch).tick(metrics=dict(SHAMATHA_HIGH[0]))
     assert _scored_on(app) == "shamatha_score" and not app._session.manager.live_score().segmented
 
