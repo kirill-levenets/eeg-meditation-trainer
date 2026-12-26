@@ -25,24 +25,22 @@ class FormulaSettings:
     session, which runs its own copy. The slot the sound is set to is what a running simple session is scored on, so
     `scoring_locked` refuses a change to it until the session ends."""
 
-    def __init__(self, ctx: AppContext, section, live_graph, formulas: FormulaSlots, *,
-                 scoring_locked: Callable[[str, str], bool]) -> None:
+    def __init__(self, ctx: AppContext, section, formulas: FormulaSlots, *,
+                 show_line: Callable[[str, bool], None], scoring_locked: Callable[[str, str], bool]) -> None:
         self._ctx = ctx
         self._section = section  # Settings' FormulaSection
         self._slots = section.slots
-        self._graph = live_graph
         self._formulas = formulas
+        self._show_line = show_line  # (slot key, applied or cleared): the live graph follows
         self._scoring_locked = scoring_locked  # (slot key, doing): True, after saying why, while a session scores it
 
     def persist(self, user_id: int) -> None:
         self._ctx.db.set_user_json_setting(user_id, "active_formulas", self._formulas.active())
 
     def load(self, user_id: int) -> None:
-        """The profile's formulas into the slots, their names onto the live graph and both into the Settings inputs.
-        Visibility is left to the graph's saved series selection."""
+        """The profile's formulas into the slots and the Settings inputs; the live graph reads them there
+        (GraphSeries.restore, right after)."""
         self._formulas.load(read_active(self._ctx.db, user_id))
-        for key, name in zip(FORMULA_KEYS, self._formulas.names):
-            self._graph.set_series_name(key, name)
         for slot, name, ev in zip(self._slots, self._formulas.names, self._formulas.evaluators, strict=True):
             slot.show(name, ev.formula)
 
@@ -61,18 +59,16 @@ class FormulaSettings:
             self._slots[idx].show_status(f"Error: {error}", is_error=True)
             return error
         self._formulas.names[idx] = name or default_name(idx)
-        self._graph.set_series_name(key, self._formulas.names[idx])
+        ev.set_formula(formula)
+        self._show_line(key, bool(formula))
         if not formula:
-            ev.set_formula("")
-            self._graph.set_visible(key, False)
             self._slots[idx].show_status("Formula cleared")
             logger.info(f"Custom formula slot {idx} cleared")
         else:
-            ev.set_formula(formula)
-            self._graph.set_visible(key, True)  # if it was hidden, the graph's visibility callback rebuilds the legend
             self._slots[idx].show_status("Formula active")
             logger.info(f"Custom formula slot {idx} applied: {formula}")
-        self._ctx.session.set_formula(idx, self._formulas.names[idx], formula)
+        if self._ctx.session.live():  # one that has ended keeps the formulas it ran on
+            self._ctx.session.set_formula(idx, self._formulas.names[idx], formula)
         uid = self._ctx.user_id()
         if uid:
             self.persist(uid)

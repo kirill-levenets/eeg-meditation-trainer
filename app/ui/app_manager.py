@@ -1,6 +1,7 @@
 import os
 import sqlite3
 from collections.abc import Callable
+from types import MappingProxyType
 
 from kivy.app import App
 from kivy.clock import Clock
@@ -36,6 +37,7 @@ from app.settings.registry import (
     held,
     kept,
 )
+from app.storage.damaged import ASIDE
 from app.storage.database import DatabaseManager
 from app.ui import render_stats
 from app.ui.app_context import AppContext, SessionAccess
@@ -84,6 +86,12 @@ from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.loading_overlay import LoadingOverlay
 from app.ui.widgets.popups import confirm_popup, make_message_popup
 from app.ui.widgets.styled_button import StyledButton
+
+# What the user typed in, by the setting it is stored in, as a report of a damaged one names it.
+_TYPED = MappingProxyType({
+    "saved_programs": "programs", "session_program": "programs", "saved_formulas": "saved formulas",
+    "active_formulas": "formulas in use", "bt_device_aliases": "headset names",
+})
 
 
 class EEGMeditationApp(App):
@@ -174,13 +182,14 @@ class EEGMeditationApp(App):
         self._audio_metric = AudioMetric(self._ctx, self._session.program_run, self._settings_screen.metric)
         self._program_settings = ProgramSettings(
             self._ctx, self._settings_screen.programs, self._live_screen,
-            show_saved_series=lambda uid: self._graph_series.apply_saved(self._live_screen.graphs.metrics, uid),
+            show_series=lambda uid, plan: self._graph_series.show_next_start(uid, plan),
             show_next_threshold=lambda: self._controls.show_next_threshold())
         self._program_editing = ProgramEditing(self._ctx, self._program_screen, self._program_settings)
         self._session_settings = SessionSettings(self._ctx, self._settings_screen, self._program_screen,
                                                  self._program_settings, self._formulas)
-        self._formula_settings = FormulaSettings(self._ctx, self._settings_screen.formulas, self._live_screen.graphs.metrics,
-                                                 self._formulas, scoring_locked=self._audio_metric.formula_scoring_locked)
+        self._formula_settings = FormulaSettings(self._ctx, self._settings_screen.formulas, self._formulas,
+                                                 show_line=lambda key, on: self._graph_series.show_formula(key, on),
+                                                 scoring_locked=self._audio_metric.formula_scoring_locked)
         self._power = PowerExemption(self._ctx, self._settings_screen.device)
         self._graphs = GraphSet(self._live_screen, self._diary_screen, self._settings_screen.display)
         self._graph_series = GraphSeries(self._ctx, self._live_screen.graphs.metrics, self._formulas, self._formula_settings,
@@ -189,7 +198,8 @@ class EEGMeditationApp(App):
                                     on_sessions_deleted=lambda ids: self._shown.on_sessions_deleted(ids),
                                     on_notes_saved=lambda sid, notes: self._shown.on_notes_saved(sid, notes))
         self._row_curves = RowCurves(self._ctx, self._history_screen.session_list)
-        self._shown = ShownSession(self._ctx, self._live_screen, self._audio, self._history, self._session)
+        self._shown = ShownSession(self._ctx, self._live_screen, self._audio, self._history, self._session,
+                                   on_cleared=self._program_settings.refresh_live_series)
         self._controls = SessionControls(self._ctx, self._session, self._shown, self._session_settings, self._headset,
                                          self._sounds)
         self._labels = LabelsFlow(self._ctx, self._history_screen, self._diary_screen)
@@ -216,7 +226,10 @@ class EEGMeditationApp(App):
     def _make_context(self) -> AppContext:
         """What every flow reaches the app through; the callables read the app when called, so they see the profile and
         the session as they are then."""
-        session = SessionAccess(live=lambda: self._session.live(), running_id=lambda: self._session.running_id(),
+        session = SessionAccess(live=lambda: self._session.live(),
+                                on_graph=lambda: self._session.live() or self._shown.ended_on_graph(),
+                                recorded=lambda key: self._shown.recorded(key),
+                                running_id=lambda: self._session.running_id(),
                                 refused=lambda doing, why="": self._controls.refused(doing, why), discard=lambda: self._controls.discard(),
                                 set_formula=lambda idx, name, formula: self._session.set_formula(idx, name, formula))
         return AppContext(db=self._db, user_id=lambda: self._current_user_id, activate_user=self._activate_user,
@@ -555,10 +568,12 @@ class EEGMeditationApp(App):
 
     def _load_user_settings_inner(self, user_id: int) -> None:
         drop_undo_toast()  # it would undo a delete in the profile left
-        if unreadable := self._db.programs.convert(user_id):
-            report_soft_error("programs_unreadable", "A part of this profile's programs is damaged and can't be read. "
-                              "It isn't in Settings › Programs, but it is still in the app's data "
-                              f"({', '.join(unreadable)}).", app=self, force=True)  # said once: it is moved aside by now
+        if keys := [*self._db.programs.convert(user_id), *self._db.set_damaged_aside(user_id)]:
+            # Said once, they are moved aside by now, and in one report: a second would be dropped under the first's dialog.
+            report_soft_error("data_unreadable", "Some of what you typed in is damaged and can't be read: "
+                              f"{', '.join(dict.fromkeys(_TYPED[key] for key in keys))}. Settings shows what could be read. "
+                              "The damaged data is still in the app's data "
+                              f"({', '.join(ASIDE.format(key) for key in keys)}).", app=self, force=True)
         # Always applies a value (default if absent), so no user inherits the previous user's settings.
         self._user_settings.load(user_id)
 

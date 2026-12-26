@@ -6,10 +6,10 @@ from collections.abc import Callable, Iterable
 
 from app.logger import logger
 from app.session.session_program import SessionProgram
+from app.storage.damaged import ASIDE, program_records, readable, segment_records
 
 MAX_PROGRAMS = 20  # what New and Duplicate stop at; the conversion and an Undo may pass it: they drop nothing
 _PROGRAMS = "saved_programs"
-_ASIDE = "unreadable_{}"  # where the conversion moves a value it can't read: the next save would write over it
 # What a profile stored before: Simple or Program mode, and the copy Settings edited with the name it was loaded under.
 _OLD_MODE, _OLD_COPY, _OLD_NAME = "timer_mode", "session_program", "session_program_name"
 
@@ -28,20 +28,6 @@ def free_name(programs: Iterable[dict], stem: str) -> str:
     return name
 
 
-def _parsed(raw: str | None) -> list[dict] | None:
-    """The dicts of a stored JSON list, [] for none stored; None for what isn't a list."""
-    try:
-        data = json.loads(raw or "[]")
-    except (ValueError, TypeError, RecursionError):
-        return None
-    return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else None
-
-
-def _read_list(raw: str | None) -> list[dict]:
-    """_parsed, with nothing for what can't be read."""
-    return _parsed(raw) or []
-
-
 def _stored(entry: dict, place: int) -> dict:
     """A list entry with everything the app reads: an id, a name and a list of segments."""
     program_id, name, segments = entry.get("id"), entry.get("name"), entry.get("segments")
@@ -51,11 +37,8 @@ def _stored(entry: dict, place: int) -> dict:
 
 
 def _segments(stored: list) -> list[dict]:
-    """The segments a session runs, so the program's page shows no other: one with no length is dropped, as is a sound that
-    isn't a text, which plays as none chosen."""
-    return [{key: value for key, value in segment.items()
-             if key not in ("feedback_sound", "end_sound") or value is None or isinstance(value, str)}
-            for segment in SessionProgram(stored).segments]
+    """The segments a session runs, so the program's page shows no other: one with no length is dropped."""
+    return SessionProgram(stored).segments
 
 
 class ProgramStore:
@@ -69,7 +52,7 @@ class ProgramStore:
     def all(self, user_id: int) -> list[dict]:
         """Every one with an id of its own, a name and segments to read, whatever a damaged record holds."""
         programs, taken = [], set()
-        for entry in _read_list(self._read(user_id, _PROGRAMS)):
+        for entry in readable(self._read(user_id, _PROGRAMS), list, program_records)[0]:
             program = _stored(entry, len(programs) + 1)
             if program["id"] in taken:
                 program["id"] = uuid.uuid4().hex
@@ -100,16 +83,18 @@ class ProgramStore:
         """A profile last used before #195, a restored backup's too: every program gets an id, and the copy Settings
         edited, which Start ran, becomes a program of its own unless it is what its saved one holds. Start keeps running
         it if Program mode was on. One transaction, so a second load finds nothing to convert. Returns the keys whose
-        value can't be read, moved aside."""
+        value can't be read whole, moved aside."""
         mode, copy, name = (self._read(user_id, key) for key in (_OLD_MODE, _OLD_COPY, _OLD_NAME))
         stored = self._read(user_id, _PROGRAMS)
-        damaged = {key: raw for key, raw in ((_PROGRAMS, stored), (_OLD_COPY, copy)) if _parsed(raw) is None}
-        kept, programs = _read_list(stored), self.all(user_id)
+        kept, partly = readable(stored, list, program_records)
+        segments, partly_copy = readable(copy, list, segment_records)
+        damaged = {key: raw for key, raw, part in ((_PROGRAMS, stored, partly), (_OLD_COPY, copy, partly_copy)) if part}
+        programs = self.all(user_id)
         own_ids = [program["id"] for program in programs] == [entry.get("id") for entry in kept]
         if not damaged and mode is None and copy is None and name is None and own_ids:
             return []
-        settings = {_ASIDE.format(key): raw for key, raw in damaged.items()}
-        if segments := _segments(_read_list(copy)):
+        settings = {ASIDE.format(key): raw for key, raw in damaged.items()}
+        if segments := _segments(segments):
             name = (name or "").strip()
             edited = next((p for p in programs if p["name"] == name), None)
             if edited is None or edited["segments"] != segments:

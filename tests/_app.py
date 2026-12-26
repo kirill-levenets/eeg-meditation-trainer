@@ -15,6 +15,7 @@ from kivy.effects import kinetic
 from kivy.effects import scroll as scroll_effect
 from kivy.input import motionevent
 from kivy.input.postproc import doubletap, tripletap
+from kivy.tests.common import UnitTestTouch
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.behaviors import button as button_behavior
 from kivy.uix.label import Label
@@ -27,6 +28,7 @@ from app.eeg import bt_links
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.storage.database import DatabaseManager
 from app.storage.programs import new_program
+from app.ui import touch_utils
 from app.ui.line_colours import LINE_COLOURS
 from app.ui.session_sections import control_bar
 from app.ui.theme import C, F, Icons
@@ -50,6 +52,20 @@ def settle() -> None:
     raise AssertionError(f"still laying out after {SETTLE_FRAMES} frames")
 
 
+class Finger(UnitTestTouch):
+    """A touch whose lift is stamped, as the phone's window provider and the mouse's stamp theirs."""
+
+    def touch_up(self, *args) -> None:
+        self.update_time_end()
+        super().touch_up(*args)
+
+
+def set_the_clock_back(monkeypatch) -> None:
+    """By hand or by the network, an hour: a touch's times are the wall clock's. The Clock's own isn't."""
+    for module in (motionevent, *WALL_CLOCK_READERS):
+        monkeypatch.setattr(module, "time", lambda: KIVY_CLOCK.time() - 3600)
+
+
 def drop_dead_widgets() -> None:
     """What earlier tests left: their pending Clock events run (one holds a TextInput, and through its parents a whole
     screen, strongly), then the garbage is collected, so a theme switch has no dead widget to look at."""
@@ -71,6 +87,9 @@ FAST_TICK_S = 0.05  # a session's tick where a test waits for its real runner (`
 FRAME_S = 1 / 60  # Kivy's frame: its default cap, and the frame its fling physics are tuned to (std_dt)
 
 
+WALL_CLOCK_READERS = (control_bar, touch_utils)  # the app's modules that compare a touch's times with now
+
+
 class KivyClock:
     """The time Kivy reads in tests, from this module's import to the run's end: real time plus how far tests moved it
     on. A test moves it with `advance` or `run` instead of waiting for a Clock timer or a glide: no real time passes,
@@ -84,8 +103,8 @@ class KivyClock:
         self._held: float | None = None  # the Clock's time while `held`
         Clock.time = self.time
         # They read Python's clock: a touch's times, a double or triple tap's, a flick's speed, a press's least show, the
-        # control bar's last change.
-        for module in (motionevent, doubletap, tripletap, kinetic, scroll_effect, button_behavior, control_bar):
+        # control bar's last change, a press's fingers.
+        for module in (motionevent, doubletap, tripletap, kinetic, scroll_effect, button_behavior, *WALL_CLOCK_READERS):
             module.time = self.time
         control_bar.monotonic = lambda: self.time() + 1000  # another origin than the wall clock's, as in the app
 

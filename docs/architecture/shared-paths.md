@@ -11,6 +11,7 @@ Add a new shared function or widget here in the change that adds it.
 - a profile's programs `db.programs` (`ProgramStore`), what Start runs `ProgramSettings`, a name none has yet `programs.free_name`
 - a program drawn `widgets.program_graphic.ProgramGraphic`
 - whether a formula can run `custom_formula.compile_formula`
+- a JSON setting the user made by hand, read past its damage `storage.damaged.read` / `readable`
 - a saved session's formula lines `formula_slots.session_formulas`
 - a saved session's program `session_program.recorded_plan`
 - a saved formula into a slot `FormulaSettings.assign_saved`
@@ -35,6 +36,7 @@ Add a new shared function or widget here in the change that adds it.
 - a colour that must read on a surface `theme.with_contrast`
 - inline rename `rows.RenameRow`, a whole number with − and + `rows.NumberRow`
 - a row or card tapped as a whole, holding several texts or a drawing `styled_button.RowButton`; any other widget made tappable `styled_button.PressBehavior`, never Kivy's `ButtonBehavior`, which acts once per finger; the option in use among several side by side `StyledButton.chosen`
+- one action for several fingers, in a widget that handles its own touches `touch_utils.down_together`, one that acts on the press `touch_utils.part_of_press` ([ui-theme](ui-theme.md#widgets))
 - a session's stats rows `rows.StatRows`
 - debounced change `UserSettings.after_settle`
 - session titles and stats lines `app/ui/session_labels.py`

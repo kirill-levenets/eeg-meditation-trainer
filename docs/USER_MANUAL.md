@@ -345,6 +345,9 @@ Before restoring, know that:
 - A backup holds only the database.
   **Custom sound files** (feedback, reward, session end) are referenced by their path and are **not** included, so on another device those paths may not resolve.
 
+A message that some of what you typed in is damaged names what couldn't be read: programs, saved formulas, the formulas in use or the headset names.
+What can be read stays in Settings, and the damaged data is kept in the app's data, so a database backup holds it too.
+
 ### Programs
 
 A program splits a session into parts, its **segments**, for example 5 minutes easy, then 15 minutes harder: each has its own length, target and sounds.
@@ -382,7 +385,8 @@ If you used programs before, everything you had is there: a program you had chan
 - The timer runs for the program's total length; at its end the session stops with the session end sound (Settings → Audio).
 - A change to the program, or deleting it, applies from the next Start: the session keeps the program it started with.
 - The metrics graph shows the program's lines: each segment's metric or formula.
-  Other lines are hidden while it runs (switch any back on in the series list; that isn't saved) and come back as they were when it stops.
+  Other lines are hidden while it runs (switch any back on in the series list; that isn't saved).
+  When it stops, its graph stays on the Session screen until the next Start; what you switch in the series list then is saved for your next sessions with the timer.
   With a program picked the Session screen shows its lines before Start too, and the threshold line is the first segment's target.
 - A formula with an error (one saved before Save checked it) can't run: its segments use Shamatha, and a message at the start names it.
 - At each boundary the ending segment's end cue plays, and the target, the scored metric and the feedback sound switch to the next segment's.
@@ -471,7 +475,8 @@ Three slots (**Formula 1**, **2** and **3**), each with:
 
 - **name**: the label of its series on the graphs and in a session's detail
 - **formula**: a Python-style expression of band powers, normalized bands, computed metrics and math functions, with `avg(expr, N)` for a moving average
-- **Apply**: evaluates it; a status line shows the current value or the error, and a formula with an error leaves the slot as it was
+- **Apply**: evaluates it; a status line shows the current value or the error, and a formula with an error leaves the slot as it was.
+  Applied while a finished session is still on the Session screen, its line is on the graph from your next session with the timer: the finished one keeps the lines it recorded
 - **Save**: stores it in your formula library under the slot's name; a formula with an error isn't saved, and the status line shows the error;
   a name already in the library asks before overwriting that formula, as saving a program does
 

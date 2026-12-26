@@ -46,7 +46,7 @@ def test_a_formula_that_doesnt_compile_leaves_the_slot_as_it_was(make, via, capl
     for slot in range(3):  # all in use: a tap in Saved Formulas goes to the first slot
         fs.on_slot_change(slot, f"Mine{slot}", "alpha1")
     saved = db.get_user_json_setting(uid, "active_formulas")
-    fs._graph.reset_mock()
+    fs._show_line.reset_mock()
     for slot in fs._section.slots:
         slot.reset_mock()
     if via == "apply":
@@ -66,8 +66,7 @@ def test_a_formula_that_doesnt_compile_leaves_the_slot_as_it_was(make, via, capl
             slot.show_status.assert_not_called()
     assert "'alpha1 +' can't run" in caplog.text
     assert (fs._formulas.names[0], fs._formulas.evaluators[0].formula) == ("Mine0", "alpha1")
-    fs._graph.set_series_name.assert_not_called()
-    fs._graph.set_visible.assert_not_called()  # its line stays as it was
+    fs._show_line.assert_not_called()  # its line stays as it was
     assert db.get_user_json_setting(uid, "active_formulas") == saved
 
 

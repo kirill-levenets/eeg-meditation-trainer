@@ -73,11 +73,6 @@ class ProgramShown:
 
 
 @dataclass(frozen=True)
-class ProgramDropped:
-    """The program's session ended: its lines and labels leave the live graph."""
-
-
-@dataclass(frozen=True)
 class Connecting:
     """The BT wait began, connecting to `name`."""
 

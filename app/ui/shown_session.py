@@ -2,23 +2,22 @@
 over them once it has ended, and the profile it belongs to."""
 import sqlite3
 import time
+from collections.abc import Callable
 
 from app.logger import logger
-from app.metrics.series_names import SERIES_NAMES
+from app.metrics.formula_slots import FORMULA_KEYS
 from app.session.manager import SessionState, elapsed_clock
 from app.session.session_events import (
     Alert,
     Connected,
     Connecting,
     Paused,
-    ProgramDropped,
     ProgramShown,
     Resumed,
     SegmentStarted,
     Ticked,
     Waiting,
 )
-from app.session.session_program import PROGRAM_FORMULA_KEYS
 from app.ui.app_context import AppContext
 from app.ui.graph_series import show_program_series
 from app.ui.session_labels import session_title
@@ -31,8 +30,10 @@ class ShownSession:
     `close`, and the card's notes are written, as it closes, the screen is left or the app pauses, only when they changed
     since the last save."""
 
-    def __init__(self, ctx: AppContext, live_screen, audio, history, session) -> None:
+    def __init__(  # noqa: PLR0913 - what the display reads and writes, and the change it tells the app of
+            self, ctx: AppContext, live_screen, audio, history, session, *, on_cleared: Callable[[], None]) -> None:
         self._ctx = ctx
+        self._on_cleared = on_cleared  # the session left the screen, no Start in sight: the graph is the preview's again
         self._live_screen = live_screen
         self._audio = audio
         self._history = history  # the card's notes and delete go through History's one path
@@ -48,8 +49,24 @@ class ShownSession:
 
     def take(self, uid: int | None) -> None:
         """A Start: the display empties for the new session, which belongs to `uid`."""
-        self.clear()
+        self._empty()
         self.owner = uid
+
+    def release(self) -> None:
+        """No session came of the Start: the display, which it emptied, is no profile's. Emptied again, as a tick may have
+        come in the frame of its Cancel."""
+        self._empty()
+        self.owner = None
+
+    def ended_on_graph(self) -> bool:
+        """An ended session's lines are still on the live graph."""
+        return bool(self.mirror.metrics) and not self._session.live()
+
+    def recorded(self, key: str) -> str | None:
+        """The formula of a slot as the session on the live graph last ran it, None if it has no values of its line."""
+        if any(key in metrics for metrics in tuple(self.mirror.metrics)):
+            return self._session.formulas.for_key(key).formula
+        return None
 
     def show(self, event) -> None:
         """Main thread: what the running session's event changes on the Session screen."""
@@ -80,11 +97,6 @@ class ShownSession:
                 screen.set_training_series(key)  # bold + » on the trained series
             case ProgramShown(plan=plan):
                 show_program_series(screen.graphs.metrics, plan)
-            case ProgramDropped():
-                for slot in PROGRAM_FORMULA_KEYS:
-                    screen.graphs.metrics.set_series_name(slot, SERIES_NAMES.get(slot, "Program"))  # drop stale labels
-                    screen.graphs.metrics.set_visible(slot, False)  # never linger as a user selection
-                screen.graphs.metrics.set_program_lines()
             case Connecting(name=name):
                 screen.header.update_device_status(False, device_name=name, connecting=True)
                 screen.connect_overlay.show(f"Connecting to {name}...")
@@ -148,8 +160,12 @@ class ShownSession:
         self._live_screen.connect_overlay.hide()
 
     def reload_whole(self) -> None:
-        """An ending's, before the session's reset: the whole session on the graphs, and its score."""
+        """An ending's, before the session's reset: the whole session on the graphs, and its score. A formula applied in the
+        pause it ended in shows by now, but has no value: its line would lie at 0."""
         self._reload_graphs()
+        for key in FORMULA_KEYS:
+            if self.recorded(key) is None:
+                self._live_screen.graphs.metrics.set_visible(key, False)
         self._live_screen.stats.update(self._session.manager.live_score())
 
     def _reload_graphs(self) -> None:
@@ -251,7 +267,12 @@ class ShownSession:
                           "Delete", lambda: self._history.delete_sessions([sid]), ok_color=C.DESTROY)
 
     def clear(self) -> None:
-        """Empty the Session screen of its session: graphs, their mirrors, threshold steps and the readout."""
+        """Empty the Session screen of its session, for what the next Start runs to show there."""
+        self._empty()
+        self._on_cleared()
+
+    def _empty(self) -> None:
+        """Graphs, their mirrors, threshold steps and the readout."""
         self.mirror.clear()
         self._live_screen.graphs.metrics.clear_data()
         self._live_screen.graphs.raw.clear_data()

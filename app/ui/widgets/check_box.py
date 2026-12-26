@@ -5,6 +5,7 @@ from kivy.metrics import dp
 from kivy.uix.checkbox import CheckBox
 
 from app.ui.theme import C, ThemedColor, TouchTarget, outline, readable_fg, stroke
+from app.ui.touch_utils import part_of_press
 
 TRACK_W, TRACK_H = 36, 20  # dp: a switch's track
 RING = 20  # dp: a radio button's ring
@@ -23,6 +24,12 @@ class ThemedCheckBox(TouchTarget, CheckBox):
         self.bind(pos=self._redraw, size=self._redraw, active=self._redraw, disabled=self._redraw, group=self._redraw)
         C.add_listener(self._redraw)
         self._redraw()
+
+    def on_touch_down(self, touch) -> bool | None:
+        """It changes on the press, so a finger that lands while another is on it does nothing: it would change it back."""
+        if self.collide_point(*touch.pos) and part_of_press(touch, self.last_touch):
+            return True
+        return super().on_touch_down(touch)
 
     def _redraw(self, *_args) -> None:
         self.canvas.clear()  # Kivy's images too, which its style rule drew

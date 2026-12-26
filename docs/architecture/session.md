@@ -37,8 +37,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   first to `SessionControls.on_event`, then the session's own sound for it (`docs/architecture/audio.md`).
   The app acts on `StartFailed` and `Ended` (the teardown's order), `LinkChanged` and a headset's `Connected` (the headset's row) and `Notice` (a popup), and hands the screen's part of every event to `ShownSession.show`, which applies them to the Session screen:
   `Connected` (Running, the running controls, the start time, the overlay gone, a mock start's device row), `Paused`/`Resumed` (the controls, the header's "Paused"),
-  `Ticked` (the graphs and readout), `SegmentStarted`, `ProgramShown`/`ProgramDropped` (a program's lines), `Connecting`/`Waiting` (the BT wait's overlay) and `Alert`.
-  An event raised on the main thread (the BT wait's and a program's start, a program's end) is delivered at once, so nothing on screen moves a frame later;
+  `Ticked` (the graphs and readout), `SegmentStarted`, `ProgramShown` (a program's lines), `Connecting`/`Waiting` (the BT wait's overlay) and `Alert`.
+  An event raised on the main thread (the BT wait's and a program's start) is delivered at once, so nothing on screen moves a frame later;
   the session and its parts (`ProgramRun`, `BtWait`, `SessionWatch`) hold no widget.
   Before the runner starts and after it ends a command runs where it is sent, which is how a test drives a session by hand (`tests/_app.py`).
   Pause and Resume show when the runner has done them (normally within milliseconds): the screen follows the session's state, never ahead of it.

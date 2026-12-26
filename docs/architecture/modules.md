@@ -24,7 +24,7 @@ Add a new module here in the change that adds it.
 - `app/audio_feedback/noise.py` — `AudioEngine`: below and reward feedback channels, bell/chime/warble, timer gong; `MediaPlayer` on Android;
   `players.py` (the platform's players, audio focus), `one_shot.py` `OneShot` (a one-shot's player slot), `sounds.py` (the built-in sounds, kept on file).
   `app/ui/sound_sources.py` `SoundSources` — which sounds a session and Settings' Tests play, a missing file warned about. → [audio](audio.md)
-- `app/storage/` — `database.py` (SQLite, migrations, write lock), `labels.py` `LabelStore` (session labels), `session_sets.py` `SetStore` (sets), `programs.py` `ProgramStore` (programs), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py`, `csv_export.py`.
+- `app/storage/` — `database.py` (SQLite, migrations, write lock), `labels.py` `LabelStore` (session labels), `session_sets.py` `SetStore` (sets), `programs.py` `ProgramStore` (programs), `damaged.py` (what the user typed, read past its damage), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py`, `csv_export.py`.
   `app/settings/registry.py` — per-user scalar settings; `app/ui/user_settings.py` `UserSettings` — their one change path, a continuous input's settle, load and save.
   `app/ui/backup_flow.py` `BackupFlow` — Settings → Data Backup. → [storage](storage.md)
 - `app/ui/app_manager.py` — `EEGMeditationApp`: the composition root (screens, flows, their wiring), the active profile (`_activate_user`), settings load/save, the app's lifecycle.

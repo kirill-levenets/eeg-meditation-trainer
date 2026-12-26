@@ -244,7 +244,7 @@ def test_programs_that_cant_be_read_are_reported(app, monkeypatch):
     app._db.set_user_setting(app._current_user_id, "saved_programs", "{")
     for _load in range(2):
         app._load_user_settings(app._current_user_id)
-        assert reports == ["programs_unreadable"] and _names(app) == []
+        assert reports == ["data_unreadable"] and _names(app) == []
 
 
 # --- the six problems -----------------------------------------------------------------------------------------------

@@ -11,5 +11,5 @@ def make_formula_settings(db=None, uid=None, *, formulas=None, **deps) -> Formul
     no slot is locked by a session's scoring. The section's slots are a mock each."""
     ctx = stub_context(db=MagicMock() if db is None else db, user_id=lambda: uid, **context_fields(deps))
     section = MagicMock(slots=[MagicMock() for _ in FORMULA_KEYS])
-    return FormulaSettings(ctx, section, MagicMock(), formulas or FormulaSlots(),
-                           **{"scoring_locked": lambda _key, _doing: False, **deps})
+    return FormulaSettings(ctx, section, formulas or FormulaSlots(),
+                           **{"show_line": MagicMock(), "scoring_locked": lambda _key, _doing: False, **deps})

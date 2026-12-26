@@ -37,6 +37,7 @@ from app.ui.theme import (
     text_fills_box,
     text_width,
 )
+from app.ui.touch_utils import part_of_press
 from app.ui.widgets.scroll_jump import ScrollJump, StableScrollView, rest_at
 from app.ui.widgets.styled_button import StyledButton
 
@@ -193,6 +194,7 @@ class SessionList(BoxLayout):
         self._shown: list[dict | SessionSet] = []
         self._select_mode = False
         self._selected_ids: set[int] = set()
+        self._pressed: tuple = (None, None)  # the last finger that acted on a row, and the row's key
         self._curves: dict[tuple[int, ...], tuple] = {}  # each shown row's, () until read; an ended session's stay
         self._empty = BoxLayout(orientation="vertical", size_hint_y=None)
         fit_height_to_children(self._empty)
@@ -350,6 +352,10 @@ class SessionList(BoxLayout):
         for view in rows.children:
             if not isinstance(view, _SessionRow) or not view.collide_point(*touch.pos):
                 continue
+            last, key = self._pressed
+            if key == view.key and part_of_press(touch, last):
+                return True
+            self._pressed = (touch, view.key)
             if self._select_mode:
                 self.toggle(view.session_ids)
                 return True

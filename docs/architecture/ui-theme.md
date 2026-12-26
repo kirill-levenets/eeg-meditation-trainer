@@ -173,6 +173,14 @@ With no active user the first-run popup (the user gate) is shown.
   alone it is a switch, Android's control for an option (a `SELECTED` track with its knob at the right when on, a `TEXT_SECONDARY` outline with the knob at the left when off);
   in a group it is a radio button (a ring, filled with a dot when picked), so the shape tells the state and the colour only repeats it.
   `settings_sections.common.checkbox_row(text)` is the row of one with its label; Kivy's checkbox images were near invisible on the light themes' cards.
+- **One press is one action, however many fingers it took** (`PressBehavior`, #195): the last finger to land acts as it lifts, the others do nothing.
+  Four controls handle their own touches and keep the rule themselves (#198): Create in `UserPickerForm` and a day in History's charts act on the last finger too;
+  a `ThemedCheckBox` and a row of History change on the press, so they ignore a finger that lands while another is on them.
+  A ScrollView hands a finger to its controls only as it lifts when another rests on the page, after that one's press has acted, and may hand over one lift twice:
+  `touch_utils.down_together` compares when they landed and lifted, and `part_of_press` is it for a control that acts on the press.
+  Those times are the wall clock's: a lift still ahead of now is from before the clock was set back, and holds no later press off.
+  A control its own press builds anew passes its `last_touch` on (the band table's headers).
+  `tests/test_touch_target.py` holds it for every control that isn't a `StyledButton`, on and off a scrolling page; a test's finger is `tests/_app.Finger`, whose lift is stamped as the phone's is.
 - **A widget that draws and keeps child widgets draws in `canvas.before` and clears only that**: Kivy draws a child within its parent's `canvas` (`add_widget`),
   so a `canvas.clear()` leaves the children in place but draws none of them.
   `StyledButton`, `BottomNav` and History's charts ([history](history.md)) redraw so.

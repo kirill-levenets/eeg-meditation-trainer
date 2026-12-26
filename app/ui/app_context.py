@@ -13,6 +13,8 @@ class SessionAccess:
     edited formula line, which a session takes mid-run (it runs on what its Start read otherwise)."""
 
     live: Callable[[], bool]  # runs, is paused, or waits for the headset
+    on_graph: Callable[[], bool]  # the live graph is a session's: live, or ended and not yet off the Session screen
+    recorded: Callable[[str], str | None]  # the formula the session on the live graph has this line of, None without one
     running_id: Callable[[], int | None]  # its row, once checkpointed, while it runs
     refused: Callable[..., bool]  # (doing, why=""): True, after telling the user, while it runs
     discard: Callable[[], None]

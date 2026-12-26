@@ -85,13 +85,13 @@ def test_a_session_saves_its_formula_lines_as_the_live_graph_shows_them(fresh_ap
 
 
 def test_a_line_the_starts_refresh_hides_is_saved_hidden(fresh_app, monkeypatch):
-    # Typing a formula shows its line; the Start's refresh puts the saved selection back, which hides it: the config is
-    # read after that refresh, so the session saves the line as the graph shows it.
+    # The Start's refresh puts the saved selection back, which hides a line shown but never saved: the config is read
+    # after that refresh, so the session saves the line as the graph shows it.
     app = fresh_app
     graph = app._live_screen.graphs.metrics
-    reload_with(app, {"active_formulas": [], f"graph_series_{graph.graph_id}": ["shamatha_score"]})
-    app._formula_settings.on_slot_change(0, "Typed", "alpha1")
-    assert graph.is_visible("custom_formula")
+    reload_with(app, {"active_formulas": [{"name": "Typed", "formula": "alpha1"}],
+                      f"graph_series_{graph.graph_id}": ["shamatha_score"]})
+    graph.set_visible("custom_formula", True)
     fed = FedSession(app, monkeypatch)
     fed.tick()
     assert graph.is_visible("custom_formula") is False and _saved_visibility(app) == {"Typed": False}

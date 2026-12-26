@@ -139,9 +139,8 @@ def test_program_shows_exactly_its_metric_set_whole_session():
     assert graph.is_visible("program_formula") is True
     assert graph.series_name("program_formula") == "Program: Alpha"
 
-    run.end()
-    assert graph.is_visible("program_formula") is False  # not lingering as a user selection; the ending re-derives the rest
-    assert graph.program_keys == frozenset()
+    run.end()  # the ended session keeps the graph, its lines still marked as a program's (tests/test_finished_graph.py)
+    assert graph.program_keys == {"shamatha_score", "program_formula"} == set(graph.visible_keys())
 
 
 def test_program_with_two_distinct_customs_shows_three_lines():
@@ -177,8 +176,8 @@ def _saved_live_series(app) -> list | None:
 
 def test_idle_program_preview_shows_program_set(fresh_app, monkeypatch):
     """With a program picked, the live graph previews EXACTLY the program's metric set before any
-    session starts, and an ending derives it again; a timer restores the user's saved selection. A program's set
-    is never persisted over it."""
+    session starts, and again once a cancelled start or an ended session has left the graph; a timer restores the user's
+    saved selection. A program's set is never persisted over it."""
     app = fresh_app
     reload_with(app, {"graph_series_live_metrics": ["shamatha_score"]})
     g = app._live_screen.graphs.metrics
@@ -196,7 +195,7 @@ def test_idle_program_preview_shows_program_set(fresh_app, monkeypatch):
             start_ticked_by_hand(app, ticks=1)
             app._controls.stop_and_save()
             frames()
-            app._shown.on_ok()
+            app._shown.drop(keep_notes=False)
         else:
             start_connecting(app, monkeypatch)
             app._controls.cancel()

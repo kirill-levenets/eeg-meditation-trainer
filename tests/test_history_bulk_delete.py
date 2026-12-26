@@ -142,7 +142,8 @@ class _Flows:
         self.history = HistoryFlow(ctx, self.history_screen, FormulaSlots(), self.overlay,
                                    on_sessions_deleted=lambda ids: self.shown.on_sessions_deleted(ids),
                                    on_notes_saved=lambda sid, notes: self.shown.on_notes_saved(sid, notes))
-        self.shown = ShownSession(ctx, self.live_screen, self.audio, self.history, MagicMock(session_id=None))
+        self.shown = ShownSession(ctx, self.live_screen, self.audio, self.history, MagicMock(session_id=None),
+                                  on_cleared=MagicMock())
 
     def delete(self, ids: list[int]) -> None:
         self.history.delete_sessions(ids, self.done.append)

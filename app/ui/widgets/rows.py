@@ -138,7 +138,8 @@ class NumberRow(BoxLayout):
     def __init__(self, value: int, step: int, least: int, **kwargs) -> None:
         super().__init__(size_hint_y=None, height=S.TOUCH, spacing=S.GAP, **kwargs)
         self._least = least
-        self.input = CenteredTextInput(text=str(value), input_filter="int", multiline=False, font_size=F.BODY)
+        self.input = CenteredTextInput(text=str(value), input_filter="int", input_type="number", multiline=False,
+                                       font_size=F.BODY)
         self.add_widget(_step_button("−", lambda: self._move(-step)))
         self.add_widget(self.input)
         self.add_widget(_step_button("+", lambda: self._move(step)))

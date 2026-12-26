@@ -121,6 +121,7 @@ class BandTotalsView(BoxLayout):
         self._value_labels: dict[str, ThemedLabel] = {}
         self._range_labels: dict[str, ThemedLabel] = {}
         self._bars: dict[str, Bar] = {}
+        self._headers: dict[str, _HeaderCell] = {}  # by the column they sort
         self._boxes: list[tuple] = []  # (widget, "width" or "height", its dp at the normal text size)
         F.add_listener(self._fit_text_size)  # its colours are roles and fixed bar fills: a theme switch leaves it be
         self._render()
@@ -210,6 +211,9 @@ class BandTotalsView(BoxLayout):
             halign=halign, valign="middle", size_hint_x=None,
         )
         text_fills_box(cell)
+        if col in self._headers:  # a sort builds it anew: a finger beside the one that sorted is still part of that press
+            cell.last_touch = self._headers[col].last_touch
+        self._headers[col] = cell
         return self._box(cell, "width", width_dp)
 
     def _build_header(self) -> BoxLayout:

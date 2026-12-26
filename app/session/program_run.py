@@ -7,7 +7,6 @@ from app.logger import logger
 from app.metrics.custom_formula import CustomFormulaEvaluator, evaluate_series
 from app.session.session_events import (
     Notice,
-    ProgramDropped,
     ProgramShown,
     SegmentStarted,
 )
@@ -73,15 +72,14 @@ class ProgramRun:
             self._emit(run, Notice("Formula error in this program", message))  # the next frame: the start's setup first
 
     def end(self) -> None:
-        """Drop the program, its custom-formula lines, labels and evaluators, and its mark on the live graph; the
-        ending re-derives the graph's idle series (ProgramSettings.refresh_live_series)."""
+        """Drop the program and its evaluators. Its lines stay on the live graph with the ended session, until the idle
+        series are derived again (ProgramSettings.refresh_live_series)."""
         self.program = None
         self.name = ""
         self.formula_evs = {}
         self._segment_keys = []
         self._feedback_ids = []
         self.audio_key = ""
-        self._show(ProgramDropped())
 
     def segments_json(self) -> str:
         """JSON of the program that ran this session (empty for a simple session).

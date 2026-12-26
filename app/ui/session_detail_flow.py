@@ -112,7 +112,7 @@ class SessionDetailFlow:
             d.graphs.show_program_lines(plan)  # the program's mark goes last: lines it still shows are never saved
             bv = {}
             if uid:
-                bv = self._ctx.db.get_user_json_setting(uid, "band_breakdown_view", {}) or {}
+                bv = self._ctx.db.get_user_json_setting(uid, "band_breakdown_view", {})
             d.bands.set_view_state(bv.get("mode", "detailed"), bv.get("sort", "band"), bool(bv.get("desc", False)))
             if self._sm.current != "diary":  # a set's session, or the set again, keeps where the detail came from
                 self._session_detail_back = self._sm.current

@@ -22,6 +22,7 @@ from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections.session_list import _checkbox_glyph, _SessionRow
 from app.ui.hooks import wire
+from tests._app import KIVY_CLOCK, Finger
 from tests._context import stub_context
 
 
@@ -73,6 +74,49 @@ def _tap(widget, dx: float = 0.0) -> None:
 def _offset_from_top(h: HistoryScreen) -> float:
     rv = h.session_list._rv
     return (1 - rv.scroll_y) * (rv.layout_manager.height - rv.height)
+
+
+# ---- one press is one action, however many fingers it took (#198) ----
+
+
+def _rest_then_put(resting_on, then_on, first_up: int = 0) -> None:
+    """A finger rests on a row past the list's wait, which counts frames too, then a second lands; both lift."""
+    resting, second = (Finger(x + dx, y) for (x, y), dx in ((view.to_window(*view.center), dx)
+                                                            for view, dx in ((resting_on, -5), (then_on, 5))))
+    resting.touch_down()
+    for _ in range(4):
+        KIVY_CLOCK.advance(0.1)
+        _frames(1)
+    second.touch_down()
+    for i in (first_up, 1 - first_up):
+        KIVY_CLOCK.advance(0.05)
+        _frames(1)
+        (resting, second)[i].touch_up()
+    KIVY_CLOCK.advance(0.3)
+    _frames(3)
+
+
+@pytest.mark.parametrize("first_up", [0, 1])
+def test_a_finger_put_beside_one_resting_on_a_row_is_part_of_its_press(history, first_up):
+    """The list hands the second over only as it lifts, after the first one's press has acted."""
+    acted: list = []
+    history.load_sessions(_sessions(3))
+    history.set_select_mode(True)
+    wire(history.session_list, on_selection=acted.append)
+    _frames()
+    for press in (1, 2):  # and the next press acts again
+        view = _views(history)[1]
+        _rest_then_put(view, view, first_up)
+        assert len(acted) == press
+
+
+def test_a_finger_put_on_another_row_is_a_press_of_its_own(history):
+    history.load_sessions(_sessions(3))
+    history.set_select_mode(True)
+    _frames()
+    views = _views(history)
+    _rest_then_put(views[1], views[0])
+    assert history.session_list.selected_ids == {0, 1}
 
 
 # ---- only the rows on screen exist ----

@@ -9,14 +9,17 @@ from app.metrics.custom_formula import CustomFormulaEvaluator, compile_formula
 _MINUTES_CEILING = 10**6  # far past any real segment (the editor takes any whole number); keeps the timing finite
 
 
-def stored_minutes(seg: dict) -> int:
-    """A segment's minutes as stored, clamped to the ceiling; 0 (not runnable) for a missing, non-numeric, infinite
-    or negative value."""
+def read_minutes(seg: dict) -> int | None:
+    """A segment's minutes as stored, None for a missing, non-numeric or infinite value."""
     try:
-        minutes = int(seg.get("minutes", 0))
+        return int(seg.get("minutes"))
     except (TypeError, ValueError, OverflowError):
-        return 0
-    return min(max(minutes, 0), _MINUTES_CEILING)
+        return None
+
+
+def stored_minutes(seg: dict) -> int:
+    """A segment's minutes clamped to the ceiling; 0 (not runnable) for a negative value or one that can't be read."""
+    return min(max(read_minutes(seg) or 0, 0), _MINUTES_CEILING)
 
 
 def _minutes(seg: dict) -> int:
