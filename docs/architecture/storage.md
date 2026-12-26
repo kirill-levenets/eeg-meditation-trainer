@@ -16,6 +16,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `create_user` raises `UserExistsError` on duplicate name; `find_user_by_name` looks up by exact (case-sensitive) name.
   Per-user settings are a flat KV store (`set_user_setting`/`get_user_setting`, key = `user_{id}_{key}`);
   `set_user_json_setting`/`get_user_json_setting` wrap a value as JSON in one key (the pattern used by `saved_formulas`, and by per-graph series / active-formula lists).
+  `set_settings` writes several keys in one transaction, those in `drop=` deleted in it; `set_user_settings` is it for one user's.
   Every query goes through the self-healing `_conn` **property** (backing `_conn_obj`), so no read/write path can deref a `None` connection:
   a connection closed while the app still runs is reopened (lock-guarded);
   once `mark_shutting_down()` is set it returns a **null connection** (`_NULL_CONN`) that swallows writes and returns no rows, so late access from any path (reads, writes, the session's runner) is a **benign no-op**
@@ -62,7 +63,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   They are the threshold, audio metric/index, feedback+reward source/path, alert toggles, timer enable/minutes/sound, the program Start runs, line width and colours, graph zoom, stats mode, on a desktop the rotation and the marker hotkey, device mock, the History view, the fold states (History chart, What-if, band power, time at levels), **theme** and text size.
   `SettingsStore.load(uid)` applies each setting as its parsed stored value **or its default when absent/invalid**
   — it ALWAYS applies a value, so a fresh/partial user can never inherit the previously-active user's in-memory value.
-  `save(uid)` serializes all in **one transaction** (`DatabaseManager.set_user_settings`, one `executemany` + commit, not one commit per key; `drop=` deletes keys in it); `persist(uid, key)` writes one key immediately (change-callback path), suppressed while loading.
+  `save(uid)` serializes all in **one transaction** (`DatabaseManager.set_user_settings`, one `executemany` + commit, not one commit per key); `persist(uid, key)` writes one key immediately (change-callback path), suppressed while loading.
   **The store holds a setting's value** when its descriptor has no `get` (`get=None`): the store's copy is the only one while the profile is active;
   `set` applies it (its consumers and its widget, idempotent), and `SettingsStore.change(key, value)` is its one change path.
   `UserSettings.change(key, value)` is what a widget's hook calls (a flow: `ctx.change_setting`): the store holds and applies the value, then it is persisted at once or, for a continuous input (`settle=True`: a slider, typing), once it settles.
@@ -100,6 +101,19 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Values live in the `app_settings` KV table (via `get/set_user_setting`) — normalizing that table is a deliberate deferred follow-up.
 - `_flush_on_leave`, from `on_pause()` (Android) and `on_stop()`, saves the settings and unsaved notes and checkpoints a running session, so they persist when the OS kills a backgrounded app; both skip it while `_restoring`.
   `on_pause()` always returns `True` — per Kivy docs, returning `False` stops the app rather than "refusing to pause".
+
+### What the user typed
+
+Programs, saved formulas, the formulas in use and the headset names are JSON values the user made by hand, which nothing can make again (`app/storage/damaged.py`, #198).
+
+- A damaged one is read as far as it can be: `readable(raw, kind, keep)` gives what `keep` leaves of it and whether that isn't all.
+  Every read goes through it, so a damaged item stops no profile's load and costs no other item.
+  Damaged is what the app can't take: another kind of value, a text with half a character in it (Kivy can't draw one), a slot's formula that doesn't compile, which the slot would drop.
+  A program's segment is read the same way: a damaged formula or sound of it counts as none chosen, a damaged name of its formula as no name, and one whose length can't be read is dropped.
+- At a profile's load, before anything saves, `DatabaseManager.set_damaged_aside(user_id)` moves a value that can't be read whole to a setting of its own, `unreadable_` and its key, and stores what can be read in its place, in one transaction.
+  Programs do the same in their own conversion (`ProgramStore.convert`, [programs](programs.md#model-and-storage)).
+- `_load_user_settings_inner` names all of them in one report: `report_soft_error` drops a second one while the first's dialog is open, and a value moved aside is not found again.
+- What the user only ticks (`graph_series_*`, `band_breakdown_view`) is made again by a tap: a damaged one counts as none stored (`get_json_setting` gives its default for a value of another kind).
 
 ## Backup and restore
 

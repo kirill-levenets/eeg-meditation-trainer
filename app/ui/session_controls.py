@@ -97,7 +97,7 @@ class SessionControls:
         run = self._session.run
         if run is not None and run.phase is not Phase.STARTING:  # it reached the BT wait (or its give-up, just now)
             self._session.abort()
-            self._shown.owner = None  # no session came of the start, which emptied the display
+            self._shown.release()
         self._shown.hide_overlay()
         self._undo()  # also resets a session that started in the frame of the Cancel
         self._shown.update_state(state)
@@ -169,7 +169,7 @@ class SessionControls:
                 self._headset.show_selected()  # the headset's label, the mock's included
                 self._shown.show(event)
             case StartFailed(message=message):
-                self._shown.owner = None  # no session came of the start, which emptied the display
+                self._shown.release()
                 self._undo()
                 self._shown.show_retry(message)
             case Ended(stats=stats, session_id=session_id, alert=alert):
@@ -201,8 +201,7 @@ class SessionControls:
         """The Settings threshold slider moved: an ended session leaves the screen if the next Start's threshold moved
         with it (idle, the one in force; its stepped line would outrank the new one), the value goes in force once the
         drag settles, not once per step, and the profile keeps it."""
-        if (self._shown.mirror.metrics and not self._session.live()
-                and self._settings.next_threshold() != self._session.manager.threshold):
+        if self._shown.ended_on_graph() and self._settings.next_threshold() != self._session.manager.threshold:
             self._shown.clear()
         self._ctx.after_settle("apply_threshold", lambda: self.apply_threshold(value))
         self._ctx.setting_changed("threshold")

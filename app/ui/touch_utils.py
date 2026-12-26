@@ -12,6 +12,9 @@ rendered window rect (`widget.to_window(...)`). See
 `touch_in_window_rect` (a graph's glyphs) and `GraphAwareScrollView._graph_under_touch`.
 `point_in_rect` is the shared rect test used on both sides, `window_rect` a rect as rendered.
 """
+from time import time
+
+from kivy.base import EventLoop
 
 
 def point_in_rect(px: float, py: float, rect) -> bool:
@@ -40,3 +43,15 @@ def touch_in_window_rect(widget, touch, rect) -> bool:
     if rect is None:
         return False
     return point_in_rect(*widget.to_window(*touch.pos), window_rect(widget, rect))
+
+
+def down_together(touch, last) -> bool:
+    """Whether `touch` was down while `last`, a finger lifted since, still was: one press, though a ScrollView hands a
+    finger to its controls only as it lifts when another rests there, and may hand over one lift twice. A lift still
+    ahead of now is from before the clock was set back: it says nothing of a touch since."""
+    return last is not None and touch.time_start < last.time_end <= time()
+
+
+def part_of_press(touch, last) -> bool:
+    """down_together for a control that acts on the press: `last` pressed it, and may be on it still."""
+    return last in EventLoop.touches or down_together(touch, last)

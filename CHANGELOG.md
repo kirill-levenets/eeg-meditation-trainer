@@ -88,7 +88,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - a deleted program no longer runs: Start went on with the copy it had loaded;
   - segments can be moved to another place in the program;
   - the last segment no longer offers an end cue, which never played: the session's end sound plays there.
-- A button pressed with two fingers at once acts once, not once per finger (#195).
+- **A finished session keeps its own graph** (#198): picking another program or a timer beside Start put the next session's lines on it, one never recorded lying flat at 0; they show once you start, or once the session leaves the screen.
+  A formula you apply, change or clear after a session waits for your next timer session too: it drew a flat line, put the new name on the old values, or took the recorded line off.
+- **A formula you apply shows in the next session** (#198): its line was hidden again as you went back to the Session screen.
+  A line you tick in the series list during a timer session is kept too when the session ends before you close the list.
+- **A damaged list of what you typed is no longer lost** (#198): programs, saved formulas, the formulas in use and headset names are read as far as they can be, the damaged data is kept in the app's data, and a message says so.
+  Before, the list came up empty and the next save wrote over it, or the profile didn't open; a damaged choice of graph lines or view of a session's bands no longer stops a profile or that page from opening either.
+- On a phone, a segment's minutes and target open the number keyboard, not the letters (#198).
+- A button pressed with two fingers at once acts once, not once per finger (#195), and so do Create for a new profile, a switch, a day in History's calendar and a row of its list, also when one finger rested on it first (#198).
 - At the Larger text size "Start session" in the battery alert and "Dismiss & Exit" after a crash fit their buttons on a narrow phone (#195).
 - **A headset is found after a slow answer to Android's Bluetooth question** (#188): the app went on after two seconds, found nothing and left a new profile on mock data, and Start failed for a headset already saved.
 - **A set of two different programs, or of two different formulas from one slot, reads Mixed** (#188): it took the first one's name, and averaged the two formulas' scores as one metric.

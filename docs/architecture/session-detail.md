@@ -141,7 +141,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Computed **on read**: `DatabaseManager.get_session_band_totals(session_id)` runs one `SELECT SUM(<band>_raw)` over the per-tick band powers already recorded, so nothing is stored for it and the live tick path is untouched.
   A text size change re-sizes its rows and columns (`_fit_text_size`, the boxes `_box` recorded as it rendered), and a theme switch leaves it be: its colours are roles and its bar fills fixed.
   Grouping and sorting are pure view transforms: `grouped_totals(totals)` (alpha1+alpha2→alpha, etc.) and `band_rows(totals, mode, sort_by, descending)` build the ordered rows; `band_shares` is unit-tested too.
-  Tapping a column header (`_HeaderCell`, a `ButtonBehavior` label) sorts (`band` = frequency order, `percent` = share, largest first); tapping the active column reverses.
+  Tapping a column header (`_HeaderCell`, a `PressBehavior` label) sorts (`band` = frequency order, `percent` = share, largest first); tapping the active column reverses.
   The active column's sort arrow uses the **MDI `Icons` font via Kivy markup**: geometric ↑↓ render as tofu in this Roboto build, the same constraint as the `»` legend marker.
   View state (`mode`/`sort`/`desc`) persists per user as the JSON setting `band_breakdown_view`: the widget's `on_change` → `BandSection.on_view_change` (a hook) → `SessionDetailFlow.persist_band_view`;
   restored when the detail opens (`on_session_select` → `BandSection.set_view_state`), before the totals arrive from the detail's worker, its first step (`_load_detail` → `BandSection.show_totals`).

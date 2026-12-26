@@ -29,9 +29,9 @@ def test_window_logs_once_then_resets(monkeypatch):
     s.record_redraw("live_band", 0.010)
     s.on_frame(0.02, now=t0 + WINDOW_S - 1)
     assert lines == []
-    s.on_frame(0.02, now=t0 + WINDOW_S)
+    s.on_frame(0.02, now=t0 + WINDOW_S + 1)  # past it: the sum may round to just under
     assert len(lines) == 1 and lines[0].startswith("Render: frame gap max 20 ms | live_band 1x")
-    s.on_frame(0.02, now=t0 + 2 * WINDOW_S)
+    s.on_frame(0.02, now=t0 + 2 * WINDOW_S + 2)
     assert len(lines) == 1, "a window with no redraws must stay silent"
 
 

@@ -96,3 +96,5 @@ def test_the_idle_graph_previews_the_program_picked(app, monkeypatch):
     marks = calls_of(monkeypatch, app._live_screen, "set_training_series")
     app._program_settings.on_timer(20)
     assert graph.program_keys == frozenset() and marks == []
+    program_mode(app, [{"minutes": 1, "target": 50, "formula": "sinking"}])
+    assert graph.program_keys == {"sinking"} and set(marks) == {(None,)}  # no segment runs yet

@@ -18,7 +18,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   "Evening sit (edited)" beside "Evening sit", or its own name, or "My program" for one never named.
   Start keeps running it if Program mode was on, and the old keys (`timer_mode`, `session_program`, `session_program_name`) go in the same transaction.
 - A damaged record stops no load: a read gives a program's missing parts and a repeated id a new one, and drops a segment with no length and a sound that isn't a text.
-  A value that can't be read at all is moved by `convert` to a setting named `unreadable_` and its key, as the next save would write over it, and reported.
+  A list that can't be read, or holds something that is no record, is moved aside by `convert` before the next save would write over it, and reported ([storage](storage.md#what-the-user-typed)).
 - What Start runs is `ProgramSettings`' (`app/ui/program_settings.py`, the app's `_program_settings`):
   three settings the store holds, `timer_enabled`, `timer_minutes` and `start_program` (a program's id, "" for the timer).
   `start_program()` gives the program, None for a timer: an id whose program is gone, or has nothing to run, leaves the timer.
@@ -45,18 +45,20 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Each program line is shown the **whole** program and evaluated every tick (`tick` runs `formula_evs` into `metrics[slot]` through `custom_formula.evaluate_series`, as the Settings formulas are).
   `_enter_segment` repoints audio, goal and marker to the segment's key (a built-in key or a program slot);
   its `SegmentStarted` event only relabels and shows a custom segment's line and moves the `»` marker (a built-in segment touches no visibility).
-  `end`'s `ProgramDropped` resets all program-slot labels, force-hides all `PROGRAM_FORMULA_KEYS` and clears the mark;
-  every ending then derives the live graph's idle series again (`SessionControls._undo` → `SessionSettings.teardown` → `ProgramSettings.sync_picker`): the preview of the program the next Start runs, else the saved selection.
-  A program's set on the live graph, and its mark, have two writers, the running program and that idle derivation (`refresh_live_series`, `GraphSeries.apply_saved`, also run at Start before `begin`);
-  the idle one does nothing while a session runs or connects: the session owns the graph, a re-pick of the active profile included.
+  An ended session keeps the graph (#198): its lines, their labels and the mark stay until it leaves the Session screen (a Start, another profile, its delete, an idle threshold change),
+  as a line of what Start runs next was not recorded and would lie at 0 for the whole session (`add_point` stores 0 for a metric a tick doesn't have).
+  `ShownSession.clear`, which takes it off, has the idle series derived at once: the preview of the program the next Start runs, else the saved selection.
+  A start that never became a session has emptied the graph, so its undo derives them (`SessionControls._undo` → `SessionSettings.teardown` → `ProgramSettings.sync_picker`).
+  A program's set on the live graph, and its mark, have two writers, the running program and that idle derivation (`refresh_live_series`, `GraphSeries.show_next_start`, also run at Start before `begin`);
+  the idle one does nothing while the graph is a session's (`ctx.session.on_graph()`: it runs or connects, or has ended and is still shown), a re-pick of the active profile included.
 - `PROGRAM_FORMULA_KEYS` stay out of persistence, so they never leak into `graph_series_*`:
   `GraphSeries.persist` (which `_save_user_settings` runs through `persist_all`) filters them out, and `GraphSeries.restore`/`apply_saved` force-hide them.
-  `GraphSeries.present_picker` lists one (as `Program: <name>`) on the live graph **only while the running program computes it**: marked, while the session runs or connects.
+  `GraphSeries.present_picker` lists one (as `Program: <name>`) on the live graph **only for the session whose program computes it**: marked, while the graph is that session's.
   It lists one on the session detail's metrics graph too, while it shows a program session's lines (the graph's `program_keys`, [session-detail](session-detail.md)).
-  Idle preview (`ProgramSettings.refresh_live_series`, run by `sync_picker` on a pick beside Start, a program's edit, entering the Session screen, a profile load and every session ending;
-  not while a session runs or connects): when the next Start runs a program it shows the program's set via `show_program_series` before Start;
+  Idle preview (`ProgramSettings.refresh_live_series`, run by `sync_picker` on a pick beside Start, a program's edit, entering the Session screen, a profile load and every session ending, and by `ShownSession.clear`;
+  not while a session is on the graph): when the next Start runs a program it shows the program's set via `show_program_series` before Start;
   otherwise `GraphSeries.apply_saved` restores the user's saved selection.
-  Either way it then puts the next Start's threshold in force, drawn as the idle line (`SessionControls.show_next_threshold`): the program's first segment target, else the Settings value ([metrics-scoring](metrics-scoring.md#scoring)).
+  Either way, and under an ended session's own stepped line too, it then puts the next Start's threshold in force, drawn as the idle line (`SessionControls.show_next_threshold`): the program's first segment target, else the Settings value ([metrics-scoring](metrics-scoring.md#scoring)).
   A graph marked with a program's lines (`program_keys`: a running program's, the idle preview's) skips `persist`, so a program's visible set never overwrites the saved manual selection:
   a timer can be picked beside Start during a program session while the graph still shows the program's set.
   The detail's metrics graph skips `persist` the same way while it shows a program session's lines.

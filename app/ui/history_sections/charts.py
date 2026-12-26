@@ -10,7 +10,7 @@ from app.ui.history_sections import common
 from app.ui.history_sections.common import score_colour
 from app.ui.hooks import Hook
 from app.ui.theme import C, F, ThemedLabel
-from app.ui.touch_utils import point_in_rect
+from app.ui.touch_utils import down_together, point_in_rect
 
 _SWIPE = dp(40)  # a sideways move this long pages the chart
 _TAP_SLOP = dp(20)  # a fingertip's drift: a press that moves less is still a tap
@@ -18,8 +18,9 @@ _TAP_SLOP = dp(20)  # a fingertip's drift: a press that moves less is still a ta
 
 class DayChart(Widget):
     """Days, one period at a time: a tap reports a day on the lift (so a swipe that starts on a day reports none) and a
-    sideways swipe pages. Subclasses `_draw` `window(end)` for the period end their owner gives, each day through
-    `_draw_cell` and its texts through `_add_label`; a chart off screen doesn't draw until it is back."""
+    sideways swipe pages; of several fingers at once only the last to land does either. Subclasses `_draw` `window(end)`
+    for the period end their owner gives, each day through `_draw_cell` and its texts through `_add_label`; a chart off
+    screen doesn't draw until it is back."""
 
     on_day_tap = Hook()
     on_swipe = Hook()
@@ -31,6 +32,7 @@ class DayChart(Widget):
         self._day_values: dict[str, float] = {}  # "YYYY-MM-DD" -> avg_shamatha
         self._cell_positions: dict[str, tuple] = {}  # each shown day's rect, in date order, as last drawn
         self._selected_date: str | None = None
+        self._last_touch = None  # the last finger to land on it
         self._labels: list[ThemedLabel] = []  # its texts, kept from draw to draw: a new label renders its text anew
         self._labels_used = 0
         self.bind(size=self.redraw, pos=self.redraw)
@@ -62,7 +64,10 @@ class DayChart(Widget):
     def on_touch_down(self, touch):
         if touch.is_mouse_scrolling or not self.collide_point(*touch.pos):  # a wheel tick is no tap
             return super().on_touch_down(touch)
+        if down_together(touch, self._last_touch):
+            return True
         touch.grab(self)
+        self._last_touch = touch
         return True
 
     def on_touch_move(self, touch):
@@ -74,6 +79,8 @@ class DayChart(Widget):
         if touch.grab_current is not self:
             return super().on_touch_up(touch)
         touch.ungrab(self)
+        if touch is not self._last_touch:
+            return True
         dx, dy = touch.x - touch.ox, touch.y - touch.oy
         if abs(dx) >= _SWIPE and abs(dx) > abs(dy):
             self.on_swipe(-1 if dx > 0 else 1)  # dragging the days right brings earlier ones in

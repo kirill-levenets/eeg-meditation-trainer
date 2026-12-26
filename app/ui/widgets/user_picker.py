@@ -20,6 +20,7 @@ from app.ui.theme import (
     message_label,
     text_wraps_at_width,
 )
+from app.ui.touch_utils import down_together
 from app.ui.widgets.styled_button import StyledButton, delete_button, neutral_button
 
 
@@ -132,6 +133,8 @@ class UserPickerForm(BoxLayout):
         super().__init__(orientation="vertical", spacing=S.GAP, size_hint_y=None, **kwargs)
         fit_height_to_children(self)
         self._users: list[dict] = []
+        self._create_touch = None  # the last finger to land on Create
+        self._created_by = None  # the last finger whose press acted
         self._list = _ProfileList(self._make_user_row)
         self.add_widget(self._list)
         self.add_widget(self._name_row())
@@ -197,6 +200,17 @@ class UserPickerForm(BoxLayout):
 
     # ---- User actions ----
 
+    def on_touch_down(self, touch):
+        if self._create_btn.collide_point(*touch.pos):
+            self._create_touch = touch
+        return super().on_touch_down(touch)
+
+    def _presses_create(self, touch) -> bool:
+        """One press is one action, the last finger's to land. By when each landed: a ScrollView with two on it may hand
+        over the first one's lift alone."""
+        last = self._create_touch
+        return (last is None or touch.time_start >= last.time_start) and not down_together(touch, self._created_by)
+
     def on_touch_up(self, touch):
         # Touch-up router for input focus + Create button.
         # Touch-down propagation through the Settings ScrollView
@@ -213,7 +227,8 @@ class UserPickerForm(BoxLayout):
                 lambda dt: setattr(self._name_input, "focus", True), 0,
             )
         elif (not self._create_btn.disabled
-                and self._create_btn.collide_point(*pos)):
+                and self._create_btn.collide_point(*pos) and self._presses_create(touch)):
+            self._created_by = touch
             Clock.schedule_once(lambda dt: self._on_create_pressed(), 0)
         return handled
 

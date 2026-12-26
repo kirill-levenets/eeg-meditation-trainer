@@ -48,13 +48,21 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The window's mouse wheel reaches every graph; `_on_window_mouse_down` ignores one not attached to the window (`get_root_window()`), since a graph on a hidden screen or tab keeps its last geometry under the pointer.
 - **Series names.**
   Each graph keeps its own copy of the `names` it is built with, so a rename (`set_series_name`: a formula slot's name, a program's line, a session's recorded formulas in the detail) never reaches another graph.
-  `SERIES_NAMES` (`app/metrics/series_names.py`, read-only) is the defaults every metrics graph starts from, and what `ProgramRun.end` puts back when a program ends; the band graphs start from `band_spec.GROUP_NAMES`.
+  `SERIES_NAMES` (`app/metrics/series_names.py`, read-only) is the defaults every metrics graph starts from, and what `GraphSeries.apply_saved` puts back on the program lines when the saved selection takes the graph again; the band graphs start from `band_spec.GROUP_NAMES`.
 - **Series picker.**
   The picker is wired on every graph with more than one series (all but the two raw EEG graphs), since a single-series graph's picker could only blank the line.
   One presenter, `GraphSeries.present_picker(graph)` (`app/ui/graph_series.py`, the app's `_graph_series`, which also saves and restores each graph's selection), reads the graph's own catalog, labels and colours:
   `series_keys()` / `series_name()` / `series_color()`, no hardcoded metric list.
   Which lines are a program's, each graph says itself: `show_program_series` marks the set it shows (`program_keys`), and `set_program_lines()` clears the mark.
-  The picker lists a marked program line on the session detail's metrics graph, and on the live graph only while its session runs or connects (`ctx.session.live()`), when its program computes it; the idle preview's lines compute nothing and aren't listed.
+  The picker lists a marked program line on the session detail's metrics graph, and on the live graph only while the graph is a session's (`ctx.session.on_graph()`), whose program computes it; the idle preview's lines compute nothing and aren't listed.
+  An ended session's graph keeps the lines it recorded, their names and values (#198), so nothing done meanwhile changes them, and what is chosen then is saved for the next timer session line by line (`GraphSeries._save_line`):
+  a tick in the picker, which also shows or hides the line at once; a formula applied or cleared (`show_formula`); a formula the session didn't record, ticked, unticked or picked with Choose…, which a toast says: its row in the picker is filled while it waits.
+  Only the graph's own picker brings a hidden recorded line back, a formula's in a program session too (it runs there unseen): Settings changes nothing on it.
+  `SessionAccess.recorded(key)` tells the two apart: the formula the session last ran in that slot, which an edit after its end doesn't change, or None.
+  `persist`, which copies every line a graph shows, skips it.
+  A tick on the live graph is saved as it is made while a timer session runs too, as it may end under the open picker.
+  A formula applied in the pause a session ended in has no value there: `ShownSession.reload_whole` takes its line off, and it waits like the others.
+  Limit: a slot has one line, named by its formula in use, so one changed while a session runs or is paused keeps the values its earlier formula gave under the new name.
   Each graph carries a `graph_id` (`live_metrics`, `live_band`, `diary_metrics`, `diary_freq`, …) and its selection persists per graph as `graph_series_<graph_id>` (JSON, per user);
   the live metrics graph migrates legacy `toggle_<key>` rows when it has no JSON yet, other graphs default to all visible.
   `set_visible` (only when it changes something) and `set_series_name` fire the graph's `on_series_change` hook, so the owning screen's legend (visible-filtered) follows any picker toggle, Choose…, restore or program segment;

@@ -13,6 +13,7 @@ from app.eeg.band_spec import BAND_KEYS, group_powers
 from app.logger import logger
 from app.metrics.custom_formula import CustomFormulaEvaluator, compile_formula
 from app.metrics.engine import MetricsEngine
+from app.storage import damaged
 from app.storage.labels import LABELS_SCHEMA, LabelStore
 from app.storage.programs import ProgramStore
 from app.storage.session_sets import SETS_SCHEMA, SetStore
@@ -469,26 +470,29 @@ class DatabaseManager:
         """Set a per-user setting value."""
         self.set_setting(f"user_{user_id}_{key}", value)
 
-    def set_user_settings(self, user_id: int, items: dict[str, str], drop: Iterable[str] = ()) -> None:
-        """Set many per-user settings in one transaction (one commit, not one per key), those in `drop` deleted in it."""
+    def set_settings(self, items: dict[str, str], drop: Iterable[str] = ()) -> None:
+        """Set many settings in one transaction (one commit, not one per key), those in `drop` deleted in it."""
         if not items:
             return
         with self._write() as c:
-            c.executemany("DELETE FROM app_settings WHERE key = ?", [(f"user_{user_id}_{key}",) for key in drop])
-            c.executemany(
-                "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)",
-                [(f"user_{user_id}_{k}", v) for k, v in items.items()],
-            )
+            c.executemany("DELETE FROM app_settings WHERE key = ?", [(key,) for key in drop])
+            c.executemany("INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)", list(items.items()))
+
+    def set_user_settings(self, user_id: int, items: dict[str, str], drop: Iterable[str] = ()) -> None:
+        """set_settings, for one user's."""
+        self.set_settings({f"user_{user_id}_{key}": value for key, value in items.items()},
+                          [f"user_{user_id}_{key}" for key in drop])
 
     def get_json_setting(self, key: str, default=None):
-        """Get a setting decoded from JSON, or `default` if absent/corrupt."""
+        """Get a setting decoded from JSON, or `default` if absent, corrupt or of another kind than a default given."""
         raw = self.get_setting(key)
         if not raw:
             return default
         try:
-            return json.loads(raw)
-        except (json.JSONDecodeError, TypeError):
+            value = json.loads(raw)
+        except (ValueError, RecursionError):
             return default
+        return value if default is None or isinstance(value, type(default)) else default
 
     def set_json_setting(self, key: str, value) -> None:
         """Persist a setting as a JSON string."""
@@ -502,14 +506,39 @@ class DatabaseManager:
         """Persist a per-user setting as a JSON string."""
         self.set_json_setting(f"user_{user_id}_{key}", value)
 
-    # ---- Saved formulas: a profile's (max 50), one JSON list; its programs are in `programs` ----
+    # ---- What the user typed: formulas and headset names (JSON, read as far as it can be); programs are in `programs` ----
 
     _MAX_SAVED_FORMULAS = 50
 
     def get_saved_formulas(self, user_id: int) -> list[dict[str, str]]:
-        """[{name, formula}, ...]; [] when none are saved or they can't be read."""
-        saved = self.get_user_json_setting(user_id, "saved_formulas", [])
-        return saved if isinstance(saved, list) else []
+        """[{name, formula}, ...] that can be read; [] when none are saved."""
+        return damaged.read("saved_formulas", self.get_user_setting(user_id, "saved_formulas"))[0]
+
+    def get_slot_formulas(self, user_id: int) -> list[dict[str, str]] | None:
+        """Settings' formula slots, {name, formula} each, "" for a part that can't be read; None when never stored."""
+        raw = self.get_user_setting(user_id, "active_formulas")
+        return damaged.read("active_formulas", raw)[0] if raw else None
+
+    def get_headset_names(self) -> dict[str, str]:
+        """{address: the name its user gave the headset}, every profile's, that can be read."""
+        return damaged.read("bt_device_aliases", self.get_setting("bt_device_aliases"))[0]
+
+    def set_damaged_aside(self, user_id: int) -> list[str]:
+        """At a profile's load, before anything saves over them: each of its formula lists, and the headset names, that
+        can't be read whole is moved aside and what can be read stands in its place. Returns their keys; a second load
+        finds none."""
+        user = f"user_{user_id}_"
+        items, keys = {}, []
+        for owner, key in ((user, "saved_formulas"), (user, "active_formulas"), ("", "bt_device_aliases")):
+            raw = self.get_setting(owner + key)
+            kept, partly = damaged.read(key, raw)
+            if partly:
+                items |= {owner + key: json.dumps(kept), owner + damaged.ASIDE.format(key): raw}
+                keys.append(key)
+        if keys:
+            self.set_settings(items)
+            logger.warning(f"Damaged data of user {user_id} set aside: {keys}")
+        return keys
 
     def add_saved_formula(self, user_id: int, name: str, formula: str) -> bool:
         """At the end; False if the list is full."""

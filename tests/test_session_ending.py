@@ -79,17 +79,17 @@ def test_user_stop_confirms_then_takes_the_shared_save_path(fresh_app):
     assert _stored(app, saved["id"])[1] == 4 and _card_open(app)
 
 
-def test_user_stop_derives_the_idle_series_and_clears_the_training_marker(fresh_app, monkeypatch):
+def test_user_stop_keeps_the_sessions_lines_and_clears_the_training_marker(fresh_app, monkeypatch):
     app = fresh_app
     program_mode(app, [{"minutes": 5, "target": 60, "formula": {"name": "Deep", "formula": "alpha1"}}])
     start_ticked_by_hand(app, ticks=2)
-    program_mode(app, [])  # a timer picked meanwhile: what the idle graph is derived from after the ending
+    program_mode(app, [])  # a timer picked meanwhile: what the idle graph shows once the session has left it
     marks = calls_of(monkeypatch, app._live_screen, "set_training_series")
     assert app._session.program_run.active and app._live_screen.graphs.metrics.is_visible("program_formula")
     app._controls.stop_and_save(reason="user")
     frames()
     assert not app._session.program_run.active and marks[-1] == (None,)
-    assert not app._live_screen.graphs.metrics.is_visible("program_formula")  # the live graph's idle series derived again
+    assert app._live_screen.graphs.metrics.is_visible("program_formula")
     assert _card_open(app)
 
 

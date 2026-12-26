@@ -1,5 +1,5 @@
 """Each graph keeps its own series names: a session opened in History names its own lines, never the Session screen's,
-and a program's labels go when it ends."""
+and a program's labels go with its session."""
 
 import pytest
 
@@ -8,10 +8,16 @@ from app.metrics.series_names import SERIES_NAMES
 from app.session.session_program import SessionProgram, runnable_plan
 from app.ui.diary_screen import DiaryScreen
 from app.ui.graph_kinds import GraphKind
-from app.ui.graph_series import show_program_series
 from app.ui.live_session import LiveSessionScreen
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
-from tests._app import frames_until, program_mode, reload_with, start_connecting
+from tests._app import (
+    frames,
+    frames_until,
+    program_mode,
+    reload_with,
+    start_connecting,
+    start_ticked_by_hand,
+)
 from tests._picker import picker_rows
 
 PAST_NAMES = {"custom_formula": "Old beta", "custom_formula_2": "Custom 2", "custom_formula_3": "Custom 3"}
@@ -48,11 +54,15 @@ def test_the_idle_preview_shows_shamatha_for_a_formula_that_cant_run(app):
     assert app._live_screen.graphs.metrics.visible_keys() == ["shamatha_score"]  # what the start will drive; no line for "Broken"
 
 
-def test_a_programs_labels_go_when_it_ends(app):
+def test_a_programs_labels_go_with_its_session(app):
     graph = app._live_screen.graphs.metrics
-    show_program_series(graph, runnable_plan(SessionProgram([DEEP])))
-    assert graph.series_name("program_formula") == "Program: Deep"
-    app._session.program_run.end()
+    program_mode(app, [DEEP])
+    start_ticked_by_hand(app, ticks=1)
+    app._controls.stop_and_save()
+    frames()
+    program_mode(app, [])
+    assert graph.series_name("program_formula") == "Program: Deep"  # on the graph until the session leaves it
+    app._shown.drop(keep_notes=False)
     assert graph.series_name("program_formula") == "Program"
 
 

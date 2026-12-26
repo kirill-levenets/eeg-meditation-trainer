@@ -9,7 +9,7 @@ from tests._context import stub_context
 
 def shown_on(live_screen) -> ShownSession:
     """The Session screen's side of a session, on `live_screen`: what applies the session's screen events."""
-    return ShownSession(stub_context(), live_screen, MagicMock(), MagicMock(), MagicMock())
+    return ShownSession(stub_context(), live_screen, MagicMock(), MagicMock(), MagicMock(), on_cleared=MagicMock())
 
 
 def make_run(*, program=None, name: str = "", audio_key: str = "", session_manager=None, audio=None,

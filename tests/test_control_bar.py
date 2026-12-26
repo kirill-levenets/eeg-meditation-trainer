@@ -1,12 +1,10 @@
 """The Session screen's control bar holds only the buttons the session's state takes, through every way a session starts,
 pauses and ends (#187)."""
 import pytest
-from kivy.input import motionevent
 from kivy.tests.common import UnitTestTouch
 
 from app.session.session_watch import SessionWatch
 from app.ui.live_session import LiveSessionScreen
-from app.ui.session_sections import control_bar
 from app.ui.session_sections.control_bar import ControlBar
 from app.ui.theme import THEMES, C, F, Icons
 from tests._app import (
@@ -21,6 +19,7 @@ from tests._app import (
     popup_titles,
     popups,
     session_buttons,
+    set_the_clock_back,
     settle,
     start_connecting,
     start_ticked_by_hand,
@@ -258,12 +257,10 @@ def test_the_first_buttons_take_a_tap_at_once():
 
 
 def test_the_buttons_take_their_taps_after_the_clock_was_set_back(screen, monkeypatch):
-    """By hand or by the network: a touch's time is the wall clock's."""
     bar = screen.controls
     bar.show_running()
     settle()
-    for module in (motionevent, control_bar):
-        monkeypatch.setattr(module, "time", lambda: KIVY_CLOCK.time() - 3600)
+    set_the_clock_back(monkeypatch)
     KIVY_CLOCK.advance(1)
     _tap(bar.pause)
     assert screen.taps == ["pause"]

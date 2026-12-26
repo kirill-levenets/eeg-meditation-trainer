@@ -93,8 +93,8 @@ def session_formulas(session: dict) -> tuple[dict[str, CustomFormulaEvaluator], 
 
 def read_active(db, user_id: int) -> list[dict]:
     """The profile's active_formulas, else slot 1 seeded from the single formula kept before there were three."""
-    active = db.get_user_json_setting(user_id, "active_formulas")
-    if isinstance(active, list):
+    active = db.get_slot_formulas(user_id)
+    if active is not None:
         return active
     legacy = db.get_user_setting(user_id, "custom_formula")
     return [{"name": default_name(0), "formula": legacy}] if legacy else []

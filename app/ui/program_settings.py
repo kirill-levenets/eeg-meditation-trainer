@@ -3,10 +3,9 @@ beside Start, which makes it, on the idle live graph and in Settings' list of pr
 from collections.abc import Callable
 
 from app.logger import logger
-from app.session.session_program import SessionProgram, runnable_plan
+from app.session.session_program import RunnablePlan, SessionProgram, runnable_plan
 from app.settings.registry import BOOL, INT, STR, Setting, held
 from app.ui.app_context import AppContext
-from app.ui.graph_series import show_program_series
 from app.ui.session_sections.start_picker import StartChoice
 
 
@@ -14,11 +13,11 @@ class ProgramSettings:
     """A session runs a snapshot of the program (ProgramRun), so an edit made during a session waits for the next one."""
 
     def __init__(self, ctx: AppContext, section, live_screen, *,
-                 show_saved_series: Callable[[int], None], show_next_threshold: Callable[[], None]) -> None:
+                 show_series: Callable[[int, RunnablePlan | None], None], show_next_threshold: Callable[[], None]) -> None:
         self._ctx = ctx
         self._section = section
         self._live_screen = live_screen
-        self._show_saved_series = show_saved_series
+        self._show_series = show_series  # (profile, its program's plan or None): the live graph's lines for the next Start
         self._show_next_threshold = show_next_threshold
 
     def settings(self) -> list[Setting]:
@@ -56,20 +55,22 @@ class ProgramSettings:
 
     def refresh_live_series(self) -> None:
         """Idle preview of the next Start on the live graph: a program's metric set (legend + lines), otherwise the user's
-        saved selection, and the threshold the Start scores against. No-op while a session runs or connects (the session
-        owns the graph then)."""
+        saved selection, and the threshold the Start scores against. No-op while a session runs or connects; one that has
+        ended keeps its lines until it leaves the screen, and only the threshold is the next Start's."""
         if self._ctx.session.live():
             return
         uid = self._ctx.user_id()
         if not uid:
             return  # silent-ok: idle live-graph preview; nothing to show without a user
-        program = self.for_session()
-        if program is not None:
-            show_program_series(self._live_screen.graphs.metrics, runnable_plan(program))
-            self._live_screen.set_training_series(None)  # no active segment in idle
-        else:
-            self._show_saved_series(uid)
+        if not self._ctx.session.on_graph():
+            self._preview_series(uid)
         self._show_next_threshold()
+
+    def _preview_series(self, uid: int) -> None:
+        program = self.for_session()
+        self._show_series(uid, runnable_plan(program) if program is not None else None)
+        if program is not None:
+            self._live_screen.set_training_series(None)  # no active segment in idle
 
     def sync_picker(self) -> None:
         """The picker beside Start and the idle live graph show what the next Start runs."""

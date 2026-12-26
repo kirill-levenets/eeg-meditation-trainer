@@ -9,6 +9,7 @@ from app.session.session_program import (
     recorded_program,
     runnable_plan,
     segment_target,
+    stored_minutes,
 )
 
 BROKEN = {"name": "Broken", "formula": "alpha1 +"}
@@ -62,6 +63,7 @@ def test_empty_and_malformed():
                         {"minutes": 5, "target": 60}])
     assert len(p.segments) == 2 and p.total_seconds == 300 + 10**6 * 60  # 1e308 clamped to the ceiling, kept
     assert p.threshold_steps(2.0)  # the timing arithmetic stays finite
+    assert [stored_minutes(seg) for seg in ({"minutes": -5}, {"minutes": "abc"}, {})] == [0, 0, 0]
     typed = SessionProgram([{"minutes": 1_000_001, "target": 60}])  # the editor takes any whole number
     assert len(typed.segments) == 1
 

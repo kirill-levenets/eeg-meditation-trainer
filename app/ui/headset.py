@@ -68,9 +68,7 @@ class Headset:
         return [held("use_mock", BOOL, APP.USE_MOCK_DEVICE, apply_use_mock)]
 
     def load_aliases(self) -> None:
-        aliases = self._ctx.db.get_json_setting("bt_device_aliases", {})
-        valid = isinstance(aliases, dict) and all(isinstance(v, str) for v in aliases.values())
-        self.aliases = MappingProxyType(aliases if valid else {})
+        self.aliases = MappingProxyType(self._ctx.db.get_headset_names())
 
     def name(self) -> str:
         """The selected headset as its user calls it."""

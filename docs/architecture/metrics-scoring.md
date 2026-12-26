@@ -26,7 +26,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   These are the profile's, which Settings edits; a running session evaluates its own copy (`RunningSession.formulas`), built from its config at Start, so its `avg()` windows fill from its own ticks.
   An edited line reaches it through `SessionAccess.set_formula`; `set_formula` with the formula an evaluator already runs changes nothing, so a rename leaves the windows.
   Settings → Custom Formula edits them through `FormulaSettings` (`app/ui/formula_settings.py`, the app's `_formula_settings`):
-  a slot's apply, the saved formulas' save/load/delete/export, and the profile's load (slots, graph names, Settings inputs) and persist.
+  a slot's apply, the saved formulas' save/load/delete/export, and the profile's load (slots, Settings inputs) and persist; the live graph's line follows a slot through `GraphSeries.show_formula`, which saves it as shown or hidden too.
   Whether a formula can run is one check, `custom_formula.compile_formula` (an evaluator, or None and why), shared by Save, a slot and a program's plan.
   Save refuses a formula that doesn't compile, since a program segment can pick any saved formula ([programs](programs.md#live-series)).
   A slot's Apply, a tap in Saved Formulas and Choose… leave the slot as it was when the formula doesn't compile: `on_slot_change` checks before it renames, and returns the error;
@@ -41,6 +41,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Slot names reach the graph via `graph.set_series_name(key, name)`.
   Active names and expressions persist as `active_formulas` (JSON list of `{name, formula}`, per user), the audio-driving slot index as `audio_formula_index` (flat KV string, per user).
   At load `formula_slots.read_active` seeds slot 1 from the legacy `custom_formula` scalar if no JSON exists yet.
+  A damaged slot is empty where it can't be read and the others keep their places; a damaged saved formula costs no other ([storage](storage.md#what-the-user-typed)).
   When "Custom Formula" is the audio metric, the held `audio_metric` is `FORMULA_KEYS[audio_formula_index]` (both in the settings store, `AudioMetric.settings`; the metric's apply reconciles the slot).
   `RunningSession.drive_key()` (`app/session/running_session.py`) resolves the live drive key through the pure `scoring.sound_metric(stored, program_key, formulas)`:
   the program's transient `ProgramRun.audio_key` while a program runs, else the metric the session's config holds, against the session's own formula lines.
@@ -119,7 +120,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   One still pending at a Start fires after it: it puts the slider's value in force again, the one the start read (harmless), and a running program refuses it (`SessionControls.apply_threshold`).
   A profile load that moves the slider schedules one too, which applies the same value again (harmless).
   With no session pipeline live, a slider change (`SessionControls.on_threshold_slider`, which Kivy calls only when the value changes, a profile switch to another stored threshold included) that moves the next Start's threshold clears a finished session off the Session screen;
-  `ShownSession.clear` does it (graphs, mirrors, threshold steps and readout; also run at Start and on a change of profile), since the finished session's stepped line would otherwise outrank the new scalar line.
+  `ShownSession.clear` does it (graphs, mirrors, threshold steps and readout, as a Start and a change of profile do), since the finished session's stepped line would otherwise outrank the new scalar line.
   It compares the next Start's threshold with the one in force, which while idle is the next Start's as of the last derivation (every ending derives it again), so with a program, where the slider moves neither, the finished session stays;
   re-applying an unchanged Settings value (a profile reload) calls nothing.
   `add_metric` returns what the tick was scored on (`{score_key, score_value, score_target}`, `{}` when not RUNNING);

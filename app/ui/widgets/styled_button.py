@@ -28,6 +28,7 @@ from app.ui.theme import (
     text_wraps_at_width,
     with_contrast,
 )
+from app.ui.touch_utils import down_together
 
 _SPARE = dp(1)  # each side's spare beyond the text: a text that just fits wraps on some screens
 BARE = [0, 0, 0, 0]  # a fill that paints nothing: the surface shows through (a text button, a switch's unchosen side)
@@ -38,6 +39,11 @@ _TONAL, _TONAL_DOWN = 0.12, 0.22  # a tonal button's fill: its colour's share ov
 
 class PressBehavior(ButtonBehavior):
     """One press is one action: Kivy's acts on every finger's lift, and here only on the last one's to land."""
+
+    def on_touch_down(self, touch) -> bool | None:
+        if self.collide_point(*touch.pos) and down_together(touch, self.last_touch):
+            return True
+        return super().on_touch_down(touch)
 
     def on_touch_up(self, touch) -> bool | None:
         if touch.grab_current is self and touch is not self.last_touch:

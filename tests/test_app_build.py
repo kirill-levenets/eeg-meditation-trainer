@@ -186,8 +186,7 @@ def _start_and_tick(app) -> None:
     frames_until(lambda: len(app._shown.mirror.metrics) >= 2, 5.0)
 
 
-def test_a_program_session_owns_the_live_graph_until_its_ending_derives_the_idle_series(fast_ticks, fresh_app,
-                                                                                        monkeypatch):
+def test_a_program_session_owns_the_live_graph_until_it_leaves_the_screen(fast_ticks, fresh_app, monkeypatch):
     app = fresh_app
     uid, g = app._current_user_id, app._live_screen.graphs.metrics
     program_mode(app, _DEEP)  # the idle preview: shown, not listed
@@ -201,8 +200,10 @@ def test_a_program_session_owns_the_live_graph_until_its_ending_derives_the_idle
     assert g.is_visible("program_formula")
     app._controls.stop_and_save()
     frames_until(lambda: app._session.run is None, 2.0)
-    app._shown.on_ok()
+    app._shown.on_ok()  # the card closes: the session stays on the graph, its line in the picker
     frames()
+    assert g.is_visible("program_formula") and _program_rows(app, monkeypatch) == ["Program: Deep"]
+    app._shown.drop(keep_notes=False)
     assert g.program_keys == frozenset() and not g.is_visible("program_formula")  # a timer: the saved selection
     assert not g.is_visible("meditation_score")  # the program's built-in line went with it
     g.set_visible("distraction", True)
