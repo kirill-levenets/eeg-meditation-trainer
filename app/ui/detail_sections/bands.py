@@ -5,14 +5,14 @@ from app.ui.widgets.band_totals import BandTotalsView
 
 
 class BandSection(FoldSection):
-    """Band Power (whole session), folded until the user opens it; a change of the table's view is reported through
+    """Band power (whole session), folded until the user opens it; a change of the table's view is reported through
     `on_view_change`."""
 
     on_view_change = Hook()  # (mode, sort_by, descending): the app keeps it per profile
 
     def __init__(self, layout) -> None:
         self.totals = BandTotalsView(on_change=lambda mode, sort_by, desc: self.on_view_change(mode, sort_by, desc))
-        super().__init__(layout, "Band Power (whole session)", self.totals)
+        super().__init__(layout, "Band power (whole session)", self.totals)
         self.set_collapsed(True)
 
     def set_view_state(self, mode: str, sort_by: str, descending: bool) -> None:

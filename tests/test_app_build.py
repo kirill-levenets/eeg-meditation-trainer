@@ -1,6 +1,8 @@
 """The app made by its real constructor and build(), as main.py makes it, on a temp DB: the startup profile is restored,
 or the gate blocks the app until one is made; the screens' hooks reach their flows, and each profile's settings come
 back."""
+from datetime import datetime
+
 from kivy.core.window import Window
 
 from app.config import APP
@@ -29,7 +31,7 @@ def test_the_built_app_restores_its_profile_and_the_hooks_reach_their_flows(buil
     app = build_app(last_used("me"))
     uid = app._current_user_id
     assert uid is not None and not app._gate.shown() and not app._bottom_nav.disabled
-    tap(app._history_screen.chart_area._view_toggle, "14d")  # History -> HistoryFlow -> the profile's setting
+    tap(app._history_screen.chart_area._view_toggle, "Days")  # History -> HistoryFlow -> the profile's setting
     assert app._db.get_user_setting(uid, "history_view_mode") == "bars"
     audio = app._settings_screen.audio
     audio.alerts["sinking_alert"].active = True  # Settings -> the settings store, through the real descriptors
@@ -49,7 +51,7 @@ def test_the_built_app_restores_its_profile_and_the_hooks_reach_their_flows(buil
     frames()
     assert app._history_screen.chart_area._view_mode == "bars" and audio.alerts["sinking_alert"].active
     assert audio.alerts["subtle_alert"].active and Window.rotation == 90
-    tap(app._settings_screen.display._rotate_btn.parent, "Rotate Screen (90°)")  # on from the loaded one
+    tap(app._settings_screen.display._rotate_btn.parent, "Rotate screen (90°)")  # on from the loaded one
     assert Window.rotation == 180
 
 
@@ -62,7 +64,7 @@ def test_with_no_profile_to_restore_the_gate_blocks_the_app_until_one_is_made(bu
     frames()
     new = next(u["id"] for u in app._db.get_all_users() if u["name"] == "new")
     assert app._current_user_id == new and not app._gate.shown() and not app._bottom_nav.disabled
-    assert app._backup_flow._user_name() == "new"  # the profile a backup is named after
+    assert app._ctx.file_name("backup", datetime(2026, 12, 10, 7, 5), "db") == "eeg_backup_new_2026-12-10_07-05.db"
 
 
 SAVED = ("00:11:22:33:44:55", "MindWave Mobile")  # the profile's headset
@@ -118,7 +120,7 @@ def test_the_mode_checkbox_and_a_headset_pick_change_the_mode_through_the_store(
 
 def test_picking_the_saved_headset_while_idle_leaves_the_mock(fresh_app):
     app = fresh_app
-    _pick_saved(app)  # on Mock Data
+    _pick_saved(app)  # in demo mode
     assert APP.USE_MOCK_DEVICE is False and app._user_settings.value("use_mock") is False
     assert not app._settings_screen.device._device_mode_cb.active
 
@@ -138,7 +140,7 @@ def test_a_mode_change_during_a_session_is_refused(fast_ticks, fresh_app, monkey
     assert (label.text, list(label.color)) == shown
     app._controls.stop_and_save()
     frames_until(lambda: app._session.run is None, 2.0)  # its runner saved it; its Ended event tore the screen down
-    assert app._db.get_all_sessions(app._current_user_id)[0]["session_name"].endswith("Mock")
+    assert app._db.get_all_sessions(app._current_user_id)[0]["session_name"].endswith("Demo")
 
 
 def test_a_slider_value_off_by_rounding_applies_its_width_once(fresh_app, monkeypatch):

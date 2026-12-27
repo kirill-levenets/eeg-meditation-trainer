@@ -1,4 +1,4 @@
-"""Settings → Data Backup: back the database up to a file the user picks, or restore one and hand the app over to a
+"""Settings → Data backup: back the database up to a file the user picks, or restore one and hand the app over to a
 relaunch."""
 import os
 import sqlite3
@@ -20,19 +20,28 @@ from app.ui.app_context import AppContext
 from app.ui.formatting import format_count, format_path
 from app.ui.settings_sections.backup import SOUND_NOTE
 from app.ui.theme import C, CenteredTextInput, S
-from app.ui.widgets.popups import ThemedFileChooser, file_dialog
+from app.ui.widgets.popups import ThemedFileChooser, ThemedPopup, file_dialog, make_message_popup
 from app.ui.widgets.styled_button import StyledButton, text_button
+
+
+def restored_popup(on_close: Callable[[], None]) -> ThemedPopup:
+    """Opens what a restore ends in, with one way out: the database is shut down until the app starts again."""
+    close = StyledButton(text="Close the app", bg_color=C.GO)
+    popup = make_message_popup("Restore complete", "The backup is in place. Close the app and open it again to see it.",
+                               [close], auto_dismiss=False)
+    close.bind(on_release=lambda *_a: (popup.dismiss(), on_close()))
+    popup.open()
+    return popup
 
 
 class BackupFlow:
     """Backup and Restore: the file pickers, the copy on a worker thread, the restore's confirmation and replace.
     It reaches the app only through what it is given."""
 
-    def __init__(self, ctx: AppContext, section, *, user_name: Callable[[], str | None],
-                 checkpoint: Callable[[], None], on_db_replaced: Callable[[], None]) -> None:
+    def __init__(self, ctx: AppContext, section, *, checkpoint: Callable[[], None],
+                 on_db_replaced: Callable[[], None]) -> None:
         self._ctx = ctx
-        self._section = section  # Settings › Data Backup
-        self._user_name = user_name
+        self._section = section  # Settings › Data backup
         self._checkpoint = checkpoint
         self._on_db_replaced = on_db_replaced
 
@@ -40,7 +49,7 @@ class BackupFlow:
         """Backup the live DB to a user-visible location."""
         # Flush first so a mid-session backup holds current settings, not the last pause snapshot.
         self._ctx.save_settings()
-        filename = _backup.backup_filename(self._user_name(), _dt.now())
+        filename = self._ctx.file_name("backup", _dt.now(), "db")
 
         if android_jni.on_android():
             self._run_backup_saf(filename)
@@ -56,7 +65,7 @@ class BackupFlow:
         def _on_uri(uri_str):
             if not uri_str:
                 Clock.schedule_once(lambda dt: self._section.show_status(
-                    "Backup canceled"))
+                    "Backup cancelled"))
                 return
             Clock.schedule_once(lambda dt: self._section.show_status(
                 "Backing up…"))
@@ -76,11 +85,12 @@ class BackupFlow:
                 Clock.schedule_once(lambda dt: self._report_backup_saved(f"Backup saved: {name}" if name else "Backup saved"))
             else:
                 Clock.schedule_once(lambda dt: report_soft_error(
-                    "backup_failed", "Could not write backup to that location"))
+                    "backup_failed", "The backup couldn't be written there. Try again in another folder."))
         except Exception as exc:
             logger.exception("SAF backup failed")
             Clock.schedule_once(
-                lambda dt, _m=str(exc): report_soft_error("backup_failed", f"Backup failed: {_m}"),
+                lambda dt, _m=str(exc): report_soft_error(
+                    "backup_failed", f"The backup wasn't saved: {_m}\nTry again in another folder."),
             )
         finally:
             if tmp_path:
@@ -103,7 +113,7 @@ class BackupFlow:
                 self._checkpoint()  # a running session is in the backup as of now
                 _backup.make_backup(self._ctx.db, target_path)
             except (OSError, sqlite3.Error) as exc:
-                err_msg = f"Backup to {target_path} failed: {exc}"
+                err_msg = f"The backup to {target_path} wasn't saved: {exc}\nTry again in another folder."
                 Clock.schedule_once(
                     lambda dt, _msg=err_msg: report_soft_error("backup_failed", _msg),
                 )
@@ -151,7 +161,7 @@ class BackupFlow:
             discard_file(candidate)
             Clock.schedule_once(
                 lambda dt: report_soft_error(
-                    "restore_failed", "Could not read the selected file", force=True),
+                    "restore_failed", "The picked file couldn't be read. Pick it again, or pick another backup.", force=True),
             )
             return
         Clock.schedule_once(lambda dt: self._confirm_restore(candidate, discard_after=True))
@@ -194,7 +204,7 @@ class BackupFlow:
             _done()
             report_soft_error(
                 "restore_invalid",
-                f"Selected file is not a valid backup: {msg}",
+                f"This file isn't a backup of this app: {msg}.\nPick another one; a backup's name starts with eeg_backup.",
                 force=True,
             )
             return
@@ -207,13 +217,12 @@ class BackupFlow:
 
         counts = self._ctx.db.get_record_counts()
         self._ctx.confirm(
-            "Restore database",
-            f"Replace the ENTIRE database with this backup?\n\n"
+            "Restore this backup?",
             f"Everything on this device ({format_count(counts['users'], 'profile')}, "
             f"{format_count(counts['sessions'], 'session')}, settings, programs and formulas) "
             f"will be replaced by the backup's.\n"
             f"{SOUND_NOTE}\n"
-            f"This cannot be undone.",
+            f"This can't be undone.",
             "Restore",
             _restore,
             ok_color=C.DESTROY,
@@ -233,7 +242,8 @@ class BackupFlow:
             self._ctx.db.close()
         except Exception as e:
             logger.exception("DB close before restore failed")
-            report_soft_error("restore_failed", f"Could not close the database to restore: {e}")
+            report_soft_error("restore_failed", f"Nothing was restored, your data is as it was: {e}\n"
+                                                "Close the app, open it and try again.")
             self._ctx.db.reopen()
             return
 
@@ -241,7 +251,8 @@ class BackupFlow:
             restore_backup(source_path, APP.DB_PATH)
         except Exception as e:
             # restore_backup replaces the file atomically, so a failure means the live DB is untouched.
-            report_soft_error("restore_failed", f"Restore from {source_path} failed: {e}")
+            report_soft_error("restore_failed", f"Nothing was restored, your data is as it was: {e}\n"
+                                                "Try again, or pick another backup.")
             self._ctx.db.reopen()
             return
 

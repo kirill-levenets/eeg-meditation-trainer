@@ -57,7 +57,7 @@ class DisplaySection:
 
     def _build_text_size(self, section) -> None:
         """Text size: every font in the app, applied at once (F.set_scale)."""
-        self._heading(section, "Text size:")
+        self._heading(section, "Text size")
         self._text_size_presets = PresetRow(items=[(name, scale) for scale, name in TEXT_SIZES],
                                             callback=self._on_text_size_pressed)
         section.add_widget(self._text_size_presets)
@@ -66,7 +66,7 @@ class DisplaySection:
 
     def _build_line_colours(self, section) -> None:
         """Scored line colours (#94): the trained series in its own colour or a gradient by value, on every graph."""
-        self._heading(section, "Scored line colours:")
+        self._heading(section, "Scored line colours")
         per_row = 3  # a grid: the last row's buttons in its middle cells
         self._line_colour_rows = [PresetRow(items=[(label, name) for name, label in LINE_OPTIONS[i:i + per_row]],
                                             callback=self._on_line_colours_pressed, cells=per_row)
@@ -82,7 +82,7 @@ class DisplaySection:
     def _build_line_width(self, section) -> None:
         """Line width: a slider and presets."""
         lw_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        lw_label = ThemedLabel(text="Line Width:", font_size=F.BODY, color=C.TEXT, size_hint_x=0.3, halign="left",
+        lw_label = ThemedLabel(text="Line width", font_size=F.BODY, color=C.TEXT, size_hint_x=0.3, halign="left",
                                valign="middle")
         text_fills_box(lw_label)
         self._line_width_slider = TouchSlider(min=0.5, max=4.0, value=1.2, step=0.1, size_hint_x=0.5)
@@ -95,7 +95,7 @@ class DisplaySection:
                                      callback=lambda v: setattr(self._line_width_slider, "value", v), fmt="{}"))
 
     def _build_rotation(self, section) -> None:
-        self._rotate_btn = StyledButton(text="Rotate Screen (0\u00b0)", font_size=F.BODY, bg_color=C.ACTION_DIM,
+        self._rotate_btn = StyledButton(text="Rotate screen (0\u00b0)", font_size=F.BODY, bg_color=C.ACTION_DIM,
                                         size_hint_y=None, height=S.TOUCH)
         self._rotate_btn.bind(on_release=self._on_rotate_pressed)
         section.add_widget(self._rotate_btn)
@@ -103,7 +103,7 @@ class DisplaySection:
     def _build_marker_hotkey(self, section) -> None:
         """The marker hotkey: its key, picked by pressing it, and Clear."""
         marker_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        marker_lbl = ThemedLabel(text="Marker Hotkey:", font_size=F.BODY, color=C.TEXT, size_hint_x=0.35,
+        marker_lbl = ThemedLabel(text="Marker hotkey", font_size=F.BODY, color=C.TEXT, size_hint_x=0.35,
                                  halign="left", valign="middle")
         self._marker_hotkey_btn = StyledButton(text="m", font_size=F.BODY, bold=True, bg_color=C.BG_CARD,
                                                text_color=C.ACTION, size_hint_x=0.35)
@@ -136,7 +136,7 @@ class DisplaySection:
 
     def show_rotation(self, degrees: int) -> None:
         self._current_rotation = degrees
-        self._rotate_btn.text = f"Rotate Screen ({degrees}\u00b0)"
+        self._rotate_btn.text = f"Rotate screen ({degrees}\u00b0)"
 
     def _on_marker_hotkey_pressed(self, *args) -> None:
         """Enter hotkey capture mode — next key press sets the marker hotkey."""

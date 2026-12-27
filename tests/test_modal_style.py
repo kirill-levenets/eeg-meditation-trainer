@@ -747,7 +747,7 @@ def test_a_selected_file_stays_readable(tmp_path):
             Window.remove_widget(chooser)
 
 
-@pytest.mark.parametrize(("fatal", "close"), [(False, "Close"), (True, "Dismiss & Exit")])
+@pytest.mark.parametrize(("fatal", "close"), [(False, "Close"), (True, "Close the app")])
 def test_a_report_is_read_first_and_copied_by_its_copy_alone(monkeypatch, fatal, close):
     from kivy.core.clipboard import Clipboard
 
@@ -794,7 +794,7 @@ def test_a_confirmation_takes_the_main_actions_colour_unless_told_it_deletes():
             _pump()
 
 
-@pytest.mark.parametrize(("fatal", "close"), [(False, "Close"), (True, "Dismiss & Exit")])
+@pytest.mark.parametrize(("fatal", "close"), [(False, "Close"), (True, "Close the app")])
 def test_a_report_falls_back_to_plain_widgets_if_the_themed_ones_fail(monkeypatch, fatal, close):
     import app.ui.widgets.popups as popups
     from app.crash_handler import _STATE, CrashDialog

@@ -1,4 +1,4 @@
-"""Session sets in the app (#162): Select mode's Combine N makes one History row of several sessions; the row opens the
+"""Session sets in the app (#162): Select mode's Make a set makes one History row of several sessions; the row opens the
 set's detail, its numbers, its sessions (each opening its own detail, whose Back returns to the set) and its members
 end to end on one graph; a set is renamed, ungrouped or deleted with or without its sessions, and History's filters,
 totals and Select mode's actions treat it as its sessions."""
@@ -12,6 +12,7 @@ import app.ui.app_manager as am
 from app.config import APP
 from app.session.session_set import SessionSet
 from app.ui.formatting import format_path
+from app.ui.session_labels import started_at
 from app.ui.theme import C
 from app.ui.widgets.scroll_jump import rest_at
 from tests._app import frames, frames_until, open_history, popups, tap
@@ -52,11 +53,11 @@ def _item(app, key) -> dict:
 
 
 def _combine(app, ids) -> int:
-    """Select mode, the sessions ticked, Combine N: the set's id."""
+    """Select mode, the sessions ticked, Make a set: the set's id."""
     screen = app._history_screen
     screen.set_select_mode(True)
     screen.session_list.keep_selected(set(ids))
-    assert screen._btn_combine.text == f"Combine {len(ids)}" and not screen._btn_combine.disabled
+    assert screen._btn_combine.text == "Make a set" and not screen._btn_combine.disabled
     screen._btn_combine.dispatch("on_release")
     frames()
     return app._db.sets.membership(app._current_user_id)[ids[0]]
@@ -82,10 +83,10 @@ def test_combine_makes_one_row_of_the_sessions_and_leaves_select_mode(three, mon
     first, second, third = three.ids
     set_id = _combine(three, [first, third])
     screen = three._history_screen
-    assert not screen.session_list.select_mode and toasts == ["2 sessions combined into a set"]
+    assert not screen.session_list.select_mode and toasts == ["Made a set of 2 sessions"]
     assert _shown(three) == [second, ("set", set_id)]  # the set at its first session's start, below the second
     assert screen._date_label.text == "All sessions (3 sessions)"
-    assert _item(three, ("set", set_id))["stats"].startswith("2 sessions · ") and not _item(three, ("set", set_id))["name"]
+    assert _item(three, ("set", set_id))["stats"].startswith("Set of 2 · ") and not _item(three, ("set", set_id))["name"]
 
 
 def test_combine_needs_two_sessions_and_not_just_one_sets(three):
@@ -100,7 +101,7 @@ def test_combine_needs_two_sessions_and_not_just_one_sets(three):
     screen.session_list.toggle(_item(three, ("set", set_id))["session_ids"])  # a set's row ticks all its sessions
     assert screen.session_list.selected_ids == {first, second} and screen._btn_combine.disabled
     screen.session_list.toggle({third})
-    assert screen._btn_combine.text == "Combine 3" and not screen._btn_combine.disabled
+    assert screen._btn_combine.text == "Make a set" and not screen._btn_combine.disabled
     screen._btn_combine.dispatch("on_release")  # a set and a session: one set
     frames()
     assert _shown(three) == [("set", set_id)] and screen.session_set(set_id).ids == [first, second, third]
@@ -114,7 +115,7 @@ def test_a_set_is_renamed_on_its_page_and_in_history(three):
     _open_set(three, set_id)
     detail = three._diary_screen
     detail._toggle_rename()
-    assert detail._rename.input.text == "2 sessions"
+    assert detail._rename.input.text == "Set of 2"
     detail._rename.input.text = "Evening"
     detail._save_name()
     frames()
@@ -130,7 +131,7 @@ def test_a_sets_delete_asks_whether_to_ungroup_it_or_delete_its_sessions(three, 
     _open_set(three, set_id)
     tap(three._diary_screen, "Delete set")
     (popup,) = popups()
-    assert popup.title == "Delete set"
+    assert popup.title == "Delete this set?"
     assert [b.text for b in popup.content.walk() if list(getattr(b, "bg_color", ())) == list(C.DESTROY)] == ["Delete 2"]
     tap(popup.content, choice)
     frames_until(lambda: not popups())
@@ -205,17 +206,17 @@ def test_its_detail_shows_its_numbers_its_sessions_and_one_graph_with_a_join(fre
     _open_set(a, set_id)
     d = a._diary_screen
     assert d.shown_set.ids == ids and d.session_id is None
-    assert d._title.text.endswith(" - 2 sessions")
+    assert d._title.text.endswith(" - Set of 2")
     stats = {title.text: value.text for title, value in d.stats.rows}
-    assert stats["Sessions"] == "2" and stats["Threshold"] == "Per session" and "Mood Rating" not in stats
-    assert stats["Time Above Threshold"] == "3s"  # the first's 6 ticks above 60; none of the second's above 90
+    assert stats["Sessions"] == "2" and stats["Threshold"] == "Per session" and "Mood" not in stats
+    assert stats["Time above threshold"] == "3s"  # the first's 6 ticks above 60; none of the second's above 90
     assert [w.member_id for w in reversed(d.members.children) if hasattr(w, "member_id")] == ids
     assert d.members.parent is d._page and d._notes_box.parent is None and d._ungroup.parent is not None
     metrics = d.graphs.metrics
     assert metrics.total_points == 10 and metrics._joins == [6]
     assert metrics.threshold_steps == [(0, 60), (6, 90)]
     assert [c.title.text for c in d.what_if._seg_controls][1].startswith("2 · ")
-    assert d.what_if._total_title.text == "Whole set" and d.bands._title.text == "Band Power (whole set)"
+    assert d.what_if._total_title.text == "Whole set" and d.bands._title.text == "Band power (whole set)"
     assert d.bands.totals._totals["alpha1"] == 100.0  # 6 ticks and 4 at 10 each: both sessions' power
 
 
@@ -281,7 +282,7 @@ def test_ungroup_is_a_sets_page_only(three):
         return [b.text for b in reversed(three._diary_screen._buttons.children)]
 
     _open_set(three, _combine(three, three.ids[:2]))
-    assert buttons() == ["Ungroup", "Export CSV"]
+    assert buttons() == ["Ungroup the set", "Export CSV"]
     three._detail.on_session_select(three.ids[0])
     _loaded(three)
     assert buttons() == ["Export CSV"]
@@ -290,9 +291,9 @@ def test_ungroup_is_a_sets_page_only(three):
 def test_ungroup_in_the_detail_gives_the_sessions_back(three):
     set_id = _combine(three, three.ids[:2])
     _open_set(three, set_id)
-    tap(three._diary_screen, "Ungroup")
+    tap(three._diary_screen, "Ungroup the set")
     (popup,) = popups()
-    assert popup.title == "Ungroup set"
+    assert popup.title == "Ungroup this set?"
     tap(popup.content, "Ungroup")
     frames_until(lambda: three._sm.current == "history")
     assert _shown(three) == list(reversed(three.ids))
@@ -306,8 +307,9 @@ def test_a_sets_csv_is_its_sessions_end_to_end(three, monkeypatch, tmp_path):
                         lambda name, on_save: exported.append(name) or on_save(str(tmp_path), ""))
     monkeypatch.setattr(am, "show_toast", exported.append)
     tap(three._diary_screen, "Export CSV")
-    set_id = three._diary_screen.shown_set.id
-    path = tmp_path / f"set_{set_id}.csv"  # nothing typed: the dialog's name
-    assert exported == [f"set_{set_id}.csv", f"Exported to {format_path(str(path))}"]
+    began = started_at(three._diary_screen.shown_set.members[0])
+    owner = three._db.get_user(three._current_user_id)["name"]
+    path = tmp_path / f"eeg_set_{owner}_{began:%Y-%m-%d_%H-%M}.csv"  # nothing typed: the dialog's name
+    assert exported == [path.name, f"Exported to {format_path(str(path))}"]
     with open(path) as f:
         assert [int(r["session_id"]) for r in csv.DictReader(io.StringIO(f.read()))] == [first] * 4 + [second] * 4

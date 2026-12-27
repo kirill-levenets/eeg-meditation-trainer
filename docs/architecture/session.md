@@ -49,7 +49,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A tick that overruns drops the ticks it missed: two back to back would read one sample twice (a doubled row, half a second too many on the timer and the time above).
   One runner per run means each tick is processed once: two writers processed every tick twice (the timer at double speed, `add_metric`'s fixed 0.5 s per call inflating time above threshold, every metric row saved twice).
   UI work goes through `Clock.schedule_once`, which queues while the app is paused and drains on resume; the per-tick graph and stats update is skipped while paused (`RunningSession.ui_paused`) instead ([below](#screen-lock-and-android)).
-- Session names are generated as `"YYYY-MM-DD HH:MM - DeviceName"` (`RunningSession.session_name`: `start_stamp` of `SessionManager.started_at`, then the config's device: the headset's name at Start, or `Mock`); older sessions carry `"HH:MM - DeviceName"`.
+- Session names are generated as `"YYYY-MM-DD HH:MM - DeviceName"` (`RunningSession.session_name`: `start_stamp` of `SessionManager.started_at`, then the config's device: the headset's name at Start, or `Demo`; `Mock` in demo sessions from before #189); older sessions carry `"HH:MM - DeviceName"`.
   Neither is shown raw: `app/ui/session_labels.py` (#49) composes what a session is called on screen, for the session detail, the end card and a set's sessions; [History's rows](history.md#session-list) have texts of their own there (`row_title`, `row_facts`, `row_number`, `given_name`).
   `start_stamp` is the one `YYYY-MM-DD HH:MM` format: the default name is written with it and the title recognises it.
   `session_title` is `"YYYY-MM-DD HH:MM - <label>"`, the date and time parsed from `date_time` (never sliced); an unnamed session gets just the date and time.
@@ -57,11 +57,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a time the user typed into a name is part of the name, and saving the editor unchanged writes nothing, so a default name keeps its date.
   `session_stats_line` is `recorded_score`'s metric name and average, the duration and `Streak` (no average for a program or a session with no scored tick, no streak when 0);
   a session that saved no metric (from before #51) shows `Shamatha <avg_shamatha> · <duration>`, with no streak.
-  `session_score_rows` gives the `(label, value)` rows above Time Above Threshold and Longest Streak:
-  `Metric` + the metric's name, `Average` + its average (left out when no tick was scored) and `Threshold` + the targets in force.
+  `session_score_rows` gives the `(label, value)` rows above Time above threshold and Longest streak:
+  `Metric trained` + the metric's name, `Average` + its average (left out when no tick was scored) and `Threshold` + the targets in force.
   Those are `_targets_text`: `score_targets` joined by ` › ` (Roboto has no `→` glyph), more than three as first › … › last, or `threshold_used` for a row from before #83.
-  A program gets `Metric` + `<program> (program)` (just `Program` in a session recorded before every program had a name) and `Threshold` + `Per segment`, with no average (one metric per segment);
-  a session that saved no metric gets `Avg Shamatha` + `<avg_shamatha>` and `Threshold Used` + `<threshold_used>`.
+  A program gets `Metric trained` + `<program> (program)` (just `Program` in a session recorded before every program had a name) and `Threshold` + `Per segment`, with no average (one metric per segment);
+  a session that saved no metric gets `Average Shamatha` + `<avg_shamatha>` and `Threshold used` + `<threshold_used>`.
   An average reads the same everywhere, through `average_text` (the Session screen's stats bar too).
   `session_notes_line` is the notes' first non-blank line.
   The session detail's Metrics legend marks the recorded series with `»` (`_scored_key`; a program's key matches no series, and a session with no saved metric marks nothing).
@@ -84,7 +84,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   **Every ending saves through one path** (#39): `RunningSession._finish(run, reason, alert)` on the writer, then `SessionControls._finish_ui(stats, id)` on the main thread (UI teardown).
   `_finish` claims its run (`run.mark_ended()`: one ending wins), silences the noise (`AudioEngine.mute()`, setVolume only, so nothing plays on while the save waits on the write lock), saves (`persist`: the stop's stats and the last ticks, no Kivy) and queues `Ended(stats, session_id, alert)` for its run;
   the app's handler closes a "Stop session?" still open, shows the alert if a check ended it and calls `SessionControls._finish_ui`; then the session tears its players down (`AudioEngine.stop()`, on the main thread).
-  `SessionControls._finish_ui` orders the screen's part: `ShownSession.reload_whole` (the graphs from the mirror and the whole session's score, before the reset), the teardown (`SessionControls._undo`, with `ShownSession.idle`), then `ShownSession.finished` (FINISHED, the saved duration, History marked dirty, the end card).
+  `SessionControls._finish_ui` orders the screen's part: `ShownSession.reload_whole` (the graphs from the mirror and the whole session's score, before the reset), the teardown (`SessionControls._undo`, with `ShownSession.idle`), then `ShownSession.finished` ("Finished", the saved duration, History marked dirty, the end card).
   A save that fails is reported (`session_save_failed`, past its cooldown) and the run still ends on screen, with no end card: its setup undone, the wake lock and service released.
   A user Stop asks `ctx.confirm("Stop session?", ...)`, whose OK sends `stop("user")`; the session goes on recording while the dialog is open, so Cancel loses nothing and Stop saves up to then.
   There is no discard path; deleting is the end card's confirmed action.

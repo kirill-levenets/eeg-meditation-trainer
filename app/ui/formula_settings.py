@@ -1,7 +1,8 @@
-"""Settings → Custom Formula: the three formulas' names and expressions as the profile edits them, and its saved
+"""Settings → Custom formulas: the three formulas' names and expressions as the profile edits them, and its saved
 formulas."""
 import os
 from collections.abc import Callable
+from datetime import datetime
 
 from app.crash_handler import report_soft_error
 from app.logger import logger
@@ -65,7 +66,7 @@ class FormulaSettings:
             self._slots[idx].show_status("Formula cleared")
             logger.info(f"Custom formula slot {idx} cleared")
         else:
-            self._slots[idx].show_status("Formula active")
+            self._slots[idx].show_status("Formula applied")
             logger.info(f"Custom formula slot {idx} applied: {formula}")
         if self._ctx.session.live():  # one that has ended keeps the formulas it ran on
             self._ctx.session.set_formula(idx, self._formulas.names[idx], formula)
@@ -81,7 +82,7 @@ class FormulaSettings:
         if uid is None:
             return
         if not formula:
-            self._slots[idx].show_status("Nothing to save", is_error=True)
+            self._slots[idx].show_status("Nothing to save: type a formula first", is_error=True)
             return
         error = self._refusal(formula)
         if error:
@@ -93,7 +94,7 @@ class FormulaSettings:
         if existing is None:
             self._save(idx, None, label, formula)
             return
-        self._ctx.confirm("Overwrite formula", f"A formula named '{label}' already exists.\nOverwrite it with this formula?",
+        self._ctx.confirm("Overwrite this formula?", f"'{label}' is in Saved formulas already. This formula takes its place.",
                           "Overwrite", lambda: self._save(idx, existing, label, formula), ok_color=C.DESTROY)
 
     @staticmethod
@@ -111,7 +112,9 @@ class FormulaSettings:
         uid = self._ctx.user_id()
         if index is None:
             if not self._ctx.db.add_saved_formula(uid, label, formula):
-                self._slots[idx].show_status(f"Limit reached ({self._ctx.db._MAX_SAVED_FORMULAS} max)", is_error=True)
+                most = format_count(self._ctx.db._MAX_SAVED_FORMULAS, "formula")
+                self._slots[idx].show_status(f"Not saved: the list is full ({most}). Delete one below first.",
+                                             is_error=True)
                 return
         elif not self._ctx.db.update_saved_formula(uid, index, label, formula):
             logger.warning(f"Overwrite skipped: formula index {index} out of range")
@@ -136,7 +139,8 @@ class FormulaSettings:
         formula = entry.get("formula", "") or ""
         error = self._refusal(formula)
         if error:
-            self._ctx.info("Can't use this formula", f'"{saved_formula_label(idx, entry)}" can\'t run: {error}')
+            self._ctx.info("Can't use this formula", f'"{saved_formula_label(idx, entry)}" can\'t run: {error}.\n'
+                                                     "Save a corrected one under its name to replace it.")
             return
         self.on_slot_change(idx, entry.get("name", ""), formula)
         self._slots[idx].show(self._formulas.names[idx], self._formulas.evaluators[idx].formula)
@@ -148,7 +152,8 @@ class FormulaSettings:
             return
         saved = self._ctx.db.get_saved_formulas(uid)
         if 0 <= index < len(saved):  # else the list no longer has it
-            self._ctx.confirm("Delete formula", f"Delete saved formula '{saved_formula_label(index, saved[index])}'?",
+            self._ctx.confirm("Delete this formula?",
+                              f"'{saved_formula_label(index, saved[index])}' leaves Saved formulas. This can't be undone.",
                               "Delete", lambda: self._delete(index), ok_color=C.DESTROY)
 
     def _delete(self, index: int) -> None:
@@ -165,11 +170,12 @@ class FormulaSettings:
             return
         formulas = self._ctx.db.get_saved_formulas(uid)
         if not formulas:
-            self._ctx.info("Nothing to export", "There are no saved formulas to export.")
+            self._ctx.info("Nothing to export",
+                           "No formula is saved yet. Save, under a formula, keeps it in the list this exports.")
             return
-        name = f"formulas_user_{uid}.txt"
+        name = self._ctx.file_name("formulas", datetime.now(), "txt")
         private = os.path.join(os.path.dirname(self._ctx.db._db_path), name)
-        why = "the copy failed (see the log)"
+        why = "the file couldn't be copied"
         try:
             with open(private, "w", encoding="utf-8") as f:
                 for entry in formulas:
@@ -181,7 +187,8 @@ class FormulaSettings:
         finally:
             discard_file(private)
         if shared is None:
-            report_soft_error("formula_export_failed", f"Couldn't export the formulas to Documents: {why}", force=True)
+            report_soft_error("formula_export_failed", f"The formulas weren't exported to Documents: {why}.\n"
+                              "Try again; they stay in Saved formulas.", force=True)
             return
         self._ctx.toast(f"Exported {format_count(len(formulas), 'formula')} to {format_path(shared)}")
         logger.info(f"Exported {format_count(len(formulas), 'formula')} to {shared}")

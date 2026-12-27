@@ -361,7 +361,7 @@ def test_a_session_row_is_dated_and_named_at_the_session_start(fresh_app):
     app._session.checkpoint_or_report()
     row = app._db.get_session(app._session.recorder.session_id)
     assert row["date_time"][:19] == datetime.datetime.fromtimestamp(started).isoformat()[:19]
-    assert row["session_name"] == time.strftime("%Y-%m-%d %H:%M", time.localtime(started)) + " - Mock"
+    assert row["session_name"] == time.strftime("%Y-%m-%d %H:%M", time.localtime(started)) + " - Demo"
 
 
 def test_a_reset_session_has_no_start_time():
@@ -375,7 +375,7 @@ def test_a_reset_session_has_no_start_time():
 def test_a_name_made_before_the_start_uses_the_current_time(fresh_app):
     before = time.strftime("%Y-%m-%d %H:%M")
     name = fresh_app._session.session_name()
-    assert name in (before + " - Mock", time.strftime("%Y-%m-%d %H:%M") + " - Mock")
+    assert name in (before + " - Demo", time.strftime("%Y-%m-%d %H:%M") + " - Demo")
 
 
 # ---- how a headset session starts ----
@@ -409,7 +409,7 @@ def test_a_link_kept_from_the_last_session_starts_the_session_at_once(fresh_app,
     assert reader_starts == []  # no BT wait
     assert len(resets) == 1  # the last session's sample can't start this one
     label = app._live_screen.header._device_label
-    assert (label.text, label.marker) == (f"[{HEADSET[1]}]", ("dot", "RECORDING")) and len(connect_sounds) == 1
+    assert (label.text, label.marker) == (HEADSET[1], ("dot", "RECORDING")) and len(connect_sounds) == 1
 
 
 def test_with_no_link_the_start_enters_the_bt_wait(fresh_app, monkeypatch):

@@ -17,7 +17,7 @@ import re
 APP = pathlib.Path(__file__).resolve().parent.parent / "app"
 
 FEEDBACK_FNS = {
-    "report_soft_error", "_toast", "android_toast", "_info_popup", "_require_user",
+    "report_soft_error", "_toast", "android_toast", "info_popup", "ask_for_profile", "_require_user",
     "_confirm_program_action", "focus_device_section",
     "update_state", "show_alert", "notify_user", "show_status",
     "gate.open",  # the blocking profile picker
@@ -124,7 +124,7 @@ def test_flags_silent_gate_return():
 
 def test_passes_gate_return_with_feedback():
     src = ("class A:\n    def h(self):\n        if not self._current_user_id:\n"
-           "            self._info_popup('x', 'y')\n            return\n")
+           "            info_popup('x', 'y')\n            return\n")
     assert not find_silent_gate_returns(src)
 
 
@@ -179,7 +179,7 @@ def test_boolish_annotations_are_matched():
 
 
 def test_passes_checked_bool_db_call():
-    src = "class A:\n    def h(self):\n        if not self._db.add_saved_formula(1, 'n', []):\n            self._info_popup('x', 'y')\n"
+    src = "class A:\n    def h(self):\n        if not self._db.add_saved_formula(1, 'n', []):\n            info_popup('x', 'y')\n"
     assert not find_ignored_bool_db_calls(src, methods={"add_saved_formula"})
 
 

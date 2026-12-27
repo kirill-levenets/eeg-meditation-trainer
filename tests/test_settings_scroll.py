@@ -154,15 +154,15 @@ def test_a_long_fold_tapped_open_at_the_bottom_of_settings_shows_its_header_at_t
     # Kivy keeps the scroll as a fraction of the page: the 5000 px of help text pushed the header far above the screen.
     settings._settings_scroll.scroll_y = 0
     _frames()
-    fold = _fold(settings, "Help & Troubleshooting")
+    fold = _fold(settings, "Help & troubleshooting")
     _tap_header(settings, fold)
     assert not fold._collapsed
     assert _header_below_top(settings, fold) == pytest.approx(0, abs=1)
 
 
-@pytest.mark.parametrize(("title", "moves"), [("Theme", False), ("Developer Tools", True)])
+@pytest.mark.parametrize(("title", "moves"), [("Theme", False), ("Developer tools", True)])
 def test_a_short_fold_tapped_open_at_the_bottom_moves_up_only_as_far_as_its_content_needs(settings, title, moves):
-    # Theme's content fits under its header where it was; Developer Tools' runs past the bottom, so it moves up to show it.
+    # Theme's content fits under its header where it was; Developer tools' runs past the bottom, so it moves up to show it.
     view = settings._settings_scroll
     view.scroll_y = 0
     _frames()
@@ -179,7 +179,7 @@ def test_a_fold_tapped_closed_keeps_its_header_where_it_was(settings):
     view = settings._settings_scroll
     view.scroll_y = 0
     _frames()
-    fold = _fold(settings, "Custom Formula")
+    fold = _fold(settings, "Custom formulas")
     _tap_header(settings, fold)  # open, its header at the top
     acc = settings._accordion
     # Its header 180 dp down the 300 dp view: clear of the jump circles over the view's bottom.
@@ -196,8 +196,8 @@ def test_a_fold_tapped_right_after_another_still_shows_its_header(tall_settings)
     # Audio closed makes the page shorter than the screen again and Kivy's scroll effect is still moving for a moment:
     # a position set beside it, not through it, was undone and Help's header landed 46 dp down.
     screen = tall_settings
-    profile, audio = _fold(screen, "User Profile"), _fold(screen, "Audio")
-    help_fold = _fold(screen, "Help & Troubleshooting")
+    profile, audio = _fold(screen, "User profile"), _fold(screen, "Audio")
+    help_fold = _fold(screen, "Help & troubleshooting")
     _tap_header(screen, profile)  # closed
     _tap_header(screen, audio)  # open
     _tap_header(screen, audio, after=0.15)  # closed, and Help tapped at once

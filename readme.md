@@ -5,7 +5,7 @@ Built with Python/Kivy for Android (7.0 and newer), Linux, Windows and macOS.
 
 **Website:** [kirill-levenets.github.io/eeg-meditation-trainer](https://kirill-levenets.github.io/eeg-meditation-trainer/): what the app does, a six-minute video tour of it, and the downloads.
 
-<a href="https://kirill-levenets.github.io/eeg-meditation-trainer/"><img src="site/img/session-dark-blue.webp" width="280" alt="A live session: the score line above the dashed threshold line, the SHAMATHA badge at the top."></a>
+<a href="https://kirill-levenets.github.io/eeg-meditation-trainer/"><img src="site/img/session-dark-blue.webp" width="280" alt="A live session: the score line above the dashed threshold line, the Shamatha badge at the top."></a>
 
 Inspired by the [EEG meditation research and Vernihor formula](https://scriptures.ru/yoga/eeg_voprosy_i_otvety.htm) from scriptures.ru.
 
@@ -19,20 +19,20 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   a graph's buttons sit in a strip over it, its margins take only what its labels need, and time labels read hours past an hour.
 - **Meditation scoring** — the Vernihor shamatha formula ([below](#shamatha-formula)), matched against the original Windows app (MSE ~28);
   Distraction and Sinking ported from the original Vernihor app (alpha-gated, shamatha-modulated; Sinking also gamma-damped);
-  Subtle Distraction (short-window variance with a warm-up guard); NeuroSky's own eSense Attention and Meditation.
-- **State classification** — Stable Focus, Subtle Distraction, Gross Distraction, Sinking, Neutral.
+  Subtle distraction (short-window variance with a warm-up guard); NeuroSky's own eSense Attention and Meditation.
+- **State classification** — Stable focus, Subtle distraction, Distraction, Sinking, Neutral, each explained in the in-app help.
 - **Session markers** — **Mark** puts a vertical marker on all graphs; markers are saved with the session, shown on its graphs in History and exported as a CSV column.
 - **Multi-channel audio** — a below-threshold feedback sound (Off, Rain, Tone, or your own wav/mp3/ogg/flac/m4a file) whose volume log-scales with the scored metric;
   a reward sound that fades in above the threshold (Off, Rain, Tone, Crickets — a soft chirp about every 10 s — or a file);
   a tingsha bell for sinking, a chime for subtle distraction and a warble for a lost connection.
   Settings → Audio picks the sounds; Settings → Threshold picks the metric that drives the feedback and reward sounds:
-  Shamatha, NS Meditation, NS Attention or a Custom Formula slot (1/2/3; an invalid slot falls back to Shamatha).
-- **Scoring against the threshold in force** — moving the threshold during a session moves the feedback sound, Time Above Threshold, Longest Streak and the on-target badge (SHAMATHA or On target) together, once the slider stays put for half a second;
+  Shamatha, NeuroSky meditation, NeuroSky attention or a custom formula's slot (1/2/3; an invalid slot falls back to Shamatha).
+- **Scoring against the threshold in force** — moving the threshold during a session moves the feedback sound, the time above the threshold, the longest streak and the on-target badge (Shamatha or On target) together, once the slider stays put for half a second;
   every recorded tick stores the metric it was scored on, its value and the threshold in force (also in CSV exports), and the session cards list the thresholds in order ("70 › 85").
 - **Meditation timer** — 1-120 min or none, countdown, auto-stop, and an end sound (default bell or your own file) with a test button.
   The button next to Start says what it runs ("Timer, 20 min", or "Program, 25 min" with its name) and opens the one place to pick it: lengths from 5 min to 2 h, no limit, any length on a slider, or a program.
 - **Programs** — a program splits a session into timed segments, for example 5 minutes easy, then 15 minutes harder.
-  Each segment has its own metric (Shamatha, Meditation, NS Attention, NS Meditation or a saved custom formula), target, sound while it runs (the usual one, Rain, Tone or a file) and sound when it ends (Chime or Warble).
+  Each segment has its own metric (Shamatha, Meditation, NeuroSky attention, NeuroSky meditation or a saved custom formula), target, sound while it runs (the usual one, Rain, Tone or a file) and sound when it ends (Chime or Warble).
   The program's total duration runs the session timer; at each boundary the segment's end sound plays and the target, scored metric and feedback sound switch, also with the screen locked.
   The live graph shows each segment's formula and marks the one in training; a stepped threshold line follows the targets live and in History, which keeps the program each session ran.
   Settings → Programs lists them, up to 20 a profile; each has a page to rename it, edit and reorder its segments, copy it or delete it with an Undo, and every edit is kept as it is made.
@@ -40,9 +40,9 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   a ThinkGear parser (8 band powers, attention, meditation, signal quality, 512 Hz raw wave) on a background reader thread that reconnects after a read error.
   At Start the app waits for the connection and the first data and shows its status;
   Settings → Device lists the paired headsets, marks the one in use and the connected one, and lets you name each.
-- **Settings panel** — accordion sections: User Profile, Programs, Device, Data Backup, Threshold (20-180), Audio, Display, Custom Formula, Theme, Help & Troubleshooting, and Developer Tools in a debug build;
+- **Settings panel** — accordion sections: User profile, Programs, Device, Data backup, Threshold (20-180), Audio, Display, Custom formulas, Theme, Help & troubleshooting, and Developer tools in a debug build;
   preset buttons under the sliders; settings are saved per profile.
-  Help & Troubleshooting shows in Ukrainian on a phone set to Ukrainian, English otherwise.
+  Help & troubleshooting shows in Ukrainian on a phone set to Ukrainian, English otherwise.
   Display holds the text size (Normal / Large / Larger), the scored line's colours (mono or one of six gradients), line width and, on a desktop, screen rotation and the marker hotkey.
 - **Custom formula engine** — 3 named slots, each with a name, an expression, Apply, Save and a status line;
   an expression is Python-style over band powers, combined, normalized and sqrt-relative bands, computed metrics, math functions and windowed `avg(expr, N)`, AST-parsed against a whitelist;
@@ -61,7 +61,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **Navigation** — 3-tab bottom navigation (Session / History / Settings) with Material Design icons.
 - **First run** — create a profile or pick an existing one, so a restored database doesn't lose history;
   a single paired MindWave is then selected automatically, with several Start opens Settings → Device to pick one, and with none the app runs on simulated EEG (demo mode).
-- **Existing-user picker** — the first-run popup and Settings → User Profile share one form: pick an existing profile or type a new name;
+- **Existing-user picker** — the first-run popup and Settings → User profile share one form: pick an existing profile or type a new name;
   a duplicate name offers "Use existing" or "Change name" inline (the DB enforces unique names).
 - **Session end summary** — an end card with the stats and a notes field, which can also delete the session after a confirmation.
 - **History view** — a calendar heatmap (GitHub-style, by average shamatha) or a 14-day bar chart (each profile keeps its choice);
@@ -72,14 +72,14 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   A totals table under the chart sums the day, week and month around today or the tapped day, and all time: total time, time on target and best streak.
   A chevron folds the chart and the totals away so the list gets the screen.
   Each session row shows its date and start time, the duration, the longest streak, a small curve of its score over the threshold with its average (a program's share of the time on target), and the first line of its notes.
-  Select mode exports or deletes several sessions at once.
-- **Session sets** — Select mode's Combine N puts several sessions on one History row, which filters, exports, labels and deletes as its sessions;
+  Select mode exports or deletes several sessions at once; every exported file's name says whose it is and when.
+- **Session sets** — Select mode's Make a set puts several sessions on one History row, which filters, exports, labels and deletes as its sessions;
   its detail shows their totals, one graph of them end to end with a dashed line at each join, a what-if slider per session and the sessions themselves, each opened or taken out of the set from there.
-- **Theme system** — 4 themes (Dark Blue, Dark Green, Light Cream, Light Green) with live refresh; custom styled widgets with rounded corners.
+- **Theme system** — 4 themes (Dark blue, Dark green, Light cream, Light green) with live refresh; custom styled widgets with rounded corners.
 - **App icon** — custom EEG brainwave icon and Android presplash.
 - **Database location** — Android app-private storage; Linux `~/.local/share/EEGMeditation/` (or `$XDG_DATA_HOME/EEGMeditation/`), Windows `%APPDATA%\EEGMeditation\`, macOS `~/Library/Application Support/EEGMeditation/`;
   a database at an older location (`/sdcard/EEGMeditation` on Android, the project root or next to the binary on desktop) is copied in once.
-- **Manual Backup / Restore** — Settings → Data Backup writes a transaction-safe copy of the database (SQLite online backup API) to a file you choose in Android's save dialog or a desktop file dialog;
+- **Manual Backup / Restore** — Settings → Data backup writes a transaction-safe copy of the database (SQLite online backup API) to a file you choose in Android's save dialog or a desktop file dialog;
   Restore validates the file, refuses the database in use, replaces the database and closes the app for a relaunch.
 - **Adaptive landscape layout** — fixed graph height when the viewport is tall, scroll mode when it is short (the graph would fall below dp(400)); the controls sit inside the scrollable body.
 - **Multi-hour locked-screen sessions on Android** — a foreground service and a partial wake lock keep the session running with the screen off;
@@ -134,7 +134,7 @@ Where:
 - `avg(ratio, 4)` — rolling average over 4 unique NeuroSky samples (1Hz)
 - Duplicate samples from 2Hz polling are skipped
 
-Distraction, Sinking and Subtle Distraction are in [metrics-scoring.md](docs/architecture/metrics-scoring.md).
+Distraction, Sinking and Subtle distraction are in [metrics-scoring.md](docs/architecture/metrics-scoring.md).
 
 ## Setup (Desktop Development)
 

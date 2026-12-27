@@ -3,6 +3,7 @@ pauses and ends (#187)."""
 import pytest
 from kivy.tests.common import UnitTestTouch
 
+from app.metrics.mind_state import MindState
 from app.session.session_watch import SessionWatch
 from app.ui.live_session import LiveSessionScreen
 from app.ui.session_sections.control_bar import ControlBar
@@ -136,7 +137,7 @@ def test_a_button_the_state_does_not_take_is_off_the_screen_not_greyed(fresh_app
 def test_the_header_reads_paused_until_the_session_resumes(fresh_app, monkeypatch):
     app = fresh_app
     fed = FedSession(app, monkeypatch)
-    fed.metrics["state"] = "Subtle Distraction"
+    fed.metrics["state"] = MindState.SUBTLE
     fed.tick()
     app._controls.toggle_pause()
     frames()
@@ -144,7 +145,7 @@ def test_the_header_reads_paused_until_the_session_resumes(fresh_app, monkeypatc
     assert list(_header(app)._state_label.color) == list(C.TEXT)
     app._controls.toggle_pause()
     frames()
-    assert _header(app)._state_label.text == "Subtle Distraction"  # the last tick's, until the next
+    assert _header(app)._state_label.text == MindState.SUBTLE  # the last tick's, until the next
 
 
 def test_a_session_resumed_before_its_first_reading_reads_running(fresh_app):

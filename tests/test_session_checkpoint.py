@@ -201,14 +201,15 @@ def _locked(*_args, **_kwargs):
 
 def test_a_failing_checkpoint_on_leave_still_saves_the_settings(fresh_app, monkeypatch):
     reported = []
-    monkeypatch.setattr(rs, "report_soft_error", lambda label, detail, **k: reported.append(label))
+    monkeypatch.setattr(rs, "report_soft_error", lambda *said, **k: reported.append(said))
     app = fresh_app
     _session_of(app, 4, 2)
     app._settings_screen.threshold.value = 62  # changed, not yet written
     monkeypatch.setattr(app._db, "checkpoint_session", _locked)
     app._flush_on_leave()
     assert app._db.get_user_setting(app._current_user_id, "threshold") == "62"
-    assert reported == ["session_checkpoint_failed"]
+    assert reported == [("session_checkpoint_failed", "The running session isn't saved yet: database is locked\n"
+                                                      "The app tries again while the session records and when it ends.")]
 
 
 def _backup_inline(monkeypatch, *, after=lambda cb, *a, **k: None) -> None:

@@ -101,7 +101,7 @@ class _NamePrompt(BoxLayout):
     def offer(self, user_id: int, name: str) -> None:
         """The name is profile `user_id`'s: use it, or type another."""
         self.offered = user_id
-        self.label.text = f"User '{name}' already exists"
+        self.label.text = f"A profile named '{name}' already exists"
         _show_only(self, self.label, self._buttons)
 
     def hide(self) -> None:
@@ -121,7 +121,7 @@ class _NamePrompt(BoxLayout):
 
 
 class UserPickerForm(BoxLayout):
-    """Pick an existing user or create a new one: the first-run popup and Settings › User Profile. The app's handlers
+    """Pick an existing user or create a new one: the first-run popup and Settings › User profile. The app's handlers
     are its hooks; without `on_count` its rows show no session count, without `on_delete` no delete button."""
 
     on_create = Hook()  # (name): a new profile's name, at least 2 characters
@@ -144,7 +144,7 @@ class UserPickerForm(BoxLayout):
 
     def _name_row(self) -> BoxLayout:
         """The new profile's name and Create."""
-        self._name_input = CenteredTextInput(hint_text="New profile name…", multiline=False, font_size=F.BODY,
+        self._name_input = CenteredTextInput(hint_text="Profile name…", multiline=False, font_size=F.BODY,
                                              foreground_color=C.TEXT, background_color=C.BG_INPUT,
                                              cursor_color=C.SELECTED, size_hint_x=0.65)
         self._create_btn = StyledButton(text="Create", bg_color=C.GO, bg_pressed=C.GO_DIM, font_size=F.BODY,

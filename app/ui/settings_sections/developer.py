@@ -1,4 +1,4 @@
-"""Settings → Developer Tools: unhandled exceptions on demand, to check the crash handler's hooks."""
+"""Settings → Developer tools: unhandled exceptions on demand, to check the crash handler's hooks."""
 
 import threading
 

@@ -1,6 +1,7 @@
 """Every session ending saves; the end card adds notes or deletes with confirmation; notes are never silently lost (#39)."""
 
 import os
+import sqlite3
 import tempfile
 
 import pytest
@@ -127,7 +128,7 @@ def _gone(app, sid) -> None:
 
 def test_card_delete_without_confirmation_deletes_nothing(card):
     card._shown.on_delete()
-    assert popup_titles() == ["Delete session"]
+    assert popup_titles() == ["Delete this session?"]
     assert card._db.get_session(card.sid) is not None and _card_open(card)
 
 
@@ -297,11 +298,15 @@ def test_leaving_during_a_restore_writes_no_notes(build_app, hook):
 
 def test_a_failed_notes_save_is_reported_not_toasted(card, monkeypatch):
     reported = []
-    monkeypatch.setattr(history_flow, "report_soft_error", lambda label, detail, **k: reported.append(label))
-    monkeypatch.setattr(card._db, "update_session_notes", lambda sid, **fields: False)
+
+    def locked(_sid, **_fields):
+        raise sqlite3.OperationalError("database is locked")
+    monkeypatch.setattr(history_flow, "report_soft_error", lambda *said, **k: reported.append(said))
+    monkeypatch.setattr(card._db, "update_session_notes", locked)
     _type(card, "lost?")
     card._shown.on_ok()
-    assert reported == ["notes_save_failed"] and card.toasts == []
+    assert reported == [("notes_save_failed", "The notes weren't saved: database is locked\n"
+                                              "Change them again to save them.")] and card.toasts == []
     assert card._shown._saved_notes == ""
 
 

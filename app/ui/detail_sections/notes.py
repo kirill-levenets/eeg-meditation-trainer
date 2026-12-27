@@ -66,14 +66,14 @@ class SessionNotes:
     on_save = Hook(default=False)  # (**fields: notes, mood) -> saved
 
     def __init__(self, layout, labels) -> None:
-        layout.add_widget(_field_label("Notes:"))
+        layout.add_widget(_field_label("Notes"))
         self.notes_input = ThemedTextInput(hint_text="Enter session notes...", multiline=True, size_hint_y=None,
                                            height=dp(80), font_size=F.BODY, foreground_color=C.TEXT,
                                            background_color=C.BG_INPUT, cursor_color=C.SELECTED)
         layout.add_widget(self.notes_input)
-        layout.add_widget(_field_label("Labels:"))
+        layout.add_widget(_field_label("Labels"))
         layout.add_widget(labels)
-        mood_label = _field_label("Mood:")
+        mood_label = _field_label("Mood")
         layout.add_widget(mood_label)
         self.mood = MoodSlider(lambda: setattr(mood_label, "text", f"Mood: {mood_text(self.mood.mood)}"))
         layout.add_widget(self.mood)

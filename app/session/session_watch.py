@@ -10,9 +10,8 @@ from app.session.session_run import SessionRun
 # The alert each check shows on the Session screen.
 LIMIT_ALERT = "Session recording limit reached ({hours}h). Session saved. Start a new one to continue."
 STALE_DATA_ALERT = "No EEG data. Session stopped.\nCheck headset and battery."
-LOW_BATTERY_ALERT = "Low headset battery ({pct}%)."
-NOISE_ALERT = ("Warning: {freq} Hz power line noise detected. "
-               "Check notch filter setting or move away from electrical equipment.")
+LOW_BATTERY_ALERT = "Low headset battery ({pct}%). Replace or charge it after this session."
+NOISE_ALERT = "Mains noise ({freq} Hz) reaches the headset. Move away from chargers, cables and other electrical devices."
 
 
 class SessionWatch:

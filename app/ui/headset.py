@@ -23,7 +23,7 @@ NOTHING_LISTED = ("No paired devices found. Check that Bluetooth is on and allow
                   "paired yet, pair it in the system's Bluetooth settings, then try again.")
 # Before Android's own question, which names "nearby devices" and no reason.
 WHY_BLUETOOTH = ("The app reads your MindWave over Bluetooth, so Android will ask to let it connect to nearby devices. It "
-                 "looks only at devices already paired with this phone.\n\nNot now leaves the profile on mock data. You "
+                 "looks only at devices already paired with this phone.\n\nNot now leaves the profile in demo mode. You "
                  "can connect a headset later in Settings › Device.")
 # Settings › Device's banner when a Start's scan finds several MindWaves and none is the profile's.
 PICK_PROMPT = "Found {count} MindWave devices.\nPick the one you want to use, then press Start again."

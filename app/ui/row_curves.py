@@ -40,6 +40,7 @@ class RowCurves:
                 curve = self._ctx.db.get_score_curve(ids, CURVE_POINTS, CURVE_TOP, CURVE_HEADROOM)
             except Exception as exc:  # noqa: BLE001 - its row stays without a curve, the others still get theirs
                 logger.exception(f"Reading the score curve of sessions {ids} failed")
-                self._ctx.on_main(lambda err=exc: report_soft_error("score_curve_failed", f"A History curve: {err}"))
+                self._ctx.on_main(lambda err=exc: report_soft_error(
+                    "score_curve_failed", f"A row in History has no score curve: {err}\nTap the row to see its graphs."))
                 continue
             self._ctx.on_main(lambda ids=ids, curve=curve: self._session_list.show_curve(ids, curve))

@@ -1,11 +1,11 @@
 """A session detail's Time at levels (#160): the time its scored value spent in each 10-point band from 80 up, from
-the ticks its graphs and what-if load, in a section that folds away like Band Power and keeps its fold per profile."""
+the ticks its graphs and what-if load, in a section that folds away like Band power and keeps its fold per profile."""
 from kivy.uix.boxlayout import BoxLayout
 
 from app.ui import session_detail_flow
 from app.ui.detail_sections.levels import NOTHING_RECORDED, LevelsSection
 from app.ui.theme import Divider, ThemedLabel
-from app.ui.widgets.what_if import LOAD_FAILED, LOADING, NOT_REPLAYABLE
+from app.ui.widgets.what_if import LOADING, NOT_REPLAYABLE
 from tests._app import open_detail
 from tests.test_session_detail_open import app  # noqa: F401  (fixture)
 
@@ -65,7 +65,7 @@ def test_a_scoring_failure_says_so_in_both_the_what_if_and_the_levels(fresh_app,
     monkeypatch.setattr(session_detail_flow, "scored_ticks", broken)
     open_detail(fresh_app, _saved(fresh_app, VALUES))
     d = fresh_app._diary_screen
-    assert d.levels._placeholder.text == LOAD_FAILED and d.what_if._message.text == LOAD_FAILED
+    assert d.levels._placeholder.text == NOT_REPLAYABLE and d.what_if._message.text == NOT_REPLAYABLE
 
 
 def test_the_folded_levels_are_saved_per_profile(app):  # noqa: F811

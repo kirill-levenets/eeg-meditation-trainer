@@ -1,4 +1,4 @@
-"""The Session screen's header: the headset's state, the session's start time and clock, its state or the SHAMATHA
+"""The Session screen's header: the headset's state, the session's start time and clock, its state or the Shamatha
 pill, and the active profile's badge."""
 import time
 
@@ -6,6 +6,7 @@ from kivy.graphics import Color, Ellipse, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
+from app.metrics.mind_state import MindState
 from app.ui.device_labels import MOCK_LABEL
 from app.ui.theme import (
     C,
@@ -50,7 +51,7 @@ class HeadsetLabel(ThemedLabel):
         return "ring", "TEXT_SECONDARY"
 
     def show(self, name: str, link: str) -> None:
-        self.text = f"[{name}]"
+        self.text = name
         self._link = link
         self._draw()
 
@@ -78,11 +79,12 @@ class HeadsetLabel(ThemedLabel):
         self._hole.pos, self._hole.size = (cx - hole / 2, cy - hole / 2), (hole, hole)
 
 
-# Every state the status label names, by the colour role it shows in; SHAMATHA and On target are the on-target sign's.
-_STATE_ROLES = {"Stable Focus": "STATE_FOCUS", "Subtle Distraction": "STATE_SUBTLE",
-                "Gross Distraction": "STATE_DISTRACTED", "Sinking": "STATE_SINKING", "Neutral": "STATE_NEUTRAL",
-                "IDLE": "TEXT_SECONDARY", "Paused": "TEXT"}
-_STATE_TEXTS = (*_STATE_ROLES, "SHAMATHA", "On target")
+# Every state the status label names, by the colour role it shows in; Shamatha and On target are the on-target sign's.
+IDLE = "Idle"
+_STATE_ROLES = {MindState.FOCUS: "STATE_FOCUS", MindState.SUBTLE: "STATE_SUBTLE",
+                MindState.DISTRACTED: "STATE_DISTRACTED", MindState.SINKING: "STATE_SINKING",
+                MindState.NEUTRAL: "STATE_NEUTRAL", IDLE: "TEXT_SECONDARY", "Paused": "TEXT"}
+_STATE_TEXTS = (*_STATE_ROLES, "Shamatha", "On target")
 
 
 class SessionHeader(BoxLayout):
@@ -92,10 +94,10 @@ class SessionHeader(BoxLayout):
         super().__init__(size_hint_y=None, spacing=S.GAP_SM)
         self.profile_badge = ProfileBadge()
         self.profile_badge.bind(height=self._fit_height)  # it follows the text size
-        # The headset's and the state's names wrap in their thirds ("Gross / Distraction"), the header as tall as
+        # The headset's and the state's names wrap in their thirds ("Subtle / distraction"), the header as tall as
         # the headset's name or the tallest state name (_fit_height).
         self._device_label = HeadsetLabel(
-            text=f"[{MOCK_LABEL}]",
+            text=MOCK_LABEL,
             size_hint=(1 / 3, None),
             color=C.TEXT_SECONDARY,
             font_size=F.capped(F.SMALL),  # a status line
@@ -158,14 +160,14 @@ class SessionHeader(BoxLayout):
         self._start_time = f"{lt.tm_hour:02d}:{lt.tm_min:02d}"
 
     def clear(self) -> None:
-        """What a fresh screen shows: no start time, a zero clock, IDLE."""
+        """What a fresh screen shows: no start time, a zero clock, Idle."""
         self._start_time = ""
         self._timer_label.text = "00:00"
         self._show_idle_state()
 
     def _show_idle_state(self) -> None:
-        """The state a fresh screen shows: IDLE, no shamatha chip."""
-        self._last_state = "IDLE"
+        """The state a fresh screen shows: Idle, no shamatha chip."""
+        self._last_state = IDLE
         self.set_shamatha(False)
 
     def _apply_state_style(self, state: str) -> None:
@@ -189,11 +191,11 @@ class SessionHeader(BoxLayout):
 
     def set_shamatha(self, active: bool) -> None:
         """The on-target sign on the status label (main thread): the scored metric holds at or above its target.
-        SHAMATHA when that metric is the shamatha score, else "On target": SHAMATHA would say a state it didn't
+        Shamatha when that metric is the shamatha score, else "On target": Shamatha would say a state it didn't
         measure."""
         self._shamatha_active = active
         if active:
-            self._state_label.text = "SHAMATHA" if self._scored == "shamatha_score" else "On target"
+            self._state_label.text = "Shamatha" if self._scored == "shamatha_score" else "On target"
             self._state_label.bold = True
         else:
             self._apply_state_style(self._last_state)

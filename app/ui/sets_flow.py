@@ -1,4 +1,4 @@
-"""What the app does with session sets (#162): Select mode's Combine N, a set renamed or ungrouped, a session taken out of
+"""What the app does with session sets (#162): Select mode's Make a set, a set renamed or ungrouped, a session taken out of
 its set; after each, History's rows and the detail on screen show the sets as they are."""
 
 from app.ui.app_context import AppContext
@@ -15,13 +15,13 @@ class SetsFlow:
         self._detail = detail  # the SessionDetailFlow: a set it shows follows a change
 
     def combine(self, session_ids: list[int]) -> None:
-        """Select mode's Combine N: the sessions, and any set's they are in, as one set."""
-        uid = self._ctx.require_user("combine sessions")
+        """Select mode's Make a set: the sessions, and any set's they are in, as one set."""
+        uid = self._ctx.require_user("make a set")
         if uid is None or self._ctx.db.sets.combine(uid, session_ids) is None:
             return
         self._history.set_select_mode(False)
         self._changed()
-        self._ctx.toast(f"{format_count(len(session_ids), 'session')} combined into a set")
+        self._ctx.toast(f"Made a set of {format_count(len(session_ids), 'session')}")
 
     def rename(self, set_id: int, name: str) -> None:
         """A set renamed in its detail."""
@@ -38,8 +38,8 @@ class SetsFlow:
         session_set = self._history.session_set(set_id)
         if session_set is not None:
             kept = format_count(len(session_set.members), "session")
-            self._ctx.confirm("Ungroup set", f'Ungroup "{set_title(session_set)}"?\nIts {kept} stay, each on its own '
-                              "row.", "Ungroup", lambda: self.ungroup(set_id))
+            self._ctx.confirm("Ungroup this set?", f'"{set_title(session_set)}"\nIts {kept} stay, each on its own row.',
+                              "Ungroup", lambda: self.ungroup(set_id))
 
     def confirm_remove(self, session_id: int) -> None:
         """A session's Remove in its set's detail; the last but one ungroups the set."""
@@ -49,7 +49,7 @@ class SetsFlow:
             return
         after = ("The set is ungrouped: one session isn't a set." if len(session_set.members) == 2
                  else "The session stays.")
-        self._ctx.confirm("Remove from set", f'Take "{session_title(session)}" out of the set?\n{after}', "Remove",
+        self._ctx.confirm("Remove from the set?", f'"{session_title(session)}"\n{after}', "Remove",
                           lambda: self._remove(session_id))
 
     def _remove(self, session_id: int) -> None:

@@ -37,7 +37,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Every screen marks the active profile at its top right with a `ProfileBadge` (`app/ui/widgets/profile_badge.py`): its initial in a circle of its own colour, a mark and not a control;
   `_activate_user` draws the badges and `_deactivate_user` clears them (`_show_profile`), so no path that changes the profile can leave a screen naming another.
 - `DatabaseManager.create_user` raises `UserExistsError(user_id, name)` on a duplicate.
-  The first-run popup and Settings → User Profile use the shared `UserPickerForm` widget (`app/ui/widgets/user_picker.py`);
+  The first-run popup and Settings → User profile use the shared `UserPickerForm` widget (`app/ui/widgets/user_picker.py`);
   its "Use existing" button goes through `ProfileGate.pick_existing(user_id)` at the gate, and in Settings switches profile through `Profiles.on_switch`.
   The gate's create and pick both close it through `ProfileGate._leave`, which opens it again when no profile ended up active (a name it doesn't take, a profile whose row went).
   A profile's delete (`Profiles.on_delete`) leaves its session to the app (`_on_profile_deleted`) and, with no active profile left, clears it (`_deactivate_user`) and opens the gate.
@@ -73,7 +73,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   With `''` the window stays put and the keyboard draws over any field in its lower part, such as the label list's New label field.
   Kivy's own shift for the mode reads `Window.keyboard_height`, which is 0 under SDL2 on Android and on the desktops, so it moves nothing: the pan is Android's.
 - The place is right only in an unrotated window: `show_keyboard` takes the field's place from the rotated window but subtracts it from the unrotated screen's height.
-  So Rotate Screen is a desktop's control: a phone turns its screen itself, and its app registers no `rotation` setting, so one stored in a restored desktop database turns nothing.
+  So Rotate screen is a desktop's control: a phone turns its screen itself, and its app registers no `rotation` setting, so one stored in a restored desktop database turns nothing.
 - The place is sent each time a field takes the keyboard: a focus change releases the keyboard first, so the next field's place goes out (read in Kivy's code, not checked on a phone).
   It is not sent again while a field keeps the keyboard, so a field that moves while the user types, such as one in a list that filters as they type, can slide under the keyboard.
 - `tests/test_soft_keyboard.py` checks the mode on the built app; the pan itself shows only on a phone.
@@ -102,7 +102,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   all three funnel into a modal dialog that shows a report (`Report`: the app's facts, then the traceback or the detail) as plain text;
   its Copy puts the report on the clipboard as markdown, for a GitHub issue, and nothing is copied without that tap.
   On Linux the copy lasts only while the app runs ([Linux clipboard](#linux-clipboard)), so the fatal banner says to copy and paste it first.
-  Dismiss exits via `app.stop()`.
+  Its "Close the app" exits via `app.stop()`.
   `report_soft_error(label, detail, *, app=None, force=False)` reports handled-but-significant errors in the same dialog with a non-fatal banner and a "Close" button (no `app.stop`), gated by a 60 s per-label cooldown against spam.
   It reports BT connect failures and other handled failures (e.g. failed saves, backup/restore), and Settings → Device's **Show diagnostics** passes `force=True` to bypass the cooldown.
 - Perf instrumentation: `app/logger.py` `timed(label)` context manager logs `[PERF] label: N.Nms` when `EEG_PERF=1` (off by default).

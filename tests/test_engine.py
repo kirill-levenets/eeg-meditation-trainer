@@ -2,6 +2,7 @@ import unittest
 
 from app.config import METRICS
 from app.metrics.engine import MetricsEngine
+from app.metrics.mind_state import MindState
 
 THRESHOLD = METRICS.MEDITATION_THRESHOLD_DEFAULT
 
@@ -103,14 +104,20 @@ class TestMetricsEngine(unittest.TestCase):
             meditation_score=85, stability=10, sinking=20, distraction=20,
             threshold=THRESHOLD,
         )
-        self.assertEqual(state, "Stable Focus")
+        self.assertEqual(state, MindState.FOCUS)
 
-    def test_state_classification_gross_distraction(self):
+    def test_state_classification_distraction(self):
         state = self.engine.classify_state(
             meditation_score=20, stability=10, sinking=20, distraction=80,
             threshold=THRESHOLD,
         )
-        self.assertEqual(state, "Gross Distraction")
+        self.assertEqual(state, MindState.DISTRACTED)
+
+    def test_when_several_states_fit_the_help_s_upper_one_is_given(self):
+        for score, stability, state in ((85, 900, MindState.SUBTLE), (85, 10, MindState.DISTRACTED),
+                                        (20, 10, MindState.DISTRACTED)):
+            self.assertEqual(self.engine.classify_state(meditation_score=score, stability=stability, sinking=80,
+                                                        distraction=80, threshold=THRESHOLD), state)
 
     def test_state_classification_sinking(self):
         state = self.engine.classify_state(
@@ -124,7 +131,7 @@ class TestMetricsEngine(unittest.TestCase):
             meditation_score=85, stability=500, sinking=20, distraction=20,
             threshold=THRESHOLD,
         )
-        self.assertEqual(state, "Subtle Distraction")
+        self.assertEqual(state, MindState.SUBTLE)
 
 
     def test_reset_clears_buffers(self):
@@ -380,7 +387,7 @@ def _state_after(alpha: float, threshold: float) -> str:
 
 
 def test_the_state_is_classified_against_the_threshold_passed_with_the_sample():
-    assert _state_after(2000.0, 50) == "Stable Focus"
+    assert _state_after(2000.0, 50) == MindState.FOCUS
     assert _state_after(2000.0, 100) == "Neutral"
 
 
@@ -397,7 +404,7 @@ def test_a_sample_with_too_little_power_scores_0_everywhere():
 
 def test_a_threshold_past_the_meditation_scale_classifies_as_its_ceiling():
     # The slider reaches 180 while the state compares on the 0-100 meditation scale: a score of 155 is focus at 170.
-    assert _state_after(8000.0, 170) == "Stable Focus"
+    assert _state_after(8000.0, 170) == MindState.FOCUS
 
 
 _ABOVE_TICKS = 12  # past the 10 consecutive ticks above the threshold subtle distraction waits for

@@ -19,7 +19,7 @@ class SetMembers(BoxLayout):
     def __init__(self, **kwargs) -> None:
         super().__init__(orientation="vertical", size_hint_y=None, spacing=S.GAP, **kwargs)
         fit_height_to_children(self)
-        self._heading = ThemedLabel(text="Sessions in this set:", font_size=F.BODY, color=C.TEXT_SECONDARY,
+        self._heading = ThemedLabel(text="Sessions in this set", font_size=F.BODY, color=C.TEXT_SECONDARY,
                                     size_hint_y=None, halign="left", valign="bottom", padding=[0, dp(4)])
         fit_height_to_text(self._heading)
         self.members: list[dict] = []

@@ -323,12 +323,12 @@ class TestLegendBarActiveMarker(unittest.TestCase):
         from app.ui.widgets.legend import LegendBar
         bar = LegendBar()
         bar.set_items(
-            [("Shamatha", (1, 1, 1, 1)), ("NS Meditation", (0, 1, 0, 1))],
-            active_text="NS Meditation",
+            [("Shamatha", (1, 1, 1, 1)), ("NeuroSky meditation", (0, 1, 0, 1))],
+            active_text="NeuroSky meditation",
         )
         labels = {c.text: c.bold for c in bar.children}
-        self.assertIn("» NS Meditation", labels)
-        self.assertTrue(labels["» NS Meditation"])      # active is bold
+        self.assertIn("» NeuroSky meditation", labels)
+        self.assertTrue(labels["» NeuroSky meditation"])      # active is bold
         self.assertIn("Shamatha", labels)
         self.assertFalse(labels["Shamatha"])            # inactive is plain
         # No active_text -> nothing marked.
@@ -439,8 +439,8 @@ class TestSettingsFormulaSlots(unittest.TestCase):
     def test_settings_has_three_formula_slots(self):
         self.assertEqual(len(self.formulas.slots), 3)
         names = [w.hint_text for w in self.formulas.slots[0]._name_input.parent.children[::-1]
-                 if getattr(w, "hint_text", "").startswith("name")]
-        self.assertEqual(names, [f"name (default Custom {i})" for i in (1, 2, 3)])
+                 if getattr(w, "hint_text", "").startswith("Name")]
+        self.assertEqual(names, [f"Name (empty: Custom {i})" for i in (1, 2, 3)])
 
     def test_apply_reports_its_slot_with_the_name_and_formula_trimmed(self):
         captured = []
@@ -515,7 +515,7 @@ class TestAccordionSection(unittest.TestCase):
 
     def test_collapsed_section_detaches_content_from_touch_layer(self):
         # Folded, its content is out of the tree, not hidden: a hidden row would take the taps aimed at the headers
-        # beneath it (the folded User Profile picker took the Threshold header's).
+        # beneath it (the folded User profile picker took the Threshold header's).
         acc = ThemedAccordion()
         section = acc.add_section("A", collapsed=False)
         section.add_widget(Widget())
@@ -734,7 +734,7 @@ class TestStyledButtonIcon(unittest.TestCase):
         if not ICONS_AVAILABLE:
             self.skipTest("no icon font")
         for kind in ({"fills_box": True}, {"halign": "left"}):
-            for text in ("Audio", "Help & Troubleshooting"):
+            for text in ("Audio", "Help & troubleshooting"):
                 row = StyledButton(text=text, icon=Icons.CHEVRON_RIGHT, size_hint=(None, None), width=dp(400), **kind)
                 row.do_layout()
                 self.assertEqual(row._icon_label.x - row.x, S.BTN_PAD, (kind, text))

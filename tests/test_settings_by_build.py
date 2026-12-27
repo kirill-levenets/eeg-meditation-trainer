@@ -1,4 +1,4 @@
-"""What Settings shows follows the build and the platform: Developer Tools only in a debug build, the screen's rotation and
+"""What Settings shows follows the build and the platform: Developer tools only in a debug build, the screen's rotation and
 the marker hotkey only on a desktop."""
 import sys
 from types import SimpleNamespace
@@ -23,7 +23,7 @@ def _texts(screen) -> list[str]:
 def test_developer_tools_are_only_in_a_debug_build(monkeypatch, debug):
     monkeypatch.setattr(android_jni, "debug_build", lambda: debug)
     screen = SettingsScreen()
-    assert ("Developer Tools" in _folds(screen)) is debug
+    assert ("Developer tools" in _folds(screen)) is debug
     assert any(text.startswith("Crash:") for text in _texts(screen)) is debug
 
 
@@ -54,7 +54,7 @@ def test_an_apk_that_cant_be_asked_is_a_release(monkeypatch):
 def test_rotation_and_the_marker_hotkey_are_a_desktops(monkeypatch, on_android):
     monkeypatch.setattr(android_jni, "on_android", lambda: on_android)
     texts = _texts(SettingsScreen())
-    for control in ("Rotate Screen (0°)", "Marker Hotkey:"):
+    for control in ("Rotate screen (0°)", "Marker hotkey"):
         assert (control in texts) is not on_android
 
 

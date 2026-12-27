@@ -12,7 +12,8 @@ class ThemeSection:
     on_change = Hook()
 
     def __init__(self, section) -> None:
-        self._toggle = ChoiceToggle([(name, name) for name in THEMES], C.theme_name, self._on_select,
+        # A theme's name is the key its choice is saved under; the buttons show it in sentence case.
+        self._toggle = ChoiceToggle([(name, name.capitalize()) for name in THEMES], C.theme_name, self._on_select,
                                     button={"font_size": F.TINY}, size_hint_y=None, height=S.TOUCH)
         section.add_widget(self._toggle)
         C.add_listener(self._show_active)

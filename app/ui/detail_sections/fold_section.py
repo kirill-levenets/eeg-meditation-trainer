@@ -1,5 +1,5 @@
 """A session detail's section that loads: its title with a chevron that folds its body away, and its body, or a
-placeholder until the body's data arrives (Band Power, Time at levels)."""
+placeholder until the body's data arrives (Band power, Time at levels)."""
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
@@ -58,7 +58,7 @@ class FoldSection:
         self._say(LOADING)
 
     def show_failed(self, message: str = LOAD_FAILED) -> None:
-        """Data that hasn't arrived won't: the placeholder says why; a body already filled stays (Band Power's totals
+        """Data that hasn't arrived won't: the placeholder says why; a body already filled stays (Band power's totals
         arrive before the rows whose load may fail)."""
         if self._message is not None:
             self._say(message)

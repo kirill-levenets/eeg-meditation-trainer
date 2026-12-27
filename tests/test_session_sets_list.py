@@ -57,7 +57,7 @@ def test_a_sets_row_opens_the_set_and_a_sessions_its_own(history):
     wire(history.session_list, on_open_set=opened.append, on_open=sessions.append)
     row = _row(history, ("set", 5))
     assert row._title_label.text.startswith("Tue 1 Dec") and row._title_label.text.endswith(" · 18:00")
-    assert row._stats_label.text == "2 sessions · 20m 00s" and row._name_label.parent is None  # no name given to it
+    assert row._stats_label.text == "Set of 2 · 20m 00s" and row._name_label.parent is None  # no name given to it
     _tap(row)
     _tap(row, row.right - dp(20))
     assert opened == [5, 5] and sessions == []
@@ -73,7 +73,7 @@ def test_in_select_mode_a_tap_on_a_sets_row_ticks_all_its_sessions(history):
     ticked = Icons.CHECKBOX_MARKED if ICONS_AVAILABLE else "[x]"
     assert _row(history, ("set", 5))._checkbox.text == ticked
     _tap(_row(history, 3))
-    assert history._btn_combine.text == "Combine 3" and not history._btn_combine.disabled
+    assert history._btn_combine.text == "Make a set" and not history._btn_combine.disabled
     _tap(_row(history, ("set", 5)))
     assert history.session_list.selected_ids == {3}
 
@@ -128,13 +128,13 @@ def test_the_select_bar_is_one_row_while_each_button_holds_its_name_on_one_line(
         h.load_sessions([_session(1, 18), _session(2, 19)])
         h.set_select_mode(True)
         _frames()
-        one = [["Export 0", "Label 0", "Combine 0", "Delete 0", "Select all", "Cancel"]]
+        one = [["Export 0", "Label 0", "Make a set", "Delete 0", "Select all", "Cancel"]]
         assert _bar_rows(h) == one
-        holder.width = dp(360)  # a phone's: "Combine 0" doesn't fit a sixth of it
+        holder.width = dp(360)  # a phone's: "Make a set" doesn't fit a sixth of it
         _frames()
         assert _bar_rows(h) == [one[0][:4], one[0][4:]]
         assert h._select_bar.height == pytest.approx(2 * S.TOUCH + h._select_bar.spacing)
-        F.set_scale(max(scale for scale, _name in TEXT_SIZES))  # "Combine 0" doesn't fit a quarter of it either
+        F.set_scale(max(scale for scale, _name in TEXT_SIZES))  # "Make a set" doesn't fit a quarter of it either
         _frames()
         assert _bar_rows(h) == [one[0][:3], one[0][3:]]
         holder.width = dp(200)  # too narrow for three to a row: two, the fewest it takes

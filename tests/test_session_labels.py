@@ -159,7 +159,10 @@ def test_a_rename_to_a_taken_name_says_so_and_a_rename_reaches_the_rows_and_the_
     screen = labelled._history_screen
     labelled._labels.label_sessions([labelled.ids[0]])
     labelled._labels._rename(labelled.evening, "morning")
-    assert popups()[0].title == "Label not renamed" and "already exists" in popup_message(popups()[0])
+    assert popups()[0].title == "Label not renamed" and "Another label is named" in popup_message(popups()[0])
+    popups()[0].dismiss()
+    labelled._labels._rename(labelled.evening, "  ")
+    assert popup_message(popups()[0]) == "A label needs a name. Type one, then Save."
     popups()[0].dismiss()
     screen.set_label_filter({labelled.evening: "Evening", labelled.morning: "Morning"})
     labelled._labels._rename(labelled.evening, "Late evening")
@@ -186,7 +189,7 @@ def test_deleting_a_label_asks_takes_it_off_its_sessions_and_ends_its_filter(lab
     labelled._labels.label_sessions([labelled.ids[0]])
     labelled._labels._confirm_delete(labelled.morning)
     confirm = popups()[0]
-    assert confirm.title == "Delete label" and "Its sessions stay" in popup_message(confirm)
+    assert confirm.title == "Delete this label?" and "The sessions stay" in popup_message(confirm)
     tap(confirm.content, "Delete")
     assert screen.label_filter == {} and len(_listed(labelled)) == 3
     assert screen.session_list.session_by_id(labelled.ids[0])["labels"] == []
@@ -299,7 +302,7 @@ def test_the_bin_of_a_list_just_opened_asks_to_delete(labelled):
     for open_list in lists:
         open_list()
         _line(labelled, labelled.morning).children[0].dispatch("on_release")  # the bin, the row's last button
-        assert popups()[0].title == "Delete label"
+        assert popups()[0].title == "Delete this label?"
         for popup in popups():
             popup.dismiss()
         frames_until(lambda: not popups(), 2)

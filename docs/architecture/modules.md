@@ -9,7 +9,7 @@ Add a new module here in the change that adds it.
 - `app/metrics/`
   — `engine.py` `MetricsEngine` (meditation, shamatha, distraction/sinking ported from the original Vernihor app, subtle distraction;
   `ENGINE_VERSION` stamped on sessions), `custom_formula.py` (AST-parsed user formulas, `avg(expr, N)`), `formula_slots.py` (the three Settings formulas:
-  evaluators, names, their session record), `series_names.py` (the metrics lines' default labels), `noise_detector.py`. → [metrics-scoring](metrics-scoring.md)
+  evaluators, names, their session record), `series_names.py` (the built-in metrics' names and the metrics lines' default labels), `mind_state.py` `MindState` (the states a tick is put in), `noise_detector.py`. → [metrics-scoring](metrics-scoring.md)
 - `app/session/` — `manager.py` `SessionManager` (Start/Pause/Resume/Stop, accrual), `scoring.py` `GoalAccrual`, `session_program.py` (timed segments), `timer_state.py`, `what_if.py` (threshold recompute), `level_bands.py` (the time in each 10-point band), `session_config.py` `SessionConfig` (what a Start read), `session_events.py` (what a running session tells the screen);
   `session_set.py` `SessionSet` (a set's numbers).
   `session_run.py` `SessionRun` (one Start: its phase and per-run state), `recorder.py` `SessionRecorder` (the running session's checkpoints).
@@ -19,14 +19,14 @@ Add a new module here in the change that adds it.
   Nothing in `app/session/` imports Kivy or `app.ui` at import time, directly or through its imports (`tests/test_session_package.py`): a session's screen work goes out as events.
   `app/ui/program_settings.py` `ProgramSettings` — what the next Start runs: a timer or a program.
   `app/ui/program_editing.py` `ProgramEditing` — Settings → Programs' edits, on a program's page.
-  `app/ui/formula_settings.py` `FormulaSettings` — Settings → Custom Formula.
+  `app/ui/formula_settings.py` `FormulaSettings` — Settings → Custom formulas.
   `app/ui/session_settings.py` `SessionSettings` — Settings as a Start reads them (`read`: the config) and an ending frees them. → [session](session.md), [programs](programs.md), [metrics-scoring](metrics-scoring.md)
 - `app/audio_feedback/noise.py` — `AudioEngine`: below and reward feedback channels, bell/chime/warble, timer gong; `MediaPlayer` on Android;
   `players.py` (the platform's players, audio focus), `one_shot.py` `OneShot` (a one-shot's player slot), `sounds.py` (the built-in sounds, kept on file).
   `app/ui/sound_sources.py` `SoundSources` — which sounds a session and Settings' Tests play, a missing file warned about. → [audio](audio.md)
-- `app/storage/` — `database.py` (SQLite, migrations, write lock), `labels.py` `LabelStore` (session labels), `session_sets.py` `SetStore` (sets), `programs.py` `ProgramStore` (programs), `damaged.py` (what the user typed, read past its damage), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py`, `csv_export.py`.
+- `app/storage/` — `database.py` (SQLite, migrations, write lock), `labels.py` `LabelStore` (session labels), `session_sets.py` `SetStore` (sets), `programs.py` `ProgramStore` (programs), `damaged.py` (what the user typed, read past its damage), `file_names.py` (what an exported file is called), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py`, `csv_export.py`.
   `app/settings/registry.py` — per-user scalar settings; `app/ui/user_settings.py` `UserSettings` — their one change path, a continuous input's settle, load and save.
-  `app/ui/backup_flow.py` `BackupFlow` — Settings → Data Backup. → [storage](storage.md)
+  `app/ui/backup_flow.py` `BackupFlow` — Settings → Data backup. → [storage](storage.md)
 - `app/ui/app_manager.py` — `EEGMeditationApp`: the composition root (screens, flows, their wiring), the active profile (`_activate_user`), settings load/save, the app's lifecycle.
   `app/ui/session_controls.py` `SessionControls` — the Session screen's controls (Start and its headset scan, Cancel, Retry, Pause, Stop, the marker), the threshold in force, the order of the app's part of each session event.
   `app/ui/app_context.py` — `AppContext`: what every flow reaches the app through (`_make_context`). → [app-platform](app-platform.md#flows-and-the-app-context)

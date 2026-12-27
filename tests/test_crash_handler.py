@@ -58,7 +58,7 @@ def test_format_report_contains_required_sections():
     assert "Traceback" in report
 
 
-def test_format_report_mock_mode_shows_mock_eeg():
+def test_format_report_mock_mode_shows_the_demo_headset():
     from app.config import APP
     from app.crash_handler import _format_report
 
@@ -74,7 +74,7 @@ def test_format_report_mock_mode_shows_mock_eeg():
             exc_type, exc_value, tb = sys.exc_info()
 
         report = _format_report(exc_type, exc_value, tb, source="main", app=app).markdown()
-        assert "Mock EEG" in report
+        assert "- **Device:** Demo" in report
         assert "IDLE" in report
     finally:
         APP.USE_MOCK_DEVICE = original

@@ -163,7 +163,8 @@ def test_a_curve_that_cant_be_read_is_reported_and_the_others_still_come(monkeyp
     for call in queued:  # the main thread's turn comes after the reader's
         call()
     assert sorted(ids for ids, _curve in shown.shown) == [(1,), (3,)]
-    assert reports == [("score_curve_failed", "A History curve: disk I/O error")]
+    assert reports == [("score_curve_failed", "A row in History has no score curve: disk I/O error\n"
+                                              "Tap the row to see its graphs.")]
 
 
 # ---- the row ----

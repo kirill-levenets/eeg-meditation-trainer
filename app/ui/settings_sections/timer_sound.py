@@ -24,7 +24,7 @@ class TimerSound:
     def __init__(self, section) -> None:
         self.path = ""  # the default bell
         self._testing = False
-        label = ThemedLabel(text="Session end sound (timer or program):", font_size=F.SMALL, color=C.TEXT_SECONDARY,
+        label = ThemedLabel(text="Session end sound (timer or program)", font_size=F.SMALL, color=C.TEXT_SECONDARY,
                             size_hint_y=None, halign="left")
         fit_height_to_text(label)
         section.add_widget(label)

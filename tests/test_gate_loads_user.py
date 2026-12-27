@@ -89,12 +89,12 @@ def test_a_profile_picked_at_the_gate_is_scanned_for_only_by_its_load(gated):
 
 def test_a_database_error_at_first_run_create_is_reported_not_raised(gated, monkeypatch):
     reported = []
-    monkeypatch.setattr(profiles, "report_soft_error", lambda label, detail, **k: reported.append(label))
+    monkeypatch.setattr(profiles, "report_soft_error", lambda *said, **k: reported.append(said))
 
     def locked(_name):
         raise sqlite3.OperationalError("database is locked")
 
     monkeypatch.setattr(gated._db, "create_user", locked)
     gated._gate.complete_first_run("NewUser")
-    assert reported == ["user_create_failed"]
+    assert reported == [("user_create_failed", "The profile 'NewUser' wasn't created: database is locked\nTry again.")]
     assert gated._current_user_id is None and gated._settings_screen.threshold.value == 33  # nothing was loaded

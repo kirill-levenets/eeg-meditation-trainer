@@ -8,7 +8,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 **Navigation:** 3-tab bottom bar (Session / History / Settings) via `BottomNav` (`widgets/bottom_nav.py`).
 With no active user the first-run popup (the user gate) is shown.
 
-- **Theme system** (`theme.py`): the `C` colour accessor (4 palettes: Dark Blue, Dark Green, Light Cream, Light Green), `F` font sizes, `S` spacing.
+- **Theme system** (`theme.py`): the `C` colour accessor (4 palettes: Dark blue, Dark green, Light cream, Light green), `F` font sizes, `S` spacing.
   The widgets built on it live in `app/ui/widgets/`:
   `StyledButton` (`styled_button.py`), the popups and in-screen modal cards (`popups.py`), folds (`folds.py`), the Settings accordion (`accordion.py`), a long list's jump button (`scroll_jump.py`), the bottom nav (`bottom_nav.py`) and rows (`rows.py`: presets, `SliderRow` (a slider between − and +), the inline rename, `StatRows`, the stats rows the end card and the session detail share).
   `format_duration(seconds)` shows seconds under 1 min, minutes under 1 h, hours otherwise.
@@ -26,7 +26,7 @@ With no active user the first-run popup (the user gate) is shown.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
   `StyledButton` resolves its text/icon colour by **role**, re-applied on a bg or theme change:
   no `text_color` (or `text_color = None`, which returns to it) is **AUTO**, `readable_fg(bg_color)`, the light or dark glyph with the higher WCAG contrast against *that button's* background;
-  the softer near-white or near-black where that reaches `TEXT_FLOOR` (4.5:1), else pure white or black: a mid-tone fill (Light Cream `ACTION`, Dark Green `ACTION_DIM`) held the softer two under it.
+  the softer near-white or near-black where that reaches `TEXT_FLOOR` (4.5:1), else pure white or black: a mid-tone fill (Light cream `ACTION`, Dark green `ACTION_DIM`) held the softer two under it.
   A palette `text_color` (`C.X`) follows the theme through `ThemedMixin`; any other colour is fixed.
   A **selected** state is a `SELECTED` fill with AUTO (`text_color=None`): `C.TEXT` on a bright fill is 1.5–2:1 in the dark themes.
   **Disabled** dims label and icon to a 60/40 blend of `readable_fg(bg)` into the disabled `C.BG_CARD` fill, at least ~4:1 in every theme (the theme's `C.TEXT_MUTED` washes out on light cards).
@@ -59,7 +59,7 @@ With no active user the first-run popup (the user gate) is shown.
   `with_contrast(rgb, bg, floor)` keeps a colour's hue and saturation and moves its lightness only as far as reaches the floor on `bg`.
   A palette gives each role drawn as text or a line on a surface (`_ON_SURFACES`: the series and state colours, the threshold's line, `TEXT_MUTED`, `ACTION`, `WARNING`, `DESTROY`, `STATE_NEUTRAL`) its hue;
   `THEMES` holds each palette through `_readable`, which brings those roles to `TEXT_FLOOR` (4.5:1) on every surface (`_SURFACES`: `BG`, `BG_CARD`, `BG_INPUT`, `GRAPH_BG`), darker on a light theme, so a series' name in its line's colour reads and its line with it.
-  `GO`, `SELECTED` and `LABEL` take `ACTION`'s readable colour, the theme's own hue: Start is blue in Dark Blue and Light Cream, where green is left to the statuses (on target, connected).
+  `GO`, `SELECTED` and `LABEL` take `ACTION`'s readable colour, the theme's own hue: Start is blue in Dark blue and Light cream, where green is left to the statuses (on target, connected).
   Darkening moves hues of a like lightness together, so the series' base colours are picked for what they become: a program's lines (`PROGRAM`, `PROGRAM2`, `PROGRAM3`) and `CUSTOM3` stay at least 10 apart in CIEDE2000 from every other line in every theme (`test_a_graphs_lines_stay_apart_in_every_theme`).
   A text field's hint is `TEXT_MUTED` (Kivy's grey is under 4.5:1 on every theme's field).
 - **Theme colours** follow a runtime switch by role, not by snapshot (#38).
@@ -135,7 +135,7 @@ With no active user the first-run popup (the user gate) is shown.
     At a larger text size a text too wide for its button on one line is drawn smaller, never under its Normal size (`_fit_font`): a second line wouldn't fit a box at the touch floor.
     What lays buttons out in rows asks `natural_width()` or `fits_on_one_line(width)`, which measure the full size whatever is drawn now.
     A button whose text wraps (`grows=True`: as tall as its text, at least its `height`) keeps 12 dp sides, since narrower sides only keep a text on one line.
-    Fixed 12 dp sides would leave a 40 dp button 16 dp: History's Cal / 14d and the length presets would wrap, an icon-only `FoldChevron` would crop its glyph.
+    Fixed 12 dp sides would leave a 40 dp button 16 dp: History's Weeks / Days and the length presets would wrap, an icon-only `FoldChevron` would crop its glyph.
     A text measured with nothing spare wraps on the phone, whose whole pixels round differently.
     `padding=` fixes the sides instead;
   - a text's size is measured by `text_width` (on one line) and `text_height` (wrapped at a width), one `CoreLabel` render each: the Session header reserves the height of its tallest state name so.
@@ -144,7 +144,7 @@ With no active user the first-run popup (the user gate) is shown.
     its stroke comes from `theme.stroke(px)`: a `Line` strokes twice its `width`, and Kivy draws width 1.0 as a 1 px line unless `force_custom_drawing_method` is set.
   - where the box can't grow with its text (a fixed strip of columns, a status line), the text is `F.capped(size)`: it follows the text size up to `F.CAPPED_MAX` (120 %), or a cap of its own.
     Capped: the Session screen's status line (its headset and state names wrap in their thirds, the header as tall as the headset's name or the tallest state name, so a state change moves nothing) and timer length (the bottom bar's width is fixed: grown to 150 %, "105m" would squeeze Start onto two lines on the phone);
-    its stats bar's values ("59m 59s" in a third of a 360 dp phone) and LIVE / AVG switch; a program's segment row and its header.
+    its stats bar's values ("59m 59s" in a third of a 360 dp phone) and Live / Avg switch; History's Weeks / Days, so the longer word isn't drawn smaller than the other; a program's segment row and its header.
     Everything else grows to 150 %.
     A cap is added only where a test fails without it.
 
@@ -158,7 +158,7 @@ With no active user the first-run popup (the user gate) is shown.
   but for `CUT_AT_LARGEST` in `tests/_design_inventory.py`: a History row's stats line in select mode (the rows are recycled at one height, the score curve and the checkbox beside it; the session detail shows it whole) and the label filter's button (its width capped; its list shows the name whole).
   `test_the_timer_pill_holds_every_timer_on_one_line` checks every length from 1 to 120 min, no timer and a program's P, at both sizes.
   `test_the_largest_size_also_fits_at_a_phones_pixel_density` (slow) runs those two and the narrow-button test again in a process at 2.75 px per dp, the test phone's:
-  a text that just fits at 1 px per dp can wrap there (History's Cal, the 14-day chart's "100", the stat titles).
+  a text that just fits at 1 px per dp can wrap there (History's Weeks, the 14-day chart's "100", the stat titles).
   `test_a_screen_switched_to_a_size_is_laid_out_as_one_built_at_it` builds each screen at the normal size, switches to the largest, and compares every widget's text, font and size with the same screen built at the largest:
   switched before a state is reached (a Settings section opened while its content was detached) and, in its slow variant, while it is shown.
 
@@ -187,10 +187,10 @@ With no active user the first-run popup (the user gate) is shown.
 - **Icons** (`app/assets/fonts/materialdesignicons-webfont.ttf`): Material Design Icons font, registered as `'Icons'`; the `ICONS_AVAILABLE` flag allows a graceful fallback if the font is missing.
   An `Icons` constant is named as its glyph is in the font, `-` written `_` (`CHECKBOX_BLANK_OUTLINE`): its code point is typed by hand, and `tests/test_icon_font.py` checks it against the glyph's name in the font.
 - **App icons** (`app/assets/icons/`): Generated EEG brainwave icon (512/192/128/48 PNG + ICO + ICNS), presplash for Android.
-- **Shared widgets** (`widgets/`): `UserPickerForm` (the first-run popup and Settings → User Profile): the existing profiles filtered by the name typed (`_ProfileList`), a name input, and under it what is wrong with the name (`_NamePrompt`: too short, or taken, with an inline "Use existing" / "Change name" choice; it holds the profile it offers, dropped whenever it hides).
+- **Shared widgets** (`widgets/`): `UserPickerForm` (the first-run popup and Settings → User profile): the existing profiles filtered by the name typed (`_ProfileList`), a name input, and under it what is wrong with the name (`_NamePrompt`: too short, or taken, with an inline "Use existing" / "Change name" choice; it holds the profile it offers, dropped whenever it hides).
   Its handlers are hooks (`on_create`, `on_pick`, `on_count`, `on_delete`): unwired, a row shows no session count and no delete button.
   `ChoiceToggle` (`widgets/choice_toggle.py`) is a switch whose every position shows what it picks: one tinted track with a button per choice, the chosen one filled and bold, the others bare in the text colour, so they read on a card as on the screen;
-  every switch between views or modes uses it, each with its own button size: the Session screen's Metrics / Raw EEG and its stats bar's LIVE / AVG, History's Cal / 14d,
+  every switch between views or modes uses it, each with its own button size: the Session screen's Metrics / Raw EEG and its stats bar's Live / Avg, History's Weeks / Days,
   the session detail's Metrics / Raw EEG / Frequencies and its band breakdown's Detailed / Grouped, the Timer / Program of the picker beside Start, Settings › Threshold's formula Slot and Settings › Theme.
   `ProfileBadge` (`widgets/profile_badge.py`) is the active profile's initial in a circle at a screen's top right, in a screen's top row (`top_row`; `title_row` when the row starts with the screen's title, growing with it).
   A profile's colour is fixed across themes: Tableau 10's hues without its red (the app's recording and danger) and grey, each at luminance 0.15, where a white letter reads 4.5:1 on it and it reads 3:1 on every theme's background;
@@ -258,7 +258,7 @@ With no active user the first-run popup (the user gate) is shown.
   There is one at a time, and a profile's load drops it (`drop_undo_toast`), as its Undo is for the profile left.
   The diagnostic dialog (`CrashDialog`) is one object per report (its text, the app, whether it is fatal), its widgets made from a `_Makers` record: the themed widgets;
   if that raises (the crash may be in the theme layer), stock Kivy ones (`_plain_makers`, the one `# plain-ok:` exception to the popup-import guardrail).
-  The class keeps the open dialog (`_shown`): its Copy and Dismiss are its methods, which Kivy holds weakly;
+  The class keeps the open dialog (`_shown`): its Copy and its way out are its methods, which Kivy holds weakly;
   if both fail it resets `in_dialog`, so later reports aren't dropped as re-entrant.
   Every Cancel/Close is `cancel_button()` (`C.TEXT_SECONDARY` on `C.BG_CARD`).
   Every popup's buttons are one row (`button_row(dismiss, *actions)`): the way out on the left, the action on the right.
@@ -268,13 +268,13 @@ With no active user the first-run popup (the user gate) is shown.
   `ThemedTextInput` defaults to the theme's input colours, on a flat fill (Kivy's images drew a grey gradient) with its text 8 dp inside a 1 dp edge in `TEXT_MUTED`, 2 dp in `SELECTED` while it has the focus (`_draw_edge`, a `theme.outline`), both drawn 40 dp tall as a button is (`painted_inset`);
   the fill takes the place of Kivy's in its canvas inside a group of its own, since a shape put in a canvas by `insert()` gets no texture binding and draws with the last texture bound (a button's text showed in the field): the input fill is within 1.1:1 of every surface, so the edge shows where the field is (over 3:1, WCAG's floor for a control's boundary).
   `ThemedFileChooser` draws its entries and column headers in the theme's text colours and tints a selected entry from `C.SELECTED`:
-  Kivy draws white names, unreadable on a light panel, and a fixed grey selection that puts a selected name dark on dark; its labels are Kivy's own, which keep the colour they were given.
+  Kivy draws white names, unreadable on a light panel, and a fixed grey selection that puts a selected name dark on dark; its labels are Kivy's own, which keep the colour they were given, so the chooser paints them again on a theme change (`_paint`).
   The size column is as wide as its text (Kivy's fixed 100 px wrapped "14 MB" on a dense screen).
   `tests/test_modal_style.py` opens each kind of modal in all four themes:
   it checks every visible label against the surface it is drawn on (its button, card, input or the panel) for 3:1 and that each is drawn with `paint_panel`;
   it fails on an import from `kivy.uix.popup`/`kivy.uix.filechooser` anywhere in `app/` outside `widgets/popups.py`.
 - `popups.make_message_popup` is the one message modal, built on `make_scroll_popup`.
-  It serves `_info_popup`, the locked-screen alert (its phone-settings buttons as `rows` under the text) and `popups.confirm_popup`, the one confirm:
+  It serves `popups.info_popup`, the locked-screen alert (its phone-settings buttons as `rows` under the text) and `popups.confirm_popup`, the one confirm:
   every delete's confirm and the app context's `confirm` (program save-overwrite / load / delete, a saved formula's delete, Restore, Stop, the end card's Delete).
   The message label is measured wrapped (`text_size` + `texture_update`) so the popup sizes to it, capped at 85% of the window and scrolling beyond:
   a label with `text_size` bound to a fixed-height popup makes Kivy silently drop the lines that don't fit.

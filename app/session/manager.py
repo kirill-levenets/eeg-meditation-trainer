@@ -5,6 +5,7 @@ from datetime import datetime
 from enum import Enum
 
 from app.logger import logger
+from app.metrics.mind_state import MindState
 from app.session.scoring import GoalAccrual, extend_steps
 
 
@@ -212,10 +213,10 @@ class SessionManager:
         avg_sha = sum(m.get("shamatha_score", 0) for m in self._metrics_accumulator) / n
         max_med = max(m.get("meditation_score", 0) for m in self._metrics_accumulator)
         distraction_count = sum(
-            1 for m in self._metrics_accumulator if m.get("state") == "Gross Distraction"
+            1 for m in self._metrics_accumulator if m.get("state") == MindState.DISTRACTED
         )
         sinking_count = sum(
-            1 for m in self._metrics_accumulator if m.get("state") == "Sinking"
+            1 for m in self._metrics_accumulator if m.get("state") == MindState.SINKING
         )
 
         return {

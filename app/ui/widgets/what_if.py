@@ -42,7 +42,7 @@ def _secondary(text: str = "") -> ThemedLabel:
 # What a session detail's part shows while its data loads, and once it won't come.
 LOADING = "Loading\u2026"
 LOAD_FAILED = "Couldn't load this session's data."
-NOT_REPLAYABLE = "This session can't be replayed."  # a formula the replay can't rebuild
+NOT_REPLAYABLE = "This session can't be replayed."  # a formula the replay can't rebuild, a row it can't score
 
 
 class _SegmentControl(BoxLayout):
@@ -170,8 +170,8 @@ class WhatIfPanel(BoxLayout):
             results.add_widget(value)
             return value
 
-        self._time_above = row("Time Above Threshold")
-        self._streak = row("Longest Streak")
+        self._time_above = row("Time above threshold")
+        self._streak = row("Longest streak")
         return results
 
     @property

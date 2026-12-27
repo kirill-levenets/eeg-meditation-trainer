@@ -9,15 +9,15 @@ from kivy.uix.boxlayout import BoxLayout
 from app.config import METRICS
 from app.ui.hooks import Hook
 from app.ui.settings_sections.common import checkbox_row
-from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_children, text_fills_box
+from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_children, fit_width_to_text, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.rows import PresetRow, SliderRow
 
 METRIC_OPTIONS = {
-    "shamatha_score": "Shamatha Score",
-    "native_meditation": "NS Meditation",
-    "native_attention": "NS Attention",
-    "custom_formula": "Custom Formula",
+    "shamatha_score": "Shamatha",
+    "native_meditation": "NeuroSky meditation",
+    "native_attention": "NeuroSky attention",
+    "custom_formula": "Custom formula",
 }
 
 
@@ -68,7 +68,7 @@ class MetricPicker:
     on_formula_index = Hook()
 
     def __init__(self, section) -> None:
-        heading = ThemedLabel(text="Audio control metric:", font_size=F.BODY, size_hint_y=None, height=dp(24),
+        heading = ThemedLabel(text="Metric to train", font_size=F.BODY, size_hint_y=None, height=dp(24),
                               color=C.TEXT_SECONDARY, halign="left")
         text_fills_box(heading)
         section.add_widget(heading)
@@ -82,10 +82,11 @@ class MetricPicker:
             self._radios[key] = radio
         section.add_widget(radios)
         index_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        index_row.add_widget(ThemedLabel(text="    Slot:", font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_x=0.25,
-                                         halign="left", valign="middle"))
+        which = ThemedLabel(text="    Formula", font_size=F.SMALL, color=C.TEXT_SECONDARY, size_hint_x=None)
+        fit_width_to_text(which)
+        index_row.add_widget(which)
         self._slot_toggle = ChoiceToggle([(0, "1"), (1, "2"), (2, "3")], 0, self._on_slot_chosen,
-                                         button={"font_size": F.SMALL}, size_hint_x=0.75)
+                                         button={"font_size": F.SMALL})
         index_row.add_widget(self._slot_toggle)
         section.add_widget(index_row)
 

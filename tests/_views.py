@@ -34,9 +34,9 @@ from app.ui.settings_screen import SettingsScreen
 from app.ui.theme import F, Icons
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
-from app.ui.widgets.popups import paint_panel
 from tests._app import settle
 from tests._context import stub_context
+from tests._popups import POPUPS, SAVED_FORMULAS, opened
 
 # The widest values the stats bar shows: a slot that can't hold one runs it into the next (#113).
 WIDE_SCORE = LiveScore(value=188, target=120, streak=3599, average=187.55, segmented=True, time_above=3599,
@@ -57,7 +57,6 @@ ALERTS = (STALE_DATA_ALERT, LIMIT_ALERT.format(hours=APP.SESSION_MAX_SECONDS // 
           NOISE_ALERT.format(freq=60))
 PICK = PICK_PROMPT.format(count=2)
 LONG_NAME = "Mock profile with a long name"
-_POPUP_SIDES = dp(24)  # Kivy's Popup: 12 dp each side of its content
 HEADSET = "Mock headset"  # a headset's name is its own (Bluetooth's or its user's), not the app's text
 
 
@@ -74,7 +73,7 @@ def _session_states(screen):
     yield " paused", lambda: (screen.controls.show_paused(), header.set_shamatha(False), header.update_state("Paused"))
     yield " a filled stats bar", lambda: (screen.graphs.metrics.set_series_name("custom_formula", "Alpha calm, evening"),
                                           screen.set_training_series("custom_formula"), screen.stats.update(WIDE_SCORE))
-    yield " its AVG side", lambda: screen.stats.set_mode("aggregate")
+    yield " its Avg side", lambda: screen.stats.set_mode("aggregate")
     for k, alert in enumerate(ALERTS):
         yield f" alert {k}", lambda alert=alert: screen.show_alert(alert)
     yield " saved card", lambda: screen.end_card.show(
@@ -100,7 +99,7 @@ def _settings_states(screen):
     yield " no programs", lambda: _open(screen, "Programs")
     yield " programs", lambda: (screen.programs.show(PROGRAMS, PROGRAMS[1]["id"]), _open(screen, "Programs"))
     yield " profiles", lambda: (screen.profile.show_users([{"id": 1, "name": "Mock"}, {"id": 2, "name": "Second mock"}], 1),
-                                _open(screen, "User Profile"))
+                                _open(screen, "User profile"))
     yield " locked-screen row", lambda: (  # attached only on Android: shown here by hand
         screen.device.show_power_state("Android's battery optimisation is on: with the screen locked, the phone may "
                                        "close the app and end a session.", battery=True, maker="App launch"),
@@ -112,10 +111,10 @@ def _settings_states(screen):
     yield " a headset renamed", lambda: screen.device._toggle_device_rename("00:00:00:00:00:02")
     yield " formula statuses", lambda: (screen.formulas.slots[0].show_status(FORMULA_STATUSES[0]),
                                         screen.formulas.slots[1].show_status(FORMULA_STATUSES[1], is_error=True),
-                                        _open(screen, "Custom Formula"))
-    yield " saved formulas", lambda: (screen.formulas.show_saved(SAVED_FORMULAS), _open(screen, "Custom Formula"))
-    yield " backup status", lambda: (screen.backup.show_status("Backup saved"), _open(screen, "Data Backup"))
-    yield " taken name", lambda: (screen.profile.picker.show_duplicate_error(2, LONG_NAME), _open(screen, "User Profile"))
+                                        _open(screen, "Custom formulas"))
+    yield " saved formulas", lambda: (screen.formulas.show_saved(SAVED_FORMULAS), _open(screen, "Custom formulas"))
+    yield " backup status", lambda: (screen.backup.show_status("Backup saved"), _open(screen, "Data backup"))
+    yield " taken name", lambda: (screen.profile.picker.show_duplicate_error(2, LONG_NAME), _open(screen, "User profile"))
 
 
 def _open(screen, title: str) -> None:
@@ -134,7 +133,6 @@ def _headsets(device):
     device._device_section.open()
 
 
-SAVED_FORMULAS = [{"name": "Alpha calm", "formula": "alpha1 / (beta1 + 1)"}, {"name": "", "formula": "theta1 * 2"}]
 PROGRAM = [{"minutes": 10, "formula": "shamatha_score", "target": 60, "end_sound": "warble"},
            {"minutes": 15, "formula": {"name": "alpha over beta", "formula": "alpha1 / (beta1 + 1)"}, "target": 70}]
 PROGRAMS = [{"id": "a1", "name": "Morning sit", "segments": [{"minutes": 20, "formula": "meditation_score", "target": 80}]},
@@ -161,35 +159,36 @@ def _detail_states(screen):
     yield " labels", lambda: screen.labels.show(["Morning", "After coffee", "A label far too long to fit on one chip line"])
     yield " a set", lambda: screen.show_set(SessionSet(1, "", [_member(1, "2026-10-10 07:30"),
                                                                _member(2, "2026-10-10 08:10")]))
+    yield " its data not read", screen.show_load_failed
 
 
 def _only_state(_widget):
     yield "", None
 
 
-def _out_of(popup):
-    """A popup's content on its own, as wide as the popup makes it on the phone."""
-    content = popup.content
-    content.parent.remove_widget(content)
-    content.size_hint_x, content.width = None, dp(360) * popup.size_hint_x - _POPUP_SIDES
-    return content
+def _on_phone(popup):
+    """The popup as a widget of the phone-wide holder, as large as it is on the phone."""
+    popup.size_hint_x, popup.width = None, dp(360) * popup.size_hint_x
+    if popup.size_hint_y is not None:
+        popup.size_hint_y, popup.height = None, dp(740) * popup.size_hint_y
+    return popup
 
 
 def _crash_dialog(fatal: bool):
-    """The crash dialog's content, out of its popup."""
+    """The crash dialog."""
     report = Report("Report", (("App", "1.0"), ("Session", "IDLE")), "Traceback",
                     "Traceback (most recent call last):\n  File \"mock.py\", line 1, in <module>\nValueError: mock")
-    return _out_of(CrashDialog(report, None, fatal, "", _themed_makers()).popup)
+    return _on_phone(CrashDialog(report, None, fatal, "", _themed_makers()).popup)
 
 
 def _label_list():
-    """The label list's content, out of its popup: marks, a long name, the new label's entry."""
+    """The label list: marks, a long name, the new label's entry."""
     rows = [PickerRow(1, "Morning", "Morning", ALL), PickerRow(2, "After coffee", "After coffee", SOME),
             PickerRow(3, "A label with rather a long name", "A label with rather a long name")]
     picker = LabelPicker("Label 12 sessions", rows, new_entry=True)
-    content = _out_of(picker.popup)
-    content.picker = picker  # its states reach the picker's rename through it
-    return content
+    popup = _on_phone(picker.popup)
+    popup.picker = picker  # its states reach the picker's rename through it
+    return popup
 
 
 def _program_states(screen):
@@ -200,57 +199,61 @@ def _program_states(screen):
 
 
 def _segment_dialog():
-    """A program segment's dialog content, out of its popup: a saved formula's name, a place to move it to."""
+    """A program segment's dialog: a saved formula's name, a place to move it to."""
     dialog = SegmentDialog(PROGRAM[1], 1, 3, saved_formulas=lambda: [], on_done=lambda *_a: None, on_delete=lambda: None)
-    content = _out_of(dialog.popup)
-    content.dialog = dialog
-    return content
+    popup = _on_phone(dialog.popup)
+    popup.dialog = dialog
+    return popup
 
 
-def _segment_dialog_states(content):
+def _segment_dialog_states(popup):
     yield "", None
-    yield " of the last segment", lambda: content.dialog._move(1)
+    yield " of the last segment", lambda: popup.dialog._move(1)
 
 
 def _start_dialog(choice):
-    """What Start runs, out of its popup, on the side that is on."""
+    """What Start runs, on the side that is on."""
     picker = StartPicker()
     picker.show(choice)
-    picker.open()
-    popup = picker.popup
-    popup.dismiss(animation=False)
-    content = _out_of(popup)
-    content.picker = picker
-    return content
+    popup = _on_phone(opened(picker.open))
+    popup.picker = picker
+    return popup
 
 
-def _start_dialog_states(content):
+def _start_dialog_states(popup):
     yield "", None
-    yield " another length", lambda: setattr(content.picker._timer.row.slider, "value", 47)
-    yield " its programs", lambda: content.picker._show_side("program")
+    yield " another length", lambda: setattr(popup.picker._timer.row.slider, "value", 47)
+    yield " its programs", lambda: popup.picker._show_side("program")
 
 
 def _battery_alert():
-    """The first Start's alert on the phone with the most to allow, out of its popup."""
-    return _out_of(PowerExemption(stub_context(), None)._alert(False, "huawei", lambda: None))
+    """The first Start's alert on the phone with the most to allow."""
+    return _on_phone(PowerExemption(stub_context(), None)._alert(False, "huawei", lambda: None))
 
 
-def _label_list_states(content):
+def _label_list_states(popup):
     yield "", None
-    yield " a label renamed", lambda: content.picker._start_rename(2)
+    yield " a label renamed", lambda: popup.picker._start_rename(2)
 
 
-FORMULA_STATUSES = ("Formula active", f"Error: {compile_formula('alpah1')[1]}")
+def _popup_states(box):
+    """Each of the app's other popups in turn, alone in the box."""
+    for k, (title, opens) in enumerate(POPUPS):
+        yield f" {k} {title}", lambda opens=opens: box.add_widget(_on_phone(opened(opens)))
+        box.clear_widgets()  # before the next one's texts are told from this one's
+
+
+FORMULA_STATUSES = ("Formula applied", f"Error: {compile_formula('alpah1')[1]}")
 # The texts each of these states brings on screen (one more label shows each): a state whose action reaches nothing
 # fails the walk where it would pass every check unseen.
 SHOWS = {
-    "session connecting": (f"[{HEADSET}]",),
+    "session connecting": (HEADSET,),
     **{f"session {state}": (state,) for state in STATES},
-    "session in shamatha": ("SHAMATHA",),
+    "session in shamatha": ("Shamatha",),
     "history select mode": (_checkbox_glyph(False),),
     "history rows ticked": (_checkbox_glyph(True),),
     "settings headsets, one connected": (f"Connected: {HEADSET}", device_row_text("Spare headset", "00:00:00:00:00:02"),
-                                         "Mode: Real Device"),
+                                         "Sessions use the headset"),
     "settings formula statuses": FORMULA_STATUSES,
     "settings backup status": ("Backup saved",),
     "settings saved formulas": ("Alpha calm", "theta1 * 2"),
@@ -268,10 +271,11 @@ SHOWS = {
     "history no sessions yet": ("No sessions yet", "Open the session screen"),
     "settings no MindWave paired": (NO_MINDWAVE,),
     "label list a label renamed": ("Save",),
-    "session detail": ("Mood Rating", "Mood: 4"),
+    "session detail": ("Average", "Mood: 4"),
     "session detail renamed": ("Save",),
     "session detail not rated": ("Mood: Not rated",),
-    "session detail a set": ("Band Power (whole set)",),
+    "session detail a set": ("Band power (whole set)",),
+    **{f"popup {k} {title}": (title,) for k, (title, _opens) in enumerate(POPUPS)},
 }
 
 # (where, build, states): each screen, and the states it is checked in, one after another on the same build.
@@ -289,9 +293,10 @@ VIEWS = [
     ("start dialog", lambda: _start_dialog(StartChoice(20, 20, programs=PROGRAMS)), _start_dialog_states),
     ("start dialog, a program on", lambda: _start_dialog(StartChoice(program=PROGRAMS[1], programs=PROGRAMS)), _only_state),
     ("start dialog, no programs", lambda: _start_dialog(StartChoice()),
-     lambda content: iter([("", lambda: content.picker._show_side("program"))])),
+     lambda popup: iter([("", lambda: popup.picker._show_side("program"))])),
     ("battery alert", _battery_alert, _only_state),
     ("diagnostic dialog", lambda: _crash_dialog(False), _only_state),
+    ("popup", FloatLayout, _popup_states),
 ]
 
 
@@ -312,7 +317,6 @@ def check_views(*checks, switch: str = "", to: float = 1.0) -> dict:
     and bringing their states on is most of its time. switch="before": each view switches to the size `to` once shown,
     before its states; "after": each state is reached at the size in use, then switched to `to` and back."""
     with phone_holder() as holder:
-        paint_panel(holder)  # a popup's surface: a dialog's content is shown out of its popup
         return dict(zip(checks, zip(*_walk(holder, checks, switch, to)), strict=True))
 
 

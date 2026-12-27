@@ -6,6 +6,7 @@ from typing import NamedTuple
 
 from app.config import APP
 from app.eeg.band_spec import group_powers
+from app.metrics.mind_state import MindState
 from app.session.recorder import RecordedTick
 
 
@@ -31,7 +32,7 @@ class LiveMirror:
         self.bands: deque[dict] = deque(maxlen=APP.GRAPH_POINTS_MAX)
         self.waveform: deque[float] = deque(maxlen=APP.RAW_WAVEFORM_MAX)  # the raw graph's: its marker indices agree
         self.last_metrics: dict = {}
-        self.last_state: str = "Neutral"
+        self.last_state: str = MindState.NEUTRAL
         self.marks: list[tuple[int, int]] = []  # (tick, raw sample) counts since the start: buffers drop their oldest
         self._ticks = 0
         self._samples = 0
@@ -56,7 +57,7 @@ class LiveMirror:
             if tick.marked:  # where the live graphs put it: on this tick, and on its last raw sample
                 self.marks.append((self._ticks - 1, self._samples - 1))
         self.last_metrics = tick.metrics
-        self.last_state = tick.metrics.get("state", "Neutral")
+        self.last_state = tick.metrics.get("state", MindState.NEUTRAL)
 
     def clear(self) -> None:
         with self._lock:
@@ -66,7 +67,7 @@ class LiveMirror:
             self.marks = []
             self._ticks = self._samples = 0
         self.last_metrics = {}
-        self.last_state = "Neutral"
+        self.last_state = MindState.NEUTRAL
 
     def snapshot(self) -> MirrorView:
         """What the live graphs reload from (main thread: on resume and at the session's end)."""

@@ -22,6 +22,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
+from app.metrics.series_names import BUILT_IN_NAMES
 from app.settings.registry import Setting, SettingsStore
 from app.storage.database import DatabaseManager
 from app.ui.diary_screen import DiaryScreen
@@ -30,6 +31,7 @@ from app.ui.graph_kinds import GraphKind
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections import common
 from app.ui.history_sections.charts import CalendarHeatmap
+from app.ui.history_sections.session_list import _CURVE_MIN_W, _SessionRow
 from app.ui.hooks import wire
 from app.ui.labels_flow import exists_message
 from app.ui.live_session import LiveSessionScreen
@@ -54,6 +56,7 @@ from app.ui.widgets.folds import FoldChevron
 from app.ui.widgets.popups import ThemedPopup
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.what_if import LOAD_FAILED
 from tests._app import settle
 from tests._design_inventory import CUT_AT_LARGEST, OUTGROWN_AT_LARGEST
 from tests._views import ALERTS, LONG_NAME, PICK, WIDE_SCORE, check_views
@@ -145,16 +148,27 @@ def _fits(text: str, font_size: float, width: float, padding: float, bold: bool 
 
 def test_narrow_buttons_keep_their_text_on_one_line_at_the_largest_size():
     """Their sides narrow to make room (a fixed 12 dp left a 40 dp button 16 dp), and their text grows no further than
-    their width allows: History's Cal / 14d (the touch floor) and a duration preset (four across a 360 dp phone)."""
+    their width allows: History's Weeks / Days (the touch floor) and a duration preset (four across a 360 dp phone)."""
     F.set_scale(LARGEST)
     history = HistoryScreen()
-    history.chart_area.set_view_mode("bars")  # Cal unselected: drawn regular, and measured so
+    history.chart_area.set_view_mode("bars")  # Weeks unselected: drawn regular, and measured so
     preset = PresetRow(items=[("1h30", 90)]).children[0]
     cal, bars = history.chart_area._view_toggle.buttons["calendar"], history.chart_area._view_toggle.buttons["bars"]
     preset_cell = (dp(360) - 2 * S.PAGE_PAD - 3 * S.GAP_SM) / 4
     for btn, width in ((cal, S.TOUCH), (bars, S.TOUCH), (preset, preset_cell)):
         btn.size_hint_x, btn.width = None, width
         assert _fits(btn.text, btn._label.font_size, width, btn.padding[0], btn._label.bold), btn.text
+
+
+@pytest.mark.parametrize("mode", ["calendar", "bars"])
+def test_the_weeks_and_days_buttons_draw_their_text_at_one_size(mode):
+    """The longer word of the two was drawn smaller than the other at the largest size."""
+    F.set_scale(LARGEST)
+    history = HistoryScreen()
+    history.chart_area.set_view_mode(mode)
+    settle()
+    weeks, days = history.chart_area._view_toggle.buttons.values()
+    assert weeks._label.font_size == days._label.font_size
 
 
 def test_a_button_too_narrow_for_its_text_still_asks_for_the_width_of_its_full_size():
@@ -239,7 +253,7 @@ def test_a_swapped_icon_is_measured_for_the_padding():
 
 def test_a_row_keeps_its_label_centred_beside_its_controls_and_grows_when_it_wraps(phone):
     rows = []
-    for text in ("Use Mock Data", "Use Mock Data (off for a real headset) " * 3):
+    for text in ("Demo mode", "Demo mode, without a headset " * 3):
         row = BoxLayout(size_hint_y=None, height=dp(36))
         check = Widget(size_hint=(0.15, None), height=dp(36))
         label = ThemedLabel(text=text, size_hint_x=0.85)
@@ -259,7 +273,7 @@ def test_a_row_keeps_its_label_centred_beside_its_controls_and_grows_when_it_wra
     assert long_check.center_y == pytest.approx(long_row.center_y, abs=1)
 
 
-@pytest.mark.parametrize("name", ["sessions_20261223_180000.zip", "session_675.csv", "W" * 60 + ".csv",
+@pytest.mark.parametrize("name", ["eeg_sessions_Mock_2026-12-23_18-00.zip", "eeg_set_Mock_2026-12-23_18-00.csv", "W" * 60 + ".csv",
                                   "W" * 16 + ".csv", "W" * 8 + "\u00a0" + "W" * 8 + ".csv",  # wider than the folder's
                                   *(f"eeg_backup_{user}_2026-12-23_18-00.db" for user in ("Anna", "Олександра", "J. K."))])
 def test_a_toast_keeps_a_files_name_whole_where_it_fits_at_the_normal_size(name):
@@ -330,7 +344,7 @@ def test_the_empty_lists_longest_message_wraps_whole_at_the_largest_size(phone):
 
 
 def test_the_history_heading_takes_the_rows_room_up_to_the_label_filter(phone):
-    """Without a day picked there is no Show All beside it. At the largest size on a 392 dp phone "All sessions
+    """Without a day picked there is no Show all beside it. At the largest size on a 392 dp phone "All sessions
     (242 sessions)" wraps beside Label and Select, whole, and the row grows with it, both buttons centred on it."""
     F.set_scale(LARGEST)
     phone.width = dp(392)
@@ -351,7 +365,7 @@ def test_the_history_heading_takes_the_rows_room_up_to_the_label_filter(phone):
 
 
 def test_the_history_heading_goes_over_its_buttons_while_a_word_of_it_would_break_beside_them(phone):
-    """At the largest size on a 360 dp phone a picked day's "session)" is wider than the room Show All, Label and
+    """At the largest size on a 360 dp phone a picked day's "session)" is wider than the room Show all, Label and
     Select leave: the heading goes over them, whole; at the normal size it is back beside them."""
     F.set_scale(LARGEST)
     history = HistoryScreen()
@@ -459,7 +473,7 @@ def test_a_sessions_stat_lines_grow_with_the_text_and_the_saved_cards_keep_their
     detail, live = DiaryScreen(), LiveSessionScreen()
     live.end_card.show(1, {"duration": 60})
     for stats, normal, largest in ((detail.stats, 20, 30), (live.end_card._stats, 22, 22)):
-        stats.show([("Duration", "20m 00s"), ("Metric", "Shamatha")])
+        stats.show([("Duration", "20m 00s"), ("Metric trained", "Shamatha")])
         for scale, line in ((1.0, normal), (LARGEST, largest), (1.0, normal)):  # shown before each change
             F.set_scale(scale)
             assert {row.height for row in stats.container.children} == {dp(line)}
@@ -658,13 +672,13 @@ def _texts_with_room(root, _where: str) -> set[str]:
 
 @pytest.mark.parametrize("scale", [1.0, LARGEST])
 def test_no_message_set_after_its_screen_is_built_is_cut(scale):
-    """An alert, Settings › Device's pick prompt and a taken profile name take a box as tall as their text: the check
+    """An alert, Settings › Device's pick prompt, a taken profile name and a session's data that can't be read: the check
     above passes a text its box already cuts at the normal size, as it did a wrapping alert (#129)."""
     found = _walked(scale)
     cut = {text for _where, text in set().union(*found[_outgrown])}
     shown = set().union(*found[_texts_with_room])
-    assert {text for text in cut if text in {*ALERTS, PICK} or LONG_NAME in text} == set()
-    assert {*ALERTS, PICK} <= shown and any(LONG_NAME in text for text in shown)
+    assert {text for text in cut if text in {*ALERTS, PICK, LOAD_FAILED} or LONG_NAME in text} == set()
+    assert {*ALERTS, PICK, LOAD_FAILED} <= shown and any(LONG_NAME in text for text in shown)
 
 
 def test_a_message_that_goes_leaves_no_room(phone):
@@ -699,6 +713,39 @@ def test_the_stats_bars_titles_and_values_keep_to_their_thirds(phone):
             assert _drawn_whole(label).width <= label.width + 1.5, (mode, label.text, label.width)
 
 
+@pytest.mark.parametrize("scale", [1.0, LARGEST])
+def test_the_stats_bars_first_title_shows_every_metrics_name_whole(phone, scale):
+    """On two lines at most, over its value: "NeuroSky meditation" was cut under its first line."""
+    F.set_scale(scale)
+    screen = LiveSessionScreen()
+    phone.clear_widgets()
+    phone.add_widget(screen)
+    title, value = screen.stats._titles[0], screen.stats._values[0]
+    for key, name in BUILT_IN_NAMES.items():
+        screen.set_training_series(key)
+        screen.stats.update(WIDE_SCORE)
+        settle()
+        assert title.text == name
+        for label in (title, value):
+            whole = _drawn_whole(label)
+            assert whole.height <= label.height + 1.5 and whole.width <= label.width + 1.5, (label.text, label.size)
+
+
+def test_a_history_row_cuts_the_metrics_name_never_its_length_or_streak(phone):
+    """On a 360 dp phone "NeuroSky meditation" left "20..." of the length and nothing of the streak."""
+    history = HistoryScreen()
+    phone.clear_widgets()
+    phone.add_widget(history)
+    history.load_sessions([{"id": 1, "date_time": "2026-10-03T07:30:00", "duration": 1200, "avg_score": 71,
+                            "score_metric_key": "native_meditation", "longest_streak": 270}])
+    settle()
+    [row] = [w for w in history.walk() if isinstance(w, _SessionRow)]
+    facts, numbers = row._stats_label, "20m 00s · Streak 4m 30s · "
+    assert facts.text == numbers + BUILT_IN_NAMES["native_meditation"]
+    assert text_width(numbers + "Neuro…", facts.font_size) <= facts.width
+    assert row._curve.parent is not None and row._curve.width >= _CURVE_MIN_W
+
+
 def _layout(root, where: str) -> list[tuple]:
     """Each widget's kind, text, font and size, in tree order."""
     return [(where, type(w).__name__, str(getattr(w, "text", "")), round(float(getattr(w, "font_size", 0)), 2),
@@ -719,15 +766,20 @@ PHONE_DENSITY = "2.75"  # px per dp on the test phone
 @pytest.mark.slow
 @pytest.mark.skipif(os.environ.get("KIVY_METRICS_DENSITY") == PHONE_DENSITY, reason="the phone-density run itself")
 def test_the_largest_size_also_fits_at_a_phones_pixel_density():
-    """Text is drawn in whole pixels: a text that just fits at 1 px per dp can wrap at 2.75 (History's Cal, the 14-day
+    """Text is drawn in whole pixels: a text that just fits at 1 px per dp can wrap at 2.75 (History's Weeks, the Days
     chart's 100). The density is fixed when Kivy starts, so the checks run again in a process of their own."""
     checks = [f"{__file__}::{name}" for name in ("test_no_text_outgrows_a_box_at_the_largest_size_that_it_fits_at_normal",
                                                  "test_narrow_buttons_keep_their_text_on_one_line_at_the_largest_size",
+                                                 "test_the_weeks_and_days_buttons_draw_their_text_at_one_size",
                                                  "test_the_stats_bars_titles_and_values_keep_to_their_thirds",
+                                                 "test_the_stats_bars_first_title_shows_every_metrics_name_whole",
+                                                 "test_a_history_row_cuts_the_metrics_name_never_its_length_or_streak",
                                                  "test_no_message_set_after_its_screen_is_built_is_cut",
                                                  "test_a_toast_keeps_a_files_name_whole_where_it_fits_at_the_normal_size")]
-    # On this run's display (no second Xvfb to start); only the density differs.
+    # On this run's display (no second Xvfb to start); the window is a phone's too, as a popup's height is capped by it.
+    window = {"KCFG_GRAPHICS_WIDTH": str(int(360 * float(PHONE_DENSITY))),
+              "KCFG_GRAPHICS_HEIGHT": str(int(740 * float(PHONE_DENSITY)))}
     run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "no:xvfb", *checks],
-                         env={**os.environ, "KIVY_METRICS_DENSITY": PHONE_DENSITY}, capture_output=True, text=True,
-                         timeout=600)
+                         env={**os.environ, **window, "KIVY_METRICS_DENSITY": PHONE_DENSITY}, capture_output=True,
+                         text=True, timeout=600)
     assert run.returncode == 0, run.stdout[-4000:]

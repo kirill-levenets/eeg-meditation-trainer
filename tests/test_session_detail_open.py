@@ -101,7 +101,7 @@ def test_the_detail_opens_at_once_with_title_stats_and_notes(app):
     d = a._diary_screen
     assert a._sm.current == "diary" and workers  # on screen before the worker has read anything
     assert d._title.text.endswith("Morning sit")
-    assert ("Metric", "Shamatha") in [(t.text, v.text) for t, v in d.stats.rows]
+    assert ("Metric trained", "Shamatha") in [(t.text, v.text) for t, v in d.stats.rows]
     assert d.notes.notes_input.text == "Calm, then sleepy" and not d.notes.notes_input.disabled
     assert _shown_in_graph_area(d) is d.graphs._placeholder and d.graphs._placeholder.text == "Loading…"
     assert d.bands._placeholder.parent is not None and d.bands.totals.parent is None
@@ -174,13 +174,14 @@ def test_opening_another_session_while_one_loads_shows_only_the_new_one(app):
 def test_a_failed_load_says_so_in_each_section(app, monkeypatch):
     a, workers = app
     reported = []
-    monkeypatch.setattr(session_detail_flow, "report_soft_error", lambda label, detail, **k: reported.append(label))
+    monkeypatch.setattr(session_detail_flow, "report_soft_error", lambda *said, **k: reported.append(said))
     monkeypatch.setattr(a._db, "get_session_metrics", MagicMock(side_effect=sqlite3.OperationalError("disk I/O error")))
     _select(a, a.sessions["A"])
     workers.pop()()
     _frames(2)
     d = a._diary_screen
-    assert reported == ["session_detail_load_failed"]
+    assert reported == [("session_detail_load_failed", "The graphs of this page couldn't be read: disk I/O error\n"
+                                                       "Go back and open it again.")]
     assert d.graphs._placeholder.text.startswith("Couldn't load")
     assert d.notes.notes_input.text == ""  # the fields still work: notes can be written and saved
     d.graphs.show_tab("raw")

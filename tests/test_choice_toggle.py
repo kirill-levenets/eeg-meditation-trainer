@@ -9,7 +9,7 @@ from app.ui.widgets.styled_button import BARE
 
 
 def _toggle(chosen: list):
-    return ChoiceToggle([("live", "LIVE"), ("aggregate", "AVG")], "live", chosen.append, button={})
+    return ChoiceToggle([("live", "Live"), ("aggregate", "Avg")], "live", chosen.append, button={})
 
 
 def _filled(toggle) -> list[str]:
@@ -18,7 +18,7 @@ def _filled(toggle) -> list[str]:
 
 def test_both_positions_are_shown_with_the_chosen_one_filled():
     toggle = _toggle([])
-    assert [b.text for b in reversed(toggle.children)] == ["LIVE", "AVG"]
+    assert [b.text for b in reversed(toggle.children)] == ["Live", "Avg"]
     assert _filled(toggle) == ["live"]
     other = toggle.buttons["aggregate"]
     assert list(other.bg_color) == BARE and list(other.text_color) == list(C.TEXT) and not other.bold

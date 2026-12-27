@@ -80,7 +80,7 @@ class NeuroSkyStream:
             return False
         if not self._device_address:
             logger.warning("NeuroSky start failed: no device address set")
-            self._last_connect_error = "No device selected.\nPick one in Settings > Device."
+            self._last_connect_error = "No headset selected.\nPick one in Settings › Device."
             return False
         self._stop_event.clear()
         self._running = True

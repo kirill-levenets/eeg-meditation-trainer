@@ -26,7 +26,9 @@ from tests._app import (
     IDLE,
     frames,
     frames_until,
+    popup_message,
     popup_titles,
+    popups,
     runner_alive,
     session_buttons,
     start_connecting,
@@ -271,7 +273,21 @@ def test_gate_active_during_schedule_window_before_popup_exists(gated):
     # #5: un-escapable even before the popup is created (nav disabled, no user).
     assert not gated._gate.shown() and gated._gate.active() is True and gated._bottom_nav.disabled
     frames_until(gated._gate.shown)
-    assert popup_titles() == ["Select Profile"]  # the modal follows
+    assert popup_titles() == ["Select a profile"]  # the modal follows
+
+
+@pytest.mark.parametrize(("profiles", "title", "says"), [
+    ([], "Welcome", "Name your profile: your sessions are kept under it."),
+    (["old"], "Select a profile", "Pick yours, or name a new one.")])
+def test_the_gate_asks_only_for_what_there_is_to_do(build_app, profiles, title, says):
+    """With no profile there is none to pick: no list, only a name to type."""
+    app = build_app(lambda db: [db.create_user(name) for name in profiles])
+    frames_until(app._gate.shown)
+    popup = popups()[0]
+    form = next(w for w in popup.walk() if isinstance(w, UserPickerForm))
+    texts = [getattr(w, "text", "") for w in popup.walk()]
+    assert popup.title == title and says in texts
+    assert [name for name in profiles if name in " ".join(texts)] == profiles and bool(form.users) == bool(profiles)
 
 
 def test_gate_not_active_when_user_resolved(fresh_app):
@@ -298,11 +314,11 @@ def test_open_user_gate_dedupes_but_always_disables_nav(gated):
     assert gated._bottom_nav.disabled is True  # enforced despite dedupe
     frames_until(gated._gate.shown)
     frames()
-    assert popup_titles() == ["Select Profile"]
+    assert popup_titles() == ["Select a profile"]
     gated._bottom_nav.disabled = False
     gated._gate.open(0)  # a gate popup is already open
     frames()
-    assert gated._bottom_nav.disabled is True and popup_titles() == ["Select Profile"]  # no second popup
+    assert gated._bottom_nav.disabled is True and popup_titles() == ["Select a profile"]  # no second popup
 
 
 def test_unresolvable_last_user_routes_to_the_gate():
@@ -320,5 +336,11 @@ def test_a_new_profile_under_a_taken_name_is_offered_the_existing_one(fresh_app)
     app._settings_screen.profile.on_create(taken)  # the form's Create, as the section reports it
     form = app._settings_screen.profile.picker
     assert len(app._db.get_all_users()) == profiles
-    assert form._prompt.label.text == f"User '{taken}' already exists" and form._prompt.offered == app._current_user_id
+    assert form._prompt.label.text == f"A profile named '{taken}' already exists" and form._prompt.offered == app._current_user_id
     form._prompt.hide()
+
+
+def test_an_action_that_needs_a_profile_says_to_select_one(gated):
+    assert gated._require_user("save a formula") is None
+    said = next(p for p in popups() if p.title == "No profile selected")
+    assert popup_message(said) == "Select a profile before you can save a formula."

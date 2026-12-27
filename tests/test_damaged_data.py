@@ -174,6 +174,7 @@ def test_a_profile_with_damaged_lists_opens_and_one_report_names_them_all(fresh_
     [(label, detail)] = reports
     assert label == "data_unreadable"
     assert "read: programs, saved formulas, formulas in use, headset names." in detail  # two damaged values of programs
+    assert "Settings shows what could be read: type what is missing there again." in detail
     assert app._formulas.names == ["Custom 1", "Custom 2", DEEP["name"]]
     assert [ev.formula for ev in app._formulas.evaluators] == ["beta1", "", DEEP["formula"]]
     rows = app._settings_screen.formulas.saved

@@ -15,7 +15,8 @@ Add a new shared function or widget here in the change that adds it.
 - a saved session's formula lines `formula_slots.session_formulas`
 - a saved session's program `session_program.recorded_plan`
 - a saved formula into a slot `FormulaSettings.assign_saved`
-- message `make_message_popup` / `_info_popup`
+- message `popups.info_popup` (`ctx.info`), one with rows of its own `make_message_popup`, the one after a Restore `backup_flow.restored_popup`
+- an action that needs a profile, tapped with none `profiles.ask_for_profile(action)`
 - list popup `make_scroll_popup`, one to pick from `pick_one_popup`, a number to set `value_popup`, a file chooser's `file_dialog`, any popup's buttons `button_row`
 - a sound's picker `open_sound_picker`, its file `open_audio_file_chooser`
 - Cancel/Close `cancel_button()`, an action beside the prominent one `neutral_button()`, a minor one `text_button()`, a destructive one `danger_button()`, a row's delete `delete_button()`, a rename's pencil `rename_button()`
@@ -40,6 +41,7 @@ Add a new shared function or widget here in the change that adds it.
 - a session's stats rows `rows.StatRows`
 - debounced change `UserSettings.after_settle`
 - session titles and stats lines `app/ui/session_labels.py`
+- a built-in metric's name `series_names.BUILT_IN_NAMES`, a mind state `mind_state.MindState`
 - scoring `scoring.GoalAccrual`
 - a one-shot sound `OneShot` (the engine's slots), a built-in sound's file `KeptSounds.path`
 - graph glyphs `GraphSet.wire_glyphs`
@@ -47,8 +49,9 @@ Add a new shared function or widget here in the change that adds it.
 - a profile's headset `Headset.load` / `Headset.scan`, the paired devices `Headset.find_paired`
 - the Android check `android_jni.on_android()`, the app's Activity `android_jni.activity()`
 - legends `LegendBar`
+- an exported file's name `AppContext.file_name(what, when, ext)` (`storage.file_names`), a name not yet taken `free_name` / `free_path`
 - file copy `copy_file_atomic`, a file the app writes `write_file_atomic`, a file exported to Documents `android_share.move_to_documents`
 - temp removal `discard_file`
-- in tests, a timer's or glide's wait `KIVY_CLOCK.advance` / `run`, a layout's `settle()`, what a theme change must reach `on_window`, the app `fresh_app` (the run's one, on a new profile) or `build_app(seed)` (its own), a flow on `stub_context()`, a session by `tests/_app.py`'s helpers, on its real runner `fast_ticks`, every screen `check_views`;
+- in tests, a timer's or glide's wait `KIVY_CLOCK.advance` / `run`, a layout's `settle()`, what a theme change must reach `on_window`, the app `fresh_app` (the run's one, on a new profile) or `build_app(seed)` (its own), a flow on `stub_context()`, a session by `tests/_app.py`'s helpers, on its real runner `fast_ticks`, every screen `check_views`, every popup `tests/_popups.py`;
   Android's Java classes and its Bluetooth question `tests/_android.py`:
   never `__new__` → [app-platform](app-platform.md#tests).

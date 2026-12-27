@@ -140,18 +140,28 @@ class ThemedFileChooser(FileChooserListView):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        for w in self.walk(restrict=True):  # the Name / Size column headers
+        self._paint()
+        C.add_listener(self._paint)
+
+    def _paint(self) -> None:
+        for w in self.walk(restrict=True):  # the Name / Size column headers; the entries' own colours over them
             if isinstance(w, Label):
                 w.color = C.TEXT_SECONDARY
+        for node in self._items:
+            self._paint_entry(node)
 
     def on_entry_added(self, node, parent=None):
+        self._paint_entry(node)
+        super().on_entry_added(node, parent)
+
+    @staticmethod
+    def _paint_entry(node) -> None:
         node.color_selected = (*C.SELECTED[:3], 0.3)  # Kivy's fixed grey made a selected name dark on dark
         for w in node.walk(restrict=True):
             if isinstance(w, Label):
                 w.color = C.TEXT
                 if w.size_hint_x is None:  # the size: Kivy's 100 px wrapped "14 MB" on a dense screen
                     w.width = text_width(w.text, w.font_size, font_name=w.font_name) + S.GAP
-        super().on_entry_added(node, parent)
 
 
 def make_scroll_popup(  # noqa: PLR0913 - none follows from another
@@ -246,6 +256,15 @@ def make_message_popup(title, message, buttons, *, rows=(), auto_dismiss=True):
     fit_height_to_text(label)
     return make_scroll_popup(title, [label, *rows], footer=button_row(*buttons), width_hint=_MESSAGE_WIDTH,
                              auto_dismiss=auto_dismiss)
+
+
+def info_popup(title: str, message: str) -> ThemedPopup:
+    """Opens a message to read, closed by its OK or a tap beside it."""
+    ok = StyledButton(text="OK", bg_color=C.GO)
+    popup = make_message_popup(title, message, [ok])
+    ok.bind(on_release=popup.dismiss)
+    popup.open()
+    return popup
 
 
 def value_popup(

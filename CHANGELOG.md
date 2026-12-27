@@ -12,6 +12,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The app's words say what happens, in plain sentence case** (#189): buttons, titles, sections and messages are written one way, and a thing has one name on every screen.
+  - "Use Mock Data" is now "Demo mode, without a headset"; "NS Attention" and "NS Meditation" are "NeuroSky attention" and "NeuroSky meditation"; "Audio control metric" is "Metric to train"; History's "Cal" and "14d" are "Weeks" and "Days"; "Combine 3" is "Make a set" and "Ungroup" on a set's page "Ungroup the set".
+  - The alerts are named by their sound and what they are for: Bell for sinking, Chime for subtle distraction, Warble for a lost connection.
+  - The state "Gross Distraction" on the Session screen is "Distraction", and the help explains all five states: what each means and what sets it. The Ukrainian texts call Sinking "утопання розуму" in place of "занурення".
+  - A message that something went wrong says what to do next: a low headset battery, mains noise, no MindWave found, a file that can't be read or written.
+  - History's rows give the length and the streak before the metric's name, so a long name costs neither.
+  - Settings › Custom formulas says what a custom formula is, what Apply does and what Save does.
+  - The first start says Welcome and asks only for a name; with profiles already there it asks to pick one.
+- **An exported file's name says whose it is and when** (#189), as `eeg_session_Anna_2026-12-10_07-05.csv`: a session's or a set's CSV, the ZIP and each CSV in it, the formulas and a backup.
+  It was the session's number in the database; on a computer a second CSV, ZIP or formulas file under the same name now gets a number instead of replacing the first.
 - **What Start runs is picked in one place** (#195): the button beside Start says it in words ("Timer, 20 min", or "Program, 25 min" with the program's name) and opens a picker with a Timer side and a Program side.
   A line says what Start runs now and what a pick turns off, the choice in force has a ring and a tick, and each program shows a bar per segment, as wide as its time and as high as its target.
 - **Settings › Programs lists your programs, and each has a page of its own** (#195) in place of the Simple | Program switch and the table to load into and save from.
@@ -20,10 +30,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Your programs are all there after the update; one you had changed without saving is kept beside the saved one, as "(edited)", and Start runs what it ran before.
 - The timer's end sound moved to Settings › Audio, as the session end sound: a program ends with it too (#195).
 - Free is now called No limit (#195).
-- **A colour means one thing** (#188): Start, Stop, OK and Save take the theme's own colour, blue in Dark Blue and Light Cream, so green there says on target or connected; red text is for what deletes or replaces something saved, and amber is for what is wrong or needs you.
-  - Cancel on the connecting card and Dismiss & Exit after a crash are plain buttons, no longer red like a delete;
-  - in Select mode Export, Label and Combine are alike and Delete is the one in red, in place of four strong fills; Export CSV and Ungroup on a session's page are quiet too;
-  - in Settings › Custom Formula, Apply and Save of the three slots are alike and quiet, in place of six strong fills;
+- **A colour means one thing** (#188): Start, Stop, OK and Save take the theme's own colour, blue in Dark blue and Light cream, so green there says on target or connected; red text is for what deletes or replaces something saved, and amber is for what is wrong or needs you.
+  - Cancel on the connecting card and Close the app after a crash are plain buttons, no longer red like a delete;
+  - in Select mode Export, Label and Make a set are alike and Delete is the one in red, in place of four strong fills; Export CSV and Ungroup the set on a session's page are quiet too;
+  - in Settings › Custom formulas, Apply and Save of the three slots are alike and quiet, in place of six strong fills;
   - the first Start's battery alert and a taken profile name keep one filled button (Start session, Create): the ones beside it are quiet;
   - an error in a form reads in amber.
 - **The threshold is a solid line in a colour of its own, with its value at its end** (#188), on every graph, a program's steps and a changed threshold too, each step's value on it.
@@ -53,7 +63,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - a backup or an export that worked says so in a short message that names the file, not in a dialog; a longer message stays long enough to read;
   - on Android, the note on what lets a session run with the screen locked comes with the first Start, not with the app's.
 - **Dialogs follow one order** (#187): Cancel on the left, the action on the right; the picker beside Start has a Cancel, and a list to pick from (sounds, metrics, formulas) ticks the current choice.
-- **Settings keeps to what applies** (#187): Developer Tools only in a debug build, Rotate Screen and Marker Hotkey only on a desktop; Restore database looks as destructive as it is.
+- **Settings keeps to what applies** (#187): Developer tools only in a debug build, Rotate screen and Marker hotkey only on a desktop; Restore database looks as destructive as it is.
 - **The diagnostic report is shown first, as plain text, and copied only when you tap Copy** (#187); a crash report too.
   It was copied to the clipboard, with the headset's address and the paired devices, before you saw it.
 - The label filter only filters; labels are renamed and deleted in the list that puts them on sessions (#187).
@@ -68,15 +78,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - a program's lines on the graph and the third custom formula's have new colours, which stay apart from every other line once the light themes draw them darker;
   - on/off options are switches and the audio metric's choices radio buttons, drawn in the theme's colours instead of Kivy's images, near invisible on the light themes;
   - at the Larger text size, names wrap instead of running over or being cut: the Session header's headset and state, the session detail's and the saved card's titles, History's totals heading, Try another threshold's lines;
-  - Settings › Device's option reads "Use Mock Data (off for a real headset)".
   - lighter controls: a button is drawn 40 dp tall within its 48 dp touch area, a view's secondary actions are tinted or plain text, a choice's options sit on one tinted track; text is a step larger (14 dp body) and the page margins 16 dp;
-  - nothing moves the Session screen mid-session: a warning (low headset battery, mains noise) lies over the top of the graph and a tap puts it away, and the header holds the longest state name ("Gross Distraction" in two lines) whatever the state;
-  - History: Cal / 14d sits beside the period's arrows and both charts are one height, so a switch moves nothing under them; the list's heading goes over its buttons when a word of it wouldn't fit beside them; the select bar takes as many rows as its buttons need;
-  - the session detail's Band Power and Time at levels are one table style, Detailed / Grouped spans the table, and the three section titles have one weight;
+  - nothing moves the Session screen mid-session: a warning (low headset battery, mains noise) lies over the top of the graph and a tap puts it away, and the header holds the longest state name ("Subtle distraction" in two lines) whatever the state;
+  - History: Weeks / Days sits beside the period's arrows and both charts are one height, so a switch moves nothing under them; the list's heading goes over its buttons when a word of it wouldn't fit beside them; the select bar takes as many rows as its buttons need;
+  - the session detail's Band power and Time at levels are one table style, Detailed / Grouped spans the table, and the three section titles have one weight;
   - every row's delete is one button, a bin on a tinted fill (profiles, saved formulas, the label list);
   - an empty list leaves no blank space (Settings › Device before a scan), and an empty Saved Formulas says what puts one there;
   - text fields are flat with a 1 dp edge in place of Kivy's grey gradient and drawn as tall as a button beside them, and rounded outlines (text fields, dialogs, switches, the press ring) draw in one even shade on a phone; Restore's file list keeps a file's size on one line; an unused formula status takes no room.
-- **The SHAMATHA sign tells the truth** (#186): it lights while the metric the session is scored on holds at or above the target in force, a program segment's included, and reads **On target** when that metric isn't the shamatha score; a pause puts it out.
+- **The Shamatha sign tells the truth** (#186): it lights while the metric the session is scored on holds at or above the target in force, a program segment's included, and reads **On target** when that metric isn't the shamatha score; a pause puts it out.
   It followed the shamatha score against the Settings threshold whatever the session was scored on, and stayed lit through a pause.
 - Each release also carries the Android APK as `EEG_Meditation_Trainer_android_arm64.apk`, a name without the version, as the desktop downloads have: the page's Android button links it.
 
@@ -96,7 +105,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Before, the list came up empty and the next save wrote over it, or the profile didn't open; a damaged choice of graph lines or view of a session's bands no longer stops a profile or that page from opening either.
 - On a phone, a segment's minutes and target open the number keyboard, not the letters (#198).
 - A button pressed with two fingers at once acts once, not once per finger (#195), and so do Create for a new profile, a switch, a day in History's calendar and a row of its list, also when one finger rested on it first (#198).
-- At the Larger text size "Start session" in the battery alert and "Dismiss & Exit" after a crash fit their buttons on a narrow phone (#195).
+- At the Larger text size "Start session" in the battery alert and "Close the app" after a crash fit their buttons on a narrow phone (#195).
 - **A headset is found after a slow answer to Android's Bluetooth question** (#188): the app went on after two seconds, found nothing and left a new profile on mock data, and Start failed for a headset already saved.
 - **A set of two different programs, or of two different formulas from one slot, reads Mixed** (#188): it took the first one's name, and averaged the two formulas' scores as one metric.
   A formula only renamed between its sessions still counts as one.
@@ -199,7 +208,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **A short message stays up its full two seconds** after an action that keeps the screen busy, such as picking a profile with another text size or theme: it came up already fading.
 - **History's empty list says why it is empty** (#169): the day picked, the label filter, both, or no sessions yet; it said "No sessions on this day" even with no day picked.
 - **The on-screen keyboard no longer covers the field you type in** (#167): on Android the screen slides up so the field stays above the keyboard, in popups too, such as the label list's field for a new label.
-  With Settings › Display › Rotate Screen at any angle but 0° the keyboard still covers it: the app then leaves the screen where it is.
+  With Settings › Display › Rotate screen at any angle but 0° the keyboard still covers it: the app then leaves the screen where it is.
 - **The Session screen's dashed line, with no session running, is the threshold the next session starts with** (#153): in Program mode it showed the Settings threshold, which a program ignores, until Start moved it to the first segment's target;
   after a program session, once that session left the screen (deleted from its end card), it still showed the program's target in Simple mode, until a new threshold or another profile reset it.
   It now follows a mode switch, a program you load or edit, and every session's end; in Program mode the Threshold slider no longer moves it, nor clears the last session from the screen.

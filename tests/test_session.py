@@ -1,6 +1,7 @@
 import time
 import unittest
 
+from app.metrics.mind_state import MindState
 from app.session.manager import SessionManager, SessionState
 
 
@@ -54,8 +55,8 @@ class TestSessionManager(unittest.TestCase):
     def test_add_metric_accumulates(self):
         sm = SessionManager()
         sm.start(threshold=50)
-        sm.add_metric({"meditation_score": 60, "state": "Stable Focus"})
-        sm.add_metric({"meditation_score": 30, "state": "Gross Distraction"})
+        sm.add_metric({"meditation_score": 60, "state": MindState.FOCUS})
+        sm.add_metric({"meditation_score": 30, "state": MindState.DISTRACTED})
         self.assertEqual(sm.metrics_count, 2)
 
     def test_elapsed_formatted(self):

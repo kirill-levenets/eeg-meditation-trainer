@@ -258,7 +258,7 @@ def test_a_start_after_a_stuck_runners_run_ended_puts_its_own_threshold_in_force
     app._session.manager.set_threshold(setting - 20)  # as a program's last segment leaves it
     start_connecting(app, monkeypatch)
     assert old.is_alive() and app._session.manager.threshold == setting
-    app._controls.cancel("IDLE")
+    app._controls.cancel()
     release.set()
     old.join(2)
     assert not old.is_alive()

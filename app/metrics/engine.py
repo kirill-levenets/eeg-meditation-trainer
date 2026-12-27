@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from app.config import METRICS, SIGMOID
 from app.eeg.band_spec import BAND_KEYS, GROUP_KEYS, group_powers
 from app.eeg.buffer import RollingBuffer, VarianceBuffer
+from app.metrics.mind_state import MindState
 
 # A processed sample's normalized bands and its metrics, in the order its dict has them.
 _NORM_KEYS = ("alpha_norm", "beta_norm", "gamma_norm", "theta_norm", "delta_norm")
@@ -230,7 +231,7 @@ class MetricsEngine:
         sinking: float,
         distraction: float,
         threshold: float,
-    ) -> str:
+    ) -> MindState:
         """Classify current meditation state."""
         if (
             meditation_score >= threshold
@@ -238,17 +239,17 @@ class MetricsEngine:
             and sinking < METRICS.SINKING_LIMIT
             and distraction < METRICS.DISTRACTION_LIMIT
         ):
-            return "Stable Focus"
+            return MindState.FOCUS
         if (
             meditation_score >= threshold
             and stability >= METRICS.STABILITY_LIMIT
         ):
-            return "Subtle Distraction"
+            return MindState.SUBTLE
         if distraction >= METRICS.DISTRACTION_LIMIT:
-            return "Gross Distraction"
+            return MindState.DISTRACTED
         if sinking >= METRICS.SINKING_LIMIT:
-            return "Sinking"
-        return "Neutral"
+            return MindState.SINKING
+        return MindState.NEUTRAL
 
     # Minimum total power to consider data valid (suppresses startup noise)
     MIN_TOTAL_POWER: float = 100.0
@@ -261,7 +262,7 @@ class MetricsEngine:
         norms = self.normalize_bands(self.derive_bands(smoothed))
         if norms["total_power"] < self.MIN_TOTAL_POWER:
             self._stability_buffer.push(0.0)
-            norms, scores = dict.fromkeys(norms, 0.0), {**dict.fromkeys(_SCORE_KEYS, 0.0), "state": "Neutral"}
+            norms, scores = dict.fromkeys(norms, 0.0), {**dict.fromkeys(_SCORE_KEYS, 0.0), "state": MindState.NEUTRAL}
         else:
             scores = self._scores(smoothed, norms, max(0.0, min(100.0, threshold)))
         return {"timestamp": raw_sample.get("timestamp", 0.0), **{key: norms[key] for key in _NORM_KEYS},

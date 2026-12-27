@@ -2,29 +2,15 @@
 
 import errno
 import os
-import re
 import sqlite3
 import tempfile
-from datetime import datetime
 
 from app.logger import logger
 from app.storage.fileops import copy_file_atomic, discard_file
 
-# Path separators, whitespace, control characters and the characters FAT/exFAT storage rejects.
-_UNSAFE_FILENAME_CHARS = re.compile(r'[\\/:*?"<>|\s\x00-\x1f]+')
-# Keeps the name far below the 255-byte filename limit even for multi-byte (e.g. Cyrillic) names.
-_MAX_NAME_CHARS = 40
-
 
 class BackupValidationError(Exception):
     """Raised when a candidate backup file fails schema validation."""
-
-
-def backup_filename(user_name: str | None, now: datetime) -> str:
-    """Suggested backup name: profile and local time up front, where a narrow save field still shows them."""
-    stamp = now.strftime("%Y-%m-%d_%H-%M")
-    user = _UNSAFE_FILENAME_CHARS.sub("_", user_name or "")[:_MAX_NAME_CHARS].strip("._")
-    return f"eeg_backup_{user}_{stamp}.db" if user else f"eeg_backup_{stamp}.db"
 
 
 def online_backup_to_tempfile(db) -> str:
@@ -89,7 +75,7 @@ def validate_backup(source_path: str) -> tuple[bool, str]:
     Returns (ok, message). On failure, message describes why.
     """
     if not os.path.isfile(source_path):
-        return False, f"File not found: {source_path}"
+        return False, f"there is no file {source_path}"
     try:
         conn = sqlite3.connect(source_path)
         try:
@@ -98,11 +84,11 @@ def validate_backup(source_path: str) -> tuple[bool, str]:
         finally:
             conn.close()
     except sqlite3.DatabaseError as e:
-        return False, f"Not a valid SQLite file: {e}"
+        return False, f"it isn't a database ({e})"
 
     missing = {"users", "sessions"} - tables
     if missing:
-        return False, f"Backup is missing required tables: {sorted(missing)}"
+        return False, f"it has no {' and no '.join(sorted(missing))}"
     return True, "ok"
 
 

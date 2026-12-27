@@ -7,7 +7,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 - **History screen** (`history_screen.py`): the title and its fold with the profile's badge (`profile_badge.title_row`), the chart area, the list heading, the select bar and the session list; its parts are in `history_sections/`.
   The screen owns the sessions History holds (`_sessions`) and the day filter, and gives both to its parts: `ChartArea` (`chart_area.py`, the screen's `chart_area`) and `SessionList` (`session_list.py`, its `session_list`).
-  The chart is `CalendarHeatmap` (GitHub-style, by average shamatha) or `Last14DaysBars` (a bar per day) (`charts.py`), switched by Cal / 14d at the end of the period row;
+  The chart is `CalendarHeatmap` (GitHub-style, by average shamatha) or `Last14DaysBars` (a bar per day) (`charts.py`), switched by Weeks / Days at the end of the period row;
   both are as tall as the calendar is at the area's width (`CalendarHeatmap.height_for`), so a switch moves neither the totals nor the list under them;
   what more than one part uses, History's clock and a score's colour (`score_colour`, a day's cell and a session row's bar), is in `common.py`.
   Both take the same `day_avg` dict (`set_data(day_values)`) and the `on_day_tap` hook, so tap-to-filter works in both.
@@ -28,7 +28,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The calendar, the bars, the totals and the list heading all take "today" from `history_sections/common.today()`, read through that module, so a test sets it in one place;
   an entry on the same day redraws nothing; a period without sessions shows "–".
   `ChartArea.place_for(page_width)` follows the page's width, folded away too, so the area comes back laid out for the page;
-  it puts the table under the chart, or beside it (between the chart and the Cal / 14d buttons; `_TOTALS_BESIDE_W` = 290 dp, its widest texts) once the page fits the heatmap at its smallest cells next to it:
+  it puts the table under the chart, or beside it (between the chart and the Weeks / Days buttons; `_TOTALS_BESIDE_W` = 290 dp, its widest texts) once the page fits the heatmap at its smallest cells next to it:
   `_TOTALS_BESIDE_FROM`, from the heatmap's margins, weeks and minimum cell, ~670 dp.
   On a landscape phone (~730 dp) the full-width heatmap is ~230 dp tall and leaves the list no room under it; beside the table it is ~170 dp.
   A narrower landscape window keeps the table under the chart, where the heatmap would otherwise draw beneath it.
@@ -43,7 +43,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `set_select_mode(on)` is the screen's (the list, the select bar and the heading's row);
   it re-syncs the rows on screen so each gains a leading checkbox (attached and detached, not hidden in place, which keeps the touch layer clean; no row is rebuilt, see [Session list](#session-list)).
   In select mode the list's `_list_touch_down` router toggles a row's selection on tap, and Select all selects every session in the current filter, including rows never shown.
-  A `RevealBox` action bar (Export N / Label N / Combine N / Delete N / Select all / Cancel) is attached only in select mode.
+  A `RevealBox` action bar (Export N / Label N / Make a set / Delete N / Select all / Cancel) is attached only in select mode.
   It takes the fewest rows in which each button holds its text on one line (`StyledButton.fits_on_one_line`): one, the four actions over Select all and Cancel, three to a row, then two (`_lay_out_select_bar`, again at a width, text size or count change).
   **Delete N** (#57) → `delete_selected()` → `confirm_delete(ids, done)`, the one confirm for a session's delete (its detail's) and the selection (one session: its `session_title`; several: the count and the days);
   then `on_delete_sessions(ids, done)`: `done(True)` ends select mode, a failure keeps the selection.
@@ -51,7 +51,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A selection survives a day-filter change, as Export's does: the count on the button and the confirm's day span show what goes.
   The selection is the list's: `toggle` (a row's sessions) and `select_all` go through `keep_selected`, its one change, which re-syncs the rows and reports the count (`on_selection`) for Export N / Delete N.
   `export_selected` calls the `on_export_sessions` hook with sorted ids → `HistoryFlow.on_export_sessions_csv`:
-  it loops `export_csv([sid])` off-thread into `csv_export.build_sessions_zip(path, {sid: csv})` (one `session_<id>.csv` entry each, skips empty) and delivers it through the shared `android_share.move_to_documents` (desktop and Android), which removes the ZIP from app storage once it is copied.
+  it loops `export_csv([sid])` off-thread into `csv_export.build_sessions_zip(path, (name, csv) pairs)` (one entry each, named as the session exported alone, skips empty) and delivers it through the shared `android_share.move_to_documents` (desktop and Android), which removes the ZIP from app storage once it is copied.
   A CSV's `custom_formula` column is formula slot 1's text recomputed from the stored rows on an evaluator of the export's own (`export_csv(ids, formula)`, a fresh one per session):
   the slot's evaluator holds the running session's `avg()` windows, which an export must neither feed nor read, and each session averages only its own rows.
 - **The chart's period** (#44).
@@ -85,7 +85,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The screen holds the profile's sessions (`_all`, `all_sessions`) and the label filter (`_label_filter`: each picked label's id, or `NO_LABEL`, to its name), and `_sessions` is what the filter lets through (`_show_labelled`):
   the chart's days, the totals and the list (a picked day's) all take it, so the three always show the same sessions.
   A session shows when it carries any of the picked labels, matched by name (`session["labels"]`, attached by `history_flow.sessions_for_view` from `db.labels.by_session`) with `casefold`, or has none while `NO_LABEL` is picked; no pick shows every session.
-  The filter's button sits in the list's heading row, between Show All and Select, next to the list it filters whether the charts are unfolded or not:
+  The filter's button sits in the list's heading row, between Show all and Select, next to the list it filters whether the charts are unfolded or not:
   the heading sits beside the buttons while the room they leave holds its widest word, wrapping there with the row as tall as it, else on a line of its own over them (`_place_heading`): beside them a word of it would break mid-word.
   The button always opens the app's list (`on_label_filter`): "Label" with a menu glyph while nothing filters; one label's name, or "2 labels", in `SELECTED` while something does, cut to `_LABEL_BUTTON_MAX` (150 dp, `fit_to_width`).
   The heading names the picked labels before the day ("Morning or No label · Fri 9 Oct (2 sessions)"; three: "Morning, Evening or No label").
@@ -114,9 +114,9 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The screen keeps them (`_set_names`) and builds the list's rows with `session_set.list_entries(shown, all, names)`: each shown session in no set, and once each set any shown session is in, with all its members (`SessionSet`, Kivy-free, `app/session/session_set.py`), newest first, a set at its first member's start.
   So the label filter and the day filter show a set when any of its sessions passes them, with every session it holds; the charts and totals take `_sessions` as before, each session once.
   The heading's count is of the sessions its rows stand for (`_show_count`), a set's all, as the set's row and Select all count them.
-  A set's row is its first start, the name given to it, and the row its sessions add up to: how many they are, their metric unless it is Shamatha, Mixed when they differ, their average by length, the total length, the longest streak within one session, their curve end to end, their labels.
+  A set's row is its first start, the name given to it, and the row its sessions add up to: how many they are, the total length, the longest streak within one session, their metric unless it is Shamatha, Mixed when they differ, their average by length, their curve end to end, their labels.
   In select mode a set's row stands for its sessions: the selection holds session ids, a tap toggles all of them (`SessionList.toggle`), its checkbox is ticked while all are, and Export N, Label N and Delete N act on them.
-  **Combine N** (`combine_selected`, `on_combine_sessions`) needs two sessions or more that are not just one set's (`_combinable`).
+  **Make a set** (`combine_selected`, `on_combine_sessions`) needs two sessions or more that are not just one set's (`_combinable`).
   A set is renamed and deleted in its [detail](session-detail.md#set-detail); its delete asks Cancel, Ungroup or Delete N (`confirm_delete_set`, `popups.choice_popup`, which decides once as `confirm_popup` does, built on it), Delete N going through the one delete path.
   `SetsFlow` (`app/ui/sets_flow.py`, the app's `_sets`) makes every change of a set (combine, rename, ungroup, a session's removal) and ends each in `_changed`:
   `HistoryScreen.set_sets(membership, names)` changes the list in place (`SessionList.replace`, which keeps the scroll position and the selected sessions still listed), and the detail showing a set opens it again, or goes back once it is gone (`SessionDetailFlow.sets_changed`).
@@ -130,7 +130,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **The History list is a RecycleView** (#42):
   `SessionList`'s `_SessionRecycleView` (`StableScrollView` + `RecycleView`) holds one data item per shown session or set (`_item(entry)`: its key (a session's id, or `("set", id)`), the session ids it stands for, the texts below, score colour, `card_h`, `height`);
   its head is two lines, a small [score curve](#score-curves) and a number; the name given to it, its labels (`session_labels_line`, in `C.LABEL`) and its notes follow at the row's full width, a line (`_LINE_H`) each, only when it has them;
-  the texts are `session_labels`': `row_title` ("Wed 23 Dec · 07:05", the day as the totals name it), `row_facts` (a set's count, the metric or program unless it is Shamatha, the length, the longest streak),
+  the texts are `session_labels`': `row_title` ("Wed 23 Dec · 07:05", the day as the totals name it), `row_facts` (a set's count, the length, the longest streak, and last the metric or program unless it is Shamatha: a name of any length is what a narrow row cuts),
   `row_number` (the average score; for a program or a Mixed set, which have no one average, the share of the time on target, "35%") and `given_name` (none while the name is the default one, so the headset's name, the same on every row, is only on the session's page);
   it builds `_SessionRow` widgets only for the rows on screen, reused while scrolling.
   So a load, a day filter, Show all or Select/Cancel costs the rows on screen, not a widget tree per session (16 widgets each, seconds on the phone with a few hundred sessions); a load shows no spinner.
@@ -159,7 +159,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The day filter has one owner, the screen's `_set_filter(date | None)` (the filtered day; through `ChartArea.pick_day` both charts' outline and the totals; the Show-all button).
   A reload of the same profile keeps it (`load_sessions(..., keep_filter=)`, decided by `HistoryFlow._history_view`); another profile clears it.
   `_activate_user` and a profile's delete (`_on_profile_deleted`) mark History dirty (`HistoryFlow.mark_dirty`).
-  `_sync_date_row` lays out the list heading's row: Show All attached only while a day is picked, Select only outside select mode, each detached otherwise;
+  `_sync_date_row` lays out the list heading's row: Show all attached only while a day is picked, Select only outside select mode, each detached otherwise;
   a button hidden in place would keep its room beside the heading, which then wraps, and its taps.
   `SessionList.show` sets `_shown` even for an empty list (then `_empty_label` shows): a stale `_shown` would let Select show and export the previous profile's sessions.
   The empty list's message comes from History (`empty_list_text`): what filters it, the day, the label filter or both, or "No sessions yet" over a button to the Session screen (`offer_start`, `on_start`); it wraps at a larger text size.
@@ -183,4 +183,4 @@ A session from before ticks kept their score draws its Shamatha, with no target 
   A set's key is its sessions' ids, so a changed set has a curve of its own.
 - **Averaged in SQLite** (`DatabaseManager.get_score_curve`): a query that returned every tick would take the GIL a tick at a time, against the scroll.
 - **The title is never cut for it**: `_SessionRow._fit_curve` gives the curve what the two lines beside it leave, up to `_CURVE_W`;
-  under `_CURVE_MIN_W` the facts are cut instead, and with no such room beside the title either (a narrow phone at the largest text) the row has no curve.
+  where that is under `_CURVE_MIN_W` it takes `_CURVE_MIN_W` and the facts are cut instead, and with no such room beside the title either (a narrow phone at the largest text) the row has no curve.

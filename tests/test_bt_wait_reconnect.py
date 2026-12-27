@@ -260,4 +260,4 @@ def test_every_wait_ending_names_the_headset_on_the_session_screen(wait, ending)
     ending(stream, tick)
     assert _gave_up(stream)
     _retry_message(app)
-    assert app._live_screen.header._device_label.text == "[Blue]"
+    assert app._live_screen.header._device_label.text == "Blue"

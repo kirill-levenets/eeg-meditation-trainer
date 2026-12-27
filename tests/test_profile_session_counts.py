@@ -1,4 +1,4 @@
-"""Settings › User Profile's session counts are current whenever Settings shows them, and count what History lists."""
+"""Settings › User profile's session counts are current whenever Settings shows them, and count what History lists."""
 import sqlite3
 
 from app.storage.database import DatabaseManager

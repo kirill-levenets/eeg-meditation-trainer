@@ -318,9 +318,9 @@ def test_the_settings_test_button_hears_the_gongs_end():
 
 
 @pytest.mark.parametrize("custom, exists, played, said", [
-    ("gong.xyz", True, "default", "Custom timer sound can't be played"),  # the default rang instead
-    ("gong.xyz", True, "", "The timer sound can't be played."),  # nothing rang
-    ("", False, "", "The timer sound can't be played."),
+    ("gong.xyz", True, "default", "This file can't be played"),  # the default rang instead
+    ("gong.xyz", True, "", "The session end sound can't be played. Pick another file, or clear it for the default bell."),  # nothing rang
+    ("", False, "", "The session end sound can't be played. Pick another file, or clear it for the default bell."),
     ("gong.xyz", True, "custom", None),
     ("gong.xyz", False, "default", None),  # missing: SoundSources.warn_missing says so, tested apart
     ("", False, "default", None),

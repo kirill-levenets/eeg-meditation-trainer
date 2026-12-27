@@ -476,7 +476,8 @@ def _red_buttons(root, _where: str) -> set[str]:
 def test_only_what_deletes_or_replaces_something_saved_is_red():
     """Rule 10: Stop, a Cancel and the crash dialog's exit destroy nothing."""
     said = {re.sub(r" \d+$", "", text) for text in _found_by(_red_buttons)}
-    assert said == {"Delete", "Delete program", "Delete segment", "Delete session", "Delete set", "Restore database", Icons.DELETE}
+    assert said == {"Delete", "Delete program", "Delete segment", "Delete session", "Delete set", "Overwrite", "Restore",
+                    "Restore database", Icons.DELETE}
 
 
 @pytest.mark.parametrize("theme", list(THEMES))
@@ -516,7 +517,7 @@ def test_every_rows_delete_looks_the_same():
     """A row's delete was a bin in the label list, an X on a tint for profiles and an X on a card for saved programs,
     formulas and segments: one control, one look (`delete_button`)."""
     found = _found_by(_deletes)
-    assert {where for where, _look in found} == {"settings", "label list"}
+    assert {where for where, _look in found} == {"settings", "label list", "popup"}
     [(_text, *look)] = {look for _where, look in found}
     assert look == [Icons.DELETE, "DESTROY", "DESTROY", True, S.TOUCH]
 
@@ -633,10 +634,12 @@ def test_neighbouring_controls_leave_room_for_a_finger():
     assert _found_by(_crowded) == set()
 
 
-# What keeps its capital inside a sentence: product and proper names, a metric's (Meditation) and a tab's (Settings) as
-# the app shows it, months and days. An acronym (EEG) does by its form.
-NAMES = {"Android", "Bluetooth", "Hz", "Kivy", "Meditation", "MindWave", "NeuroSky", "Settings", "Shamatha",
+# What keeps its capital inside a sentence: product and proper names, a metric's (Meditation), a tab's (Settings) and a
+# button's (Start) as the app shows it, months and days.
+NAMES = {"Android", "Bluetooth", "Hz", "Kivy", "Meditation", "MindWave", "NeuroSky", "Settings", "Shamatha", "Start",
          *calendar.month_name, *calendar.month_abbr, *calendar.day_name, *calendar.day_abbr}
+# The words written in capitals: any other in capitals is one that shouts (IDLE), wherever it stands.
+ACRONYMS = {"CSV", "EEG", "KB", "MB", "OK", "ZIP"}
 # Where a one-line text starts anew: after a colon, at an opening bracket or quote, and on each side of the app's
 # separators (Settings › Device, Timer / Program, a date range's dash, a stats line's dots).
 _STARTS = re.compile(r":\s+|\s[›/–—·-]\s|[(\[\"“]")
@@ -651,14 +654,16 @@ def is_prose(text: str) -> bool:
 
 
 def capitalised_inside(text: str) -> list[str]:
-    """The words of a one-line text that start with a capital without starting it, a name or an acronym: sentence
-    case has none. For the app's own English texts, which is every text it shows."""
+    """The words of a one-line text that start with a capital without starting it, and those in capitals anywhere, but
+    for names and acronyms: sentence case has none. For the app's own English texts, which is every text it shows."""
     found = []
     for run in _STARTS.split(text):
         words = [word for word in run.split() if any(char.isalnum() for char in word)]
-        for word in words[1:]:
+        for place, word in enumerate(words):
             bare = word.rstrip(".,;:!?…)]'\"”’").removesuffix("'s").removesuffix("’s")
-            if bare[:1].isupper() and not (len(bare) > 1 and bare.isupper()) and bare not in NAMES:
+            if bare in NAMES or bare in ACRONYMS:
+                continue
+            if bare[:1].isupper() if place else len(bare) > 1 and bare.isupper():
                 found.append(bare)
     return found
 
@@ -863,12 +868,16 @@ def test_radios_of_two_groups_are_neighbours(phone):
     ("Settings › Device", []),
     ("Timer / Program", []),
     ("Shamatha 70 · 20m 00s · Streak 4m 30s", []),
-    ("Mode: Mock Data", ["Data"]),
+    ("Mode: Demo Mode", ["Mode"]),
+    ("What Start runs", []),
     ("Sat 3 Oct (1 session)", []),
     ("Band Power (whole session)", ["Power"]),
     ("Android's battery optimisation", []),
     ("The MindWave's battery", []),
     ("Slot A", ["A"]),
+    ("IDLE", ["IDLE"]),
+    ("Status: LIVE", ["LIVE"]),
+    ("EEG, CSV or ZIP", []),
     ("User 'Mock profile' already exists", []),
 ])
 def test_sentence_case_allows_a_capital_only_at_a_start_in_a_name_or_an_acronym(text, capitals):

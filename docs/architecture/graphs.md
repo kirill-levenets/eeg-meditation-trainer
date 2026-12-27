@@ -144,7 +144,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 A graph's touch handling is the `GraphGestures` mixin (`app/ui/graph_gestures.py`): pan, pinch, the mouse wheel's zoom, taps on the plot and its glyphs, and the vertical-swipe hand-off; it keeps its own gesture state (`_init_gestures`).
 
 - **Glyph hit-testing is done in WINDOW coordinates** (`touch_utils.touch_in_window_rect`):
-  the touch's window position (`self.to_window(*touch.pos)`: `touch.pos` is in the graph's parent frame, and `touch.sx/sy` ignore Settings → Display's Rotate Screen) against the glyph's rect in window coordinates.
+  the touch's window position (`self.to_window(*touch.pos)`: `touch.pos` is in the graph's parent frame, and `touch.sx/sy` ignore Settings → Display's Rotate screen) against the glyph's rect in window coordinates.
   `GraphAwareScrollView` delivers a touch in the graph's parent frame (`_dispatch_to_graph`, #66), since a graph's coordinates are content coordinates, not the view's parent's.
   The draw (`_draw_expand_icon` and the other glyphs') and the hit-test use the same rect (`_expand_icon_rect`, …), so the visible box is exactly the tap target.
   `app/ui/touch_utils.point_in_rect` is the shared rect test.

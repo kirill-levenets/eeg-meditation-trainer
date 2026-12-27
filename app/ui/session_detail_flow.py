@@ -143,7 +143,7 @@ class SessionDetailFlow:
 
             def failed(err=e) -> None:
                 d.show_load_failed()
-                report_soft_error("session_detail_load_failed", f"The graphs of {what}: {err}")
+                report_soft_error("session_detail_load_failed", f"The graphs of this page couldn't be read: {err}\nGo back and open it again.")
 
             self._ctx.on_main(lambda: self._fill_detail(token, [failed]))
             return
@@ -160,7 +160,7 @@ class SessionDetailFlow:
             scored = [lambda: d.set_what_if(ticks, members), lambda: d.levels.show(bands)]
         except Exception:  # noqa: BLE001 - a row it can't score must not take the graphs down with it
             logger.exception(f"Scoring the ticks failed for {what}")
-            scored = [d.what_if.show_load_failed, d.levels.show_failed]
+            scored = [lambda: d.set_what_if(None, members), lambda: d.levels.show(None)]  # its data did load
 
         self._ctx.on_main(lambda: self._fill_detail(token, [*(lambda s=s: fill(s) for s in d.graphs.fill_order()),
                                                             *scored]))

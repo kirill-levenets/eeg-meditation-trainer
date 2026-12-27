@@ -202,14 +202,16 @@ def test_a_slow_delete_shows_the_overlay_until_it_ends(db, monkeypatch):
     assert flows.done == [True]
 
 
-def test_a_failed_delete_is_reported_and_history_keeps_the_rows(db, monkeypatch):
+@pytest.mark.parametrize(("ids", "what"), [([1], "1 session"), ([1, 2], "2 sessions")])
+def test_a_failed_delete_is_reported_and_history_keeps_the_rows(db, monkeypatch, ids, what):
     reported = []
-    monkeypatch.setattr(history_flow, "report_soft_error", lambda label, detail, **k: reported.append(label))
+    monkeypatch.setattr(history_flow, "report_soft_error", lambda *said, **k: reported.append(said))
     flows = _Flows(db, monkeypatch)
     monkeypatch.setattr(db, "delete_sessions", lambda ids: (_ for _ in ()).throw(sqlite3.OperationalError("locked")))
-    flows.delete([1, 2])
+    flows.delete(ids)
     flows.deferred.run()
-    assert reported == ["session_delete_failed"] and flows.done == [False]
+    assert reported == [("session_delete_failed", f"Couldn't delete {what}: locked\nTry again.")]
+    assert flows.done == [False]
     flows.history_screen.remove_sessions.assert_not_called()
     flows.overlay.hide.assert_called_once()
 
@@ -311,7 +313,7 @@ def test_delete_n_asks_with_the_count_and_the_days(confirm):
     for sid in (0, 3, 5):  # 2026-09-28, 2026-09-27, 2026-09-26
         h.session_list.toggle({sid})
     text, buttons = confirm(h.delete_selected)
-    assert "Delete 3 sessions from 2026-09-26 to 2026-09-28?" in text and "can't be undone" in text
+    assert text.startswith("Delete 3 sessions?") and "2026-09-26 to 2026-09-28" in text and "can't be undone" in text
     assert list(buttons) == ["Cancel", "Delete"]  # the order every popup in the app uses
 
 

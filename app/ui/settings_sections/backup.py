@@ -1,4 +1,4 @@
-"""Settings → Data Backup: the backup and restore buttons and the last backup's status."""
+"""Settings → Data backup: the backup and restore buttons and the last backup's status."""
 
 from app.ui.hooks import Hook
 from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_text, message_label

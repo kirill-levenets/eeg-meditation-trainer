@@ -2,9 +2,11 @@
 the profile's settings and the running session. Built once by the app; a flow takes it and then only what is its own."""
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from app.storage.database import DatabaseManager
+from app.storage.file_names import file_name
 
 
 @dataclass(frozen=True)
@@ -38,3 +40,8 @@ class AppContext:
     after_settle: Callable[[str, Callable[[], None]], None]  # (name, fn): run the latest fn once input `name` settles
     save_settings: Callable[[], None]
     session: SessionAccess
+
+    def file_name(self, what: str, when: datetime, ext: str) -> str:
+        """The name of a file written for the active profile."""
+        uid = self.user_id()
+        return file_name(what, self.db.get_user(uid) if uid else None, when, ext)

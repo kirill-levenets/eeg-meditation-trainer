@@ -215,7 +215,8 @@ class RunningSession:
             self.recorder.checkpoint()
         except Exception as exc:  # noqa: BLE001 - logged and reported; what follows (a leave, a backup) goes on
             logger.exception("Session checkpoint failed")
-            report_soft_error("session_checkpoint_failed", f"The running session could not be saved: {exc}")
+            report_soft_error("session_checkpoint_failed", f"The running session isn't saved yet: {exc}\n"
+                              "The app tries again while the session records and when it ends.")
 
     # ---- what the main thread may change: each a command for the run it was sent for ----
 
@@ -511,7 +512,10 @@ class RunningSession:
             stats = self.persist(reason)
         except Exception as exc:  # noqa: BLE001 - reported; the run still ends on screen and lets the phone sleep
             logger.exception("Session final save failed")
-            report_soft_error("session_save_failed", f"The session could not be saved: {exc}", force=True)
+            lost, kept = (("The session", "") if self.recorder.session_id is None else
+                          ("The end of the session", "History has it up to its last save. "))
+            report_soft_error("session_save_failed", f"{lost} wasn't saved: {exc}\n"
+                              f"{kept}If the device is out of space, free some before the next session.", force=True)
             stats = None
         self._emit(run, Ended(stats, self.recorder.session_id if stats else None, alert))
         if reason == "timer":

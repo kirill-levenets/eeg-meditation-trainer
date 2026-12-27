@@ -79,19 +79,19 @@ def test_a_session_that_saved_no_metric_keeps_its_old_line(program):
 
 
 @pytest.mark.parametrize("session, rows", [
-    (_scored(threshold_used=50), [("Metric", "Shamatha"), ("Average", "72"), ("Threshold", "50")]),
+    (_scored(threshold_used=50), [("Metric trained", "Shamatha"), ("Average", "72"), ("Threshold", "50")]),
     (_scored(score_metric_key="custom_formula", score_metric_name="Calm ratio", avg_score=133.0, threshold_used=120),
-     [("Metric", "Calm ratio"), ("Average", "133"), ("Threshold", "120")]),
-    (_scored(avg_score=None, threshold_used=50), [("Metric", "Shamatha"), ("Threshold", "50")]),  # no scored tick
+     [("Metric trained", "Calm ratio"), ("Average", "133"), ("Threshold", "120")]),
+    (_scored(avg_score=None, threshold_used=50), [("Metric trained", "Shamatha"), ("Threshold", "50")]),  # no scored tick
     (_scored(score_metric_key="program", score_metric_name="Evening ladder", avg_score=None, threshold_used=40,
-             session_program='[{"duration": 60}]'), [("Metric", "Evening ladder (program)"), ("Threshold", "Per segment")]),
+             session_program='[{"duration": 60}]'), [("Metric trained", "Evening ladder (program)"), ("Threshold", "Per segment")]),
     (_scored(score_metric_key="program", score_metric_name="Program", avg_score=None, threshold_used=40,
-             session_program='[{"duration": 60}]'), [("Metric", "Program"), ("Threshold", "Per segment")]),
+             session_program='[{"duration": 60}]'), [("Metric trained", "Program"), ("Threshold", "Per segment")]),
     # Saved no metric: the average its History row shows, named for what it is, and the old threshold row.
     ({"score_metric_key": "", "session_program": "", "avg_shamatha": 61.6, "threshold_used": 50},
-     [("Avg Shamatha", "62"), ("Threshold Used", "50")]),
+     [("Average Shamatha", "62"), ("Threshold used", "50")]),
     ({"score_metric_key": "", "session_program": '[{"duration": 60}]', "avg_shamatha": None, "threshold_used": 40},
-     [("Avg Shamatha", "0"), ("Threshold Used", "40")]),
+     [("Average Shamatha", "0"), ("Threshold used", "40")]),
 ])
 def test_the_score_rows_are_the_metric_its_average_and_threshold_or_the_old_rows(session, rows):
     assert session_score_rows(session) == rows
@@ -100,21 +100,21 @@ def test_the_score_rows_are_the_metric_its_average_and_threshold_or_the_old_rows
 @pytest.mark.parametrize("session", [_scored(), {"score_metric_key": "", "session_program": "", "avg_shamatha": 70.4,
                                                   "duration": 600}])
 def test_the_average_reads_as_on_the_history_row(session):
-    average = next(value for label, value in session_score_rows(session) if label in ("Average", "Avg Shamatha"))
+    average = next(value for label, value in session_score_rows(session) if label in ("Average", "Average Shamatha"))
     assert session_stats_line(session).split(" · ")[0].endswith(" " + average) and row_number(session) == average
 
 
 def test_a_row_names_what_was_trained_only_when_it_isnt_shamatha():
     calm = _scored(score_metric_key="custom_formula", score_metric_name="Calm ratio", avg_score=133.0)
     assert (row_facts(_scored()), row_number(_scored())) == ("25m 00s · Streak 4m 30s", "72")
-    assert (row_facts(calm), row_number(calm)) == ("Calm ratio · 25m 00s · Streak 4m 30s", "133")
+    assert (row_facts(calm), row_number(calm)) == ("25m 00s · Streak 4m 30s · Calm ratio", "133")
 
 
 @pytest.mark.parametrize("on_target, share", [(525, "35%"), (0, "0%"), (1600, "100%")])  # its last one past its length
 def test_a_programs_row_shows_the_share_of_the_time_on_target(on_target, share):
     program = _scored(score_metric_key="program", score_metric_name="Evening ladder", avg_score=None,
                       time_above_threshold=on_target)
-    assert row_facts(program) == "Evening ladder · 25m 00s · Streak 4m 30s"
+    assert row_facts(program) == "25m 00s · Streak 4m 30s · Evening ladder"
     assert row_number(program) == share
 
 
@@ -262,7 +262,7 @@ def _ended_session(app) -> tuple[dict, float]:
 
 def test_a_new_session_is_named_with_its_date(fresh_app):
     row, started = _ended_session(fresh_app)
-    assert row["session_name"] == datetime.datetime.fromtimestamp(started).strftime("%Y-%m-%d %H:%M") + " - Mock"
+    assert row["session_name"] == datetime.datetime.fromtimestamp(started).strftime("%Y-%m-%d %H:%M") + " - Demo"
 
 
 def test_a_long_session_title_is_cut_to_the_detail_screen_width():
@@ -279,8 +279,8 @@ def test_a_long_session_title_is_cut_to_the_detail_screen_width():
 def test_the_default_name_is_recognised_as_the_sessions_own_time(fresh_app):
     # The name and the row's date come from the same start: the title must not show the time twice.
     row, started = _ended_session(fresh_app)
-    assert session_label(row) == "Mock"
-    assert session_title(row) == datetime.datetime.fromtimestamp(started).strftime("%Y-%m-%d %H:%M") + " - Mock"
+    assert session_label(row) == "Demo"
+    assert session_title(row) == datetime.datetime.fromtimestamp(started).strftime("%Y-%m-%d %H:%M") + " - Demo"
 
 
 # ---- the session detail and the end card name what the threshold stats were measured on ----
@@ -308,14 +308,14 @@ def _detail_row(diary, title: str):
 
 def test_the_session_detail_names_the_metric_and_its_threshold_on_their_own_rows():
     diary = _diary_with(dict(_sessions()[0], threshold_used=50))
-    assert _detail_rows(diary)[1:4] == [("Metric", "Shamatha"), ("Average", "72"), ("Threshold", "50")]
+    assert _detail_rows(diary)[1:4] == [("Metric trained", "Shamatha"), ("Average", "72"), ("Threshold", "50")]
     assert "» Shamatha" in _legend_texts(diary)
 
 
 def test_the_session_detail_shows_only_the_scored_stats():
     diary = _diary_with(dict(_sessions()[0], threshold_used=50))
     assert [title for title, _ in _detail_rows(diary)] == [
-        "Duration", "Metric", "Average", "Threshold", "Time Above Threshold", "Longest Streak", "Mood Rating",
+        "Duration", "Metric trained", "Average", "Threshold", "Time above threshold", "Longest streak", "Mood",
     ]  # the scored metric's average only: no average meditation or shamatha besides it, no time shamatha >= 90
     grid = diary.stats.container
     rows = len(grid.children) // 2
@@ -325,8 +325,8 @@ def test_the_session_detail_shows_only_the_scored_stats():
 
 def test_a_session_that_saved_no_metric_keeps_its_threshold_row_and_marks_no_series():
     diary = _diary_with(dict(_sessions()[1], threshold_used=50))
-    assert _detail_rows(diary)[1:3] == [("Avg Shamatha", "50"), ("Threshold Used", "50")]
-    assert "Metric" not in [title for title, _ in _detail_rows(diary)]
+    assert _detail_rows(diary)[1:3] == [("Average Shamatha", "50"), ("Threshold used", "50")]
+    assert "Metric trained" not in [title for title, _ in _detail_rows(diary)]
     assert not any(t.startswith("» ") for t in _legend_texts(diary))
 
 
@@ -334,13 +334,13 @@ def test_the_session_detail_follows_the_rows_of_each_session_it_shows():
     # A detail opened on a session that saved no metric after one that did, and back: no row is left from the last.
     diary = _diary_with(dict(_sessions()[0], threshold_used=50))
     for session, titles in [
-        (dict(_sessions()[1], threshold_used=40), ["Duration", "Avg Shamatha", "Threshold Used",
-                                                   "Time Above Threshold", "Longest Streak", "Mood Rating"]),
-        (dict(_sessions()[0], threshold_used=60, avg_score=None), ["Duration", "Metric", "Threshold",
-                                                                   "Time Above Threshold", "Longest Streak",
-                                                                   "Mood Rating"]),
-        (dict(_sessions()[0], threshold_used=60), ["Duration", "Metric", "Average", "Threshold",
-                                                   "Time Above Threshold", "Longest Streak", "Mood Rating"]),
+        (dict(_sessions()[1], threshold_used=40), ["Duration", "Average Shamatha", "Threshold used",
+                                                   "Time above threshold", "Longest streak", "Mood"]),
+        (dict(_sessions()[0], threshold_used=60, avg_score=None), ["Duration", "Metric trained", "Threshold",
+                                                                   "Time above threshold", "Longest streak",
+                                                                   "Mood"]),
+        (dict(_sessions()[0], threshold_used=60), ["Duration", "Metric trained", "Average", "Threshold",
+                                                   "Time above threshold", "Longest streak", "Mood"]),
     ]:
         diary.show_session(session)
         assert [title for title, _ in _detail_rows(diary)] == titles
@@ -351,7 +351,7 @@ def test_the_session_detail_follows_the_rows_of_each_session_it_shows():
 def test_a_program_session_marks_no_single_series():
     diary = _diary_with(dict(_sessions()[0], score_metric_key="program", score_metric_name="Evening ladder",
                              avg_score=None, session_program='[{"duration": 60, "target": 50}]'))
-    assert _detail_rows(diary)[1:3] == [("Metric", "Evening ladder (program)"), ("Threshold", "Per segment")]
+    assert _detail_rows(diary)[1:3] == [("Metric trained", "Evening ladder (program)"), ("Threshold", "Per segment")]
     assert not any(t.startswith("» ") for t in _legend_texts(diary))
 
 
@@ -366,9 +366,9 @@ def test_the_end_card_shows_the_name_duration_and_the_scored_stats(phone_window)
         screen.end_card.show(7, stats, title="2026-10-03 20:05 - MindWave Mobile")
         _frames()
         assert screen.end_card._title.text == "Session saved\n2026-10-03 20:05 - MindWave Mobile"
-        assert _summary_rows(screen) == [("Duration", "10m 00s"), ("Metric", "Shamatha"), ("Average", "70"),
-                                         ("Threshold", "50"), ("Time Above Threshold", "5m 00s"),
-                                         ("Longest Streak", "2m 00s")]
+        assert _summary_rows(screen) == [("Duration", "10m 00s"), ("Metric trained", "Shamatha"), ("Average", "70"),
+                                         ("Threshold", "50"), ("Time above threshold", "5m 00s"),
+                                         ("Longest streak", "2m 00s")]
         card = screen.end_card._stats_card
         assert len(card.children) == 6  # the rows: the name is in the title
         assert card.height >= sum(c.height for c in card.children) + card.padding[1] + card.padding[3]
@@ -387,11 +387,11 @@ def test_the_end_card_follows_the_rows_of_each_session_it_shows():
     scored = {"duration": 600, "threshold_used": 50, "score_metric_key": "shamatha_score",
               "score_metric_name": "Shamatha", "avg_score": 70.0}
     for stats, titles in [
-        (scored, ["Duration", "Metric", "Average", "Threshold", "Time Above Threshold", "Longest Streak"]),
-        ({"duration": 600, "threshold_used": 50}, ["Duration", "Avg Shamatha", "Threshold Used",
-                                                   "Time Above Threshold", "Longest Streak"]),
-        (dict(scored, threshold_used=70), ["Duration", "Metric", "Average", "Threshold", "Time Above Threshold",
-                                           "Longest Streak"]),
+        (scored, ["Duration", "Metric trained", "Average", "Threshold", "Time above threshold", "Longest streak"]),
+        ({"duration": 600, "threshold_used": 50}, ["Duration", "Average Shamatha", "Threshold used",
+                                                   "Time above threshold", "Longest streak"]),
+        (dict(scored, threshold_used=70), ["Duration", "Metric trained", "Average", "Threshold", "Time above threshold",
+                                           "Longest streak"]),
     ]:
         screen.end_card.show(1, stats)
         assert [label for label, _ in _summary_rows(screen)] == titles
@@ -453,21 +453,20 @@ def test_the_session_detail_shows_a_long_scored_on_value_whole_on_a_phone(phone_
         diary.show_session(dict(_sessions()[0], score_metric_key="program", score_metric_name="Morning ladder",
                                        avg_score=None, session_program='[{"duration": 60, "target": 50}]'))
         _frames()
-        value = _detail_row(diary, "Metric")
+        value = _detail_row(diary, "Metric trained")
         assert value.text == "Morning ladder (program)"
         assert value.width >= _natural_width(value), (value.width, _natural_width(value))
     finally:
         phone_window.remove_widget(diary)
 
 
-def test_the_detail_legend_names_a_series_as_the_live_graph_does():
-    # Scored on reads the name the live graph gave the metric; the legend under it must say the same.
+def test_a_built_in_metric_goes_by_todays_name_in_the_row_and_the_legend_whatever_name_its_session_saved():
     from app.metrics.series_names import SERIES_NAMES
     diary = _diary_with(dict(_sessions()[0], score_metric_key="native_meditation", score_metric_name="NS Meditation",
                              threshold_used=50))
-    assert _detail_row(diary, "Metric").text == "NS Meditation"
+    assert _detail_row(diary, "Metric trained").text == "NeuroSky meditation"
     assert diary.graphs.metrics.series_name("native_meditation") == SERIES_NAMES["native_meditation"]
-    assert "» NS Meditation" in _legend_texts(diary)
+    assert "» NeuroSky meditation" in _legend_texts(diary)
 
 
 def test_a_failed_title_read_still_shows_the_end_card(fresh_app, monkeypatch):

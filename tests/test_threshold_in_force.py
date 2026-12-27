@@ -100,7 +100,7 @@ def test_a_segment_scored_on_another_metric_counts_the_signs_crossing_anew(fresh
     header = fresh_app._live_screen.header
     for _ in range(3):
         fed.tick(metrics={**tick_metrics(), "shamatha_score": 90.0, "meditation_score": 10.0})
-    assert header._shamatha_active and header._state_label.text == "SHAMATHA"
+    assert header._shamatha_active and header._state_label.text == "Shamatha"
     fresh_app._session.manager._start_time -= 61  # the next tick is in the meditation segment, far under its target
     fed.tick(metrics={**tick_metrics(), "shamatha_score": 90.0, "meditation_score": 10.0})
     assert not header._shamatha_active
@@ -139,7 +139,7 @@ def test_a_pause_puts_the_sign_out_and_a_resume_lights_it_again_only_after_its_t
     calm = {**tick_metrics(), "shamatha_score": 60.0}
     for _ in range(3):
         fed.tick(metrics=calm)
-    assert header._shamatha_active and header._state_label.text == "SHAMATHA"
+    assert header._shamatha_active and header._state_label.text == "Shamatha"
     for _ in range(2):  # under it, not yet long enough to put it out: two of the three ticks it waits for
         fed.tick(metrics={**calm, "shamatha_score": 40.0})
     assert header._shamatha_active

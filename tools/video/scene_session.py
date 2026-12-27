@@ -1,5 +1,5 @@
 """Scene: a session. Start on the 10-minute timer the setup scene left; the score line, the threshold line, the stats
-and the SHAMATHA badge; Mark; Pause and Resume; Stop and the end card, with a note. Runs on the setup scene's
+and the Shamatha badge; Mark; Pause and Resume; Stop and the end card, with a note. Runs on the setup scene's
 database. Run through run_scene.sh."""
 import guard  # noqa: F401  (first: the isolation checks)
 
@@ -52,8 +52,8 @@ def steps(d, app):
     threshold = app._session.manager.threshold
     yield from d.say(t("session.threshold"), threshold_band(d, graph, threshold), side="above")
     yield from d.say(t("session.stats"), d.need(cls=StatsStrip), side="above")
-    yield from d.wait_for(lambda: d.find(text="SHAMATHA") is not None, 40, "the SHAMATHA badge")
-    yield from d.say(t("session.badge"), d.need(text="SHAMATHA"), side="below")
+    yield from d.wait_for(lambda: d.find(text="Shamatha") is not None, 40, "the Shamatha badge")
+    yield from d.say(t("session.badge"), d.need(text="Shamatha"), side="below")
     mark = d.need(text="Mark", cls=StyledButton)
     yield from d.tap(mark)
     yield 0.5

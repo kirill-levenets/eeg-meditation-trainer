@@ -6,6 +6,8 @@ import kivy
 import pytest
 
 from app import android_jni
+from app.config import METRICS
+from app.metrics.mind_state import MindState
 from app.ui.settings_screen import SettingsScreen
 from app.ui.settings_sections import help as help_section
 from app.ui.settings_sections.help import HELP_DIR, help_language, load_help_topics
@@ -29,6 +31,15 @@ def test_the_ukrainian_help_mirrors_the_english_topic_by_topic():
     assert len(ua) == len(en)
     for (en_title, en_body), (_ua_title, ua_body) in zip(en, ua, strict=True):
         assert re.findall(r"\d+", ua_body) == re.findall(r"\d+", en_body), en_title  # the same facts, in order
+
+
+@pytest.mark.parametrize("lang", ["en", "ua"])
+def test_the_help_explains_every_mind_state_and_what_sets_it(lang):
+    """By the name the Session screen shows, in the order the engine tries them, with the engine's own numbers."""
+    [body] = [body for _title, body in load_help_topics(lang) if f"- {MindState.FOCUS}" in body]
+    assert re.findall(r"^- ([A-Z][a-z ]+?) —", body, re.M) == list(MindState)
+    limits = [METRICS.STABILITY_BUFFER_SECONDS, METRICS.DISTRACTION_LIMIT, METRICS.SINKING_LIMIT]
+    assert [int(n) for n in re.findall(r"\d+", body)] == limits
 
 
 def test_settings_builds_its_help_in_the_help_language(monkeypatch):

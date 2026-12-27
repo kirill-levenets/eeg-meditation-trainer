@@ -99,14 +99,14 @@ class LabelsFlow:
 
     def _rename(self, key, name: str) -> None:
         if not self._ctx.db.labels.rename(key, name):
-            self._ctx.info("Label not renamed", f"A label named '{name.strip()}' already exists." if name.strip()
-                           else "A label needs a name.")
+            self._ctx.info("Label not renamed", f"Another label is named '{name.strip()}'. Type a different name."
+                           if name.strip() else "A label needs a name. Type one, then Save.")
             return
         self._changed(self._filters_follow(key, name.strip()))
 
     def _confirm_delete(self, key) -> None:
         name = next((label.name for label in self._labels() if label.id == key), "")
-        self._ctx.confirm("Delete label", f"Delete the label '{name}'?\nIts sessions stay.", "Delete",
+        self._ctx.confirm("Delete this label?", f"'{name}' comes off its sessions. The sessions stay.", "Delete",
                           lambda: self._delete(key), ok_color=C.DESTROY)
 
     def _delete(self, key) -> None:
