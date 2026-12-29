@@ -1,7 +1,9 @@
 # EEG Meditation Trainer
 
 Cross-platform application for training Shamatha meditation with EEG neurofeedback from a NeuroSky MindWave Mobile 2.
-Built with Python/Kivy for Android (7.0 and newer), Linux, Windows and macOS.
+Built with Python/Kivy for Android (10 and newer), Linux, Windows and macOS.
+
+**Android 7.0 to 9:** the app installs there but isn't tested, and for now saving or sending a session and exporting formulas fail ([#204](https://github.com/kirill-levenets/eeg-meditation-trainer/issues/204)).
 
 **Website:** [kirill-levenets.github.io/eeg-meditation-trainer](https://kirill-levenets.github.io/eeg-meditation-trainer/): what the app does, a six-minute video tour of it, and the downloads.
 
@@ -21,14 +23,14 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   Distraction and Sinking ported from the original Vernihor app (alpha-gated, shamatha-modulated; Sinking also gamma-damped);
   Subtle distraction (short-window variance with a warm-up guard); NeuroSky's own eSense Attention and Meditation.
 - **State classification** — Stable focus, Subtle distraction, Distraction, Sinking, Neutral, each explained in the in-app help.
-- **Session markers** — **Mark** puts a vertical marker on all graphs; markers are saved with the session, shown on its graphs in History and exported as a CSV column.
+- **Session markers** — **Mark** puts a vertical marker on all graphs; markers are saved with the session, shown on its graphs in History and a column of its shared file.
 - **Multi-channel audio** — a below-threshold feedback sound (Off, Rain, Tone, or your own wav/mp3/ogg/flac/m4a file) whose volume log-scales with the scored metric;
   a reward sound that fades in above the threshold (Off, Rain, Tone, Crickets — a soft chirp about every 10 s — or a file);
   a tingsha bell for sinking, a chime for subtle distraction and a warble for a lost connection.
   Settings → Audio picks the sounds; Settings → Threshold picks the metric that drives the feedback and reward sounds:
   Shamatha, NeuroSky meditation, NeuroSky attention or a custom formula's slot (1/2/3; an invalid slot falls back to Shamatha).
 - **Scoring against the threshold in force** — moving the threshold during a session moves the feedback sound, the time above the threshold, the longest streak and the on-target badge (Shamatha or On target) together, once the slider stays put for half a second;
-  every recorded tick stores the metric it was scored on, its value and the threshold in force (also in CSV exports), and the session cards list the thresholds in order ("70 › 85").
+  every recorded tick stores the metric it was scored on, its value and the threshold in force (also in a shared session's file), and the session cards list the thresholds in order ("70 › 85").
 - **Meditation timer** — 1-120 min or none, countdown, auto-stop, and an end sound (default bell or your own file) with a test button.
   The button next to Start says what it runs ("Timer, 20 min", or "Program, 25 min" with its name) and opens the one place to pick it: lengths from 5 min to 2 h, no limit, any length on a slider, or a program.
 - **Programs** — a program splits a session into timed segments, for example 5 minutes easy, then 15 minutes harder.
@@ -48,12 +50,13 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   an expression is Python-style over band powers, combined, normalized and sqrt-relative bands, computed metrics, math functions and windowed `avg(expr, N)`, AST-parsed against a whitelist;
   a formula library per profile; any slot can drive the audio; all 3 share one Y-axis (scale 200);
   the graph's series picker has a "Choose…" button per slot to assign a library formula without opening Settings.
-- **Session detail** — notes, labels and mood (notes and mood saved as you leave the session), rename, delete and CSV export;
+- **Session detail** — notes, labels and mood (notes and mood saved as you leave the session), rename, delete and share;
   a whole-session band power table, the time the score spent in each 10-point band, and tabbed graphs (Metrics / Raw EEG / Frequencies) with markers and the threshold line;
   a Try another threshold slider (one per segment for a program) recalculates time above threshold and the longest streak, view only.
   A session is named after its start time and headset; rename and delete are in its detail.
 - **Full signal storage** — raw bands, computed metrics, native NeuroSky values and markers, per tick, in SQLite with automatic schema migration; a running session is saved every minute.
-- **CSV export** — a session's full data with a marker column: on desktop to a folder you pick, on Android to `Documents/EEGMeditation/`; History's select mode exports several sessions as one ZIP.
+- **Share a session** — as one CSV file: what it was on top (profile, date, length, metric, threshold, mood, labels, notes, the last three only if you want), then the full recorded data, with a column per custom formula;
+  on Android sent to any app through the share menu and kept in `Documents/EEGMeditation/`, on desktop saved to a folder you pick; a set, or several sessions from History's select mode, go as one ZIP.
 - **Mock EEG simulation** — NeuroSky-compatible band powers from a state machine (relaxed, focused, drowsy, distracted, deep calm) with smooth transitions, a 128 Hz synthesized raw waveform and eSense values.
 - **User profiles** — sessions, settings, formulas and headset per profile; the last profile opens at start, and the app can't be used without one;
   every screen shows the active profile's first letter in a circle of its own colour.
@@ -72,8 +75,8 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   A totals table under the chart sums the day, week and month around today or the tapped day, and all time: total time, time on target and best streak.
   A chevron folds the chart and the totals away so the list gets the screen.
   Each session row shows its date and start time, the duration, the longest streak, a small curve of its score over the threshold with its average (a program's share of the time on target), and the first line of its notes.
-  Select mode exports or deletes several sessions at once; every exported file's name says whose it is and when.
-- **Session sets** — Select mode's Make a set puts several sessions on one History row, which filters, exports, labels and deletes as its sessions;
+  Select mode shares or deletes several sessions at once; every file's name says whose it is and when.
+- **Session sets** — Select mode's Make a set puts several sessions on one History row, which filters, shares, labels and deletes as its sessions;
   its detail shows their totals, one graph of them end to end with a dashed line at each join, a what-if slider per session and the sessions themselves, each opened or taken out of the set from there.
 - **Theme system** — 4 themes (Dark blue, Dark green, Light cream, Light green) with live refresh; custom styled widgets with rounded corners.
 - **App icon** — custom EEG brainwave icon and Android presplash.

@@ -20,7 +20,7 @@ With no active user the first-run popup (the user gate) is shown.
   `pick_one_popup(title, options, current, on_choose, empty="")` is the list to pick one from (a sound, a segment's metric, a saved formula, a program): left-aligned rows (`pick_row`) with a tick on the current one, or `empty` saying what puts one there.
   `value_popup(title, rows, slider, set_text=, on_set=)` is the popup a number is set in (the duration, the target): quick picks in `rows` set it at once, a `SliderRow` any other value, by a button that names it ("Set 25 min").
   Custom widgets: `StyledButton` (rounded, press feedback, MDI icons; `circle=True` for a round icon button), `Card`, `Divider`, `ThemedAccordion`, `PresetRow` (`cells=n` centres a short row between empty cells, a grid's last row keeping its button width), `RevealBox`, `BottomNav`.
-  `neutral_button(text)` is an action beside a view's prominent one, or one of several alike (Pause beside Stop, Select mode's Export and Label, a formula slot's Apply and Save): a grey tint, no colour of its own.
+  `neutral_button(text)` is an action beside a view's prominent one, or one of several alike (Pause beside Stop, Select mode's Share and Label, a formula slot's Apply and Save): a grey tint, no colour of its own.
   `delete_button()` is a list row's bin, `rename_button()` its pencil, and `danger_button(text)` a destructive action on a page or a card (Delete session, Restore database): the danger colour on the quiet fill, its confirmation's button on the danger fill.
   A `StyledButton` with `tonal=True` is a tint of its colour with its text in the colour; `text_button(…)` is a view's low-emphasis action, its text alone until pressed.
   A theme switch repaints everything live, with no screen rebuild, by colour role (see **Theme colours** below).
@@ -223,11 +223,12 @@ With no active user the first-run popup (the user gate) is shown.
   `theme.fit_to_width(text, size, width)` cuts a text that doesn't fit to the width with an ellipsis (a label's chip, History's Label button).
 - `theme.CenteredTextInput`: a `ThemedTextInput` with `halign="center"` (native Kivy 2.3) and vertical centring by padding (`_recenter` sets `padding[1]`/`padding[3]` to `(height - line_height) / 2` on each resize, since Kivy has no `valign`).
   All single-line inputs use it; the two multi-line fields (diary notes, the end card's quick notes) are plain `ThemedTextInput`s.
+  Tab moves on to the next field instead of typing a tab.
   `max_length=n` stops it at n characters while typing or pasting (`input_filter`), as in `rows.RenameRow` and the label list's New label.
 - **Hooks** (`app/ui/hooks.py`): a handler the app plugs into a widget is a `Hook` declared on the widget's class (`on_test_audio = Hook()`; a query takes a default: `device_state = Hook(default=(None, None))`), and the widget calls it directly:
   unset, or set to None, it does nothing and returns its default, so no call needs a None guard.
   The app plugs handlers in with `wire(widget, on_x=handler, …)`, one call per widget, which raises at once on a name that isn't a hook: a misspelt wiring fails at `build()` instead of never firing.
-  `is_wired(widget, name)` serves a call whose behaviour depends on a handler being there: the session detail's CSV export opens its file chooser only when a handler can take the file.
+  `is_wired(widget, name)` serves a call whose behaviour depends on a handler being there: a fullscreen graph's list offers a change of its lines only when its graph's own does.
   A default must be immutable, since every widget of the class shares it; `Hook` refuses a list, dict or set.
   A hook named `on_<property>` on a Kivy widget would be called by Kivy on every change of that property, and one named after a registered event (`on_touch_down`) on every dispatch of it;
   `tests/test_hooks.py` fails on either, inherited ones included.

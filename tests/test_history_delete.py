@@ -6,7 +6,6 @@ from unittest.mock import MagicMock
 import pytest
 
 import app.ui.history_flow as history_flow
-from app.metrics.formula_slots import FormulaSlots
 from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
 from tests._app import open_history, saved_session
@@ -169,7 +168,7 @@ def test_a_reload_for_another_profile_clears_the_day_filter():
 
 def _history_flow(**ctx_fields) -> HistoryFlow:
     """A HistoryFlow on its own: its database (the context's), History screen and overlay are stand-ins."""
-    return HistoryFlow(stub_context(**ctx_fields), MagicMock(), FormulaSlots(), MagicMock(),
+    return HistoryFlow(stub_context(**ctx_fields), MagicMock(), MagicMock(),
                        on_sessions_deleted=MagicMock(), on_notes_saved=MagicMock())
 
 
@@ -233,13 +232,13 @@ def test_removing_from_an_empty_day_keeps_its_zero_count():
     assert h._date_label.text.endswith("(0 sessions)")
 
 
-def test_removing_selected_sessions_updates_the_export_button():
+def test_removing_selected_sessions_updates_the_share_button():
     h = _loaded(4)
     h.set_select_mode(True)
     h.session_list.toggle({1})
     h.session_list.toggle({2})
     h.remove_sessions([1, 2])
-    assert h._btn_export.text == "Export 0" and h._btn_export.disabled
+    assert h._btn_share.text == "Share 0" and h._btn_share.disabled
 
 
 def test_a_new_build_cancels_the_previous_builds_settled_log():

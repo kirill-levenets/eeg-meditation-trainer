@@ -9,6 +9,8 @@ from app.metrics.formula_slots import COMPUTED_SERIES
 from app.session.scoring import TICK_SECONDS, GoalAccrual, extend_steps, target_steps
 from app.session.session_program import (
     PROGRAM_FORMULA_KEYS,
+    RunnablePlan,
+    formula_name,
     recorded_plan,
     recorded_program,
     segment_target,
@@ -85,6 +87,14 @@ def scored_ticks(session: dict, rows: list[dict], formula_series: dict[str, list
     return ScoredTicks(values, targets, [Segment(key, target, 0, len(values))])
 
 
+def program_keys(plan: RunnablePlan, rows: list[dict]) -> list[str]:
+    """The metric each segment of a recorded program was scored on. Older builds scored a formula that can't compile on
+    its own line: a record showing it, or none, is theirs."""
+    dead = set(plan.planned_keys) - set(plan.segment_keys)
+    older = not _has_record(rows) or bool(dead and any(r["score_key"] in dead for r in rows))
+    return plan.planned_keys if older else plan.segment_keys
+
+
 def _program_ticks(program_json: str, rows: list[dict], formula_series: dict[str, list[float]]) -> ScoredTicks | None:
     """A program's ticks on its segments: where the record shows each switch, else by minutes as the graph's steps."""
     program, plan = recorded_program(program_json), recorded_plan(program_json)
@@ -92,15 +102,11 @@ def _program_ticks(program_json: str, rows: list[dict], formula_series: dict[str
         return None
     n = len(rows)
     record = _has_record(rows)
-    # Older builds scored a formula that can't compile on its own line: a record showing it, or none, is theirs.
-    dead = set(plan.planned_keys) - set(plan.segment_keys)
-    older = not record or bool(dead and any(r["score_key"] in dead for r in rows))
-    keys = plan.planned_keys if older else plan.segment_keys
-    scored_on = [(key, segment_target(seg)) for key, seg in zip(keys, program.segments)]
+    scored_on = [(key, segment_target(seg)) for key, seg in zip(program_keys(plan, rows), program.segments)]
     by_minutes = [tick for tick, _ in program.threshold_steps(1 / TICK_SECONDS)]
     starts = _recorded_starts(scored_on, by_minutes, rows) if record else by_minutes
     ends = [min(end, n) for end in [*starts[1:], n]]
-    segments = [Segment(key, target, start, end, _formula_name(seg) if key in PROGRAM_FORMULA_KEYS else "", i)
+    segments = [Segment(key, target, start, end, formula_name(seg) if key in PROGRAM_FORMULA_KEYS else "", i)
                 for i, ((key, target), seg, start, end) in enumerate(zip(scored_on, program.segments, starts, ends))
                 if start < end]  # a segment the session never reached, or that the switch after it skipped
     if not segments:
@@ -150,11 +156,6 @@ def _recorded_starts(scored_on: list[tuple[str, int]], by_minutes: list[int], ro
                       if rows[t]["score_key"] == key and rows[t]["score_target"] == target), len(rows))
         starts = [*(min(s, found) for s in starts), found]
     return starts
-
-
-def _formula_name(segment: dict) -> str:
-    formula = segment.get("formula")
-    return str(formula.get("name") or "") if isinstance(formula, dict) else ""
 
 
 def rescore(ticks: ScoredTicks, overrides: list[float | None], per_segment: bool = True) -> tuple[Stats, list[Stats]]:

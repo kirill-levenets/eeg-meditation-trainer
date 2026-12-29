@@ -132,8 +132,10 @@ Update the docs in the same commit as the change:
 - `docs/architecture/`: the subsystem's file, the module map, the shared paths. They describe the current design; history goes to the commit message or `CHANGELOG.md`, unless it explains a constraint that still holds.
 - `CLAUDE.md`: structure and rules only, one line per rule; the explanation goes to the subsystem's file.
 - `readme.md` and `readme_ua.md`: features, platforms, setup, project structure, build.
-- `docs/USER_MANUAL.md` and `docs/USER_MANUAL_UA.md`, `site/` and `site/ua/`, `app/assets/help/help_en.txt` and `help_ua.txt`: screens, flows and settings; the Ukrainian help keeps on-screen labels in English.
+- `docs/USER_MANUAL.md` and `docs/USER_MANUAL_UA.md`, `app/assets/help/help_en.txt` and `help_ua.txt`: screens, flows and settings; the Ukrainian help keeps on-screen labels in English.
 - `CHANGELOG.md`: an entry under `[Unreleased]`, moved to a version section when tagging.
+
+The website (`site/`, `site/ua/`) changes only when a release is built: a push to master that touches it publishes it.
 
 Conventions:
 

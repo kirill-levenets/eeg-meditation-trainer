@@ -227,9 +227,9 @@ The headset's name is on the session's own page.
 Tap a row to open the session, where you can rename and delete it.
 With no sessions yet, a button there opens the Session screen.
 
-**Export several sessions:** tap **Select** (right of the list's heading) to enter selection mode, tap rows to tick them (or **Select all**), then **Export N**.
-It saves them as one **ZIP** with a CSV per session in `Documents/EEGMeditation/` (on desktop, in your Documents folder), and a short message names the file.
-The ZIP's name carries the profile and the time of the export (`eeg_sessions_<profile>_2026-12-10_21-30.zip`); each CSV in it is named as one exported alone.
+**Share several sessions:** tap **Select** (right of the list's heading) to enter selection mode, tap rows to tick them (or **Select all**), then **Share N**.
+They become one **ZIP** with a CSV per session, through the same dialog as [one session's](#sharing-a-session); a single ticked session is its CSV alone.
+The ZIP's name carries the profile and the time it was made (`eeg_sessions_<profile>_2026-12-10_21-30.zip`); each CSV in it is named as one shared alone.
 **Cancel** leaves selection mode.
 
 **Delete several sessions:** in selection mode, **Delete N** deletes the chosen sessions after one confirmation that says how many and over which days.
@@ -287,12 +287,9 @@ In a program whose segments train different metrics, each tick counts with the m
 A session whose custom formula can't be rebuilt says it can't be replayed, as Try another threshold does.
 Its chevron folds it away like Band power's; each profile remembers whether it was folded.
 
-**Export CSV** saves the session's data under a file name you can change: on Android into `Documents/EEGMeditation/`, on desktop into a folder you pick.
-The name says whose session it is and when it started: `eeg_session_<profile>_2026-12-10_07-05.csv`.
-A name already there gets a number (`… (1).csv`), and a short message names the file written.
-Each row also says what it was scored on: `score_key` (the metric), `score_value` (its value) and `score_target` (the threshold in force); these are empty for sessions recorded before the app saved them.
+**Share session** makes a file of it ([Sharing a Session](#sharing-a-session)).
 
-**Delete session**, under Export CSV, deletes it for good after a confirmation, and returns to History.
+**Delete session**, under Share session, deletes it for good after a confirmation, and returns to History.
 
 ### Session Sets
 
@@ -305,7 +302,7 @@ A set's row starts at its first session's date and time and shows how many sessi
 It adds its sessions up: their total time, the longest streak in any one of them, their curves one after another and their average (weighted by length);
 when they were scored on different metrics it says **Mixed** and shows the share of the time on target instead of an average.
 The label filter and a picked day show a set when any of its sessions passes them, with all its sessions; the totals still count each session once.
-In selection mode **Export N**, **Label N** and **Delete N** act on a set's sessions.
+In selection mode **Share N**, **Label N** and **Delete N** act on a set's sessions.
 
 Tapping a set opens it like a session; the pencil beside its title names it.
 Its stats are its sessions' total Duration, how many **Sessions** it holds, its **Metric trained** (**Mixed** with **Threshold Per session** when they differ), Time above threshold and its longest streak; a set has no notes, mood or labels of its own.
@@ -314,7 +311,27 @@ Under **Sessions in this set**, tap a session to open it (**Back** returns to th
 **Delete set** asks what to delete: **Ungroup** puts its sessions back on rows of their own, **Delete N** deletes the sessions themselves (it can't be undone).
 Its graphs show its sessions one after another, a dashed vertical line where the next one starts, and the whole set however long it is; a custom formula's line shows only when every session recorded the same formula.
 **Try another threshold** gets a slider per session (per segment for a program session), titled with its number, start time, metric and recorded target, then the **Whole set** totals; a streak never runs from one session into the next.
-**Export CSV** saves all its sessions' data in one file, named by its first session's start (`eeg_set_<profile>_2026-12-10_07-05.csv`).
+**Share set** makes a ZIP with a CSV per session, named by the first one's start (`eeg_set_<profile>_2026-12-10_07-05.zip`).
+
+### Sharing a Session
+
+**Share session** on its page, **Share set** on a set's and **Share N** in selection mode open one dialog:
+
+- **The file's name**, which you can change; it says whose session it is and when it started: `eeg_session_<profile>_2026-12-10_07-05.csv`.
+- **Include notes, mood and labels**: turn it off to keep them out of a file you send to someone; it is on each time you open the dialog.
+- On Android, **Send…** opens the phone's share menu (Telegram, Viber, email, a cloud drive, whatever you have installed), and **Save** only saves; either way the file is kept in `Documents/EEGMeditation/`.
+- On a computer you pick the folder (it opens on your Documents) and tap **Save**.
+
+A name already there gets a number (`… (1).csv`), and after **Save** a short message names the file.
+A message also says how many of the sessions had nothing recorded and are not in it.
+
+The file is plain text (CSV) that any spreadsheet opens.
+Its first nine rows say what the session was: Profile, Date, Name, Duration, Metric trained, Threshold, Mood, Labels, Notes.
+Threshold lists every target in order when you moved it ("70, 85"), and a program's segments ("5 min Shamatha at 50; 10 min Calm at 60"); Metric trained is empty for a session recorded before the app saved it.
+After an empty line comes the table: a row per reading, with every band, metric and marker, and a column for each custom formula the session used, under its name.
+Each row also says what it was scored on: `score_key` (the metric's column), `score_value` (its value) and `score_target` (the threshold in force); these are empty for sessions recorded before the app saved them.
+
+If Excel puts everything into one column, open the file through **Data › From Text/CSV**: with some regional settings it expects semicolons.
 
 ---
 
@@ -344,7 +361,7 @@ When the list runs longer than a screen, a round arrow button shows while it scr
 Settings → **Data backup** saves a copy of your sessions to a file and restores it later.
 
 - **Backup database** saves your current settings, then writes a transaction-safe copy of the whole database (all profiles).
-  The suggested file name carries the profile name and the date and time, e.g. `eeg_backup_Anna_2026-09-29_17-49.db`.
+  The suggested file name carries the profile name and the date and time, e.g. `eeg_backup_Anna_2026-09-29_17-49.db`; a name already there gets a number.
   You choose where: on Android in the system's save dialog (Downloads, Documents, a cloud drive...), on desktop in a file dialog that starts in your Documents folder.
   A short message names the file saved.
 - **Restore database**: pick a backup file.

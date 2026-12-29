@@ -24,7 +24,8 @@ Add a new module here in the change that adds it.
 - `app/audio_feedback/noise.py` — `AudioEngine`: below and reward feedback channels, bell/chime/warble, timer gong; `MediaPlayer` on Android;
   `players.py` (the platform's players, audio focus), `one_shot.py` `OneShot` (a one-shot's player slot), `sounds.py` (the built-in sounds, kept on file).
   `app/ui/sound_sources.py` `SoundSources` — which sounds a session and Settings' Tests play, a missing file warned about. → [audio](audio.md)
-- `app/storage/` — `database.py` (SQLite, migrations, write lock), `labels.py` `LabelStore` (session labels), `session_sets.py` `SetStore` (sets), `programs.py` `ProgramStore` (programs), `damaged.py` (what the user typed, read past its damage), `file_names.py` (what an exported file is called), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py`, `csv_export.py`.
+- `app/storage/` — `database.py` (SQLite, migrations, write lock), `labels.py` `LabelStore` (session labels), `session_sets.py` `SetStore` (sets), `programs.py` `ProgramStore` (programs), `damaged.py` (what the user typed, read past its damage),
+  `file_names.py` (what a file the app writes is called), `backup.py`, `fileops.py`, `android_saf.py`, `android_share.py` (Documents, the share sheet), `sessions_zip.py`.
   `app/settings/registry.py` — per-user scalar settings; `app/ui/user_settings.py` `UserSettings` — their one change path, a continuous input's settle, load and save.
   `app/ui/backup_flow.py` `BackupFlow` — Settings → Data backup. → [storage](storage.md)
 - `app/ui/app_manager.py` — `EEGMeditationApp`: the composition root (screens, flows, their wiring), the active profile (`_activate_user`), settings load/save, the app's lifecycle.
@@ -52,7 +53,8 @@ Add a new module here in the change that adds it.
   `program_screen.py` (a program's page; its segment dialog in `program_sections/`) → [programs](programs.md);
   `settings_screen.py` (its folds, each a section in `settings_sections/`), `device_labels.py` → [live-session-and-settings](live-session-and-settings.md);
   `history_screen.py` (its parts in `history_sections/`), `period_totals.py`, `history_flow.py` `HistoryFlow` (what is done with its rows), `row_curves.py` `RowCurves` (reads the rows' curves), `labels_flow.py` `LabelsFlow` (label filter, list), `sets_flow.py` `SetsFlow` (sets) → [history](history.md);
-  `diary_screen.py` (session detail; its parts in `detail_sections/`), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it) → [session-detail](session-detail.md);
+  `diary_screen.py` (session detail; its parts in `detail_sections/`), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it),
+  `share_flow.py` `ShareFlow` (sessions out of the app as files), `share_dialog.py`, `session_file.py` (what such a file holds) → [session-detail](session-detail.md);
   `session_labels.py` → [session](session.md)
 - `app/crash_handler.py`, `app/logger.py`, `app/android_jni.py`, `app/ui/kivy_providers.py` (the Kivy providers the app picks itself),
   `app/keep_awake.py` `KeepAwake` (a session's wake lock, screen-on flag and foreground service) → [app-platform](app-platform.md)

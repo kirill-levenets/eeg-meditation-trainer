@@ -17,7 +17,6 @@ from kivy.uix.recycleview.views import _cached_views
 from kivy.weakproxy import WeakProxy as KivyWeakProxy
 
 import app.ui.history_flow as history_flow
-from app.metrics.formula_slots import FormulaSlots
 from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections.session_list import _checkbox_glyph, _SessionRow
@@ -267,7 +266,7 @@ def test_another_profiles_list_drops_the_selection_and_the_same_list_keeps_it(hi
     other = [dict(s, id=s["id"] + 100) for s in _sessions(4)]
     history.load_sessions(other, keep_filter=False)  # another profile: its sessions only
     assert history.session_list.selected_ids == set()
-    assert history._btn_export.text == "Export 0" and history._btn_export.disabled
+    assert history._btn_share.text == "Share 0" and history._btn_share.disabled
 
 
 # ---- taps ----
@@ -333,7 +332,7 @@ def test_an_empty_list_shows_the_message_and_no_rows(history):
 
 
 def _flow(history_screen, **ctx_fields) -> HistoryFlow:
-    return HistoryFlow(stub_context(**ctx_fields), history_screen, FormulaSlots(), MagicMock(),
+    return HistoryFlow(stub_context(**ctx_fields), history_screen, MagicMock(),
                        on_sessions_deleted=MagicMock(), on_notes_saved=MagicMock())
 
 

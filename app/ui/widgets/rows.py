@@ -25,7 +25,7 @@ class RenameRow(BoxLayout):
         kwargs.setdefault("padding", [0, S.GAP, 0, S.GAP_SM])
         super().__init__(**kwargs)
         self.input = CenteredTextInput(font_size=F.BODY, foreground_color=C.TEXT, background_color=C.BG_INPUT,
-                                       cursor_color=C.SELECTED, multiline=False, write_tab=False, size_hint_x=1,
+                                       cursor_color=C.SELECTED, multiline=False, size_hint_x=1,
                                        max_length=max_length)
         # 84 dp: the button's 2 x 12 dp padding and 26 dp icon leave 34 dp, room for "Save" on one line.
         save = StyledButton(text="Save", icon=Icons.CHECK, bg_color=C.GO, font_size=F.SMALL,

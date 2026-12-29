@@ -45,21 +45,24 @@ def test_select_all_shown_selects_visible_rows_only():
     assert h.session_list.selected_ids == {1, 2, 3}
 
 
-def test_export_selected_fires_callback_with_sorted_ids():
+def test_share_hands_on_the_sorted_ids_and_ends_the_selecting_once_saved():
     got = []
     h = _history()
-    wire(h, on_export_sessions=lambda ids: got.append(ids))
+    wire(h, on_share_sessions=lambda ids, done: got.append((ids, done)))
     h.set_select_mode(True)
     h.session_list.toggle({3})
     h.session_list.toggle({1})
-    h.export_selected()
-    assert got == [[1, 3]]
+    h.share_selected()
+    ((ids, done),) = got
+    assert ids == [1, 3] and h.session_list.select_mode  # the dialog can still be cancelled
+    done()
+    assert not h.session_list.select_mode
 
 
-def test_export_selected_is_noop_when_nothing_selected():
+def test_share_is_noop_when_nothing_selected():
     got = []
     h = _history()
-    wire(h, on_export_sessions=lambda ids: got.append(ids))
+    wire(h, on_share_sessions=lambda ids, done: got.append(ids))
     h.set_select_mode(True)
-    h.export_selected()
+    h.share_selected()
     assert got == []

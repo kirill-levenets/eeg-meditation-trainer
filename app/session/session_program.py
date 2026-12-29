@@ -34,6 +34,12 @@ def segment_target(seg: dict) -> int:
         return 50
 
 
+def formula_name(seg: dict) -> str:
+    """The name of the custom formula a segment trains, '' for a built-in metric or a formula with none."""
+    formula = seg.get("formula")
+    return str(formula.get("name") or "") if isinstance(formula, dict) else ""
+
+
 # Segment dict: {minutes:int, target:int, formula:str|{"name","formula"},
 # end_sound:str|None, feedback_sound:str|None}
 class SessionProgram:

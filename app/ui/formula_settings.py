@@ -163,8 +163,8 @@ class FormulaSettings:
         logger.info(f"Saved formula #{index} deleted")
 
     def on_export(self) -> None:
-        """Export the saved formulas to a text file where the user can open it, as the bulk session export delivers
-        its ZIP: EEGMeditation in the user's Documents, on Android through MediaStore."""
+        """Export the saved formulas to a text file where the user can open it: EEGMeditation in the user's Documents, on
+        Android through MediaStore."""
         uid = self._ctx.require_user("export formulas")
         if uid is None:
             return
@@ -190,8 +190,8 @@ class FormulaSettings:
             report_soft_error("formula_export_failed", f"The formulas weren't exported to Documents: {why}.\n"
                               "Try again; they stay in Saved formulas.", force=True)
             return
-        self._ctx.toast(f"Exported {format_count(len(formulas), 'formula')} to {format_path(shared)}")
-        logger.info(f"Exported {format_count(len(formulas), 'formula')} to {shared}")
+        self._ctx.toast(f"Exported {format_count(len(formulas), 'formula')} to {format_path(shared.place)}")
+        logger.info(f"Exported {format_count(len(formulas), 'formula')} to {shared.place}")
 
     def refresh_saved(self) -> None:
         """Refresh the saved formulas list in settings UI."""

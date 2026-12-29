@@ -60,7 +60,7 @@ class HistoryScreen(Screen):
     list is filtered to: the one owner of all of them, which the chart area and the session list show."""
 
     on_delete_sessions = Hook()  # (ids, done) -> done(True) once deleted
-    on_export_sessions = Hook()
+    on_share_sessions = Hook()  # (ids, done): Select mode's Share N; done() once their file is saved
     on_chart_collapse = Hook()  # the user folded the chart (True) or opened it
     on_label_filter = Hook()  # the Label button tapped: the labels to filter by
     on_label_sessions = Hook()  # (ids): Select mode's Label N
@@ -161,9 +161,9 @@ class HistoryScreen(Screen):
         self._select_bar = RevealBox(S.TOUCH, orientation="vertical", spacing=_BAR_GAP)
         self._select_rows = tuple(BoxLayout(spacing=_BAR_GAP) for _row in range(3))
         self._bar_rows: list[tuple] | None = None  # the buttons of each row laid out
-        self._btn_export = neutral_button("Export 0", font_size=F.SMALL)
-        self._btn_export.disabled = True
-        self._btn_export.bind(on_release=lambda *a: self.export_selected())
+        self._btn_share = neutral_button("Share 0", font_size=F.SMALL)
+        self._btn_share.disabled = True
+        self._btn_share.bind(on_release=lambda *a: self.share_selected())
         self._btn_delete = danger_button("Delete 0", font_size=F.SMALL)
         self._btn_delete.disabled = True
         self._btn_delete.bind(on_release=lambda *a: self.delete_selected())
@@ -178,7 +178,7 @@ class HistoryScreen(Screen):
         self._btn_select_all.bind(on_release=lambda *a: self.session_list.select_all())
         self._btn_cancel = cancel_button(font_size=F.SMALL)
         self._btn_cancel.bind(on_release=lambda *a: self.set_select_mode(False))
-        self._select_buttons = (self._btn_export, self._btn_label_selected, self._btn_combine, self._btn_delete,
+        self._select_buttons = (self._btn_share, self._btn_label_selected, self._btn_combine, self._btn_delete,
                                 self._btn_select_all, self._btn_cancel)
         self._select_bar.bind(width=self._lay_out_select_bar)
         F.add_listener(self._lay_out_select_bar)
@@ -222,15 +222,15 @@ class HistoryScreen(Screen):
         self._select_bar.reveal(on)
         self._lay_out_select_bar()  # a text size changed while the bar was away reaches its buttons as they are attached
 
-    def export_selected(self) -> None:
+    def share_selected(self) -> None:
         if self.session_list.selected_ids:
-            self.on_export_sessions(sorted(self.session_list.selected_ids))
+            self.on_share_sessions(sorted(self.session_list.selected_ids), self._selection_done)
 
     def delete_selected(self) -> None:
         if self.session_list.selected_ids:
-            self.confirm_delete(sorted(self.session_list.selected_ids), self._selection_deleted)
+            self.confirm_delete(sorted(self.session_list.selected_ids), self._selection_done)
 
-    def _selection_deleted(self, ok: bool) -> None:
+    def _selection_done(self, ok: bool = True) -> None:
         if ok and self.session_list.select_mode:
             self.set_select_mode(False)
 
@@ -253,7 +253,7 @@ class HistoryScreen(Screen):
         return whole is None or set(whole.ids) != ids
 
     def _update_selection_buttons(self, n: int) -> None:
-        for button, verb in ((self._btn_export, "Export"), (self._btn_label_selected, "Label"),
+        for button, verb in ((self._btn_share, "Share"), (self._btn_label_selected, "Label"),
                              (self._btn_delete, "Delete")):
             button.text = f"{verb} {n}"
             button.disabled = n == 0
