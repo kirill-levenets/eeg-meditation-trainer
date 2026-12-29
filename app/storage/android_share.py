@@ -110,8 +110,8 @@ def _share_sheet(saved: SavedFile):
 
 
 def _create_entry(subfolder: str, display_name: str):
-    """A new, empty MediaStore file under Documents/subfolder/ (the Documents root before Android 10): its content://
-    URI, or None."""
+    """A new, empty MediaStore file under Documents/subfolder/: its content:// URI, or None. Before Android 10 MediaStore
+    refuses it, as it has no full path (#204)."""
     from jnius import autoclass  # noqa: PLC0415 - Android only (pyjnius)
 
     values = autoclass("android.content.ContentValues")()

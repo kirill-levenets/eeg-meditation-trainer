@@ -50,6 +50,7 @@ def _phone_dialog(title: str, rows: list, choose: Callable[..., None]):
     fit_height_to_text(kept)
     cancel, save, send = cancel_button(), neutral_button("Save"), StyledButton(text="Send…", bg_color=C.GO)
     popup = make_scroll_popup(title, [*rows, kept], footer=button_row(cancel, save, send), width_hint=0.9)
+    popup.above_keyboard = True
     cancel.bind(on_release=popup.dismiss)
     save.bind(on_release=lambda *_a: choose())
     send.bind(on_release=lambda *_a: choose(send=True))

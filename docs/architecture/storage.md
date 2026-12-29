@@ -136,7 +136,7 @@ Programs, saved formulas, the formulas in use and the headset names are JSON val
   **Android uses the Storage Access Framework** (`app/storage/android_saf.py`), not a hardcoded path
   — scoped storage (targetSdk 30+) forbids direct `/sdcard` writes:
   `WRITE_EXTERNAL_STORAGE` no longer grants them.
-  `buildozer.spec` declares it and `READ_EXTERNAL_STORAGE` only up to API 28, for the MediaStore exports to Documents before Android 10 (`android_share`; the app never asks for it at runtime),
+  `buildozer.spec` declares it and `READ_EXTERNAL_STORAGE` only up to API 28, for the MediaStore exports to Documents before Android 10, which don't work yet (`android_share`, #204; the app never asks for it at runtime),
   and no all-files access (`MANAGE_EXTERNAL_STORAGE`), which Google Play reviews; `tests/test_android_manifest.py` holds both.
   Backup:
   `_run_backup_saf` → SAF `ACTION_CREATE_DOCUMENT` save dialog (user picks location) → `online_backup_to_tempfile` → `android_saf.write_file_to_uri` streams the temp through the returned `content://` URI via `ContentResolver.openOutputStream`.
