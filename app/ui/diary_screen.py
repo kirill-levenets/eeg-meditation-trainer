@@ -1,5 +1,5 @@
 """The session detail, opened from History: the session's title and stats, its graphs, its what-if, time at levels, band
-power and notes, each part a section in detail_sections/, with its rename, delete and CSV export; a set's (#162) shows
+power and notes, each part a section in detail_sections/, with its rename, delete and Share; a set's (#162) shows
 its sessions in place of the notes."""
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
@@ -8,7 +8,6 @@ from kivy.uix.screenmanager import Screen
 from app.session.scoring import recorded_score
 from app.session.session_set import SessionSet
 from app.ui.detail_sections.bands import BandSection
-from app.ui.detail_sections.export import open_export_dialog
 from app.ui.detail_sections.graphs import DetailGraphs
 from app.ui.detail_sections.label_chips import LabelChips
 from app.ui.detail_sections.levels import LevelsSection
@@ -41,8 +40,8 @@ class DiaryScreen(Screen):
     through its hooks."""
 
     on_save_notes = Hook(default=False)  # (session id, **fields) -> True once saved
-    on_name_export = Hook(default="session.csv")  # (sessions, in start order) -> the name offered for their file
-    on_export_csv = Hook()  # (session ids, folder or None, file name)
+    on_share_session = Hook()  # (session id)
+    on_share_set = Hook()  # (its session ids, in start order)
     on_rename_session = Hook()  # (session id, name)
     on_rename_set = Hook()  # (set id, name)
     on_delete = Hook()  # Delete: what is shown, to confirm
@@ -101,13 +100,13 @@ class DiaryScreen(Screen):
         self._page.add_widget(row)
 
     def _build_buttons(self) -> None:
-        """Export CSV, a set's Ungroup the set beside it; Delete on a row of its own, away from them."""
+        """Share, a set's Ungroup the set beside it; Delete on a row of its own, away from them."""
         self._ungroup = neutral_button("Ungroup the set")
         self._ungroup.bind(on_release=self._on_ungroup_pressed)
-        export = neutral_button("Export CSV")
-        export.bind(on_release=self._on_export_pressed)
+        self._share = neutral_button("Share session")
+        self._share.bind(on_release=self._on_share_pressed)
         self._buttons = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        self._buttons.add_widget(export)
+        self._buttons.add_widget(self._share)
         self._delete = danger_button("Delete session", icon=Icons.DELETE)
         self._delete.bind(on_release=lambda *_a: self.on_delete())
         self._page.add_widget(self._buttons)
@@ -160,6 +159,7 @@ class DiaryScreen(Screen):
                 self._buttons.add_widget(self._ungroup, index=len(self._buttons.children))
             else:
                 self._buttons.remove_widget(self._ungroup)
+        self._share.text = "Share set" if of_set else "Share session"
         self._delete.text = "Delete set" if of_set else "Delete session"
         self.bands.set_title("Band power (whole set)" if of_set else "Band power (whole session)")
         self.what_if.show_loading()
@@ -245,12 +245,12 @@ class DiaryScreen(Screen):
         if self._set is not None:
             self.on_ungroup(self._set.id)
 
-    def _on_export_pressed(self, *_args) -> None:
-        sessions = self._set.members if self._set is not None else [self._session] if self.session_id else []
-        if not sessions:
-            return
-        ids, default = [session["id"] for session in sessions], self.on_name_export(sessions)
-        open_export_dialog(default, lambda folder, name: self.on_export_csv(ids, folder, name.strip() or default))
+    def _on_share_pressed(self, *_args) -> None:
+        self.notes.flush()  # the file holds the notes as the page shows them
+        if self._set is not None:
+            self.on_share_set(self._set.ids)
+        elif self.session_id:
+            self.on_share_session(self.session_id)
 
 
 def _swap(out, into) -> None:

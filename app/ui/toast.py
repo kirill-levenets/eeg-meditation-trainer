@@ -1,5 +1,5 @@
 """A short non-blocking confirmation: the theme's panel above any popup, with Undo for what can be taken back, or
-Android's own toast while the app is leaving, the one thing still seen then."""
+Android's own toast where nothing the app draws is seen: while it is leaving, or under another app's sheet."""
 from collections.abc import Callable
 
 from kivy.animation import Animation

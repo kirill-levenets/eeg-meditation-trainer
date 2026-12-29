@@ -306,6 +306,25 @@ class TestDiaryScreenUI(unittest.TestCase):
 class TestCenteredTextInput(unittest.TestCase):
     """Text is centered horizontally (halign) and vertically (symmetric padding)."""
 
+    def test_tab_moves_on_and_types_nothing(self):
+        from kivy.core.window import Window
+        from kivy.uix.boxlayout import BoxLayout
+
+        from app.ui.theme import CenteredTextInput
+        first, second = CenteredTextInput(text="morning", multiline=False), CenteredTextInput(multiline=False)
+        box = BoxLayout()
+        box.add_widget(first)
+        box.add_widget(second)
+        Window.add_widget(box)
+        try:
+            first.focus = True
+            first.keyboard_on_key_down(Window, (9, "tab"), "\t", [])
+            self.assertEqual((first.text, second.text), ("morning", ""))
+            self.assertTrue(second.focus and not first.focus)
+        finally:
+            first.focus = second.focus = False
+            Window.remove_widget(box)
+
     def test_centered_alignment(self):
         from app.ui.theme import CenteredTextInput
         ti = CenteredTextInput(size_hint=(None, None), size=(120, 40))

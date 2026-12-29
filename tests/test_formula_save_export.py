@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from app.storage.android_share import SavedFile
 from app.storage.database import DatabaseManager
 from app.ui import formula_settings
 from tests._formula_settings import make_formula_settings
@@ -108,7 +109,7 @@ def test_export_delivers_to_documents_and_leaves_no_private_copy(make, tmp_path,
 
     def deliver(path, display_name=""):
         delivered[display_name] = open(path, encoding="utf-8").read()
-        return f"Documents/EEGMeditation/{display_name}"
+        return SavedFile(f"Documents/EEGMeditation/{display_name}")
     monkeypatch.setattr(formula_settings, "copy_to_documents", deliver)
     fs.on_export()
     (name, text), = delivered.items()

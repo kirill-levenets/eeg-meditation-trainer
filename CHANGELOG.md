@@ -9,9 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **A landing page** (#181), [kirill-levenets.github.io/eeg-meditation-trainer](https://kirill-levenets.github.io/eeg-meditation-trainer/), in English and Ukrainian: what the app does, how it works, a six-minute video tour recorded from the app itself, what you need, the downloads and a privacy policy.
+- **Share a session** (#201): on Android, Send… gives it to Telegram, Viber, email or any other app through the phone's share menu, and Save keeps it in Documents, as Export CSV did.
+  Share is where Export CSV was, on a session's and a set's page, and Export N in Select mode; a switch leaves the notes, mood and labels out.
 
 ### Changed
 
+- **A session's file says what the session was** (#201): the profile, date, name, length, metric trained, threshold, mood, labels and notes stand over the recorded data, an empty line between them.
+  - Each custom formula the session used has a column under its own name; before, one column held the first slot's formula of today, whatever the session had used.
+  - Cyrillic opens right in Excel, and the database's row numbers are gone.
+  - A script that read the old file skips the first ten lines.
+  - A set is a ZIP with a file per session, in place of one long CSV.
 - **The app's words say what happens, in plain sentence case** (#189): buttons, titles, sections and messages are written one way, and a thing has one name on every screen.
   - "Use Mock Data" is now "Demo mode, without a headset"; "NS Attention" and "NS Meditation" are "NeuroSky attention" and "NeuroSky meditation"; "Audio control metric" is "Metric to train"; History's "Cal" and "14d" are "Weeks" and "Days"; "Combine 3" is "Make a set" and "Ungroup" on a set's page "Ungroup the set".
   - The alerts are named by their sound and what they are for: Bell for sinking, Chime for subtle distraction, Warble for a lost connection.
@@ -20,7 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - History's rows give the length and the streak before the metric's name, so a long name costs neither.
   - Settings › Custom formulas says what a custom formula is, what Apply does and what Save does.
   - The first start says Welcome and asks only for a name; with profiles already there it asks to pick one.
-- **An exported file's name says whose it is and when** (#189), as `eeg_session_Anna_2026-12-10_07-05.csv`: a session's or a set's CSV, the ZIP and each CSV in it, the formulas and a backup.
+- **An exported file's name says whose it is and when** (#189), as `eeg_session_Anna_2026-12-10_07-05.csv`: a session's CSV, a ZIP and each CSV in it, the formulas and a backup.
   It was the session's number in the database; on a computer a second CSV, ZIP or formulas file under the same name now gets a number instead of replacing the first.
 - **What Start runs is picked in one place** (#195): the button beside Start says it in words ("Timer, 20 min", or "Program, 25 min" with the program's name) and opens a picker with a Timer side and a Program side.
   A line says what Start runs now and what a pick turns off, the choice in force has a ring and a tick, and each program shows a bar per segment, as wide as its time and as high as its target.
@@ -32,7 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Free is now called No limit (#195).
 - **A colour means one thing** (#188): Start, Stop, OK and Save take the theme's own colour, blue in Dark blue and Light cream, so green there says on target or connected; red text is for what deletes or replaces something saved, and amber is for what is wrong or needs you.
   - Cancel on the connecting card and Close the app after a crash are plain buttons, no longer red like a delete;
-  - in Select mode Export, Label and Make a set are alike and Delete is the one in red, in place of four strong fills; Export CSV and Ungroup the set on a session's page are quiet too;
+  - in Select mode Share, Label and Make a set are alike and Delete is the one in red, in place of four strong fills; Share and Ungroup the set on a session's page are quiet too;
   - in Settings › Custom formulas, Apply and Save of the three slots are alike and quiet, in place of six strong fills;
   - the first Start's battery alert and a taken profile name keep one filled button (Start session, Create): the ones beside it are quiet;
   - an error in a form reads in amber.
@@ -91,6 +98,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A file name you type is taken as you mean it (#201): "sit 12/10" is saved as "sit 12_10", where an export under it failed and a backup on a computer landed in a new folder "sit 12".
+  On a computer a backup named without ".db" gets it, as Restore's list shows no other, and one under a name already there gets a number instead of replacing that file.
 - **Programs** (#195):
   - Start could run a program edited but never saved, which the list didn't show: there is one copy now, the one you see;
   - a program can be renamed; it took saving it again under the new name and deleting the old one;

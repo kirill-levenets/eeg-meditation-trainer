@@ -1,21 +1,14 @@
-"""History: the list of recorded sessions and what is done with one (save its notes, rename, delete, export)."""
-import os
+"""History: the list of recorded sessions and what is done with one (save its notes, rename, delete)."""
 import sqlite3
 import threading
 import time
 from collections.abc import Callable
-from datetime import datetime as _dt
 
 from app.crash_handler import report_soft_error
 from app.logger import logger, timed
 from app.settings.registry import STR, Setting, kept
-from app.storage.android_share import move_to_documents
-from app.storage.csv_export import build_sessions_zip
-from app.storage.file_names import free_path
-from app.storage.fileops import write_file_atomic
 from app.ui.app_context import AppContext
-from app.ui.formatting import format_count, format_path
-from app.ui.session_labels import started_at
+from app.ui.formatting import format_count
 
 
 def sessions_for_view(db, current_uid: int | None) -> list:
@@ -36,28 +29,15 @@ def _view_mode(stored: str) -> str:
     return stored if stored in ("calendar", "bars") else "calendar"
 
 
-def csv_name(name: str) -> str:
-    """The export's file name, ending in .csv."""
-    name = name.strip()
-    return name if name.endswith(".csv") else f"{name}.csv"
-
-
-def not_in_documents(path: str) -> str:
-    """An export written but not where the user can open it."""
-    return ("The file couldn't be copied to Documents. Try the export again; until then it is kept in the app's storage:\n"
-            f"{format_path(path)}")
-
-
 class HistoryFlow:
     """The app's History list. A session's row is edited only here: its notes (`save_notes`, for the end card too), its
     name and its deletion (`delete_sessions`, the one delete path, which tells the app through on_sessions_deleted)."""
 
-    def __init__(  # noqa: PLR0913 - its collaborators and the two changes it tells the app of
-            self, ctx: AppContext, history_screen, formulas, loading, *,
+    def __init__(
+            self, ctx: AppContext, history_screen, loading, *,
             on_sessions_deleted: Callable[[list[int]], None], on_notes_saved: Callable[[int, str], None]) -> None:
         self._ctx = ctx
         self._history_screen = history_screen
-        self._formulas = formulas
         self._loading = loading  # the app's modal overlay, painted only once a delay has passed
         self._on_sessions_deleted = on_sessions_deleted
         self._on_notes_saved = on_notes_saved
@@ -158,83 +138,3 @@ class HistoryFlow:
         self._ctx.db.rename_session(session_id, new_name)
         self._history_screen.update_session(session_id, session_name=new_name)
         logger.info(f"Session {session_id} renamed to '{new_name}'")
-
-    # ---- export ----
-
-    def export_name(self, sessions: list[dict]) -> str:
-        """The name offered for the CSV of a session, or of a set's sessions in start order: whose, and when it began."""
-        return self._ctx.file_name("session" if len(sessions) == 1 else "set", started_at(sessions[0]) or _dt.now(), "csv")
-
-    def on_export_csv(self, session_ids: list[int], folder: str | None, name: str) -> None:
-        """Export the CSV of a session, or of a set's sessions end to end, under `name` into `folder`, or with none
-        (Android, where the app can't write shared storage by path) into the app's storage and on to Documents."""
-        problem = self._write_csv(session_ids, folder, csv_name(name))
-        if problem:
-            self._ctx.info("Export failed", problem)
-
-    def _write_csv(self, session_ids: list[int], folder: str | None, name: str) -> str:
-        """Write it, a toast naming the file; "" then, else what went wrong."""
-        target = folder or os.path.join(os.path.dirname(self._ctx.db._db_path), "exports")
-        try:
-            csv_data = self._ctx.db.export_csv(session_ids, formula=self._formulas.evaluators[0].formula)
-            if not csv_data:
-                return "Nothing was recorded, so there is nothing to export."
-            os.makedirs(target, exist_ok=True)
-            path = free_path(os.path.join(target, name))
-            write_file_atomic(path, lambda f: f.write(csv_data.encode("utf-8")))
-            logger.info(f"Sessions {session_ids} exported to {path}")
-            saved = path if folder else move_to_documents(path, display_name=name)
-            if not saved:
-                return not_in_documents(path)
-            self._ctx.toast(f"Exported to {format_path(saved)}")
-            return ""
-        except PermissionError:
-            return f"The app isn't allowed to write to this folder:\n{target}\n\nPick another one."
-        except Exception as e:  # noqa: BLE001 - the export's popup says why, and the log has the trace
-            logger.error(f"Export failed: {e}", exc_info=True)
-            return f"The file couldn't be written:\n{e}\n\nTry again, or pick another folder."
-
-    def on_export_sessions_csv(self, session_ids: list) -> None:
-        """Bulk-export selected sessions as one ZIP of per-session CSVs (issue #7).
-        Runs off the main thread behind the loading spinner; delivers via the shared
-        copy_to_documents path (Documents on Android, a Documents folder on desktop)."""
-        if not session_ids:
-            return
-        self._loading.show(f"Exporting {format_count(len(session_ids), 'session')}…")
-        formula = self._formulas.evaluators[0].formula  # read here: every session in the ZIP gets the same one
-
-        def _worker():
-            try:
-                csvs = []
-                for sid in session_ids:
-                    csv = self._ctx.db.export_csv([sid], formula=formula)
-                    if csv:
-                        csvs.append((self.export_name([self._ctx.db.get_session(sid) or {}]), csv))
-                fname = self._ctx.file_name("sessions", _dt.now(), "zip")
-                tmp_zip = free_path(os.path.join(os.path.dirname(self._ctx.db._db_path), fname))
-                n = build_sessions_zip(tmp_zip, csvs)
-                if n == 0:
-                    self._ctx.on_main(lambda: (self._loading.hide(), report_soft_error(
-                        "export_empty", "Nothing was recorded in the selected sessions, so there is nothing to export.")))
-                    return
-                saved = None
-                try:
-                    saved = move_to_documents(tmp_zip, display_name=fname)
-                except Exception:  # noqa: BLE001 - the ZIP stays in app storage, and the message names where; logged
-                    logger.exception("copy_to_documents failed for bulk export")
-                self._ctx.on_main(lambda: self._finish_bulk_export(n, saved, tmp_zip))
-            except Exception as exc:  # noqa: BLE001 - a worker's failure: the spinner goes and the message says so; logged
-                logger.exception("Bulk CSV export failed")
-                self._ctx.on_main(lambda why=str(exc): (self._loading.hide(), report_soft_error(
-                    "export_failed", f"The sessions weren't exported: {why}\nThey are still in History: try again.")))
-
-        threading.Thread(target=_worker, daemon=True, name="BulkCSVExport").start()
-
-    def _finish_bulk_export(self, count: int, saved: str | None, kept: str) -> None:
-        """`saved`: where the ZIP is for the user, None when it stayed in the app's storage (`kept`)."""
-        self._loading.hide()
-        self._history_screen.set_select_mode(False)
-        if saved:
-            self._ctx.toast(f"Exported {format_count(count, 'session')} to {format_path(saved)}")
-        else:
-            self._ctx.info("Export failed", not_in_documents(kept))

@@ -76,7 +76,10 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   So Rotate screen is a desktop's control: a phone turns its screen itself, and its app registers no `rotation` setting, so one stored in a restored desktop database turns nothing.
 - The place is sent each time a field takes the keyboard: a focus change releases the keyboard first, so the next field's place goes out (read in Kivy's code, not checked on a phone).
   It is not sent again while a field keeps the keyboard, so a field that moves while the user types, such as one in a list that filters as they type, can slide under the keyboard.
-- `tests/test_soft_keyboard.py` checks the mode on the built app; the pan itself shows only on a phone.
+- Only the field itself is kept in sight: the keyboard covers what is below it, such as a dialog's buttons.
+  Share's dialog on a phone sets `ThemedPopup.above_keyboard`, which opens it in the middle of the space above a keyboard of 40% of the window (39% measured on a 1080x2344 phone), the title never above the window's top.
+  It clears the keyboard while it is no taller than the other 60%: not on a phone held sideways, where Enter closes the keyboard and the buttons are back.
+- `tests/test_soft_keyboard.py` checks the mode on the built app and where such a dialog stands; the pan itself shows only on a phone.
 
 ## Android access
 

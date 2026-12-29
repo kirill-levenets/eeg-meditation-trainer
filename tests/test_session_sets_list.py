@@ -128,7 +128,7 @@ def test_the_select_bar_is_one_row_while_each_button_holds_its_name_on_one_line(
         h.load_sessions([_session(1, 18), _session(2, 19)])
         h.set_select_mode(True)
         _frames()
-        one = [["Export 0", "Label 0", "Make a set", "Delete 0", "Select all", "Cancel"]]
+        one = [["Share 0", "Label 0", "Make a set", "Delete 0", "Select all", "Cancel"]]
         assert _bar_rows(h) == one
         holder.width = dp(360)  # a phone's: "Make a set" doesn't fit a sixth of it
         _frames()

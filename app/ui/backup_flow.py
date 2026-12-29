@@ -15,12 +15,13 @@ from app.logger import logger
 from app.storage import android_saf as _saf
 from app.storage import backup as _backup
 from app.storage.backup import restore_backup, validate_backup
+from app.storage.file_names import free_path, typed_name
 from app.storage.fileops import discard_file, user_documents
 from app.ui.app_context import AppContext
 from app.ui.formatting import format_count, format_path
 from app.ui.settings_sections.backup import SOUND_NOTE
 from app.ui.theme import C, CenteredTextInput, S
-from app.ui.widgets.popups import ThemedFileChooser, ThemedPopup, file_dialog, make_message_popup
+from app.ui.widgets.popups import ThemedFileChooser, ThemedPopup, decide_once, file_dialog, make_message_popup
 from app.ui.widgets.styled_button import StyledButton, text_button
 
 
@@ -180,12 +181,12 @@ class BackupFlow:
             older.append(show_older)
         ok = StyledButton(text="Restore", bg_color=C.GO)
         popup = file_dialog("Pick a backup", chooser, ok, *older)
+        decide = decide_once(popup)
 
         def _do_pick(*_a):
             if not chooser.selection:
                 return
-            popup.dismiss()
-            self._confirm_restore(chooser.selection[0])
+            decide(lambda: self._confirm_restore(chooser.selection[0]))
 
         ok.bind(on_release=_do_pick)
         popup.open()
@@ -269,11 +270,11 @@ class BackupFlow:
         )
         ok = StyledButton(text="Save", bg_color=C.GO)
         popup = file_dialog("Save backup", chooser, ok, name_input)
+        decide = decide_once(popup)
 
         def _do_save(*_a):
-            target = os.path.join(chooser.path, name_input.text.strip())
-            popup.dismiss()
-            self._run_backup_async(target)
+            target = free_path(os.path.join(chooser.path, typed_name(name_input.text, default_filename)))
+            decide(lambda: self._run_backup_async(target))
 
         ok.bind(on_release=_do_save)
         popup.open()

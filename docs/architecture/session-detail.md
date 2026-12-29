@@ -7,16 +7,17 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 - **Diary detail** (`diary_screen.py`): session stats, notes, labels and mood, graph tabs (metrics/raw/freq).
   Its parts are sections in `app/ui/detail_sections/`, each built into the detail's page by the screen and reached as its attribute:
-  `.stats` (the stats grid's `rows.StatRows`), `.bands` `BandSection`, `.notes` `SessionNotes`, `.graphs` `DetailGraphs` (with `detail_graph_data`), and the CSV export dialog (`export.py`); the what-if panel is `.what_if`.
-  Each part keeps its own loading state; the screen keeps the order (the stats, the graphs right under them, the what-if, Time at levels, Band power, the notes, Export CSV and Delete), the title with its rename, Delete, Back and the what-if's wiring, and `SessionDetailFlow` fills the parts.
+  `.stats` (the stats grid's `rows.StatRows`), `.bands` `BandSection`, `.notes` `SessionNotes`, `.graphs` `DetailGraphs` (with `detail_graph_data`); the what-if panel is `.what_if`.
+  Each part keeps its own loading state;
+  the screen keeps the order (the stats, the graphs right under them, the what-if, Time at levels, Band power, the notes, Share and Delete), the title with its rename, Delete, Back and the what-if's wiring, and `SessionDetailFlow` fills the parts.
   **Labels** (#161) are `.labels`, a `LabelChips` (`detail_sections/label_chips.py`, a `StackLayout` that wraps) placed by `SessionNotes` between the notes and the mood:
   a chip per label the session carries, from the row History gave it (`session["labels"]`), then a tinted "+ Label" (`tonal`); each chip is cut to the row's width (`fit_to_width`) and they are laid out again at a width or text size change.
   Any chip fires `on_edit`, which the app wires to `LabelsFlow.label_session(session_id)`: the label list for that one session, where a change is written at once, so the labels are not part of the notes' snapshot.
   Opened from History (`show_session(session)`, a set's `show_set`, [below](#set-detail)) or from its set's detail, with a back button and the profile's badge in its top row (`profile_badge.top_row`), titled by `session_title` (wrapped where it is longer than the screen is wide).
   **Rename** is the pencil beside the title, which opens the shared `rows.RenameRow` under it with the name less its start time; a save goes through `on_rename_session` or a set's `on_rename_set`, History's list with it.
-  **Delete session** (**Delete set**), low-emphasis on a row of its own under Export CSV, asks through History's confirmations (`SessionDetailFlow.confirm_delete` → `HistoryScreen.confirm_delete` / `confirm_delete_set`);
+  **Delete session** (**Delete set**), low-emphasis on a row of its own under Share, asks through History's confirmations (`SessionDetailFlow.confirm_delete` → `HistoryScreen.confirm_delete` / `confirm_delete_set`);
   once the session is gone `_deleted` drops the edits typed for it (`notes.forget`) and goes back.
-  Export CSV answers with a toast that names the file; only a failure opens a popup (`HistoryFlow.on_export_csv`).
+  **Share session** (**Share set**) saves the notes first (`notes.flush`), so the file has what the page shows, and hands on to `ShareFlow` ([below](#sharing)); the button says of what, since Band power's table has a Share column.
   Its stats grid (`StatRows.show`, as the end card's; its lines grow with the text size, the end card's keep theirs so the card stays within the screen) is Duration, the `session_score_rows` rows, Time above threshold, Longest streak and Mood;
   the one average it shows is the scored metric's (Average Shamatha for a session that saved no metric).
   The average Meditation and Shamatha and the time Shamatha was 90 or more aren't on the cards but are still stored; the calendar uses the average Shamatha.
@@ -76,10 +77,6 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   whichever of the controls or the message it shows comes back on unfold, and a session or message set while folded stays folded.
   It is saved per profile as the registry setting `what_if_collapsed` (`DiaryScreen.what_if` exposes the panel).
 
-- **Export CSV** asks for the file's name (`HistoryFlow.export_name` suggests one, [whose and when](storage.md#exports-to-shared-storage)), and on desktop the folder (`detail_sections.export.open_export_dialog`; on Android there is no folder to pick, since the app can't browse shared storage by path);
-  `HistoryFlow.on_export_csv(session_ids, folder, name)` writes it there, or on Android into the app's `exports` folder and on to `Documents/EEGMeditation/` through `android_share.move_to_documents` ([storage](storage.md#exports-to-shared-storage)); a toast names the file, a popup says what went wrong.
-  A copy to Documents that failed keeps the file in the app's storage and says where.
-
 - **Only the shown tab's graph draws**:
   `DetailGraphs.show_tab` enables drawing on the shown graph and pauses the others (`set_drawing_enabled`; enabling redraws), as the live screen's `LiveGraphs.show_view` does for its hidden view
   — so a fit, a data load or a theme switch costs nothing on the hidden tabs.
@@ -96,7 +93,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Band power ("whole set") sums its sessions' band totals; Time at levels counts all their ticks.
   In the notes' place, "Sessions in this set" (`detail_sections/members.py` `SetMembers`): a row per session, its title and stats line, which opens its detail (`SessionDetailFlow.open_member`), and Remove, which asks first and takes it out of the set (`SetsFlow.confirm_remove`), never deletes it.
   Back from a session opened there opens the set again where it was scrolled (`show_set(session_set, scrolled)`); every other open starts at its title (`scroll_jump.rest_at`).
-  Ungroup the set stands beside Export CSV (`SetsFlow.confirm_ungroup`).
+  Ungroup the set stands beside Share set (`SetsFlow.confirm_ungroup`).
   After any change of the sets the set on screen shows itself as it now is, where it was scrolled, or once it is gone the detail goes back (`SessionDetailFlow.sets_changed`).
 - **Its graphs** are its sessions' rows end to end (`detail_graph_data(rows, formula_series, joins)`), each join a dashed vertical line (`ScrollableGraphWidget.set_joins`);
   a graph holds as many points as the set has (`set_capacity(max(GRAPH_POINTS_MAX, points))`), so a set past 3 h is drawn whole.
@@ -107,7 +104,34 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   titled `<n> · <time> · <metric> · recorded <target>` (`<n>.<k>` for a program's segment; `session_labels.what_if_text`), under "Each session starts at its recorded target · nothing is saved" and over totals titled `Whole set`.
   `rescore` resets the streak at a join, so no streak runs from one session into the next.
   If any of its sessions can't be replayed, `join_ticks` is None and the panel says `NOT_REPLAYABLE`.
-- **Its Export CSV** writes its sessions' rows end to end in one file, named by its first session's start (`db.export_csv(ids, formula)`: formula slot 1's `custom_formula` column on a fresh evaluator per session).
+- **Share set** gives a ZIP with a file per session, named by its first session's start ([sharing](#sharing)).
+
+## Sharing
+
+- **One file is one session** (#201), whether it is shared from its page, its set's or History's selection: a session is its CSV, several are a ZIP with one each.
+  `ShareFlow` (`app/ui/share_flow.py`, the app's `_share`) is all of Share: `share_session(id)`, `share_set(ids)` and `share_selected(ids, done)` suggest the name and open the one dialog, and `_share` carries the choice out.
+- **The dialog** (`share_dialog.open_share_dialog(title, file_name, on_choice)`) asks the file's name and whether the notes, mood and labels go with it (on each time: nothing remembers it off), and answers with a `ShareChoice`.
+  A typed name is made safe for a file and gets its ending (`file_names.typed_name`, the desktop backup's too): "sit 12/10" is saved as "sit 12_10.csv".
+  On Android it ends in **Send…** and **Save**, and says that the file is kept in Documents either way; on a computer it has the folder and **Save**, since there is no share sheet to open.
+- **The file** (`session_file.session_file`, Kivy-free) is plain CSV, with no plan behind it but to be readable by a person, a spreadsheet and a script:
+  nine `name,value` rows named as the session's page names them (Profile, Date, Name, Duration, Metric trained, Threshold, Mood, Labels, Notes), an empty line, then the ticks under their header.
+  - The rows are always the same nine in the same order, an unknown or left out one empty, and a line break inside a text becomes a space, so a script skips ten lines.
+  - Metric trained is empty for a session from before #51, which saved none (`scoring.recorded_score`).
+    Threshold is every target in order, not the card's cut line; a program's lists its segments, each with its length, the metric its ticks were scored on (`what_if.program_keys`, the what-if's own) and its target (`session_labels.session_threshold`).
+  - Each formula the session recorded has a column under its name, replayed as the page's graphs replay it (`formula_slots.session_formulas` → `recompute_formula_series`):
+    on evaluators of the file's own, so it neither feeds nor reads the running session's `avg()` windows.
+    A name a stored column or another formula has gets a number, and `score_key` holds the column's name, so it names a column of the same file; a formula that can't be replayed has none.
+  - The database's row numbers (`id`, `session_id`) are left out.
+  - It starts with the UTF-8 marker, without which Excel reads Cyrillic as the system's 8-bit alphabet.
+  - A text that starts with `=`, `+`, `-` or `@` gets an apostrophe before it: a spreadsheet would run it as a formula, and the file may come from someone else.
+- **Writing** runs off the main thread behind the overlay, straight into the file (`write_file_atomic`), and a ZIP one session at a time (`sessions_zip.write_sessions_zip`), so a long selection is never in memory whole.
+  On a computer it goes into the folder picked; on Android into the app's `exports` folder and on to `Documents/EEGMeditation/` ([storage](storage.md#exports-to-shared-storage)).
+  A copy to Documents that failed keeps the file there, and the popup says where.
+  A session with no tick has no file: it is left out of a ZIP, and a toast says how many were, and alone it says there is nothing to share.
+- **Send…** hands the file saved in Documents to Android's share sheet (`android_share.send_to_app`):
+  `ACTION_SEND` with the `content://` address MediaStore gave and leave to read that one file, so the app knows no messenger and needs no `FileProvider`, which would add an androidx library to the build.
+  The sheet is the answer: no toast, but for a session left out, which Android's own toast says over the sheet (`toast.android_toast`; the app's would be under it).
+  One that doesn't open says where the file is.
 
 ## Loading
 

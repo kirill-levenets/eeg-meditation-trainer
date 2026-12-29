@@ -68,6 +68,7 @@ from app.ui.sets_flow import SetsFlow
 from app.ui.settings_screen import (
     SettingsScreen,
 )
+from app.ui.share_flow import ShareFlow
 from app.ui.shown_session import ShownSession
 from app.ui.sound_sources import SoundSources
 from app.ui.startup import (
@@ -193,9 +194,10 @@ class EEGMeditationApp(App):
         self._graphs = GraphSet(self._live_screen, self._diary_screen, self._settings_screen.display)
         self._graph_series = GraphSeries(self._ctx, self._live_screen.graphs.metrics, self._formulas, self._formula_settings,
                                          graphs=self._graphs.all)
-        self._history = HistoryFlow(self._ctx, self._history_screen, self._formulas, self._loading_overlay,
+        self._history = HistoryFlow(self._ctx, self._history_screen, self._loading_overlay,
                                     on_sessions_deleted=lambda ids: self._shown.on_sessions_deleted(ids),
                                     on_notes_saved=lambda sid, notes: self._shown.on_notes_saved(sid, notes))
+        self._share = ShareFlow(self._ctx, self._loading_overlay)
         self._row_curves = RowCurves(self._ctx, self._history_screen.session_list)
         self._shown = ShownSession(self._ctx, self._live_screen, self._audio, self._history, self._session,
                                    on_cleared=self._program_settings.refresh_live_series)
@@ -333,8 +335,8 @@ class EEGMeditationApp(App):
         wire(
             self._diary_screen,
             on_save_notes=self._history.save_notes,
-            on_name_export=self._history.export_name,
-            on_export_csv=self._history.on_export_csv,
+            on_share_session=self._share.share_session,
+            on_share_set=self._share.share_set,
             on_rename_session=self._history.on_rename_session,
             on_rename_set=self._sets.rename,
             on_delete=self._detail.confirm_delete,
@@ -349,7 +351,7 @@ class EEGMeditationApp(App):
         wire(
             self._history_screen,
             on_delete_sessions=self._history.delete_sessions,
-            on_export_sessions=self._history.on_export_sessions_csv,
+            on_share_sessions=self._share.share_selected,
             on_chart_collapse=lambda _collapsed: self._user_settings.changed("history_chart_collapsed"),
             on_label_filter=self._labels.pick_filter,
             on_label_sessions=self._labels.label_sessions,

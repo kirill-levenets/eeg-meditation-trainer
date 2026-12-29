@@ -6,9 +6,17 @@ from datetime import date, datetime
 from app.metrics.series_names import SERIES_NAMES
 from app.session.manager import start_stamp
 from app.session.scoring import recorded_score
+from app.session.session_program import (
+    PROGRAM_FORMULA_KEYS,
+    formula_name,
+    recorded_program,
+    runnable_plan,
+    segment_target,
+    stored_minutes,
+)
 from app.session.session_set import MIXED, SessionSet
-from app.session.what_if import ScoredTicks, Segment
-from app.ui.formatting import format_duration
+from app.session.what_if import ScoredTicks, Segment, program_keys
+from app.ui.formatting import format_duration, format_length
 from app.ui.period_totals import day_text
 
 _SHAMATHA = "shamatha_score"  # what most sessions train: a History row names any other
@@ -206,18 +214,38 @@ def session_notes_line(session: dict) -> str:
 _THEN = " › "  # Roboto has no arrow glyph (→ renders as a box)
 
 
-def _targets_text(session: dict) -> str:
-    """The targets scored against, in order ('70 › 85', over three '70 › … › 80'), else the session's threshold."""
+def _targets(session: dict) -> list[str]:
+    """The targets scored against, in order, else the session's threshold."""
     try:
         targets = json.loads(session.get("score_targets") or "[]")
     except (ValueError, TypeError):
         targets = []
     if not isinstance(targets, list) or not all(isinstance(t, (int, float)) for t in targets):
         targets = []
-    shown = [f"{t:g}" for t in targets] or [str(session.get("threshold_used", 0) or 0)]
+    return [f"{t:g}" for t in targets] or [str(session.get("threshold_used", 0) or 0)]
+
+
+def _targets_text(session: dict) -> str:
+    """The targets as a card's one line holds them: '70 › 85', over three '70 › … › 80'."""
+    shown = _targets(session)
     if len(shown) > 3:
         shown = [shown[0], "…", shown[-1]]
     return _THEN.join(shown)
+
+
+def session_threshold(session: dict, rows: list[dict]) -> str:
+    """All a session was scored against, for its file: every target in order ('70, 85'), or a program's segments, each
+    with its length, the metric its ticks (`rows`) were scored on and its target ('5 min Shamatha at 50; 10 min Calm at
+    60')."""
+    program = recorded_program(session.get("session_program") or "")
+    if program is None:
+        return ", ".join(_targets(session))
+    return "; ".join(f"{format_length(stored_minutes(segment))} {_program_metric(key, segment)} at {segment_target(segment)}"
+                     for key, segment in zip(program_keys(runnable_plan(program), rows), program.segments))
+
+
+def _program_metric(key: str, segment: dict) -> str:
+    return (key in PROGRAM_FORMULA_KEYS and formula_name(segment)) or SERIES_NAMES.get(key, key)
 
 
 def session_score_rows(session: dict) -> list[tuple[str, str]]:

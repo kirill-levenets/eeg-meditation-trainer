@@ -1,8 +1,6 @@
 """Session sets in the database (#162): combined, merged, renamed and ungrouped; a set left with one session ungrouped,
 whichever way its sessions go; created in a database from before them (an old backup restored); a set's CSV."""
 
-import csv
-import io
 import sqlite3
 
 import pytest
@@ -105,12 +103,3 @@ def test_a_database_from_before_sets_gets_them_when_opened(tmp_path):
         assert reopened.sets.membership(me) == {}
     finally:
         reopened.close()
-
-
-def test_a_sets_csv_is_its_sessions_end_to_end_each_formula_over_its_own_rows(db):
-    me = db.create_user("me")
-    loud, quiet = _sessions(db, me, 1, alpha=100.0) + _sessions(db, me, 1, alpha=0.0)
-    rows = list(csv.DictReader(io.StringIO(db.export_csv([loud, quiet], formula="avg(alpha1, 8)"))))
-    assert [int(r["session_id"]) for r in rows] == [loud] * 4 + [quiet] * 4
-    assert float(rows[4]["custom_formula"]) == 0.0  # the second's average starts afresh, not over the first's rows
-    assert db.export_csv([]) == ""

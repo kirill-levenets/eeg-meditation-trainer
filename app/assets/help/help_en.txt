@@ -251,8 +251,8 @@ that a label already has puts that label on,
 and says so; a name stops at 40 characters.
 
 Tap a session to open it: the pencil beside its
-title renames it, Delete session, under Export
-CSV, deletes it. Notes and mood are saved as you
+title renames it, Delete session, under Share
+session, deletes it. Notes and mood are saved as you
 leave; a session you haven't rated reads "Not
 rated" until you touch its mood slider.
 
@@ -280,13 +280,23 @@ whole session on it and the graphs beside it
 goes back to the window you had; the last one
 is full screen, and there an X closes it.
 
-Export CSV, on a session's or a set's page,
-writes its recorded data to a file. In Select
-mode, Export N puts several sessions into one
-ZIP. Every file's name says whose it is and
-when: the profile, then the date and time the
-session started (for several sessions, a backup
-or your formulas, when it was exported).
+Share session, on a session's page, makes a
+file of it: first what the page says (profile,
+date, length, metric, threshold, mood, labels,
+notes), then a table of everything recorded.
+Any spreadsheet opens it. Turn off Include
+notes, mood and labels to keep those out.
+Send… gives the file to Telegram, Viber, email
+or another app; it is also kept in
+Documents/EEGMeditation. On a computer you pick
+the folder. Share set, and Share N in Select
+mode, put several sessions into one ZIP, a file
+for each.
+
+Every file's name says whose it is and when:
+the profile, then the date and time the session
+started (for several sessions, a backup or your
+formulas, when the file was made).
 
 ## About
 

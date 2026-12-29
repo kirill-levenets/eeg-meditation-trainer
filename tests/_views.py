@@ -1,8 +1,10 @@
 """The views the screen-wide checks walk (text size, the design rules): each screen and dialog on a phone-wide holder,
 and the states it is checked in."""
 
+import datetime
 from collections import Counter
 from contextlib import contextmanager
+from unittest.mock import patch
 
 from kivy.base import EventLoop
 from kivy.core.window import Window
@@ -23,6 +25,7 @@ from app.ui.device_labels import device_row_text
 from app.ui.diary_screen import DiaryScreen
 from app.ui.headset import NO_MINDWAVE, PICK_PROMPT
 from app.ui.history_screen import HistoryScreen
+from app.ui.history_sections import common
 from app.ui.history_sections.session_list import _checkbox_glyph
 from app.ui.hooks import wire
 from app.ui.live_session import LiveSessionScreen
@@ -316,7 +319,8 @@ def check_views(*checks, switch: str = "", to: float = 1.0) -> dict:
     """{check: what check(widget, where) answers for each state of each view}, all in one walk: building the screens
     and bringing their states on is most of its time. switch="before": each view switches to the size `to` once shown,
     before its states; "after": each state is reached at the size in use, then switched to `to` and back."""
-    with phone_holder() as holder:
+    # A day of its own: in a week whose dates wrap in the totals ("28 Sep – 4 Oct") the list under them shows fewer rows.
+    with phone_holder() as holder, patch.object(common, "today", lambda: datetime.date(2026, 12, 23)):
         return dict(zip(checks, zip(*_walk(holder, checks, switch, to)), strict=True))
 
 

@@ -174,7 +174,7 @@ def test_the_weeks_and_days_buttons_draw_their_text_at_one_size(mode):
 def test_a_button_too_narrow_for_its_text_still_asks_for_the_width_of_its_full_size():
     """What lays buttons out in rows (History's select bar) asks them, whatever width an earlier layout gave them."""
     F.set_scale(LARGEST)
-    btn = StyledButton(text="Export 12", size_hint_x=None, width=dp(200))
+    btn = StyledButton(text="Share 12", size_hint_x=None, width=dp(200))
     asked = btn.natural_width()
     btn.width = dp(70)
     assert btn._label.font_size < btn.font_size
@@ -281,7 +281,7 @@ def test_a_toast_keeps_a_files_name_whole_where_it_fits_at_the_normal_size(name)
     old = Window.size
     F.set_scale(LARGEST)
     folder = "Documents/EEGMeditation/"
-    text = f"Exported 12 sessions to {format_path(folder + name)}"
+    text = f"Saved to {format_path(folder + name)}"
     longest = max(folder, *name.split(" "), key=lambda word: text_width(word, F.BODY))
     normal = int(F.BODY.base)
     broken = []

@@ -3,8 +3,7 @@ set's detail, its numbers, its sessions (each opening its own detail, whose Back
 end to end on one graph; a set is renamed, ungrouped or deleted with or without its sessions, and History's filters,
 totals and Select mode's actions treat it as its sessions."""
 
-import csv
-import io
+import zipfile
 
 import pytest
 
@@ -13,6 +12,7 @@ from app.config import APP
 from app.session.session_set import SessionSet
 from app.ui.formatting import format_path
 from app.ui.session_labels import started_at
+from app.ui.share_dialog import ShareChoice
 from app.ui.theme import C
 from app.ui.widgets.scroll_jump import rest_at
 from tests._app import frames, frames_until, open_history, popups, tap
@@ -154,7 +154,7 @@ def test_select_modes_actions_act_on_a_sets_sessions(three):
     screen = three._history_screen
     screen.set_select_mode(True)
     screen.session_list.toggle(_item(three, ("set", set_id))["session_ids"])
-    assert screen._btn_export.text == "Export 2" and screen._btn_delete.text == "Delete 2"
+    assert screen._btn_share.text == "Share 2" and screen._btn_delete.text == "Delete 2"
     screen.label_selected()
     (picker,) = popups()
     assert picker.title == "Label 2 sessions" and three._labels._sessions == [first, second]
@@ -282,10 +282,10 @@ def test_ungroup_is_a_sets_page_only(three):
         return [b.text for b in reversed(three._diary_screen._buttons.children)]
 
     _open_set(three, _combine(three, three.ids[:2]))
-    assert buttons() == ["Ungroup the set", "Export CSV"]
+    assert buttons() == ["Ungroup the set", "Share set"]
     three._detail.on_session_select(three.ids[0])
     _loaded(three)
-    assert buttons() == ["Export CSV"]
+    assert buttons() == ["Share session"]
 
 
 def test_ungroup_in_the_detail_gives_the_sessions_back(three):
@@ -299,17 +299,44 @@ def test_ungroup_in_the_detail_gives_the_sessions_back(three):
     assert _shown(three) == list(reversed(three.ids))
 
 
-def test_a_sets_csv_is_its_sessions_end_to_end(three, monkeypatch, tmp_path):
+def test_share_on_a_sessions_page_and_in_select_mode_shares_what_is_shown(three, monkeypatch, tmp_path):
+    asked, said = [], []
+
+    def answer(title, name, on_choice):
+        asked.append(title)
+        on_choice(ShareChoice(name, str(tmp_path)))
+    monkeypatch.setattr("app.ui.share_flow.open_share_dialog", answer)
+    monkeypatch.setattr(am, "show_toast", said.append)
+    history, (first, second, _third) = three._history_screen, three.ids
+    history.set_select_mode(True)
+    history.session_list.keep_selected({first, second})
+    tap(history, "Share 2")
+    frames_until(lambda: len(said) == 1)
+    assert asked == ["Share 2 sessions"] and not history.session_list.select_mode
+    three._detail.on_session_select(second)
+    _loaded(three)
+    three._diary_screen.notes.notes_input.text = "Typed just now"
+    tap(three._diary_screen, "Share session")
+    frames_until(lambda: len(list(tmp_path.glob("*.csv"))) == 1 and said[-1].startswith("Saved to "))
+    (path,) = tmp_path.glob("*.csv")
+    info = path.read_text(encoding="utf-8-sig").splitlines()
+    assert asked[1:] == ["Share session"] and info[2] == "Name,second" and info[8] == "Notes,Typed just now"
+
+
+def test_sharing_a_set_gives_a_file_per_session(three, monkeypatch, tmp_path):
     first, second, _third = three.ids
     _open_set(three, _combine(three, [first, second]))
-    exported = []
-    monkeypatch.setattr("app.ui.diary_screen.open_export_dialog",
-                        lambda name, on_save: exported.append(name) or on_save(str(tmp_path), ""))
-    monkeypatch.setattr(am, "show_toast", exported.append)
-    tap(three._diary_screen, "Export CSV")
+    said = []
+    monkeypatch.setattr("app.ui.share_flow.open_share_dialog",
+                        lambda title, name, on_choice: on_choice(ShareChoice(name, str(tmp_path))))
+    monkeypatch.setattr(am, "show_toast", said.append)
+    tap(three._diary_screen, "Share set")
+    frames_until(lambda: said)
     began = started_at(three._diary_screen.shown_set.members[0])
     owner = three._db.get_user(three._current_user_id)["name"]
-    path = tmp_path / f"eeg_set_{owner}_{began:%Y-%m-%d_%H-%M}.csv"  # nothing typed: the dialog's name
-    assert exported == [path.name, f"Exported to {format_path(str(path))}"]
-    with open(path) as f:
-        assert [int(r["session_id"]) for r in csv.DictReader(io.StringIO(f.read()))] == [first] * 4 + [second] * 4
+    path = tmp_path / f"eeg_set_{owner}_{began:%Y-%m-%d_%H-%M}.zip"
+    assert said == [f"Saved to {format_path(str(path))}"]
+    with zipfile.ZipFile(path) as z:
+        files = [z.read(name).decode("utf-8-sig").splitlines() for name in z.namelist()]
+    assert [len(lines) for lines in files] == [9 + 1 + 1 + 4] * 2  # the info, an empty line, the header, the ticks
+    assert {lines[0] for lines in files} == {f"Profile,{owner}"}

@@ -224,9 +224,9 @@ def labels_and_a_set(d, shots):
     yield 1.0
 
 
-def export_toast(d, page):
-    """An export of the session shown, which answers with a toast."""
-    yield from tap_on(d, page, button(d, "Export CSV"))
+def share_toast(d, page):
+    """The session shown saved as a file, which answers with a toast."""
+    yield from tap_on(d, page, button(d, "Share session"))
     yield 0.8
     yield from d.tap(in_popup(d, "Save"))
     yield d.hide_cursor()
@@ -251,12 +251,12 @@ def detail(d, shots):
     yield from shots("delete_confirm")
     yield from d.tap(in_popup(d, "Cancel"))
     yield 0.8
-    yield from tap_on(d, page, button(d, "Export CSV"))
+    yield from tap_on(d, page, button(d, "Share session"))
     yield 1.0
-    yield from shots("export_dialog")
+    yield from shots("share_dialog")
     yield from d.tap(in_popup(d, "Cancel"))
     yield 0.8
-    yield from shots("export_toast", again=lambda: export_toast(d, page))
+    yield from shots("share_toast", again=lambda: share_toast(d, page))
     yield 3.0
 
 

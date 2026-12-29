@@ -4,7 +4,8 @@ from datetime import datetime
 
 import pytest
 
-from app.storage.file_names import file_name, free_path
+from app.storage.file_names import file_name, free_path, typed_name
+from app.storage.fileops import write_file_atomic
 
 NOW = datetime(2026, 9, 29, 17, 49, 5)
 
@@ -41,6 +42,27 @@ def test_a_profile_whose_name_leaves_nothing_is_told_apart_by_its_id(name):
 
 def test_with_no_profile_a_name_says_what_and_when():
     assert file_name("backup", None, NOW, "db") == "eeg_backup_2026-09-29_17-49.db"
+
+
+@pytest.mark.parametrize(("typed", "expected"), [
+    ("morning", "morning.csv"), ("  morning.csv ", "morning.csv"), ("morning.CSV", "morning.csv"),
+    ("sit 12/10", "sit 12_10.csv"), ("сидіння 12.10", "сидіння 12.10.csv"), ("a\\b: c?.csv", "a_b_ c_.csv"),
+    ("morning\t", "morning.csv"), ("morning.csv\r\n", "morning.csv"), ("one\ttwo\u00a0 three\u3000", "one two three.csv"),
+    ("\t", "offered.csv"), ("\u00a0", "offered.csv"), ("../../up", "_.._up.csv"), ("..", "offered.csv"), ("   ", "offered.csv"), ("", "offered.csv"),
+    (".csv", "offered.csv"), ("morning.csv.", "morning.csv"), ("csv", "csv.csv"), (".hidden.csv", "hidden.csv"), ("a\x00b", "a_b.csv"), ("notes.txt", "notes.txt.csv"),
+])
+def test_a_typed_name_is_one_files_with_its_ending(typed, expected):
+    assert typed_name(typed, "offered.csv") == expected
+
+
+def test_a_long_typed_name_leaves_room_for_its_number_and_its_temp_file(tmp_path):
+    name = typed_name("Ж" * 300, "offered.csv")
+    assert name == "Ж" * 110 + ".csv"
+    assert typed_name("a" + "Ж" * 300, "offered.csv") == "a" + "Ж" * 109 + ".csv"  # cut between letters, not inside one
+    assert typed_name("a" * 219 + " b", "offered.csv") == "a" * 219 + ".csv"
+    for _ in range(12):
+        write_file_atomic(free_path(str(tmp_path / name)), lambda f: f.write(b"x"))
+    assert len(list(tmp_path.iterdir())) == 12
 
 
 def test_a_taken_name_is_numbered_and_its_file_left_alone(tmp_path):

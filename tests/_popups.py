@@ -3,6 +3,7 @@ tests/test_popup_walk.py finds the app's popups in its source and names one that
 import os
 import tempfile
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -14,14 +15,13 @@ from app.config import APP
 from app.metrics.formula_slots import FormulaSlots
 from app.session.manager import SessionState
 from app.session.session_events import Notice
+from app.storage.android_share import SavedFile
 from app.storage.labels import Label
 from app.storage.programs import MAX_PROGRAMS
-from app.ui import backup_flow
+from app.ui import backup_flow, share_dialog, share_flow
 from app.ui.backup_flow import restored_popup
-from app.ui.detail_sections.export import open_export_dialog
 from app.ui.graph_series import GraphSeries
 from app.ui.headset import Headset, bt_links
-from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
 from app.ui.labels_flow import LabelsFlow
 from app.ui.live_session import LiveSessionScreen
@@ -34,6 +34,8 @@ from app.ui.settings_sections.audio import AudioSection
 from app.ui.settings_sections.common import open_audio_file_chooser
 from app.ui.settings_sections.profile import ProfileSection
 from app.ui.settings_sections.timer_sound import TimerSound
+from app.ui.share_dialog import ShareChoice
+from app.ui.share_flow import ShareFlow
 from app.ui.widgets.popups import confirm_popup, info_popup
 from tests._app import popups
 from tests._backup_flow import make_flow
@@ -51,7 +53,8 @@ def opened(opens: Callable[[], object]):
     """The popup `opens` opens, off the window again. No file of the one who runs the tests shows in a chooser."""
     home = {"HOME": _FOLDER.name, "USERPROFILE": _FOLDER.name}
     with (patch.dict(os.environ, home), patch.object(APP, "DB_PATH", os.path.join(_FOLDER.name, "meditation.db")),
-          patch.object(backup_flow, "user_documents", lambda: _FOLDER.name)):
+          patch.object(backup_flow, "user_documents", lambda: _FOLDER.name),
+          patch.object(share_dialog, "user_documents", lambda: _FOLDER.name)):
         before = popups()
         opens()
     [popup] = [p for p in popups() if p not in before]
@@ -121,15 +124,28 @@ def _confirm_restore() -> None:
         _backup()._confirm_restore("/nonexistent/backup.db")
 
 
-def _export(on_android: bool) -> None:
-    with patch.object(android_jni, "on_android", lambda: on_android):
-        open_export_dialog("eeg_session_Mock_profile_2026-12-10_07-05.csv", MagicMock())
+def _sharing() -> ShareFlow:
+    db = MagicMock()
+    db.get_user.return_value = {"id": 1, "name": "Mock profile"}
+    db.get_session.return_value = {"id": 1, "date_time": "2026-12-10T07:05:00"}
+    return ShareFlow(_context(db=db), MagicMock())
 
 
-def _failed_export() -> None:
-    db = MagicMock(**{"export_csv.return_value": ""})
-    HistoryFlow(_context(db=db), MagicMock(), FormulaSlots(), MagicMock(), on_sessions_deleted=MagicMock(),
-                on_notes_saved=MagicMock()).on_export_csv([1], None, "session.csv")
+def _share(share: Callable[[ShareFlow], None], on_android: bool = True) -> None:
+    now = datetime(2026, 12, 10, 21, 30)  # in a selection's file name: two walks compared can fall in two minutes
+    with patch.object(android_jni, "on_android", lambda: on_android), patch.object(share_flow, "datetime", wraps=datetime,
+                                                                                    **{"now.return_value": now}):
+        share(_sharing())
+
+
+def _share_refused(problem: str) -> None:
+    """The flow's answer to a file it couldn't save, or one saved whose share sheet didn't open."""
+    flow = _sharing()
+    saved = None if problem == "saving" else SavedFile("Documents/EEGMeditation/eeg_session_Mock_2026-12-10_07-05.csv")
+    with (patch.object(flow, "_save", lambda _ids, _choice: (saved, "Nothing was recorded, so there is nothing to share.")),
+          patch.object(share_flow, "send_to_app", lambda _saved, done: done(False)),
+          patch.object(share_flow.threading, "Thread", lambda target, **_k: MagicMock(start=target))):
+        flow._share([1], ShareChoice("session.csv", send=True), MagicMock())
 
 
 def _bluetooth_reason() -> None:
@@ -191,9 +207,12 @@ POPUPS: list[tuple[str, Callable[[], object]]] = [
     ("Labels of this session", lambda: _labels().label_session(2)),
     ("Label not renamed", lambda: _labels()._rename(1, "After coffee")),
     ("Delete this label?", lambda: (lambda flow: flow._confirm_delete(1))(_labels())),
-    ("Export CSV", lambda: _export(on_android=True)),
-    ("Export failed", _failed_export),
-    ("Export CSV", lambda: _export(on_android=False)),
+    ("Share session", lambda: _share(lambda flow: flow.share_session(1))),
+    ("Share session", lambda: _share(lambda flow: flow.share_session(1), on_android=False)),
+    ("Share set", lambda: _share(lambda flow: flow.share_set([1, 2]))),
+    ("Share 12 sessions", lambda: _share(lambda flow: flow.share_selected(list(range(12)), MagicMock()))),
+    ("The file wasn't saved", lambda: _share_refused("saving")),
+    ("The file wasn't sent", lambda: _share_refused("sending")),
     ("Overwrite this formula?", lambda: _formulas(SAVED_FORMULAS).on_save(0, "Alpha calm", "alpha1")),
     ("Delete this formula?", lambda: _formulas(SAVED_FORMULAS).on_delete(0)),
     ("Can't use this formula", lambda: _formulas([]).assign_saved(0, {"name": "Broken", "formula": "alpha1 +"})),

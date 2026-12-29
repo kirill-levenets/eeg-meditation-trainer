@@ -6,9 +6,11 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from kivy.uix.textinput import TextInput
 
 import app.ui.backup_flow as bf
 from app import android_jni
+from tests._app import popups
 from tests._backup_flow import make_flow
 
 _URI = "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fx.db"
@@ -38,6 +40,37 @@ def test_a_desktop_backup_says_where_it_was_saved(monkeypatch, tmp_path):
     monkeypatch.setattr(bf, "threading", SimpleNamespace(Thread=lambda target, daemon: SimpleNamespace(start=target)))
     flow._run_backup_async(target)
     assert _said(flow) == f"Backup saved to {tmp_path}/\neeg_backup_carl_2026-09-29_17-49.db"
+
+
+def test_a_desktop_backup_takes_the_name_typed_as_one_the_restore_list_shows(monkeypatch, tmp_path):
+    flow, started = make_flow(), []
+    (tmp_path / "before 12_10.db").write_text("an older backup")
+    monkeypatch.setattr(bf, "user_documents", lambda: str(tmp_path))
+    monkeypatch.setattr(flow, "_run_backup_async", started.append)
+    flow._open_backup_save_picker("eeg_backup_carl_2026-09-29_17-49.db")
+    (popup,) = popups()
+    name = next(w for w in popup.content.walk() if isinstance(w, TextInput))
+    name.text = "before 12/10"
+    save = next(w for w in popup.content.walk() if getattr(w, "text", None) == "Save")
+    for _ in range(2):  # the second as it fades out
+        save.dispatch("on_release")
+    assert started == [str(tmp_path / "before 12_10 (1).db")]  # beside the older one
+
+
+def test_a_backup_picked_twice_is_asked_about_once(monkeypatch, tmp_path):
+    flow, asked = make_flow(), []
+    monkeypatch.setattr(bf, "user_documents", lambda: str(tmp_path))
+    monkeypatch.setattr(flow, "_confirm_restore", asked.append)
+    flow._open_restore_picker_desktop()
+    (popup,) = popups()
+    restore = next(w for w in popup.content.walk() if getattr(w, "text", None) == "Restore")
+    restore.dispatch("on_release")
+    assert not asked and popup.parent  # nothing picked: the dialog stays
+    chooser = next(w for w in popup.content.walk() if isinstance(w, bf.ThemedFileChooser))
+    chooser.selection = [str(tmp_path / "a.db")]
+    for _ in range(2):
+        restore.dispatch("on_release")
+    assert asked == [str(tmp_path / "a.db")]
 
 
 def test_a_phones_backup_is_named_as_the_user_saved_it(saf):

@@ -12,6 +12,7 @@ import pytest
 from app.session.manager import SessionManager
 from app.session.scoring import extend_steps, target_steps
 from app.storage.database import DatabaseManager
+from app.ui.session_file import session_file
 from app.ui.session_labels import session_score_rows
 
 
@@ -191,10 +192,11 @@ def test_the_next_checkpoint_updates_the_sessions_targets(db):
     assert db.get_session(sid)["score_targets"] == "[70, 60]"
 
 
-def test_the_csv_export_has_each_ticks_score(db):
+def test_a_shared_file_has_each_ticks_score(db):
     sid = _scored_session(db)
-    exported = list(csv.DictReader(io.StringIO(db.export_csv([sid]))))
-    assert [(r["score_key"], r["score_target"]) for r in exported] == [
+    data = session_file(db.get_session(sid), db.get_session_metrics(sid), {}, "Anna", personal=True).decode("utf-8-sig")
+    shared = list(csv.DictReader(io.StringIO("\r\n".join(data.split("\r\n")[10:]))))
+    assert [(r["score_key"], r["score_target"]) for r in shared] == [
         ("shamatha_score", "70.0"), ("shamatha_score", "70.0"), ("shamatha_score", "85.0"), ("shamatha_score", "85.0")]
 
 

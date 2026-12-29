@@ -12,7 +12,6 @@ from kivy.uix.label import Label
 from kivy.uix.popup import Popup
 
 import app.ui.history_flow as history_flow
-from app.metrics.formula_slots import FormulaSlots
 from app.storage.database import DatabaseManager
 from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
@@ -139,7 +138,7 @@ class _Flows:
         self.done: list = []
         ctx = stub_context(db=db, user_id=lambda: user_id, on_main=self.deferred.main.append, info=self.info,
                            running_id=lambda: self.running_id)
-        self.history = HistoryFlow(ctx, self.history_screen, FormulaSlots(), self.overlay,
+        self.history = HistoryFlow(ctx, self.history_screen, self.overlay,
                                    on_sessions_deleted=lambda ids: self.shown.on_sessions_deleted(ids),
                                    on_notes_saved=lambda sid, notes: self.shown.on_notes_saved(sid, notes))
         self.shown = ShownSession(ctx, self.live_screen, self.audio, self.history, MagicMock(session_id=None),

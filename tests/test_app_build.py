@@ -1,11 +1,15 @@
 """The app made by its real constructor and build(), as main.py makes it, on a temp DB: the startup profile is restored,
 or the gate blocks the app until one is made; the screens' hooks reach their flows, and each profile's settings come
 back."""
+import csv
 from datetime import datetime
 
+import pytest
 from kivy.core.window import Window
 
 from app.config import APP
+from app.ui import app_manager
+from app.ui.share_dialog import ShareChoice
 from app.ui.widgets.user_picker import UserPickerForm
 from tests._app import (
     KIVY_CLOCK,
@@ -166,6 +170,30 @@ def test_mock_sessions_on_their_real_runner_are_each_saved_once(fast_ticks, fres
         app._shown.on_ok()
         frames()
     assert all(app._db.get_session_metrics(s["id"]) for s in app._db.get_all_sessions(uid))
+
+
+def test_a_session_as_its_runner_records_it_is_shared_whole(fast_ticks, fresh_app, monkeypatch, tmp_path):
+    app = fresh_app
+    said = []
+    monkeypatch.setattr("app.ui.share_flow.open_share_dialog",
+                        lambda title, name, on_choice: on_choice(ShareChoice(name, str(tmp_path))))
+    monkeypatch.setattr(app_manager, "show_toast", said.append)
+    app._formula_settings.on_slot_change(0, "Ratio", "alpha1 / beta1")
+    app._controls.start()
+    frames_until(lambda: len(app._shown.mirror.metrics) >= 3, 5.0)
+    app._controls.stop_and_save()
+    frames_until(lambda: app._session.run is None and not runner_alive(app), 2.0)
+    app._shown.on_ok()
+    (session,) = app._db.get_all_sessions(app._current_user_id)
+    app._share.share_session(session["id"])
+    frames_until(lambda: any(s.startswith("Saved to ") for s in said), 5.0)
+    (path,) = tmp_path.glob("*.csv")
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    ticks = list(csv.DictReader(lines[10:]))
+    assert lines[4] == "Metric trained,Shamatha" and len(ticks) >= 3
+    for tick in ticks:  # score_key names a column of the file, and that column holds the score
+        assert tick[tick["score_key"]] == tick["score_value"] and lines[5] == f"Threshold,{float(tick['score_target']):g}"
+        assert float(tick["Ratio"]) == pytest.approx(float(tick["alpha1_raw"]) / float(tick["beta1_raw"]), rel=1e-3)
 
 
 _DEEP = [{"minutes": 5, "target": 60, "formula": {"name": "Deep", "formula": "alpha1"}},

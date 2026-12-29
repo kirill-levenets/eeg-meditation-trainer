@@ -82,7 +82,7 @@ def test_on_linux_documents_is_the_folder_the_desktop_names(desktop, tmp_path, m
     assert _chooser(popups()[0]).path == str(named)
     exported = tmp_path / "formulas.txt"
     exported.write_text("alpha1\n")
-    assert copy_to_documents(str(exported)) == str(named / "EEGMeditation" / "formulas.txt")
+    assert copy_to_documents(str(exported)).place == str(named / "EEGMeditation" / "formulas.txt")
 
 
 @pytest.mark.parametrize("lines", [

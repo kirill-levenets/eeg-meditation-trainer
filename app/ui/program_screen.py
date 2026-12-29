@@ -122,7 +122,7 @@ class ProgramScreen(Screen):
         """The name's field, why a name typed can't be kept, and what the program is to the next Start."""
         page.add_widget(self._heading("Name"))
         self.name_input = CenteredTextInput(font_size=F.BODY, foreground_color=C.TEXT, background_color=C.BG_INPUT,
-                                            cursor_color=C.SELECTED, multiline=False, write_tab=False, halign="left",
+                                            cursor_color=C.SELECTED, multiline=False, halign="left",
                                             size_hint_y=None, height=S.TOUCH)
         self.name_input.bind(text=self._name_typed)
         page.add_widget(self.name_input)

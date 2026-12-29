@@ -12,7 +12,6 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Stores sessions, per-tick metrics timeseries, user profiles and per-user settings.
   A session row carries `session_name`, `time_shamatha_90`, the metric it was scored on (`score_metric_key`/`score_metric_name`/`avg_score`, #51) and the targets in force, in order, as JSON (`score_targets`, #83);
   each metrics row carries what its tick was scored on (`score_key`/`score_value`/`score_target`, #83; NULL in older rows).
-  CSV export support.
   `create_user` raises `UserExistsError` on duplicate name; `find_user_by_name` looks up by exact (case-sensitive) name.
   Per-user settings are a flat KV store (`set_user_setting`/`get_user_setting`, key = `user_{id}_{key}`);
   `set_user_json_setting`/`get_user_json_setting` wrap a value as JSON in one key (the pattern used by `saved_formulas`, and by per-graph series / active-formula lists).
@@ -38,7 +37,6 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `rename` stores the name stripped (empty: its page is titled with the derived `<start> - N sessions`); `ungroup` drops the set and keeps its sessions.
   A set never keeps fewer than two sessions: `remove`, `delete_sessions` and `delete_user` go through `forget_sessions` / `forget_user` in their own transaction, which ungroup a set left with one.
   `HistoryFlow.sessions_for_view` puts each session's `set_id` on its row, and History builds the sets from those rows ([history](history.md)).
-- **CSV**: `export_csv(session_ids, formula)` writes the sessions' rows end to end under one header, formula slot 1's `custom_formula` column recomputed on a fresh evaluator per session, so one session's `avg(…)` never reaches into the next.
 - The DB opens with `check_same_thread=False` so the session's runner can write metric batches — and that shared connection is why **every runtime write goes through `DatabaseManager._write()`**:
   one transaction at a time under `_write_lock` (RLock), commit on success, rollback on error.
   Without it the UI thread's commit could end the runner's checkpoint transaction mid-batch, raise "cannot commit - no transaction is active" into a UI callback, or drop a batch.
@@ -138,7 +136,7 @@ Programs, saved formulas, the formulas in use and the headset names are JSON val
   **Android uses the Storage Access Framework** (`app/storage/android_saf.py`), not a hardcoded path
   — scoped storage (targetSdk 30+) forbids direct `/sdcard` writes:
   `WRITE_EXTERNAL_STORAGE` no longer grants them.
-  `buildozer.spec` declares it and `READ_EXTERNAL_STORAGE` only up to API 28, for the MediaStore exports to Documents before Android 10 (`android_share`; the app never asks for it at runtime),
+  `buildozer.spec` declares it and `READ_EXTERNAL_STORAGE` only up to API 28, for the MediaStore exports to Documents before Android 10, which don't work yet (`android_share`, #204; the app never asks for it at runtime),
   and no all-files access (`MANAGE_EXTERNAL_STORAGE`), which Google Play reviews; `tests/test_android_manifest.py` holds both.
   Backup:
   `_run_backup_saf` → SAF `ACTION_CREATE_DOCUMENT` save dialog (user picks location) → `online_backup_to_tempfile` → `android_saf.write_file_to_uri` streams the temp through the returned `content://` URI via `ContentResolver.openOutputStream`.
@@ -180,13 +178,16 @@ Programs, saved formulas, the formulas in use and the headset names are JSON val
 ## Exports to shared storage
 
 - Every file the user takes out of the app is named by `file_names.file_name(what, user, when, ext)` → `eeg_<what>_<profile>_<YYYY-MM-DD_HH-MM>.<ext>`, for the active profile `AppContext.file_name`, so a file still says whose and when once it has left the app:
-  a session's CSV and its entry in the ZIP `eeg_session_…` with its start, a set's `eeg_set_…` with its first session's start (`HistoryFlow.export_name`), the ZIP `eeg_sessions_…`, the formulas `eeg_formulas_…` and a backup `eeg_backup_…` with the time of the export.
+  a session's CSV, alone or in a ZIP, `eeg_session_…` with its start, a set's ZIP `eeg_set_…` with its first session's start (`ShareFlow`);
+  a selection's `eeg_sessions_…`, the formulas `eeg_formulas_…` and a backup `eeg_backup_…` with the time of the export.
   The profile comes before the time, so a narrow name field still shows it; path separators, whitespace and FAT-illegal characters become `_`, and a profile with nothing left of its name gets a short hash of its id.
-  A minute is the finest a name tells, so a name that is taken is numbered as Android numbers it, "name (1).csv" (`free_name`, `free_path`): a ZIP's entries, the ZIP itself and a desktop copy.
-- A file the user exports to open elsewhere (a session's or a set's CSV on Android, the bulk sessions ZIP, the saved formulas) goes through `android_share.copy_to_documents(private_path, display_name=…)`:
-  on Android through MediaStore into `Documents/EEGMeditation/`, with no storage permission; on desktop a copy into `EEGMeditation/` in the user's Documents (`fileops.documents_folder`), numbered when the name is taken.
+  A name the user types keeps its words apart (`typed_name`, any white space being one space), and one with nothing left is the name offered.
+  A minute is the finest a name tells, so a name that is taken is numbered as Android numbers it, "name (1).csv" (`free_name`, `free_path`): a ZIP's entries, the ZIP itself, a desktop copy and a desktop backup.
+- A file the user exports to open elsewhere (shared sessions on Android, the saved formulas) goes through `android_share.copy_to_documents(private_path, display_name=…)`.
+  It gives back a `SavedFile` (`place`, as the user finds it, and on Android `uri`, its `content://` address, which `send_to_app` hands to another app):
+  on Android through MediaStore into `Documents/EEGMeditation/`, which needs no storage permission from Android 10 on; on desktop a copy into `EEGMeditation/` in the user's Documents (`fileops.documents_folder`), numbered when the name is taken.
   On Android it creates the MediaStore entry (`_create_entry`), then writes the file into it through the same stream writer a backup uses (`android_saf.write_file_to_uri`).
-  MediaStore keeps a file already there and stores a clashing name as "name (1)", so the helper reads the stored name back (`_stored_name`) and returns that path for the export's message;
+  MediaStore keeps a file already there and stores a clashing name as "name (1)", so the helper reads the stored name back (`_stored_name`) and gives that path for the export's message;
   a failed read-back returns the requested name, since the file is written.
-  The session exports (a session's or a set's CSV on Android, the bulk ZIP) call it through `move_to_documents`, which then removes the private copy; a copy that failed leaves it, and their message names it.
+  Shared sessions go through `move_to_documents`, which then removes the private copy; a copy that failed leaves it, and their message names it.
   The formula export removes its private file either way.

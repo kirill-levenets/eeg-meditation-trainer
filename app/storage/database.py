@@ -1,5 +1,3 @@
-import csv
-import io
 import json
 import os
 import sqlite3
@@ -11,7 +9,7 @@ from datetime import datetime
 from app.config import APP
 from app.eeg.band_spec import BAND_KEYS, group_powers
 from app.logger import logger
-from app.metrics.custom_formula import CustomFormulaEvaluator, compile_formula
+from app.metrics.custom_formula import CustomFormulaEvaluator
 from app.metrics.engine import MetricsEngine
 from app.storage import damaged
 from app.storage.labels import LABELS_SCHEMA, LabelStore
@@ -577,11 +575,11 @@ class DatabaseManager:
         users = (self._conn.execute("SELECT COUNT(*) FROM users").fetchone() or (0,))[0]
         return {"sessions": sessions, "metrics": metrics, "users": users}
 
-    # ---- CSV export ----
+    # ---- Formulas replayed ----
 
     @staticmethod
     def formula_vars_from_row(row: dict) -> dict[str, float]:
-        """Shared var namespace so CSV export and diary recompute see identical inputs."""
+        """The variables a formula replayed over a stored row sees: the live tick's."""
         raw_bands = {k: row.get(f"{k}_raw", 0) for k in BAND_KEYS}
         groups = group_powers(lambda k: raw_bands[k])
         # The live tick's own band functions, so a replayed formula sees the inputs it saw live.
@@ -613,27 +611,6 @@ class DatabaseManager:
                 ev.push_variables(fvars)
                 out[key].append(ev.evaluate(fvars))
         return out
-
-    def export_csv(self, session_ids: list[int], formula: str = "") -> str:
-        """The sessions' metrics end to end as one CSV string, each row with its session_id; a `formula` that runs adds
-        its `custom_formula` column, recomputed from each session's own stored rows."""
-        metrics: list[dict] = []
-        for session_id in session_ids:
-            rows = self.get_session_metrics(session_id)
-            evaluator, _error = compile_formula(formula)  # its own: its avg() windows see this session's rows only
-            if evaluator is not None:
-                for row in rows:
-                    fvars = self.formula_vars_from_row(row)
-                    evaluator.push_variables(fvars)
-                    row["custom_formula"] = evaluator.evaluate(fvars)
-            metrics += rows
-        if not metrics:
-            return ""
-        output = io.StringIO()
-        writer = csv.DictWriter(output, fieldnames=metrics[0].keys())
-        writer.writeheader()
-        writer.writerows(metrics)
-        return output.getvalue()
 
     def close(self) -> None:
         if self._conn_obj is not None:

@@ -90,10 +90,16 @@ class ModalPanel(BoxLayout):
 _MESSAGE_WIDTH = 0.85  # a message popup's share of the window's width
 POPUP_MAX_HEIGHT = 0.85  # a popup's share of the window at most: past it, its content scrolls
 _ROW_H = S.TOUCH  # a list popup's row that brings no height
+_KEYBOARD = 0.4  # of the window's height, left free for a phone's on-screen keyboard: 0.39 on a 1080x2344 one
 
 
 class ThemedPopup(ThemedMixin, Popup):
-    """The app's popup: the modal panel (paint_panel) over the theme's dimmed screen, with a bold centred title."""
+    """The app's popup: the modal panel (paint_panel) over the theme's dimmed screen, with a bold centred title.
+
+    `above_keyboard`, set before it opens, puts it in the middle of the space above a phone's on-screen keyboard: for a
+    phone's dialog with buttons under a text field, as Android keeps only the field itself in sight."""
+
+    above_keyboard = False
 
     def __init__(self, **kwargs):
         kwargs.setdefault("background", "")
@@ -118,6 +124,18 @@ class ThemedPopup(ThemedMixin, Popup):
             self.bind(on_open=lambda *_a: Window.bind(size=self._fit_height),
                       on_dismiss=lambda *_a: Window.unbind(size=self._fit_height))
             self._fit_height()
+
+    def open(self, *args, **kwargs) -> None:
+        super().open(*args, **kwargs)
+        self._align_center()  # Kivy's open() puts it in the middle itself
+
+    def _align_center(self, *args) -> None:
+        """Kivy's, called on each change of its size, its place or the window's."""
+        if not (self._is_open and self.above_keyboard):
+            super()._align_center(*args)
+            return
+        middle = Window.height * (1 + _KEYBOARD) / 2
+        self.center = Window.center[0], min(middle, Window.height - self.height / 2)
 
     def _fit_height(self, *_a) -> None:
         content = self.content
@@ -286,13 +304,9 @@ def confirm_popup(  # noqa: PLR0913 - none follows from another
     return choice_popup(title, message, [(ok_text, ok_color, on_ok)], on_cancel=on_cancel)
 
 
-def choice_popup(title, message, choices, *, on_cancel=None, cancel_text="Cancel"):
-    """A message with Cancel and a button per (text, colour or None for GO, action): a button runs its action;
-    every other close (Cancel, a tap outside, Android back) runs on_cancel. It decides once, because Kivy still delivers
-    taps to a popup while it fades out."""
-    buttons = [StyledButton(text=text, bg_color=colour or C.GO) for text, colour, _action in choices]
-    cancel_btn = cancel_button(cancel_text)
-    popup = make_message_popup(title, message, [cancel_btn, *buttons])
+def decide_once(popup, on_cancel=None):
+    """What a popup's buttons give their action to: the first one closes the popup and runs, and any other close runs
+    on_cancel. Nothing after that does anything, because Kivy still delivers taps to a popup while it fades out."""
     decided = []
 
     def _chose(action):
@@ -308,9 +322,19 @@ def choice_popup(title, message, choices, *, on_cancel=None, cancel_text="Cancel
             if on_cancel is not None:
                 on_cancel()
 
-    for button, (_text, _colour, action) in zip(buttons, choices, strict=True):
-        button.bind(on_release=lambda *_a, action=action: _chose(action))
-    cancel_btn.bind(on_release=popup.dismiss)
     popup.bind(on_dismiss=_closed)
+    return _chose
+
+
+def choice_popup(title, message, choices, *, on_cancel=None, cancel_text="Cancel"):
+    """A message with Cancel and a button per (text, colour or None for GO, action): a button runs its action;
+    every other close (Cancel, a tap outside, Android back) runs on_cancel. It decides once (`decide_once`)."""
+    buttons = [StyledButton(text=text, bg_color=colour or C.GO) for text, colour, _action in choices]
+    cancel_btn = cancel_button(cancel_text)
+    popup = make_message_popup(title, message, [cancel_btn, *buttons])
+    chose = decide_once(popup, on_cancel)
+    for button, (_text, _colour, action) in zip(buttons, choices, strict=True):
+        button.bind(on_release=lambda *_a, action=action: chose(action))
+    cancel_btn.bind(on_release=popup.dismiss)
     popup.open()
     return popup

@@ -1,5 +1,3 @@
-import csv
-import io
 import os
 import tempfile
 import unittest
@@ -132,32 +130,6 @@ class TestStorageIntegration(unittest.TestCase):
         self.assertAlmostEqual(m["alpha1_raw"], 500)
         self.assertAlmostEqual(m["stability"], 5.0)
         self.assertAlmostEqual(m["calmness"], 3.2)
-
-    def test_export_csv(self):
-        sid = self.db.checkpoint_session(None, {"duration": 60, "threshold_used": 50}, [
-            {"timestamp": 0.5, "meditation_score": 55},
-            {"timestamp": 1.0, "meditation_score": 60},
-        ])
-        csv_str = self.db.export_csv([sid])
-        self.assertIn("meditation_score", csv_str)
-        lines = csv_str.strip().split("\n")
-        self.assertEqual(len(lines), 3)  # header + 2 data rows
-
-    def test_export_csv_adds_a_formula_column_only_for_a_formula_that_runs(self):
-        sid = self.db.checkpoint_session(None, {"duration": 60, "threshold_used": 50},
-                                         [{"timestamp": 0.5, "alpha1": 40, "meditation_score": 55}])
-
-        def first_row(formula):
-            return next(csv.DictReader(io.StringIO(self.db.export_csv([sid], formula=formula))))
-
-        self.assertAlmostEqual(float(first_row("alpha1 * 2")["custom_formula"]), 80.0)
-        for formula in ("", "alpha1 +"):  # none, and one that can't run
-            self.assertNotIn("custom_formula", first_row(formula))
-
-    def test_export_csv_empty_session(self):
-        sid = self.db.checkpoint_session(None, {"duration": 60, "threshold_used": 50}, [])
-        csv_str = self.db.export_csv([sid])
-        self.assertEqual(csv_str, "")
 
 
 class TestDatabaseExtensions(unittest.TestCase):

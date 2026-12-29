@@ -15,7 +15,7 @@ RESTORE_TEXT = (
     f"{SOUND_NOTE}\n"
     "This can't be undone."
 )
-EXPORT_FAILED_TEXT = (
+NOT_SAVED_TEXT = (
     "Can't write to:\n/home/someone/Documents/meditation/exports/eeg_sessions_carl_2026-09-29_17-49.zip\n\n"
     "Pick another folder."
 )
@@ -44,7 +44,7 @@ def _open_profile_delete(_app, _text):
 
 @pytest.mark.parametrize(("open_dialog", "text"), [
     (lambda app, t: app._ctx.confirm("Restore this backup?", t, "Restore", lambda: None), RESTORE_TEXT),
-    (lambda app, t: app._ctx.info("Export failed", t), EXPORT_FAILED_TEXT),
+    (lambda app, t: app._ctx.info("The file wasn't saved", t), NOT_SAVED_TEXT),
     (_open_profile_delete, PROFILE_DELETE_TEXT),
 ])
 def test_landscape_dialog_lays_out_every_line(fresh_app, open_dialog, text):
