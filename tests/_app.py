@@ -203,7 +203,7 @@ def session_buttons(app) -> list[str]:
 
 
 def tap_profile(app, name: str) -> None:
-    """A tap on the profile's row in Settings › User Profile (its name, then its session count)."""
+    """A tap on the profile's row in Settings › User profile (its name, then its session count)."""
     rows = app._settings_screen.profile.picker._list.rows.children
     button = next(row.children[-1] for row in rows if row.children[-1].text.split(" (")[0] == name)
     button.dispatch("on_release")
@@ -518,7 +518,7 @@ class SharedApp:
         if app._session.live():
             app._controls.discard()
         if app._session.run is not None:  # a Start that never became a session: still scanning, or asked to pick one
-            app._controls.cancel("IDLE")
+            app._controls.cancel()
         _join_runner(app)
         frames()  # what the test queued lands before its popups are closed
         _close_modals()

@@ -25,12 +25,12 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `FormulaSlots` (`app/metrics/formula_slots.py`, the app's `_formulas`) holds them: `evaluators[i]`, the display names `names[i]` (default `"Custom 1/2/3"`), and `for_key(key)`, which maps a series key to its `CustomFormulaEvaluator`.
   These are the profile's, which Settings edits; a running session evaluates its own copy (`RunningSession.formulas`), built from its config at Start, so its `avg()` windows fill from its own ticks.
   An edited line reaches it through `SessionAccess.set_formula`; `set_formula` with the formula an evaluator already runs changes nothing, so a rename leaves the windows.
-  Settings → Custom Formula edits them through `FormulaSettings` (`app/ui/formula_settings.py`, the app's `_formula_settings`):
+  Settings → Custom formulas edits them through `FormulaSettings` (`app/ui/formula_settings.py`, the app's `_formula_settings`):
   a slot's apply, the saved formulas' save/load/delete/export, and the profile's load (slots, Settings inputs) and persist; the live graph's line follows a slot through `GraphSeries.show_formula`, which saves it as shown or hidden too.
   Whether a formula can run is one check, `custom_formula.compile_formula` (an evaluator, or None and why), shared by Save, a slot and a program's plan.
   Save refuses a formula that doesn't compile, since a program segment can pick any saved formula ([programs](programs.md#live-series)).
-  A slot's Apply, a tap in Saved Formulas and Choose… leave the slot as it was when the formula doesn't compile: `on_slot_change` checks before it renames, and returns the error;
-  `assign_saved`, the one path of a tap in Saved Formulas and of Choose…, checks first (`_refusal`) and shows the error in a popup, since neither list is near the slot's status line:
+  A slot's Apply, a tap in Saved formulas and Choose… leave the slot as it was when the formula doesn't compile: `on_slot_change` checks before it renames, and returns the error;
+  `assign_saved`, the one path of a tap in Saved formulas and of Choose…, checks first (`_refusal`) and shows the error in a popup, since neither list is near the slot's status line:
   a formula that doesn't compile changes neither the slot nor its inputs, so a draft typed there stays
   (a scoring-lock refusal puts the inputs back to the formula the session is scored on, as it does for Apply).
   A profile's load leaves a slot empty when its stored formula doesn't compile (`FormulaSlots.load`), where a failed set would have kept the last profile's formula.
@@ -42,7 +42,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Active names and expressions persist as `active_formulas` (JSON list of `{name, formula}`, per user), the audio-driving slot index as `audio_formula_index` (flat KV string, per user).
   At load `formula_slots.read_active` seeds slot 1 from the legacy `custom_formula` scalar if no JSON exists yet.
   A damaged slot is empty where it can't be read and the others keep their places; a damaged saved formula costs no other ([storage](storage.md#what-the-user-typed)).
-  When "Custom Formula" is the audio metric, the held `audio_metric` is `FORMULA_KEYS[audio_formula_index]` (both in the settings store, `AudioMetric.settings`; the metric's apply reconciles the slot).
+  When "Custom formula" is the audio metric, the held `audio_metric` is `FORMULA_KEYS[audio_formula_index]` (both in the settings store, `AudioMetric.settings`; the metric's apply reconciles the slot).
   `RunningSession.drive_key()` (`app/session/running_session.py`) resolves the live drive key through the pure `scoring.sound_metric(stored, program_key, formulas)`:
   the program's transient `ProgramRun.audio_key` while a program runs, else the metric the session's config holds, against the session's own formula lines.
   `AudioMetric` (`app/ui/audio_metric.py`, the app's `_audio_metric`) keeps only Settings' choice of it and its lock.
@@ -72,7 +72,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `recorded_score(session)` reads a stored row's `(key, name, avg)`.
   Rows from before #51 have an empty `score_metric_key`, so `recorded_score` returns `None`:
   nothing is deduced (their streak was measured on meditation, but the metric was never saved), and stored rows are never rewritten;
-  the UI shows their average shamatha and Threshold Used (`app/ui/session_labels.py`).
+  the UI shows their average shamatha and Threshold used (`app/ui/session_labels.py`).
   SessionManager reports no key and a NULL `avg_score` when no tick was scored (a session stopped within its first tick).
   **A running simple session's scored metric can't change**: `SessionManager` keeps one running sum, time above and streak, so a mid-session switch would mix two metrics' scales under the last one's name.
   While a simple session runs or connects, `AudioMetric.on_change`, `on_formula_index` (when a formula slot drives) and `FormulaSettings.on_slot_change` (a formula change to the slot the sound is set to; a name-only rename passes) refuse;

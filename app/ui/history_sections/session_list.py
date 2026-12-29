@@ -148,16 +148,14 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
             self._curve.show(curve, self._metric)
 
     def _fit_curve(self, *_args) -> None:
-        """The curve is as wide as the two lines beside it leave room for, up to _CURVE_W; where that is too little, the
-        facts are cut for it, never the title, and with no room beside the title either the row has no curve. The
-        number's column holds "100%" on every row, so the curves end on one line."""
+        """The curve is as wide as the two lines beside it leave room for, up to _CURVE_W; where that is too little, it
+        takes _CURVE_MIN_W and the facts are cut for it, never the title: with no such room beside the title the row has
+        no curve. The number's column holds "100%" on every row, so the curves end on one line."""
         number = self._number_label
         number.width = max(text_width(text, number.font_size, bold=True) for text in ("100%", number.text))
         title, facts = (text_width(label.text, label.font_size) for label in (self._title_label, self._stats_label))
         free = self._head.width - number.width - 2 * self._head.spacing - dp(1)  # its own width rounded down is a cut text
-        room = free - max(title, facts)
-        if room < _CURVE_MIN_W:
-            room = free - title
+        room = max(free - max(title, facts), min(free - title, _CURVE_MIN_W))
         if (room >= _CURVE_MIN_W) != (self._curve.parent is not None):
             if room >= _CURVE_MIN_W:
                 self._head.add_widget(self._curve, index=1)  # before the number

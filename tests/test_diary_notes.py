@@ -69,7 +69,7 @@ def test_a_failed_save_stays_pending_and_is_tried_again():
 @pytest.mark.parametrize("stored", [0, None])  # 0, or none in an old row
 def test_an_unrated_session_reads_as_unrated(stored):
     _sm, diary, _saves = _detail(dict(SESSION, mood_rating=stored))
-    assert ("Mood Rating", "Not rated") in [(t.text, v.text) for t, v in diary.stats.rows]
+    assert ("Mood", "Not rated") in [(t.text, v.text) for t, v in diary.stats.rows]
     assert _mood_line(diary) == "Mood: Not rated"
     assert tuple(diary.notes.mood.slider.cursor_size) == (0, 0)  # no knob on a value nobody chose
 
@@ -169,7 +169,7 @@ def test_an_unrated_session_stays_unrated_when_only_its_notes_change(app):
 def test_a_failed_save_on_leave_is_not_retried_when_the_app_pauses_later(app, monkeypatch):
     # Leaving already tried and reported it; retrying on every pause repeated the error, e.g. for a deleted session.
     reported, tries = [], []
-    monkeypatch.setattr(history_flow, "report_soft_error", lambda label, detail, **k: reported.append(label))
+    monkeypatch.setattr(history_flow, "report_soft_error", lambda *said, **k: reported.append(said))
     open_detail(app, _noted_session(app))
     monkeypatch.setattr(app._db, "update_session_notes", lambda *a, **k: tries.append(k) or False)
     app._diary_screen.notes.notes_input.text = "edited"
@@ -177,7 +177,7 @@ def test_a_failed_save_on_leave_is_not_retried_when_the_app_pauses_later(app, mo
     assert len(tries) == 1
     app.on_pause()
     assert len(tries) == 1
-    assert reported == ["notes_save_failed"]
+    assert reported == [("notes_save_failed", "The notes weren't saved: their session was deleted.")]
 
 
 def test_app_pause_on_the_detail_saves_an_edit_and_acknowledges_it(app):

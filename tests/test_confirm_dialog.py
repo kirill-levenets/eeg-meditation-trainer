@@ -13,16 +13,15 @@ RESTORE_TEXT = (
     "Everything on this device (3 profiles, 120 sessions, settings, programs "
     "and formulas) will be replaced by the backup's.\n"
     f"{SOUND_NOTE}\n"
-    "This cannot be undone."
+    "This can't be undone."
 )
 EXPORT_FAILED_TEXT = (
     "Can't write to:\n/home/someone/Documents/meditation/exports/eeg_sessions_carl_2026-09-29_17-49.zip\n\n"
     "Pick another folder."
 )
 PROFILE_DELETE_TEXT = (
-    'Delete profile "test"?\n\n'
-    "Its 12 sessions and all its settings will be permanently deleted.\n"
-    "This cannot be undone."
+    '"test"\n\n'
+    "Its 12 sessions and all its settings will be deleted. This can't be undone."
 )
 
 
@@ -44,8 +43,8 @@ def _open_profile_delete(_app, _text):
 
 
 @pytest.mark.parametrize(("open_dialog", "text"), [
-    (lambda app, t: app._ctx.confirm("Restore database", t, "Restore", lambda: None), RESTORE_TEXT),
-    (lambda app, t: app._info_popup("Export failed", t), EXPORT_FAILED_TEXT),
+    (lambda app, t: app._ctx.confirm("Restore this backup?", t, "Restore", lambda: None), RESTORE_TEXT),
+    (lambda app, t: app._ctx.info("Export failed", t), EXPORT_FAILED_TEXT),
     (_open_profile_delete, PROFILE_DELETE_TEXT),
 ])
 def test_landscape_dialog_lays_out_every_line(fresh_app, open_dialog, text):

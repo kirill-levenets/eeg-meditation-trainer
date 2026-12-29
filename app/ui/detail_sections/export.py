@@ -23,7 +23,7 @@ def open_export_dialog(file_name: str, on_save: Callable[[str | None, str], None
     else:
         chooser = ThemedFileChooser(path=os.path.expanduser("~"), dirselect=True, filters=["!.*"])
     name_row = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-    name_label = ThemedLabel(text="File name:", font_size=F.BODY, size_hint_x=None, color=C.TEXT_SECONDARY)
+    name_label = ThemedLabel(text="File name", font_size=F.BODY, size_hint_x=None, color=C.TEXT_SECONDARY)
     fit_width_to_text(name_label)
     name_row.add_widget(name_label)
     name = CenteredTextInput(text=file_name, multiline=False, font_size=F.BODY, foreground_color=C.TEXT,

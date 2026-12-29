@@ -55,7 +55,8 @@ def _sound_imported(path: str | None, on_select: Callable[[str], None]) -> None:
     if path:
         on_select(path)
     else:
-        report_soft_error("sound_pick_failed", "Could not read the selected sound file", force=True)
+        report_soft_error("sound_pick_failed",
+                              "The picked sound file couldn't be read. Pick it again, or pick another one.", force=True)
 
 
 def source_label(source: str, path: str = "") -> str:

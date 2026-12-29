@@ -12,6 +12,8 @@ import app.ui.backup_flow as bf
 from app.config import APP
 from app.storage.backup import make_backup, restore_backup
 from app.storage.database import DatabaseManager
+from app.ui.backup_flow import restored_popup
+from app.ui.widgets.styled_button import StyledButton
 from tests._app import popup_titles
 from tests._backup_flow import make_flow
 
@@ -302,3 +304,14 @@ def test_the_app_stops_flushing_and_asks_for_a_relaunch_once_the_db_is_replaced(
         assert reopened.get_user_setting(uid, "threshold") != "62"  # nothing of the old state over the restored file
     finally:
         reopened.close()
+
+
+def test_the_popup_after_a_restore_has_one_way_out_and_it_closes_the_app():
+    """The database is shut down by then: a tap beside the popup would leave the app running without one."""
+    on_close = MagicMock()
+    popup = restored_popup(on_close)
+    assert popup.auto_dismiss is False
+    [close] = [w for w in popup.content.walk() if isinstance(w, StyledButton)]
+    on_close.assert_not_called()
+    close.dispatch("on_release")
+    on_close.assert_called_once_with()

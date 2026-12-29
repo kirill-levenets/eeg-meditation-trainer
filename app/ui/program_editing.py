@@ -77,7 +77,7 @@ class ProgramEditing:
             self._store({**self._program, "name": name})
         except sqlite3.Error as e:  # an app being paused must still save the rest; its next pause with the page open tries it again
             self._typed = name
-            report_soft_error("program_save_failed", f"Couldn't save the program's name: {e}")
+            report_soft_error("program_save_failed", f"The program's name wasn't saved: {e}\nType it again to save it.")
 
     def put_segment(self, index: int | None, segment: dict, place: int) -> None:
         """A segment edited, its place in the program included; `index` None for a new one."""

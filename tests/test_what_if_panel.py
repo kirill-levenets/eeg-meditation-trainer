@@ -317,7 +317,7 @@ def test_a_what_if_that_fails_fails_alone(app, monkeypatch):  # noqa: F811
     monkeypatch.setattr(session_detail_flow, "scored_ticks", lambda *_a: (_ for _ in ()).throw(KeyError("score_value")))
     _open(a, workers, a.sessions["A"])
     d = a._diary_screen
-    assert d.what_if._message.text.startswith("Couldn't load")
+    assert "can't be replayed" in d.what_if._message.text  # not "couldn't load": the data did
     assert max(len(v) for v in d.graphs.metrics._data.values()) == 40  # the graphs still filled
 
 

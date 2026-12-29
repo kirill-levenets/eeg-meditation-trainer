@@ -15,6 +15,8 @@ from app.ui.theme import ICONS_AVAILABLE, C, F, Icons, S, ThemedLabel, fit_heigh
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.styled_button import StyledButton
 
+_VIEW_CAP = 1.15  # the most "Weeks" grows in a button S.TOUCH wide: past it, it would be drawn smaller than "Days"
+
 
 def _iso_date(text: str) -> datetime.date | None:
     try:
@@ -24,7 +26,7 @@ def _iso_date(text: str) -> datetime.date | None:
 
 
 class ChartArea(BoxLayout):
-    """Upright, the period row over the chart, the Cal / 14d buttons beside it and the totals table under it; sideways,
+    """Upright, the period row over the chart, the Weeks / Days buttons beside it and the totals table under it; sideways,
     the row and the table beside the chart. It shows the sessions and the picked day its screen gives it."""
 
     on_day_tap = Hook()  # a day tapped on the chart: "YYYY-MM-DD"
@@ -52,7 +54,7 @@ class ChartArea(BoxLayout):
         self._drawn_for: datetime.date | None = None  # the "today" the chart and the totals were last drawn for
 
         # The chart row: the chart (heatmap OR bars, one parented at a time) under the period row, which ends in the
-        # Cal / 14d switch; its height follows the chart (_fit_graph_row).
+        # Weeks / Days switch; its height follows the chart (_fit_graph_row).
         self._graph_row = BoxLayout(orientation="horizontal", size_hint_y=None,
                                     height=Last14DaysBars.HEIGHT + self._PERIOD_H + S.GAP, spacing=S.GAP)
         self._graph_wrap = BoxLayout(orientation="vertical", size_hint_x=1, spacing=S.GAP)
@@ -65,8 +67,9 @@ class ChartArea(BoxLayout):
             chart.bind(height=self._on_active_widget_height)
         self._graph_wrap.add_widget(self._heatmap)
         self._graph_row.add_widget(self._graph_wrap)
-        self._view_toggle = ChoiceToggle([("calendar", "Cal"), ("bars", "14d")], "calendar", self._on_toggle_pressed,
-                                        button={"font_size": F.SMALL}, size_hint_x=None, width=2 * S.TOUCH)
+        self._view_toggle = ChoiceToggle([("calendar", "Weeks"), ("bars", "Days")], "calendar", self._on_toggle_pressed,
+                                        button={"font_size": F.capped(F.SMALL, _VIEW_CAP)}, size_hint_x=None,
+                                         width=2 * S.TOUCH)
         self._period_row.add_widget(self._view_toggle)
         self.add_widget(self._graph_row)
         self._build_totals()

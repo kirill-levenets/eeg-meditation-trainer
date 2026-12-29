@@ -25,8 +25,8 @@ from app.ui.widgets.styled_button import StyledButton, cancel_button, danger_but
 PROGRAM_BUILTIN_FORMULAS: list[tuple[str, str]] = [
     ("shamatha_score", "Shamatha"),
     ("meditation_score", "Meditation"),
-    ("native_attention", "NS Attention"),
-    ("native_meditation", "NS Meditation"),
+    ("native_attention", "NeuroSky attention"),
+    ("native_meditation", "NeuroSky meditation"),
 ]
 _BUILTIN_LABELS: dict[str, str] = dict(PROGRAM_BUILTIN_FORMULAS)
 _END_CUE_OPTIONS: tuple[tuple[str, str | None], ...] = (("Chime", None), ("Warble", "warble"))
@@ -162,7 +162,7 @@ class SegmentDialog:
     def _pick_formula(self) -> None:
         """The formulas as they are when the list opens."""
         pick_one_popup("Metric to train", metric_options(self.formula, self._saved_formulas()), self.formula,
-                       self._set_formula, note="Formulas can be added in Settings › Custom Formula.")
+                       self._set_formula, note="Formulas can be added in Settings › Custom formulas.")
 
     def _set_formula(self, formula) -> None:
         self.formula = formula

@@ -133,8 +133,8 @@ Programs, saved formulas, the formulas in use and the headset names are JSON val
   The same EACCES is the harmless Kivy `Error when copying logo directory` on the first launch after an install.
   `discard_file(path)` is the shared remove-and-log for temp/leftover files.
   Custom sound files come in through the Storage Access Framework too: `android_saf.import_document` copies a picked document into app storage ([audio](audio.md#engine)).
-- The Settings → Data Backup flow around it (the pickers, the copy on a worker thread, the confirmation, the replace) is `BackupFlow` in `app/ui/backup_flow.py`, which reaches the app only through what `_build_flows` gives it:
-  the app context (the DB, the settings flush, the session guard, the popups), the Settings screen, the profile name, the checkpoint, and `on_db_replaced`, where the app sets `_restoring` and shows the relaunch popup.
+- The Settings → Data backup flow around it (the pickers, the copy on a worker thread, the confirmation, the replace) is `BackupFlow` in `app/ui/backup_flow.py`, which reaches the app only through what `_build_flows` gives it:
+  the app context (the DB, the settings flush, the session guard, the popups), the Settings screen, the checkpoint, and `on_db_replaced`, where the app sets `_restoring` and shows the relaunch popup.
   **Android uses the Storage Access Framework** (`app/storage/android_saf.py`), not a hardcoded path
   — scoped storage (targetSdk 30+) forbids direct `/sdcard` writes:
   `WRITE_EXTERNAL_STORAGE` no longer grants them.
@@ -171,8 +171,7 @@ Programs, saved formulas, the formulas in use and the headset names are JSON val
   The restore confirm (`ctx.confirm`) states it replaces the **entire DB**, with the profile and session counts from `get_record_counts()`.
   Both backup paths end in `_report_backup_saved(saved)`: a toast, the section's status line and a log line, each naming the file, on a line of its own under its folder (`formatting.format_path`; on Android the name its provider gives, `android_saf.query_display_name`).
   What a backup leaves out ("Custom sound files are not included in a backup.") stands over the buttons (`settings_sections.backup.SOUND_NOTE`) and in the restore confirm.
-  The suggested file name is `backup.backup_filename(user_name, now)` → `eeg_backup_<profile>_<YYYY-MM-DD_HH-MM>.db` (profile first, so the narrow SAF name field still shows it;
-  path separators, whitespace and FAT-illegal characters become `_`; no usable name → just the time).
+  The suggested file name is `ctx.file_name("backup", now, "db")` ([the names of exported files](#exports-to-shared-storage)).
   Missing custom sound files are reported by **one** `SoundSources.warn_missing(feedback_sources, timer_path)` report at session start and from both Test buttons:
   a second `report_soft_error` while the first's dialog is pending is dropped.
   The Test buttons pass `force=True` (user-initiated, like Show diagnostics):
@@ -180,8 +179,12 @@ Programs, saved formulas, the formulas in use and the headset names are JSON val
 
 ## Exports to shared storage
 
+- Every file the user takes out of the app is named by `file_names.file_name(what, user, when, ext)` → `eeg_<what>_<profile>_<YYYY-MM-DD_HH-MM>.<ext>`, for the active profile `AppContext.file_name`, so a file still says whose and when once it has left the app:
+  a session's CSV and its entry in the ZIP `eeg_session_…` with its start, a set's `eeg_set_…` with its first session's start (`HistoryFlow.export_name`), the ZIP `eeg_sessions_…`, the formulas `eeg_formulas_…` and a backup `eeg_backup_…` with the time of the export.
+  The profile comes before the time, so a narrow name field still shows it; path separators, whitespace and FAT-illegal characters become `_`, and a profile with nothing left of its name gets a short hash of its id.
+  A minute is the finest a name tells, so a name that is taken is numbered as Android numbers it, "name (1).csv" (`free_name`, `free_path`): a ZIP's entries, the ZIP itself and a desktop copy.
 - A file the user exports to open elsewhere (a session's or a set's CSV on Android, the bulk sessions ZIP, the saved formulas) goes through `android_share.copy_to_documents(private_path, display_name=…)`:
-  on Android through MediaStore into `Documents/EEGMeditation/`, with no storage permission; on desktop a copy into `EEGMeditation/` in the user's Documents (`fileops.documents_folder`) that replaces a file of the same name.
+  on Android through MediaStore into `Documents/EEGMeditation/`, with no storage permission; on desktop a copy into `EEGMeditation/` in the user's Documents (`fileops.documents_folder`), numbered when the name is taken.
   On Android it creates the MediaStore entry (`_create_entry`), then writes the file into it through the same stream writer a backup uses (`android_saf.write_file_to_uri`).
   MediaStore keeps a file already there and stores a clashing name as "name (1)", so the helper reads the stored name back (`_stored_name`) and returns that path for the export's message;
   a failed read-back returns the requested name, since the file is written.

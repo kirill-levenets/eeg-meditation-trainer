@@ -48,7 +48,8 @@ def _device_name(app) -> str:
     """Best-effort device display name from app state."""
     try:
         if getattr(APP, "USE_MOCK_DEVICE", False):
-            return "Mock EEG"
+            from app.ui.device_labels import MOCK_LABEL  # noqa: PLC0415 - app/session imports nothing of app.ui
+            return MOCK_LABEL
         real_stream = getattr(app, "_real_stream", None)
         if real_stream is not None:
             name = getattr(real_stream, "_device_name", None)
@@ -201,7 +202,7 @@ class _Makers:
     label: Callable[..., Any]
     input: Callable[..., Any]
     action: Callable[[str], Any]  # Copy
-    dismiss: Callable[[str], Any]  # Close, or Dismiss & Exit
+    dismiss: Callable[[str], Any]  # Close, or Close the app
     popup: Callable[..., Any]
 
 
@@ -209,9 +210,9 @@ class CrashDialog:
     """A report to read, copied to the clipboard only by its Copy.
 
     `fatal=True` (default): the title says the app hit an unexpected error and
-    Dismiss exits the app — used for true crashes from sys/thread/Kivy hooks.
+    Its way out exits the app — used for true crashes from sys/thread/Kivy hooks.
     `fatal=False`: used for soft errors and on-demand diagnostics; banner is
-    informational and Dismiss simply closes the popup without stopping the app.
+    informational and it simply closes the popup without stopping the app.
     """
 
     _COPIED_S = 2  # how long Copy answers a tap before it offers itself again
@@ -249,7 +250,7 @@ class CrashDialog:
         Window.bind(on_keyboard=dialog._on_key)
 
     def _content(self):
-        """The banner over the report, over Dismiss and Copy."""
+        """The banner over the report, over its way out and Copy."""
         from kivy.metrics import dp  # noqa: PLC0415 - keeps app/session Kivy-free
         from kivy.uix.boxlayout import BoxLayout  # noqa: PLC0415 - keeps app/session Kivy-free
 
@@ -289,7 +290,7 @@ class CrashDialog:
         from kivy.metrics import dp  # noqa: PLC0415 - keeps app/session Kivy-free
         from kivy.uix.boxlayout import BoxLayout  # noqa: PLC0415 - keeps app/session Kivy-free
 
-        dismiss = self._make.dismiss("Dismiss & Exit" if self._fatal else "Close")
+        dismiss = self._make.dismiss("Close the app" if self._fatal else "Close")
         self._copy_button.bind(on_release=self._on_copy)
         dismiss.bind(on_release=self._on_dismiss)
         row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(48), spacing=dp(8))
@@ -314,7 +315,7 @@ class CrashDialog:
         self._copy_button.text = "Copy"
 
     def _on_key(self, _window, key, *_args) -> bool:
-        """Android's back or Esc is Close, not Dismiss & Exit: a crash's report isn't lost to one stray press."""
+        """Android's back or Esc is Close, not Close the app: a crash's report isn't lost to one stray press."""
         if key != 27 or self._fatal or not self._on_top():
             return False
         self._on_dismiss(None)

@@ -344,7 +344,7 @@ def test_a_name_typed_as_the_app_is_left_is_kept(app):
 def test_a_name_the_database_refuses_as_the_app_is_left_is_reported_and_tried_again(app, monkeypatch):
     """The pause saves the rest all the same: Android may close the app any time after."""
     reported, saved = [], []
-    monkeypatch.setattr(program_editing, "report_soft_error", lambda label, *_a: reported.append(label))
+    monkeypatch.setattr(program_editing, "report_soft_error", lambda *said: reported.append(said))
     monkeypatch.setattr(app, "_save_user_settings", lambda: saved.append(True))
 
     def full(*_args, **_kwargs):
@@ -354,7 +354,9 @@ def test_a_name_the_database_refuses_as_the_app_is_left_is_reported_and_tried_ag
     with monkeypatch.context() as refusing:
         refusing.setattr(app._db.programs, "_write", full)
         assert app.on_pause() is True
-    assert reported == ["program_save_failed"] and saved == [True] and _names(app) == ["Morning", "Evening"]
+    assert reported == [("program_save_failed", "The program's name wasn't saved: database or disk is full\n"
+                                                "Type it again to save it.")]
+    assert saved == [True] and _names(app) == ["Morning", "Evening"]
     app.on_pause()
     assert _names(app) == ["Morning", "Late"]
 
@@ -399,7 +401,7 @@ def test_a_segments_formula_no_longer_saved_stays_in_its_list():
     assert metric_options(calm, [other])[4:] == [("Calm", other), ("Calm (this segment's own)", calm)]
 
 
-@pytest.mark.parametrize("formula, says", [("native_attention", "NS Attention"), ({"name": "Calm", "formula": "alpha"}, "Calm"),
+@pytest.mark.parametrize("formula, says", [("native_attention", "NeuroSky attention"), ({"name": "Calm", "formula": "alpha"}, "Calm"),
                                            ({"formula": "alpha"}, "alpha"), ({}, "Custom"), ({"name": 5}, "5"),
                                            (["x"], "['x']")])  # the last ones from a damaged record
 def test_a_segments_metric_always_has_a_name_to_show(formula, says):

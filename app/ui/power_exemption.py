@@ -151,4 +151,4 @@ class PowerExemption:
     def _opened(self, ok: bool) -> None:
         if not ok:
             logger.warning("Locked-session settings: no screen could be opened")
-            self._ctx.on_main(lambda: self._ctx.toast("Couldn't open the phone's settings"))
+            self._ctx.on_main(lambda: self._ctx.toast("Couldn't open the phone's settings. Open the Settings app yourself."))

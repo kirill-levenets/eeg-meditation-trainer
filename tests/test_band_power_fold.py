@@ -1,4 +1,4 @@
-"""The session detail's Band Power table folds away under its title's chevron, like Try another threshold; each profile
+"""The session detail's Band power table folds away under its title's chevron, like Try another threshold; each profile
 remembers it."""
 
 from kivy.base import EventLoop

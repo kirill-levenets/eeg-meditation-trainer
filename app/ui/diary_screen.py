@@ -41,6 +41,7 @@ class DiaryScreen(Screen):
     through its hooks."""
 
     on_save_notes = Hook(default=False)  # (session id, **fields) -> True once saved
+    on_name_export = Hook(default="session.csv")  # (sessions, in start order) -> the name offered for their file
     on_export_csv = Hook()  # (session ids, folder or None, file name)
     on_rename_session = Hook()  # (session id, name)
     on_rename_set = Hook()  # (set id, name)
@@ -100,8 +101,8 @@ class DiaryScreen(Screen):
         self._page.add_widget(row)
 
     def _build_buttons(self) -> None:
-        """Export CSV, a set's Ungroup beside it; Delete on a row of its own, away from them."""
-        self._ungroup = neutral_button("Ungroup")
+        """Export CSV, a set's Ungroup the set beside it; Delete on a row of its own, away from them."""
+        self._ungroup = neutral_button("Ungroup the set")
         self._ungroup.bind(on_release=self._on_ungroup_pressed)
         export = neutral_button("Export CSV")
         export.bind(on_release=self._on_export_pressed)
@@ -122,9 +123,9 @@ class DiaryScreen(Screen):
         self.stats.show([
             ("Duration", _duration(session.get("duration", "-"))),
             *session_score_rows(session),  # the scored metric, its average and threshold
-            ("Time Above Threshold", _duration(session.get("time_above_threshold", "-"))),
-            ("Longest Streak", _duration(session.get("longest_streak", "-"))),
-            ("Mood Rating", mood_text(session.get("mood_rating"))),
+            ("Time above threshold", _duration(session.get("time_above_threshold", "-"))),
+            ("Longest streak", _duration(session.get("longest_streak", "-"))),
+            ("Mood", mood_text(session.get("mood_rating"))),
         ])
         self.notes.show(session)
         self.labels.show(session.get("labels") or [])
@@ -143,8 +144,8 @@ class DiaryScreen(Screen):
             ("Duration", _duration(session_set.total("duration"))),
             ("Sessions", str(len(session_set.members))),
             *set_score_rows(session_set),
-            ("Time Above Threshold", _duration(session_set.total("time_above_threshold"))),
-            ("Longest Streak", _duration(session_set.longest_streak)),
+            ("Time above threshold", _duration(session_set.total("time_above_threshold"))),
+            ("Longest streak", _duration(session_set.longest_streak)),
         ])
         self.members.show(session_set.members)
         self._show_parts(of_set=True)
@@ -160,7 +161,7 @@ class DiaryScreen(Screen):
             else:
                 self._buttons.remove_widget(self._ungroup)
         self._delete.text = "Delete set" if of_set else "Delete session"
-        self.bands.set_title("Band Power (whole set)" if of_set else "Band Power (whole session)")
+        self.bands.set_title("Band power (whole set)" if of_set else "Band power (whole session)")
         self.what_if.show_loading()
         self.bands.show_loading()
         self.levels.show_loading()
@@ -245,12 +246,10 @@ class DiaryScreen(Screen):
             self.on_ungroup(self._set.id)
 
     def _on_export_pressed(self, *_args) -> None:
-        if self._set is not None:
-            ids, default = self._set.ids, f"set_{self._set.id}.csv"
-        elif self.session_id:
-            ids, default = [self.session_id], f"session_{self.session_id}.csv"
-        else:
+        sessions = self._set.members if self._set is not None else [self._session] if self.session_id else []
+        if not sessions:
             return
+        ids, default = [session["id"] for session in sessions], self.on_name_export(sessions)
         open_export_dialog(default, lambda folder, name: self.on_export_csv(ids, folder, name.strip() or default))
 
 

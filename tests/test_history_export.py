@@ -5,6 +5,7 @@ import csv
 import io
 import os
 import zipfile
+from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -70,6 +71,26 @@ def test_a_sessions_csv_goes_to_the_folder_picked_under_the_name_typed(exporting
         assert len(f.read().splitlines()) > 4  # a header and the ticks
 
 
+def test_a_file_already_in_the_folder_is_kept(exporting, tmp_path):
+    flow, db, uid, _reported = exporting
+    sid = _session(db, uid, 4, "Morning sit", 100.0)
+    (tmp_path / "morning.csv").write_text("mine")
+    flow.on_export_csv([sid], str(tmp_path), "morning.csv")
+    assert (tmp_path / "morning.csv").read_text() == "mine"
+    assert _said(flow) == f"Exported to {tmp_path}/\nmorning (1).csv" and (tmp_path / "morning (1).csv").exists()
+
+
+def test_a_zip_kept_in_the_app_is_not_replaced_by_the_next(exporting, monkeypatch):
+    """One that couldn't be copied to Documents is the only copy: another export in the same minute leaves it."""
+    flow, db, uid, _reported = exporting
+    monkeypatch.setattr(history_flow, "_dt", SimpleNamespace(now=lambda: datetime(2026, 12, 10, 21, 30)))
+    sid = _session(db, uid, 4, "Morning sit", 100.0)
+    for _ in range(2):
+        flow.on_export_sessions_csv([sid])
+    kept = {f for f in os.listdir(os.path.dirname(db._db_path)) if f.endswith(".zip")}
+    assert kept == {"eeg_sessions_me_2026-12-10_21-30.zip", "eeg_sessions_me_2026-12-10_21-30 (1).zip"}
+
+
 @pytest.mark.parametrize("delivered", [True, False])
 def test_with_no_folder_it_goes_on_to_documents_and_leaves_no_private_copy(exporting, monkeypatch, delivered):
     flow, db, uid, _reported = exporting
@@ -88,7 +109,7 @@ def test_with_no_folder_it_goes_on_to_documents_and_leaves_no_private_copy(expor
         assert not os.path.exists(private)
     else:  # kept, and named: no Share button to point to
         kept = f"{os.path.dirname(private)}/\nmorning.csv"
-        assert _refused(flow) == f"Couldn't copy it to Documents. It is kept in the app's storage:\n{kept}"
+        assert _refused(flow).startswith("The file couldn't be copied to Documents.") and _refused(flow).endswith(f":\n{kept}")
         assert os.path.exists(private)
 
 
@@ -96,13 +117,13 @@ def test_an_export_that_fails_says_why(exporting, tmp_path, monkeypatch):
     flow, db, uid, _reported = exporting
     sid = _session(db, uid, 4, "Morning sit", 100.0)
     flow.on_export_csv([sid + 1], str(tmp_path), "x")
-    assert _refused(flow) == "No data to export."
+    assert _refused(flow) == "Nothing was recorded, so there is nothing to export."
 
     def denied(*_a, **_k):
         raise PermissionError(13, "Permission denied")
     monkeypatch.setattr(history_flow, "write_file_atomic", denied)
     flow.on_export_csv([sid], str(tmp_path), "x")
-    assert _refused(flow) == f"Permission denied for:\n{tmp_path}\n\nTry a different folder."
+    assert _refused(flow) == f"The app isn't allowed to write to this folder:\n{tmp_path}\n\nPick another one."
 
 
 def test_an_export_leaves_the_running_formulas_averages(exporting, tmp_path):
@@ -137,10 +158,11 @@ def test_a_selection_is_exported_as_one_zip_and_one_kept_in_the_app_says_where(e
     flow._history_screen.set_select_mode.assert_called_once_with(False)
     why = _refused(flow)  # not in Documents (the fixture's), so the user can't open it: named, not announced
     dest = why.split("storage:\n")[1].replace("\n", "")  # its name is on a line of its own
-    assert "Couldn't copy it to Documents" in why and not reported
+    assert "couldn't be copied to Documents" in why and not reported
     with zipfile.ZipFile(dest) as z:
-        assert len(z.namelist()) == 2
-        firsts = [next(csv.DictReader(io.StringIO(z.read(f"session_{sid}.csv").decode()))) for sid in ids]
+        assert all(name.startswith("eeg_session_me_") for name in z.namelist())  # as one exported alone is named
+        firsts = [next(csv.DictReader(io.StringIO(z.read(name).decode()))) for name in z.namelist()]
+    assert [int(row["session_id"]) for row in firsts] == ids
     assert [float(row["custom_formula"]) for row in firsts] == [100.0, 0.0]  # each session averages its own rows
 
 
@@ -172,5 +194,5 @@ def test_a_selection_delivered_to_documents_leaves_no_zip_in_app_storage(exporti
     monkeypatch.setattr(android_share, "copy_to_documents",
                         lambda path, display_name: f"Documents/EEGMeditation/{display_name}")
     flow.on_export_sessions_csv([_session(db, uid, 4, "Morning sit", 100.0)])
-    assert _said(flow).startswith("Exported 1 session to Documents/EEGMeditation/\nsessions_") and not reported
+    assert _said(flow).startswith("Exported 1 session to Documents/EEGMeditation/\neeg_sessions_me_") and not reported
     assert not [f for f in os.listdir(os.path.dirname(db._db_path)) if f.endswith(".zip")]

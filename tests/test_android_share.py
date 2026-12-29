@@ -91,15 +91,15 @@ def android(monkeypatch):
 
 
 def test_a_name_mediastore_changed_is_the_one_reported(android, tmp_path, monkeypatch):
-    private = tmp_path / "formulas_user_4.txt"
+    private = tmp_path / "eeg_formulas_Mock_2026-12-10_07-05.txt"
     private.write_text("alpha1\n")
     resolver = _Resolver()
     android(resolver)
-    stored = {"content://media/external/file/7": "formulas_user_4 (1).txt"}
+    stored = {"content://media/external/file/7": "eeg_formulas_Mock_2026-12-10_07-05 (1).txt"}
     monkeypatch.setattr(android_saf, "query_display_name", stored.get)  # the one display-name reader
-    assert android_share.copy_to_documents(str(private)) == "Documents/EEGMeditation/formulas_user_4 (1).txt"
+    assert android_share.copy_to_documents(str(private)) == "Documents/EEGMeditation/eeg_formulas_Mock_2026-12-10_07-05 (1).txt"
     assert resolver.stream.data == b"alpha1\n"
-    assert resolver.values == {"_display_name": "formulas_user_4.txt", "mime_type": "text/plain",
+    assert resolver.values == {"_display_name": "eeg_formulas_Mock_2026-12-10_07-05.txt", "mime_type": "text/plain",
                                "relative_path": "Documents/EEGMeditation"}
 
 
@@ -113,11 +113,11 @@ def test_an_entry_it_cant_write_is_a_failed_copy(android, tmp_path):
 
 
 def test_the_shared_display_name_reader_reads_mediastores_row(android, tmp_path):
-    private = tmp_path / "formulas_user_4.txt"
+    private = tmp_path / "eeg_formulas_Mock_2026-12-10_07-05.txt"
     private.write_text("alpha1\n")
-    resolver = _Resolver(stored={"content://media/external/file/7": "formulas_user_4 (2).txt"})
+    resolver = _Resolver(stored={"content://media/external/file/7": "eeg_formulas_Mock_2026-12-10_07-05 (2).txt"})
     android(resolver)
-    assert android_share.copy_to_documents(str(private)) == "Documents/EEGMeditation/formulas_user_4 (2).txt"
+    assert android_share.copy_to_documents(str(private)) == "Documents/EEGMeditation/eeg_formulas_Mock_2026-12-10_07-05 (2).txt"
     assert resolver.cursor.closed
 
 
@@ -130,3 +130,14 @@ def test_a_failed_name_lookup_reports_the_name_asked_for_not_a_failure(android, 
         raise RuntimeError("JVM exception")
     monkeypatch.setattr(android_saf, "query_display_name", jvm_fails)
     assert android_share.copy_to_documents(str(private)) == "Documents/EEGMeditation/session_3.csv"
+
+
+def test_on_a_computer_a_second_export_leaves_the_first(tmp_path, monkeypatch):
+    monkeypatch.setattr(android_share, "documents_folder", lambda: str(tmp_path))
+    private = tmp_path / "private.txt"
+    for text in ("first", "second"):
+        private.write_text(text)
+        said = android_share.copy_to_documents(str(private), display_name="eeg_formulas.txt")
+    folder = tmp_path / "EEGMeditation"
+    assert said == str(folder / "eeg_formulas (1).txt")
+    assert [(folder / name).read_text() for name in ("eeg_formulas.txt", "eeg_formulas (1).txt")] == ["first", "second"]

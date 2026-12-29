@@ -151,7 +151,7 @@ def test_a_day_tap_highlights_the_day_in_both_views_and_reset_clears_both():
     h = _loaded(6)
     h._on_day_tap("2026-09-27")
     assert h.chart_area._heatmap._selected_date == h.chart_area._bars._selected_date == "2026-09-27"
-    row = h._date_row.children  # right to left: Select, Label, Show All, the heading
+    row = h._date_row.children  # right to left: Select, Label, Show all, the heading
     assert row[2] is h._btn_show_all and row[1] is h._btn_label and row[0] is h._btn_select
     h._reset_filter()
     assert h.chart_area._heatmap._selected_date is None and h.chart_area._bars._selected_date is None

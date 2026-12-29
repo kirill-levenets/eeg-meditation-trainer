@@ -3,6 +3,7 @@
 from collections.abc import Iterable
 from typing import TypeVar
 
+from app.metrics.series_names import BUILT_IN_NAMES
 from app.session.session_program import PROGRAM_FORMULA_KEYS
 
 T = TypeVar("T")  # what a tick is scored against or on: a target, a series key
@@ -63,11 +64,12 @@ def scored_steps(keys: Iterable[str | None]) -> list[tuple[int, str]] | None:
 
 def recorded_score(session: dict) -> tuple[str, str, float | None] | None:
     """(metric key, display name, average) a stored session was scored on, or None for a row from before #51, which
-    saved none: nothing is deduced for it."""
+    saved none: nothing is deduced for it. The name saved is a formula's or a program's, which only the session knows; a
+    built-in metric goes by its name now."""
     key = session.get("score_metric_key") or ""
     if not key:
         return None
-    return key, session.get("score_metric_name") or key, session.get("avg_score")
+    return key, BUILT_IN_NAMES.get(key) or session.get("score_metric_name") or key, session.get("avg_score")
 
 
 def shamatha_transition(active: bool, above: bool, streak: int, enter_ticks: int = 3,

@@ -42,7 +42,7 @@ from app.storage.database import DatabaseManager
 from app.ui import render_stats
 from app.ui.app_context import AppContext, SessionAccess
 from app.ui.audio_metric import AudioMetric
-from app.ui.backup_flow import BackupFlow
+from app.ui.backup_flow import BackupFlow, restored_popup
 from app.ui.diary_screen import DiaryScreen
 from app.ui.formula_settings import FormulaSettings
 from app.ui.graph_fullscreen import GraphFullscreen
@@ -56,7 +56,7 @@ from app.ui.labels_flow import LabelsFlow
 from app.ui.live_session import LiveSessionScreen
 from app.ui.navigation import Navigation, ScreenHooks
 from app.ui.power_exemption import PowerExemption
-from app.ui.profiles import ProfileGate, Profiles
+from app.ui.profiles import ProfileGate, Profiles, ask_for_profile
 from app.ui.program_editing import ProgramEditing
 from app.ui.program_screen import ProgramScreen
 from app.ui.program_settings import ProgramSettings
@@ -84,8 +84,7 @@ from app.ui.toast import android_toast, drop_undo_toast, show_toast, show_undo_t
 from app.ui.user_settings import UserSettings
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.loading_overlay import LoadingOverlay
-from app.ui.widgets.popups import confirm_popup, make_message_popup
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.popups import confirm_popup, info_popup
 
 # What the user typed in, by the setting it is stored in, as a report of a damaged one names it.
 _TYPED = MappingProxyType({
@@ -211,7 +210,7 @@ class EEGMeditationApp(App):
             scan_for_new_profile=self._headset.scan_for_new_profile)
         self._profiles = Profiles(self._ctx, self._settings_screen.profile, self._gate, deactivate=self._deactivate_user,
                                   on_deleted=self._on_profile_deleted)
-        self._backup_flow = BackupFlow(self._ctx, self._settings_screen.backup, user_name=self._profiles.current_name,
+        self._backup_flow = BackupFlow(self._ctx, self._settings_screen.backup,
                                        checkpoint=self._session.checkpoint_or_report,
                                        on_db_replaced=self._on_db_replaced)
         # Entering History reloads a stale list; the Session screen shows what the next Start runs.
@@ -235,7 +234,7 @@ class EEGMeditationApp(App):
         return AppContext(db=self._db, user_id=lambda: self._current_user_id, activate_user=self._activate_user,
                           require_user=self._require_user, on_main=self._on_main,
                           switch_screen=lambda name: self._nav.switch(name),
-                          info=self._info_popup, toast=self._toast, confirm=confirm_popup,
+                          info=info_popup, toast=self._toast, confirm=confirm_popup,
                           setting=lambda key: self._user_settings.value(key),
                           change_setting=lambda key, value: self._user_settings.change(key, value),
                           setting_changed=lambda key: self._user_settings.changed(key),
@@ -334,6 +333,7 @@ class EEGMeditationApp(App):
         wire(
             self._diary_screen,
             on_save_notes=self._history.save_notes,
+            on_name_export=self._history.export_name,
             on_export_csv=self._history.on_export_csv,
             on_rename_session=self._history.on_rename_session,
             on_rename_set=self._sets.rename,
@@ -453,16 +453,10 @@ class EEGMeditationApp(App):
         hard gate should make None unreachable, this is the defense-in-depth."""
         if self._current_user_id:
             return self._current_user_id
-        self._info_popup("No profile selected", f"Select a profile before you can {action}.")
+        ask_for_profile(action)
         return None
 
-    def _info_popup(self, title: str, message: str) -> None:
-        ok_btn = StyledButton(text="OK", bg_color=C.GO)
-        popup = make_message_popup(title, message, [ok_btn])
-        ok_btn.bind(on_release=popup.dismiss)
-        popup.open()
-
-    # --- Data Backup (app/ui/backup_flow.py) ---
+    # --- Data backup (app/ui/backup_flow.py) ---
 
     def _on_db_replaced(self) -> None:
         """A restore replaced the database file: on_stop/on_pause must not flush settings over it; relaunch."""
@@ -475,18 +469,11 @@ class EEGMeditationApp(App):
         is shut down at that point, so the only way forward is a real relaunch."""
         if getattr(self, "_relaunch_popup", None) is not None:
             return
-        ok = StyledButton(text="OK", bg_color=C.GO)
-        popup = make_message_popup("Restore complete", "Database restored.\n\nThe app will now exit — please relaunch.",
-                                   [ok], auto_dismiss=False)
-        self._relaunch_popup = popup
-
-        def _quit(*_a):
+        def _quit():
             self._relaunch_popup = None
-            popup.dismiss()
             App.get_running_app().stop()
 
-        ok.bind(on_release=_quit)
-        popup.open()
+        self._relaunch_popup = restored_popup(_quit)
 
     def _register_settings(self) -> None:
         """Every per-user setting, each defined by what holds it; once in build() before any user load, as a kept
@@ -557,7 +544,8 @@ class EEGMeditationApp(App):
             self._graph_series.persist_all()  # the on-graph picker is the source of truth
         except sqlite3.Error as e:
             # Runs from UI callbacks (backup, pause, profile switch): report, don't crash.
-            report_soft_error("settings_save_failed", f"Couldn't save your settings: {e}", app=self)
+            report_soft_error("settings_save_failed", f"Your settings weren't saved: {e}\n"
+                              "If one is back at its old value later, change it again.", app=self)
             return
         logger.debug(f"Saved settings for user {uid}")
 
@@ -571,7 +559,8 @@ class EEGMeditationApp(App):
         if keys := [*self._db.programs.convert(user_id), *self._db.set_damaged_aside(user_id)]:
             # Said once, they are moved aside by now, and in one report: a second would be dropped under the first's dialog.
             report_soft_error("data_unreadable", "Some of what you typed in is damaged and can't be read: "
-                              f"{', '.join(dict.fromkeys(_TYPED[key] for key in keys))}. Settings shows what could be read. "
+                              f"{', '.join(dict.fromkeys(_TYPED[key] for key in keys))}. Settings shows what could be read: "
+                              "type what is missing there again. "
                               "The damaged data is still in the app's data "
                               f"({', '.join(ASIDE.format(key) for key in keys)}).", app=self, force=True)
         # Always applies a value (default if absent), so no user inherits the previous user's settings.

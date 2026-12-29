@@ -24,6 +24,8 @@ from app.ui.theme import (
 from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.styled_button import StyledButton, rename_button
 
+DEMO_MODE = "Sessions use a simulated signal"
+
 
 class DeviceSection:
     """Builds the section's content into `section` and reports the user's actions through its callbacks; `scroll` is
@@ -50,7 +52,7 @@ class DeviceSection:
         self._device_section = section
         self._build_status(section)
         device_mode_row, self._device_mode_cb = checkbox_row(
-            "Use Mock Data (off for a real headset)", active=APP.USE_MOCK_DEVICE)
+            "Demo mode, without a headset", active=APP.USE_MOCK_DEVICE)
         self._device_mode_cb.bind(active=self._on_device_mode_change)
         section.add_widget(device_mode_row)
         self._build_device_list(section)
@@ -67,7 +69,7 @@ class DeviceSection:
                                                 height=dp(24), color=C.TEXT_SECONDARY, halign="left")
         text_fills_box(self._device_status_label)
         section.add_widget(self._device_status_label)
-        self._device_meta_label = ThemedLabel(text="Mode: Mock Data", font_size=F.SMALL, size_hint_y=None,
+        self._device_meta_label = ThemedLabel(text=DEMO_MODE, font_size=F.SMALL, size_hint_y=None,
                                               height=dp(20), color=C.TEXT_MUTED, halign="left")
         text_fills_box(self._device_meta_label)
         section.add_widget(self._device_meta_label)
@@ -76,7 +78,7 @@ class DeviceSection:
         """Scan, and the paired devices it found."""
         self._bt_section = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
         fit_height_to_children(self._bt_section)
-        self._scan_btn = StyledButton(text="Scan Paired Devices", font_size=F.BODY, bg_color=C.ACTION_DIM,
+        self._scan_btn = StyledButton(text="Scan paired devices", font_size=F.BODY, bg_color=C.ACTION_DIM,
                                       size_hint_y=None, height=S.TOUCH)
         self._scan_btn.bind(on_release=self._on_scan_pressed)
         self._bt_section.add_widget(self._scan_btn)
@@ -239,12 +241,12 @@ class DeviceSection:
         if meta:
             self._device_meta_label.text = meta
         elif self._device_mode_cb.active:
-            self._device_meta_label.text = "Mode: Mock Data"
+            self._device_meta_label.text = DEMO_MODE
         else:
-            self._device_meta_label.text = "Mode: Real Device"
+            self._device_meta_label.text = "Sessions use the headset"
 
     def clear_picker_banner(self) -> None:
-        """Start's pick-one prompt is answered: a headset picked or connected, Mock Data, or another profile."""
+        """Start's pick-one prompt is answered: a headset picked or connected, demo mode, or another profile."""
         self._device_picker_banner.text = ""
 
     def focus_device_section(self, message: str = "") -> None:

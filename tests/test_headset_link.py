@@ -35,11 +35,11 @@ def _real_mode(app) -> None:
 
 
 NAME = HEADSET[1]
-CONNECTED = (f"[{NAME}]", ("dot", "CONNECTED"), f"Connected: {NAME}", "Mode: Real Device")
-RECORDING = (f"[{NAME}]", ("dot", "RECORDING"), f"Connected: {NAME}", "Mode: Real Device")
-NOT_CONNECTED = (f"[{NAME}]", ("ring", "TEXT_SECONDARY"), "Not connected", f"Selected: {NAME}")
+CONNECTED = (NAME, ("dot", "CONNECTED"), f"Connected: {NAME}", "Sessions use the headset")
+RECORDING = (NAME, ("dot", "RECORDING"), f"Connected: {NAME}", "Sessions use the headset")
+NOT_CONNECTED = (NAME, ("ring", "TEXT_SECONDARY"), "Not connected", f"Selected: {NAME}")
 CONNECTING = ("ring", "CONNECTING")
-MOCK = ("[Mock EEG]", ("dot", "CONNECTED"), "Not connected", f"Saved device: {NAME}")
+MOCK = ("Demo", ("dot", "CONNECTED"), "Not connected", f"Saved device: {NAME}")
 
 
 def test_a_session_that_ended_with_its_link_up_shows_the_headset_connected(fresh_app, monkeypatch):

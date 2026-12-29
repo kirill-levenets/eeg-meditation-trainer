@@ -31,7 +31,7 @@ def test_its_numbers_add_up_its_members_each_against_its_own_target():
                                    avg_score=70.0, threshold_used=80, score_targets="[80]")])
     assert (s.total("duration"), s.total("time_above_threshold"), s.longest_streak) == (2400, 1000, 300)
     assert s.score() == ("shamatha_score", "Shamatha", pytest.approx((50 * 600 + 70 * 1800) / 2400))
-    assert set_score_rows(s) == [("Metric", "Shamatha"), ("Average", "65"), ("Threshold", "Per session")]
+    assert set_score_rows(s) == [("Metric trained", "Shamatha"), ("Average", "65"), ("Threshold", "Per session")]
     same = SessionSet(1, "", [_member(1, "18:00", score_targets="[70]"), _member(2, "19:00", score_targets="[70]")])
     assert dict(set_score_rows(same))["Threshold"] == "70"
 
@@ -40,8 +40,8 @@ def test_members_that_trained_different_metrics_are_mixed_with_no_average_and_th
     s = SessionSet(1, "", [_member(1, "18:00"), _member(2, "19:00", score_metric_key="meditation_score",
                                                        score_metric_name="Meditation")])
     assert s.score() == (MIXED, "Mixed", None)
-    assert set_score_rows(s) == [("Metric", "Mixed"), ("Threshold", "Per session")]
-    assert row_facts(s) == "2 sessions · Mixed · 20m 00s · Streak 30s" and row_number(s) == "17%"  # 200 of 1,200 s
+    assert set_score_rows(s) == [("Metric trained", "Mixed"), ("Threshold", "Per session")]
+    assert row_facts(s) == "Set of 2 · 20m 00s · Streak 30s · Mixed" and row_number(s) == "17%"  # 200 of 1,200 s
     old = SessionSet(1, "", [_member(1, "18:00"), _member(2, "19:00", score_metric_key="")])  # one from before #51
     assert old.score()[0] == MIXED
 
@@ -86,23 +86,23 @@ def test_a_formula_record_that_cant_be_read_leaves_the_name_to_tell(record):
 
 def test_a_built_in_metric_is_one_whatever_name_a_version_showed_it_under():
     s = SessionSet(1, "", [_member(1, "18:00", score_metric_name="Shamatha score"), _member(2, "19:00")])
-    assert s.score() == ("shamatha_score", "Shamatha score", pytest.approx(60.0))
+    assert s.score() == ("shamatha_score", "Shamatha", pytest.approx(60.0))
 
 
 def test_members_from_before_any_saved_metric_show_their_shamatha_by_length():
     s = SessionSet(1, "", [_member(1, "18:00", score_metric_key="", avg_shamatha=40.0, duration=100),
                            _member(2, "19:00", score_metric_key="", avg_shamatha=80.0, duration=300)])
     assert s.score() is None
-    assert row_number(s) == "70" and row_facts(s) == "2 sessions · 6m 40s"  # their streak was Meditation's
+    assert row_number(s) == "70" and row_facts(s) == "Set of 2 · 6m 40s"  # their streak was Meditation's
 
 
 def test_its_title_says_when_it_started_and_its_name_or_how_many_sessions_and_its_row_always_how_many():
     members = [_member(1, "18:05"), _member(2, "19:00"), _member(3, "20:00", longest_streak=90)]
     unnamed = SessionSet(1, "", members)
-    assert set_title(unnamed) == "2026-12-01 18:05 - 3 sessions" and set_label(unnamed) == "3 sessions"
+    assert set_title(unnamed) == "2026-12-01 18:05 - Set of 3" and set_label(unnamed) == "Set of 3"
     named = SessionSet(1, "Evening", members)
     assert set_title(named) == "2026-12-01 18:05 - Evening"
-    assert row_facts(unnamed) == row_facts(named) == "3 sessions · 30m 00s · Streak 1m 30s" and row_number(named) == "60"
+    assert row_facts(unnamed) == row_facts(named) == "Set of 3 · 30m 00s · Streak 1m 30s" and row_number(named) == "60"
 
 
 # ---- History's rows ----
@@ -219,3 +219,11 @@ def test_the_graphs_steps_come_from_the_ticks_where_the_rows_carry_no_record():
     one = detail_graph_data(old, {})
     steps_from_ticks(one, scored_ticks(members[0], old, {}))
     assert one["threshold_steps"] is None  # one step: the line the open drew stays
+
+
+def test_sessions_that_saved_no_metric_show_their_average_shamatha_and_the_threshold_they_ran_on():
+    """From before a session recorded what it was scored on: the set's rows and the what-if's note still name a threshold."""
+    old = [_member(i, at, score_metric_key="", avg_score=None, avg_shamatha=62.0, threshold_used=70, score_targets="")
+           for i, at in ((1, "18:00"), (2, "19:00"))]
+    assert set_score_rows(SessionSet(1, "", old)) == [("Average Shamatha", "62"), ("Threshold used", "70")]
+    assert what_if_text(None, old[:1]) == ("Recorded at 70 · nothing is saved", None)

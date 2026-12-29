@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from app.logger import logger
 from app.metrics.formula_slots import FORMULA_KEYS
+from app.metrics.mind_state import MindState
 from app.session.manager import SessionState, elapsed_clock
 from app.session.session_events import (
     Alert,
@@ -111,7 +112,7 @@ class ShownSession:
         screen = self._live_screen
         screen.graphs.metrics.add_point(tick.metrics, threshold=tick.target, scored=tick.score_key)  # coloured from this point
         screen.stats.update(tick.live)
-        screen.header.update_state(tick.metrics.get("state", "Neutral"))
+        screen.header.update_state(tick.metrics.get("state", MindState.NEUTRAL))
         screen.header.set_scored(tick.score_key)
         if tick.shamatha is not None:
             screen.header.set_shamatha(tick.shamatha)
@@ -203,9 +204,9 @@ class ShownSession:
         self._live_screen.header.set_recording(False)
 
     def finished(self, stats: dict | None, session_id: int | None) -> None:
-        """An ending's last: FINISHED with the saved duration (the clock froze at a lock), History told, and the end card
+        """An ending's last: Finished with the saved duration (the clock froze at a lock), History told, and the end card
         of a saved session, titled as its History row."""
-        self._live_screen.header.update_state("FINISHED")
+        self._live_screen.header.update_state("Finished")
         if stats:
             self._live_screen.header.update_timer(elapsed_clock(stats.get("duration", 0)))
         self._history.mark_dirty()
@@ -263,7 +264,7 @@ class ShownSession:
             return  # silent-ok: the card is not showing a session
 
         # The delete closes the card and stops the gong once the session is gone; a failed one leaves both.
-        self._ctx.confirm("Delete session", "Delete this session permanently? This can't be undone.",
+        self._ctx.confirm("Delete this session?", "This can't be undone.",
                           "Delete", lambda: self._history.delete_sessions([sid]), ok_color=C.DESTROY)
 
     def clear(self) -> None:

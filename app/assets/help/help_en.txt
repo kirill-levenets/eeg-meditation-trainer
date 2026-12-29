@@ -1,6 +1,6 @@
-## Quick Start
+## Quick start
 
-1. Create a profile (Settings > User Profile)
+1. Create a profile (Settings > User profile)
 2. Turn on your MindWave headset
 3. Pair it in system Bluetooth settings
 4. Go to Session tab. The button next to Start
@@ -12,14 +12,14 @@
 6. Meditate! Audio feedback guides you
 7. When the metric that drives the sound holds
    at or above its target, the status (top right)
-   lights up as a green badge: "SHAMATHA" for the
+   lights up as a green badge: "Shamatha" for the
    shamatha score, "On target" for another
    metric; a pause puts it out and shows
    "Paused"
 8. Time above threshold (On target in the stats
-   row's AVG) and the streak (Streak) count the
+   row's Avg) and the streak (Streak) count the
    metric that drives the sound (Settings >
-   Threshold > Audio control metric), marked » in
+   Threshold > Metric to train), marked » in
    the graph legend when that line is shown. It
    can't change while a session runs (a program
    uses its segments' metrics instead)
@@ -36,7 +36,7 @@
 10. Pause, Stop and Mark show once a session
    runs; Resume and Stop while it is paused
 
-## Connection Troubleshooting
+## Connection troubleshooting
 
 If the device won't connect:
 
@@ -61,7 +61,7 @@ If the device won't connect:
 8. Test with manufacturer's app — if it also
    can't connect, the headset may be faulty
 
-## Headset Marker
+## Headset marker
 
 On the Session screen a marker before the
 headset's name shows its connection:
@@ -70,10 +70,34 @@ amber ring — connecting;
 green dot — connected (between sessions
 and while paused too);
 red dot — a session is recording.
-In demo mode (Use Mock Data) the dot is
-green: the demo headset is always there.
+In demo mode (Settings > Device > Demo mode)
+the app makes the signal up, to try it without
+a headset. The dot is green then, and the name
+is Demo.
 
-## Several Headsets
+## Mind states
+
+While a session runs, the status (top right)
+names the state the signal looks like:
+- Stable focus — the Shamatha score is at or
+  above your threshold and steady, and none of
+  the states below fits
+- Subtle distraction — the score is at or above
+  the threshold but has changed a lot over the
+  last 20 seconds
+- Distraction — thoughts carry the mind away.
+  The Distraction line is at 50 or more
+- Sinking — the mind is calm but losing clarity,
+  on the way to drowsiness. It can feel pleasant
+  and pass for meditation. The Sinking line is
+  at 50 or more
+- Neutral — none of the others
+If several fit, the upper one shows. While your
+target holds, the green badge takes their place.
+In a program the threshold for these states is
+its first segment's target, to the end.
+
+## Several headsets
 
 Every MindWave has the same Bluetooth name.
 In Settings > Device > Scan, each row shows the
@@ -81,13 +105,13 @@ headset's address too: the one in use is filled
 and the connected one shows a Bluetooth sign.
 Tap the pencil on a row to name the headset;
 the Session screen and new sessions use the
-name. Switching headsets or Mock Data waits
+name. Switching headsets or demo mode waits
 until the session stops. Each profile keeps
 its own headset; with several MindWaves
 paired and none picked, Start opens
 Settings > Device to pick one.
 
-## Supported Devices
+## Supported devices
 
 Any headset with NeuroSky TGAM module:
 - NeuroSky MindWave Mobile / Mobile 2
@@ -98,7 +122,7 @@ Any headset with NeuroSky TGAM module:
 Connection: Bluetooth Classic RFCOMM
 (not BLE — must be Classic Bluetooth)
 
-## Sensor Contact
+## Sensor contact
 
 For good EEG signal:
 - Wash skin in sensor area (forehead, earlobe)
@@ -109,7 +133,7 @@ For good EEG signal:
 - Signal quality shown during connection
   (0 = perfect, 200 = no contact)
 
-## Audio Feedback
+## Audio feedback
 
 Two feedback channels in Settings > Audio. Tap a
 channel to open a picker; Custom file... picks your
@@ -131,11 +155,16 @@ curve, max 0.3.
 
 Alert sounds, each off until you enable it in
 the Audio section above:
-- Bell = sinking/dullness detected
-- Chime = subtle distraction
-- Warble = headset disconnected or signal lost
-  (a session that stops because no data arrives
-  warbles anyway)
+- Bell for sinking
+- Chime for subtle distraction
+- Warble for a lost connection: the headset
+  disconnected or its signal is lost (a session
+  that stops because no data arrives warbles
+  anyway)
+
+Test audio plays the reward sound if one is set,
+the feedback sound rising and falling, then the
+bell, the chime and the warble.
 
 The session end sound (Settings > Audio), a
 timer's or a program's, is picked the same way:
@@ -147,22 +176,22 @@ rings from the next session.
 ## Themes
 
 4 color themes available:
-- Dark Blue (default)
-- Dark Green
-- Light Cream
-- Light Green
+- Dark blue (default)
+- Dark green
+- Light cream
+- Light green
 
 Change in Theme section above.
 Takes effect immediately.
 
-## Text Size
+## Text size
 
 Settings > Display > Text size makes every
 text larger: Normal, Large (125%) or Larger
 (150%). Each profile keeps its own. Takes
 effect immediately.
 
-## Scored Line Colours
+## Scored line colours
 
 Settings > Display > Scored line colours sets
 how the line you train on is coloured on the
@@ -174,9 +203,9 @@ own. Takes effect immediately.
 
 ## History
 
-Tap a day in the calendar (or the 14-day bars)
-to list its sessions; tap it again or Show All
-to list every session.
+Tap a day in the calendar (Weeks) or the bars
+of 14 days (Days) to list its sessions; tap it
+again or Show all to list every session.
 
 The arrows above the chart (or a sideways
 swipe on it) show earlier or later days, back
@@ -230,15 +259,16 @@ rated" until you touch its mood slider.
 Sets put several sessions on one row (one sit
 broken by a reconnect, a morning's short
 sits). In Select mode, tick two or more and
-tap Combine N; ticking a set ticks all its
-sessions, so Combine N also adds sessions to a
-set or merges two sets. A set's detail shows
+tap Make a set; ticking a set ticks all its
+sessions, so Make a set also adds sessions to
+a set or merges two sets. A set's detail shows
 its sessions' totals and one graph of them
 all, a dashed line where each next one starts.
-The pencil beside its title names it; Delete
-set asks Ungroup (its sessions go back to rows
-of their own) or Delete N (the sessions are
-deleted). Under Sessions in this set, tap a
+The pencil beside its title names it. Ungroup
+the set puts its sessions back on rows of
+their own;
+Delete set asks whether to do that or to delete
+the sessions. Under Sessions in this set, tap a
 session to open it (Back returns to the set)
 or Remove to take it out of the set; it isn't
 deleted.
@@ -250,6 +280,14 @@ whole session on it and the graphs beside it
 goes back to the window you had; the last one
 is full screen, and there an X closes it.
 
+Export CSV, on a session's or a set's page,
+writes its recorded data to a file. In Select
+mode, Export N puts several sessions into one
+ZIP. Every file's name says whose it is and
+when: the profile, then the date and time the
+session started (for several sessions, a backup
+or your formulas, when it was exported).
+
 ## About
 
 EEG Meditation Trainer v1.6.0
@@ -260,7 +298,7 @@ as GitHub issues; code contributions aren't
 accepted.
 Not a medical device
 
-## Locked-Screen Sessions (Android)
+## Locked-screen sessions (Android)
 
 You can start a session, lock the screen, and
 EEG processing and audio feedback continue
@@ -278,7 +316,7 @@ Manage manually, with all three switches on.
 The same buttons are in
 Settings > Device.
 
-## App Crashes
+## App crashes
 
 If the app hits an unexpected error, a dialog
 shows the full report. Tap Copy and paste it into
@@ -290,9 +328,9 @@ To ask for help with anything else, Settings >
 Device > Show diagnostics opens a report you can
 read and copy.
 
-## Data Backup
+## Data backup
 
-Settings > Data Backup > tap "Backup database"
+Settings > Data backup > tap "Backup database"
 to write a copy of all profiles, sessions and
 settings to a file. You choose where to save it
 (on Android a system save dialog opens); the
@@ -302,7 +340,7 @@ backup.
 
 Tap "Restore database" to replace the ENTIRE
 database — all profiles on this device — with a
-backup file. This cannot be undone. Restore is
+backup file. This can't be undone. Restore is
 unavailable while a session is running. The app
 will exit after restoring; relaunch to see your
 imported history.
@@ -314,7 +352,7 @@ names. What can be read stays in Settings; the
 damaged data is kept in the app's data, and so in
 a backup.
 
-## User Profiles
+## User profiles
 
 If you've used the app before and reinstall (or
 move to a new device by restoring a backup), your
@@ -358,12 +396,12 @@ deletes at once; Undo brings it back for 8
 seconds.
 
 Tap a segment to edit it: its length, the metric
-to train (Shamatha / Meditation / NS Attention /
-NS Meditation / a saved custom formula), its
-target, the sound while it runs (Usual sound is
-the one in Settings > Audio), the sound when it
-ends (Chime or Warble) and its place in the
-program.
+to train (Shamatha / Meditation / NeuroSky
+attention / NeuroSky meditation / a saved custom
+formula), its target, the sound while it runs
+(Usual sound is the one in Settings > Audio), the
+sound when it ends (Chime or Warble) and its
+place in the program.
 
 A change made while a session runs applies from
 the next Start.
@@ -381,7 +419,7 @@ A segment whose formula has an error uses
 Shamatha, and a message at the session's start
 names the formula.
 
-## Try Another Threshold (session detail)
+## Try another threshold (session detail)
 
 Open a session in History. Under its graph,
 Try another threshold shows the time above
@@ -401,9 +439,9 @@ one there, as it did live.
 The chevron after the title folds the section
 away; it stays folded for your profile.
 
-## Time at Levels (session detail)
+## Time at levels (session detail)
 
-Over Band Power, Time at levels shows how
+Over Band power, Time at levels shows how
 long the score the session was scored on
 stayed in each 10-point band (under 80, 80–89,
 90–99 and so on up to 200 and over), with each
@@ -413,19 +451,25 @@ rounding; bands above its highest score are
 left out. Its chevron folds it away for your
 profile.
 
-## Custom Formulas
+## Custom formulas
 
-Settings > Custom Formula has three named slots.
-Each slot (Formula 1/2/3) has a name field, an
-expression input, Apply (evaluate) and Save (to
-the library).
+A custom formula is a metric of your own, made
+from the bands and scores. Settings > Custom
+formulas has three (Formula 1/2/3), each with a
+name, the formula, Apply and Save.
+
+Apply uses the formula in your sessions and shows
+its line on the graph; applying an empty one
+takes the line off. Save keeps the formula in
+Saved formulas below, to apply later or to train
+on in a program; it doesn't change what is
+applied.
 
 Save refuses a formula with an error and shows
-the error under its slot, and a name already in
-the library asks before overwriting it. Saved
-Formulas below the slots is your library: tap one
-to put it in the first empty slot, or its bin to
-delete it. Export to .txt writes the library's
+the error under it, and a name already in Saved
+formulas asks before overwriting it. Tap a saved
+formula to put it in the first empty place, or its
+bin to delete it. Export to .txt writes the saved
 formulas, one per line, to
 Documents/EEGMeditation.
 
@@ -439,8 +483,9 @@ recorded. A formula you apply while it is still on
 the Session screen is on the graph from your next
 timer session.
 
-The expression is a Python-style formula. Available
-variables include band powers (alpha1, alpha2,
+A formula is written with + - * / and ( ), as in
+alpha1 / (beta1 + 1), and functions such as sqrt,
+log, min and max. It can use band powers (alpha1, alpha2,
 beta1, beta2, theta, delta, gamma1, gamma2, and the
 sums alpha, beta, gamma), normalized bands
 (alpha_norm etc.), sqrt-normalized bands
@@ -449,8 +494,8 @@ sums alpha, beta, gamma), normalized bands
 sinking), and windowed avg(expr, N).
 
 One slot can drive the feedback sound. Select it
-with the [1][2][3] buttons next to the
-"Custom Formula" option in Settings > Threshold.
+with the [1][2][3] buttons under the
+"Custom formula" option in Settings > Threshold.
 If that slot's formula is invalid, audio falls back
 to shamatha.
 
@@ -460,7 +505,7 @@ in a range comparable to the other metrics so the
 graph stays readable.
 
 To assign a saved formula to a slot without opening
-Settings, use the "Choose..." button on the matching
+Settings, use the "Choose…" button on the matching
 custom-formula row in the on-graph series picker
 (the list icon in the top-left of the metrics graph).
 

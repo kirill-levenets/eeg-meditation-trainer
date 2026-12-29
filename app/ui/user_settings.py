@@ -54,7 +54,9 @@ class UserSettings:
             written = self._store.persist(self._user_id(), key)
         except sqlite3.Error as e:
             # The value stays applied in memory; the next batch save retries it.
-            report_soft_error("settings_save_failed", f"Couldn't save setting {key!r}: {e}")
+            report_soft_error("settings_save_failed",
+                              f"A change you made isn't saved yet: {e}\n"
+                              "It is in force now, and saving is tried again when you close the app.")
             return
         if written is not None:
             logger.info(f"Setting {key} = {written!r}")

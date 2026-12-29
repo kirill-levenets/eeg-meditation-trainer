@@ -13,8 +13,8 @@ demo_link.install()
 from app.ui.app_manager import EEGMeditationApp
 from app.ui.widgets.styled_button import StyledButton
 
-SECTIONS = ["User Profile", "Device", "Data Backup", "Display", "Custom Formula", "Theme", "Developer Tools",
-            "Help & Troubleshooting"]
+SECTIONS = ["User profile", "Device", "Data backup", "Display", "Custom formulas", "Theme", "Developer tools",
+            "Help & troubleshooting"]
 
 
 def steps(d, app):
@@ -22,7 +22,7 @@ def steps(d, app):
     yield from d.tap(d.nav("Settings"))
     yield 1.0
     d.dump("settings_top")
-    yield from d.tap(d.need(text="User Profile", cls=StyledButton))  # open by default: closed first
+    yield from d.tap(d.need(text="User profile", cls=StyledButton))  # open by default: closed first
     yield 0.8
     for title in SECTIONS:
         header = d.need(text=title, cls=StyledButton)

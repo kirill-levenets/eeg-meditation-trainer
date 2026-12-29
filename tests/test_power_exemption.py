@@ -143,7 +143,8 @@ def test_battery_asks_androids_dialog_then_falls_back_to_the_list(android, monke
     power.on_battery_settings()
     assert tried == [("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", True),
                      ("android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS", False)]
-    power._ctx.toast.assert_called_once()  # none opened: said so, not silence
+    # None opened: said so, not silence.
+    power._ctx.toast.assert_called_once_with("Couldn't open the phone's settings. Open the Settings app yourself.")
 
 
 @pytest.mark.parametrize(("maker", "screens"), [

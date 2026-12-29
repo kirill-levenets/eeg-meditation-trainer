@@ -69,16 +69,16 @@ TEXTS = {
         "ua": "Settings складається з розділів; відкритий лише один за раз.",
     },
     "tour.profile": {
-        "en": "User Profile: the profiles on this device. Create one for each person, switch between them here.",
-        "ua": "User Profile: профілі на цьому пристрої. Створіть по одному для кожної людини, перемикайтеся тут.",
+        "en": "User profile: the profiles on this device. Create one for each person, switch between them here.",
+        "ua": "User profile: профілі на цьому пристрої. Створіть по одному для кожної людини, перемикайтеся тут.",
     },
     "tour.setup_sections": {
         "en": "Programs, Threshold and Audio set up a session.",
         "ua": "Programs, Threshold і Audio налаштовують сесію.",
     },
     "tour.backup": {
-        "en": "Data Backup saves all profiles and sessions to a file, and restores them from one.",
-        "ua": "Data Backup зберігає всі профілі й сесії у файл і відновлює їх із нього.",
+        "en": "Data backup saves all profiles and sessions to a file, and restores them from one.",
+        "ua": "Data backup зберігає всі профілі й сесії у файл і відновлює їх із нього.",
     },
     "tour.display": {
         "en": "Display: the text size, the colours of the score line and its width.",
@@ -106,8 +106,8 @@ TEXTS = {
         "ua": "10 хвилин: сесія зупиниться сама й збережеться.",
     },
     "setup.metric": {
-        "en": "The feedback sound follows one score: Shamatha Score unless you pick another here.",
-        "ua": "Звуковий зворотний зв'язок іде за однією оцінкою: Shamatha Score, якщо тут не обрано іншу.",
+        "en": "The feedback sound follows one metric: Shamatha unless you pick another here.",
+        "ua": "Звуковий зворотний зв'язок іде за однією метрикою: Shamatha, якщо тут не обрано іншу.",
     },
     "setup.threshold": {
         "en": "The threshold is your target score. Below it the feedback sound plays; it fades out as the score "
@@ -123,13 +123,13 @@ TEXTS = {
         "ua": "Settings > Audio: звук зворотного зв'язку — дощ, якщо не обрати інший або власний файл.",
     },
     "setup.test_audio": {
-        "en": "Test Audio plays the rain from silence to full and back, then the alert sounds.",
-        "ua": "Test Audio грає дощ від тиші до повної гучності й назад, потім звуки сповіщень.",
+        "en": "Test audio plays the rain from silence to full and back, then the alert sounds.",
+        "ua": "Test audio грає дощ від тиші до повної гучності й назад, потім звуки сповіщень.",
     },
     # Scene: a session
     "session.line": {
-        "en": "The line is the Shamatha Score, updated twice a second.",
-        "ua": "Лінія — це Shamatha Score, оновлюється двічі на секунду.",
+        "en": "The line is the Shamatha score, updated twice a second.",
+        "ua": "Лінія — це оцінка Shamatha, оновлюється двічі на секунду.",
     },
     "session.threshold": {
         "en": "The level line is the threshold: below it the rain plays, above it the rain fades out.",
@@ -140,8 +140,8 @@ TEXTS = {
         "ua": "Оцінка зараз, ціль, з якою її порівнюють, і серія: скільки вона тримається вище.",
     },
     "session.badge": {
-        "en": "While the score holds at or above the threshold, the state turns into a green SHAMATHA badge.",
-        "ua": "Поки оцінка тримається на порозі чи вище, стан стає зеленим значком SHAMATHA.",
+        "en": "While the score holds at or above the threshold, the state turns into a green Shamatha badge.",
+        "ua": "Поки оцінка тримається на порозі чи вище, стан стає зеленим значком Shamatha.",
     },
     "session.mark": {
         "en": "Mark draws a line on the graph to tag a moment; it is saved with the session.",
@@ -165,12 +165,12 @@ TEXTS = {
         "ua": "За кілька тижнів практики History виглядає так.",
     },
     "history.calendar": {
-        "en": "Cal: a square per day, coloured by its average score; brighter green, a better day.",
-        "ua": "Cal: квадрат на кожен день, колір за середньою оцінкою; яскравіший зелений — кращий день.",
+        "en": "Weeks: a square per day, coloured by its average score; brighter green, a better day.",
+        "ua": "Weeks: квадрат на кожен день, колір за середньою оцінкою; яскравіший зелений — кращий день.",
     },
     "history.bars": {
-        "en": "14d: a bar per day for the last two weeks, as tall as its average score.",
-        "ua": "14d: стовпчик на кожен день останніх двох тижнів, заввишки як його середня оцінка.",
+        "en": "Days: a bar per day for the last two weeks, as tall as its average score.",
+        "ua": "Days: стовпчик на кожен день останніх двох тижнів, заввишки як його середня оцінка.",
     },
     "history.totals": {
         "en": "Totals for the day, its week, its month and all time: time meditated, time on target, best streak.",

@@ -35,9 +35,11 @@ def missing_sound_problems(sources: dict, timer_path: str = "") -> list[str]:
     missing = [path for kind, path in sources.values() if kind == "custom" and not (path and os.path.isfile(path))]
     if missing:
         problems.append(f"{format_count(len(missing), 'custom feedback file')} not found: "
-                        + ", ".join(repr(p) for p in missing) + " - using rain noise instead.")
+                        + ", ".join(repr(p) for p in missing) + ". Rain noise plays instead. "
+                        "Pick the sound again in Settings › Audio.")
     if timer_path and not os.path.isfile(timer_path):
-        problems.append(f"Custom timer sound not found: {timer_path!r} - using the default gong instead.")
+        problems.append(f"Session end sound not found: {timer_path!r}. The default bell rings instead. "
+                        "Pick the sound again in Settings › Audio.")
     return problems
 
 
@@ -159,10 +161,11 @@ class SoundSources:
         # The gong's end flips the Test button back from Stop (the engine calls it on Kivy's thread).
         played = self._audio.play_timer_sound(path, on_end=self._timer_sound.test_ended)
         if not played:
-            report_soft_error("timer_sound_unplayable", "The timer sound can't be played.", force=True)
+            report_soft_error("timer_sound_unplayable", "The session end sound can't be played. "
+                              "Pick another file, or clear it for the default bell.", force=True)
         elif path and played != path and os.path.isfile(path):
             report_soft_error("timer_sound_unplayable",
-                              f"Custom timer sound can't be played: {path!r} - using the default gong instead.",
+                              f"This file can't be played: {path!r}. The default bell rings instead. Pick another file.",
                               force=True)
 
     def on_stop_test_timer_sound(self) -> None:

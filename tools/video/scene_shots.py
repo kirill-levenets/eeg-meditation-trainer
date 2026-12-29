@@ -16,7 +16,7 @@ from app.ui.app_manager import EEGMeditationApp
 from app.ui.widgets.styled_button import StyledButton
 
 W, H = scene.WIDTH, scene.HEIGHT
-THEMES = ["Dark Green", "Light Cream", "Light Green"]  # after the default Dark Blue
+THEMES = ["Dark green", "Light cream", "Light green"]  # after the default Dark blue
 
 
 def shot(d, name: str):
@@ -30,7 +30,7 @@ def history(d):
     yield from d.tap(d.nav("History"))
     yield 1.5
     yield from shot(d, "history_calendar")
-    yield from d.tap(d.need(text="14d", cls=StyledButton))
+    yield from d.tap(d.need(text="Days", cls=StyledButton))
     yield 1.2
     yield from shot(d, "history_14d")
     yield from d.tap(d.need(where=d.is_history_row))
@@ -64,7 +64,7 @@ def session(d, app):
     yield from d.tap(d.need(text="Start", cls=StyledButton))
     yield from d.until_connected()
     yield d.hide_cursor()
-    yield from d.wait_for(lambda: d.find(text="SHAMATHA") is not None, 60, "the SHAMATHA badge")
+    yield from d.wait_for(lambda: d.find(text="Shamatha") is not None, 60, "the Shamatha badge")
     held = sum(seconds for _blend, seconds in demo_link.SCRIPT[:4]) - 6  # 6 s before the dip, the script's 5th part
     yield from d.wait_for(lambda: app._session.manager.elapsed_seconds >= held, 60, "the held score")
     yield from shot(d, "session_dark_blue")

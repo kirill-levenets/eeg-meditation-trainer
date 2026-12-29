@@ -14,7 +14,9 @@ from app.session.session_events import (
 )
 from app.session.session_run import Phase, SessionRun
 from app.ui.app_context import AppContext
+from app.ui.device_labels import MOCK_LABEL
 from app.ui.headset import NOTHING_LISTED
+from app.ui.session_sections.header import IDLE
 from app.ui.widgets.popups import value_popup
 from app.ui.widgets.rows import PresetRow, SliderRow
 
@@ -44,7 +46,7 @@ class SessionControls:
             return
         uid = self._ctx.user_id()
         if not uid:
-            self._shown.update_state("Select a user profile first")
+            self._shown.update_state("Pick a profile first")
             logger.warning("Session start blocked: no user selected")
             return
         run = self._session.open(uid)
@@ -62,7 +64,7 @@ class SessionControls:
         if run is not self._session.run:
             return  # cancelled while scanning
         if run.user_id != self._ctx.user_id():
-            self.cancel("IDLE")  # the Start was the profile picked away while it scanned
+            self.cancel()  # the Start was the profile picked away while it scanned
             return
         mindwaves = self._headset.adopt(devices)
         if self._headset.ready():
@@ -74,8 +76,8 @@ class SessionControls:
             self._shown.hide_overlay()
             self._headset.ask_to_pick(mindwaves)
         elif devices:
-            self._shown.scan_failed("No MindWave found among paired devices.\n"
-                                    "Pair it in system Bluetooth settings, or select manually in Settings tab.")
+            self._shown.scan_failed("No MindWave among the paired devices.\nPair it in the system's Bluetooth settings and "
+                                    "retry, or pick another device in Settings › Device.")
         else:
             self._shown.scan_failed(NOTHING_LISTED)
 
@@ -84,14 +86,14 @@ class SessionControls:
         start."""
         self._shown.take(self._ctx.user_id())
         mock = self._session.stream is self._session.mock_stream  # the stream this Start chose
-        config = self._settings.read(mock=mock, device="Mock" if mock else self._headset.name(), lines=self._shown.lines)
+        config = self._settings.read(mock=mock, device=MOCK_LABEL if mock else self._headset.name(), lines=self._shown.lines)
         self.put_threshold_in_force(config.threshold)  # this session's, whatever the last one left running
         self._session.prepare(config, self._sounds.prepare_session(config.program, config.gong))
         self._shown.starting()
         self._settings.started(config, self.refuse_program_threshold)
         self._session.connect()  # a refused reader undoes all of the above at once (StartFailed)
 
-    def cancel(self, state: str = "IDLE") -> None:
+    def cancel(self, state: str = IDLE) -> None:
         """End a start that hasn't become a session: the device scan, the BT wait, or data that arrived in the same frame
         as the Cancel."""
         run = self._session.run
@@ -189,7 +191,7 @@ class SessionControls:
 
     def _finish_ui(self, stats: dict | None, session_id: int | None) -> None:
         """Main thread, after a session was saved (or discarded): the whole session on the graphs, the session and the
-        screen back to idle, then FINISHED and the end card, then Settings' counts."""
+        screen back to idle, then Finished and the end card, then Settings' counts."""
         self._shown.reload_whole()  # before the reset: the score is the manager's
         self._undo()
         self._shown.finished(stats, session_id)

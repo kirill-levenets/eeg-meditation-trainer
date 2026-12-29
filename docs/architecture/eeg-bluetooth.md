@@ -49,7 +49,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **One scan finds a profile's headset** (`Headset.scan` → `find_paired`, which lists the paired devices off the main thread, then `adopt` on it).
   `adopt` makes the single paired device matching the `mindwave`/`neurosky` name filter (`headset.filter_mindwave`) the profile's headset, unless it has one, through `on_select`, which saves it to the profile;
   Settings → Device then lists the matches, or every paired device when none matches.
-  A profile load scans for a real-mode profile without a headset (once Bluetooth is allowed), so with one MindWave paired every profile ends up with it saved and a restart agrees; a profile on Mock Data doesn't scan.
+  A profile load scans for a real-mode profile without a headset (once Bluetooth is allowed), so with one MindWave paired every profile ends up with it saved and a restart agrees; a profile in demo mode doesn't scan.
   A new profile (`ProfileGate.complete_first_run`) is saved on the mock, loaded, then scanned for (`scan_for_new_profile`): a MindWave found takes it off the mock, the single one selected; none leaves it on the mock (demo mode).
   A scan's result does nothing when it ends after another profile loaded, a headset was picked, the mode changed, another profile scan began (each moves `Headset._scan_seq`) or a session started (`session_live`):
   a launch's scan used to pick a headset under a just-started session (a "Session in progress" refusal) or open Settings in its middle.
@@ -62,11 +62,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   none gets a retry screen.
   Its result does nothing for a Start already ended or replaced (its run is no longer `RunningSession.run`), and ends the Start (`SessionControls.cancel`) when another profile was picked while it scanned.
   An empty listing doesn't say why (nothing paired, Bluetooth off, the permission refused), so its texts, on the retry screen and in Settings → Device, name both: Bluetooth on and allowed, then the pairing.
-  A pick, Mock Data or another profile's load answers it (`clear_picker_banner`), as a connection does (`update_device_status(connected=True)`).
+  A pick, demo mode or another profile's load answers it (`clear_picker_banner`), as a connection does (`update_device_status(connected=True)`).
 - **The link is always to the selected headset.**
   It stays open between sessions, so `NeuroSkyStream.set_device` to another address, or to none, stops the reader first; otherwise the next Start would reuse the old headset's socket and record its session under the new headset's name.
   Every target change goes through it: a pick in Settings, a profile load, and a scan's auto-select.
-  A pick of another headset, or any pick on Mock Data (it leaves the mock), is refused while a session runs or connects (`Headset.on_select` → `SessionControls.refused`), as a profile switch and the Mock Data switch are.
+  A pick of another headset, or any pick in demo mode (it leaves it), is refused while a session runs or connects (`Headset.on_select` → `SessionControls.refused`), as a profile switch and the demo mode switch are.
   Settings' row marks rely on this: the connected headset is the selected one while `is_connected` (`Headset.state()`).
 
 ## Reader lifecycle and the BT wait

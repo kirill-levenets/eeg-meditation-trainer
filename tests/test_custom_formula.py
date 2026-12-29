@@ -14,16 +14,16 @@ def test_one_check_says_whether_a_formula_can_run_and_why_not():
 
 
 @pytest.mark.parametrize(("formula", "why"), [
-    ("not alpha1", "Unsupported operator: Not"),
+    ("not alpha1", "Not available in a formula: not alpha1"),
     ("-foo", "Unknown variable: 'foo'"),
-    ("alpha1 & beta1", "Unsupported operator: BitAnd"),
-    ("None", "Unsupported constant type: NoneType"),
-    ("1j", "Unsupported constant type: complex"),
+    ("alpha1 & beta1", "Not available in a formula: alpha1 & beta1"),
+    ("None", "Only numbers can be used, not None"),
+    ("1j", "Only numbers can be used, not 1j"),
     ("foo", "Unknown variable: 'foo'"),
-    ("math.sqrt(4)", "Only simple function calls allowed"),
+    ("math.sqrt(4)", "Not available in a formula: math.sqrt(4)"),
     ("foo(1)", "Unknown function: 'foo'"),
-    ("sqrt(x=4)", "Keyword arguments not allowed"),
-    ("sqrt(*[4])", "Unsupported expression: Starred"),
+    ("sqrt(x=4)", "sqrt() takes values without names: sqrt(x), not sqrt(a=x)"),
+    ("sqrt(*[4])", "Not available in a formula: *[4]"),
     ("avg(alpha1, 5, 6)", "avg() requires exactly 2 arguments: avg(expr, N)"),
     ("avg(foo, 5)", "In avg() first argument: Unknown variable: 'foo'"),
     ("avg(alpha1, beta1)", "avg() second argument must be a number"),
@@ -32,10 +32,10 @@ def test_one_check_says_whether_a_formula_can_run_and_why_not():
     ("avg(alpha1, 1e400)", "avg() window size must be 1-600"),
     ("avg(alpha1, " + "9" * 400 + ")", "avg() window size must be 1-600"),
     ("alpha1 if 1 else foo(2)", "Unknown function: 'foo'"),
-    ("alpha1 is beta1", "Unsupported comparison: Is"),
+    ("alpha1 is beta1", "Not available in a formula: alpha1 is beta1"),
     ("foo < alpha1 is 3", "Unknown variable: 'foo'"),  # the operands first, then the comparisons
-    ("alpha1 and beta1", "Unsupported expression: BoolOp"),
-    ("alpha1[0]", "Unsupported expression: Subscript"),
+    ("alpha1 and beta1", "Not available in a formula: alpha1 and beta1"),
+    ("alpha1[0]", "Not available in a formula: alpha1[0]"),
 ])
 def test_a_refused_formula_says_which_part_it_cant_have(formula, why):
     assert compile_formula(formula) == (None, why)
@@ -180,12 +180,12 @@ class TestFormulaRejection(unittest.TestCase):
     def test_string_constant(self):
         ok, err = self.ev.set_formula("'hello'")
         self.assertFalse(ok)
-        self.assertIn("Unsupported constant", err)
+        self.assertIn("Only numbers can be used", err)
 
     def test_keyword_arguments(self):
         ok, err = self.ev.set_formula("pow(alpha1, n=2)")
         self.assertFalse(ok)
-        self.assertIn("Keyword", err)
+        self.assertIn("without names", err)
 
     def test_attribute_access(self):
         ok, err = self.ev.set_formula("alpha1.__class__")

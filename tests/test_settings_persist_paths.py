@@ -81,7 +81,8 @@ def test_a_failed_setting_write_is_reported_not_raised(app, monkeypatch):
     monkeypatch.setattr(app._db, "set_user_setting", _locked)
     app._settings_screen.audio.alerts["sinking_alert"].active = True  # must not raise into the Kivy callback
     assert app.reports and app.reports[0][0] == "settings_save_failed"
-    assert "database is locked" in app.reports[0][1]
+    assert app.reports[0][1] == ("A change you made isn't saved yet: database is locked\n"  # made on any screen
+                                 "It is in force now, and saving is tried again when you close the app.")
     assert app._user_settings.value("sinking_alert") is True  # applied in memory: the next batch save retries it
 
 
@@ -89,4 +90,5 @@ def test_a_failed_batch_save_is_reported_not_raised(app, monkeypatch):
     monkeypatch.setattr(app._db, "set_user_settings", _locked)
     app._save_user_settings()  # the pre-backup flush path; must not crash the app
     frames()
-    assert app.reports and app.reports[0][0] == "settings_save_failed"
+    assert app.reports and app.reports[0][:2] == ("settings_save_failed", "Your settings weren't saved: database is locked\n"
+                                                  "If one is back at its old value later, change it again.")

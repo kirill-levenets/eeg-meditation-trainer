@@ -1,5 +1,5 @@
 """Settings' small folds act on their own controls: the threshold's steps and presets stay in the slider's range, Data
-Backup's buttons report through their hooks, and each Developer Tools button raises where it says; the app plugs a
+Backup's buttons report through their hooks, and each Developer tools button raises where it says; the app plugs a
 handler into every section's hooks."""
 import threading
 
@@ -60,7 +60,7 @@ def test_data_backup_s_buttons_report_their_action(screen):
 
 def _crash_button(screen, text):
     section = next(w for w in screen.walk() if type(w).__name__ == "_AccordionSection"
-                   and w._header.text == "Developer Tools")
+                   and w._header.text == "Developer tools")
     section.open()  # a folded section's content is detached
     return next(w for w in section.walk(restrict=True) if getattr(w, "text", "") == text)
 

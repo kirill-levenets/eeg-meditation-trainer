@@ -70,7 +70,7 @@ _MAX_FORMULA_LEN = 500
 def _parse(formula: str) -> tuple[ast.Expression | None, str]:
     """The formula's tree, or None and why it can't run."""
     if len(formula) > _MAX_FORMULA_LEN:
-        return None, f"Formula too long (max {_MAX_FORMULA_LEN} chars)"
+        return None, f"Formula too long ({_MAX_FORMULA_LEN} characters at most)"
     try:
         tree = ast.parse(formula, mode="eval")
     except SyntaxError as e:
@@ -83,40 +83,45 @@ def _refusal(node: ast.AST) -> str | None:
     """Why a formula can't have this node, or one under it; None when it can."""
     match node:
         case ast.Constant(value=value):
-            return None if isinstance(value, (int, float)) else f"Unsupported constant type: {type(value).__name__}"
+            return None if isinstance(value, (int, float)) else f"Only numbers can be used, not {value!r}"
         case ast.Name(id=name):
             return None if name in ALLOWED_VARIABLES or name in ALLOWED_FUNCTIONS else f"Unknown variable: '{name}'"
         case ast.UnaryOp(op=op, operand=operand):
-            return _operator_refusal(op) or _refusal(operand)
+            return _operator_refusal(op, node) or _refusal(operand)
         case ast.BinOp(op=op, left=left, right=right):
-            return _operator_refusal(op) or _first_refusal((left, right))
+            return _operator_refusal(op, node) or _first_refusal((left, right))
         case ast.Call():
             return _call_refusal(node)
         case ast.IfExp(test=test, body=body, orelse=orelse):
             return _first_refusal((test, body, orelse))
         case ast.Compare(left=left, ops=ops, comparators=comparators):
             return _first_refusal((left, *comparators)) or next(
-                (f"Unsupported comparison: {type(op).__name__}" for op in ops if type(op) not in _COMPARISONS), None)
-    return f"Unsupported expression: {type(node).__name__}"
+                (_not_available(node) for op in ops if type(op) not in _COMPARISONS), None)
+    return _not_available(node)
+
+
+def _not_available(node: ast.AST) -> str:
+    """A part of the formula it can't have, as it was typed."""
+    return f"Not available in a formula: {ast.unparse(node)}"
 
 
 def _first_refusal(nodes) -> str | None:
     return next((why for why in map(_refusal, nodes) if why), None)
 
 
-def _operator_refusal(op: ast.AST) -> str | None:
-    return None if type(op) in _OPERATORS else f"Unsupported operator: {type(op).__name__}"
+def _operator_refusal(op: ast.AST, node: ast.AST) -> str | None:
+    return None if type(op) in _OPERATORS else _not_available(node)
 
 
 def _call_refusal(node: ast.Call) -> str | None:
     """A call of an allowed function by its name, with positional arguments it allows."""
     if not isinstance(node.func, ast.Name):
-        return "Only simple function calls allowed"
+        return _not_available(node)
     name = node.func.id
     if name not in ALLOWED_FUNCTIONS and name not in _WINDOWED_FUNCTIONS:
         return f"Unknown function: '{name}'"
     if node.keywords:
-        return "Keyword arguments not allowed"
+        return f"{name}() takes values without names: {name}(x), not {name}(a=x)"
     return _windowed_refusal(node) if name in _WINDOWED_FUNCTIONS else _first_refusal(node.args)
 
 

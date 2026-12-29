@@ -13,9 +13,18 @@ from app.logger import logger
 from app.storage.database import UserExistsError
 from app.ui.app_context import AppContext
 from app.ui.hooks import wire
-from app.ui.theme import C, F, ThemedLabel, text_fills_box
-from app.ui.widgets.popups import ThemedPopup
+from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_text
+from app.ui.widgets.popups import ThemedPopup, info_popup
 from app.ui.widgets.user_picker import UserPickerForm
+
+
+def _not_created(name: str, error: Exception) -> str:
+    return f"The profile '{name}' wasn't created: {error}\nTry again."
+
+
+def ask_for_profile(action: str) -> None:
+    """Why a per-user action didn't run."""
+    info_popup("No profile selected", f"Select a profile before you can {action}.")
 
 
 class ProfileGate:
@@ -82,14 +91,15 @@ class ProfileGate:
 
     @staticmethod
     def _popup(form: UserPickerForm) -> ThemedPopup:
-        """The welcome line over the picker, in a popup no tap outside closes."""
+        """What to do over the picker, in a popup no tap outside closes: with no profile yet there is only one to name."""
         content = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(8))
-        welcome = ThemedLabel(text="Welcome! Create a profile or pick an existing one:", font_size=F.BODY,
-                              color=C.TEXT, size_hint_y=None, height=dp(48), halign="center")
-        text_fills_box(welcome)
+        title, text = (("Select a profile", "Pick yours, or name a new one.") if form.users else
+                       ("Welcome", "Name your profile: your sessions are kept under it."))
+        welcome = ThemedLabel(text=text, font_size=F.BODY, color=C.TEXT, size_hint_y=None, halign="center")
+        fit_height_to_text(welcome, S.GAP)
         content.add_widget(welcome)
         content.add_widget(form)
-        return ThemedPopup(title="Select Profile", content=content, size_hint=(0.9, None), auto_dismiss=False)
+        return ThemedPopup(title=title, content=content, size_hint=(0.9, None), auto_dismiss=False)
 
     def _leave(self, choose: Callable[[Any], None], choice: Any) -> None:
         """Close the gate for what was chosen (a name to create, a profile to pick); it opens again if no profile
@@ -113,7 +123,7 @@ class ProfileGate:
             self.pick_existing(e.user_id)
             return
         except sqlite3.Error as e:  # the popup's caller reopens the gate: no profile was made
-            report_soft_error("user_create_failed", f"The profile '{user_name}' could not be created: {e}")
+            report_soft_error("user_create_failed", _not_created(user_name, e))
             return
         self._ctx.db.set_user_setting(uid, "use_mock", "True")  # before its load, which applies it
         self._ctx.activate_user(uid)
@@ -145,7 +155,7 @@ class Profiles:
     def __init__(self, ctx: AppContext, section, gate: ProfileGate, *, deactivate: Callable[[], None],
                  on_deleted: Callable[[int], None]) -> None:
         self._ctx = ctx
-        self._section = section  # Settings › User Profile
+        self._section = section  # Settings › User profile
         self._gate = gate
         self._deactivate = deactivate
         self._on_deleted = on_deleted
@@ -181,9 +191,7 @@ class Profiles:
             self._section.picker.show_duplicate_error(user_id=e.user_id, name=e.name)
             return
         except Exception as e:  # noqa: BLE001 - any failure is reported and creates nothing
-            report_soft_error(
-                "user_create_failed", f"Could not create user '{name}': {e}",
-            )
+            report_soft_error("user_create_failed", _not_created(name, e))
             return
         self.refresh()
 

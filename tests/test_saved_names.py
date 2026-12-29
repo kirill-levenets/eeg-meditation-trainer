@@ -25,7 +25,7 @@ def test_saving_under_a_name_that_exists_asks_then_overwrites_it_in_place(db):
     settings.on_save(0, "Deep", "theta")
     assert asked == []  # new names are added without asking
     settings.on_save(0, "Calm", "alpha2")
-    assert [title for title, *_ in asked] == ["Overwrite formula"]
+    assert [title for title, *_ in asked] == ["Overwrite this formula?"]
     assert asked[0][2]["ok_color"] is C.DESTROY  # it replaces what is saved
     assert [entry["name"] for entry in db.get_saved_formulas(uid)] == ["Calm", "Deep"]  # nothing written before the answer
     asked[0][1]()  # Overwrite

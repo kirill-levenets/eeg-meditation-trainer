@@ -7,7 +7,7 @@ import pytest
 from app.config import APP
 from app.session.session_events import Alert, LinkChanged
 from app.session.session_run import Phase, SessionRun
-from app.session.session_watch import SessionWatch
+from app.session.session_watch import LOW_BATTERY_ALERT, SessionWatch
 from app.ui.headset import Headset
 from tests._context import stub_context
 
@@ -86,9 +86,9 @@ def test_a_low_battery_is_warned_about_once_per_run(watch):
     w, run, queued, _stream, header, _device, _audio = watch
     for _ in range(3):
         w.check_sample(run, {"battery": 10})
-    assert [r for r, _e in queued] == [run] and _shown(w, queued) == ["Low headset battery (7%)."]
+    assert [r for r, _e in queued] == [run] and _shown(w, queued) == [LOW_BATTERY_ALERT.format(pct=7)]
     w.check_sample(SessionRun(1), {"battery": 10})  # the next run warns again
-    assert _shown(w, queued) == ["Low headset battery (7%)."]
+    assert _shown(w, queued) == [LOW_BATTERY_ALERT.format(pct=7)]
 
 
 def test_no_battery_reading_warns_nothing(watch):

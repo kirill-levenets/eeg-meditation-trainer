@@ -66,11 +66,11 @@ def test_the_legend_marks_the_series_the_session_was_scored_on():
 
 def test_the_stats_rows_reuse_their_labels_and_size_the_grid():
     stats = stats_rows(_page())
-    stats.show([("Duration", "10m"), ("Metric", "Shamatha"), ("Threshold", "50")])
+    stats.show([("Duration", "10m"), ("Metric trained", "Shamatha"), ("Threshold", "50")])
     first = list(stats.rows)
-    stats.show([("Duration", "5m"), ("Threshold Used", "60")])
+    stats.show([("Duration", "5m"), ("Threshold used", "60")])
     assert stats.rows == first[:2] and [(t.text, v.text) for t, v in stats.rows] == [("Duration", "5m"),
-                                                                                       ("Threshold Used", "60")]
+                                                                                       ("Threshold used", "60")]
     assert len(stats.container.children) == 4
     assert stats.container.height == 2 * dp(20) + dp(4) + 2 * dp(4)  # two rows, the spacing between, the padding
 
@@ -122,10 +122,11 @@ def test_export_on_the_screen_hands_on_the_session_shown_and_the_name(monkeypatc
     detail = DiaryScreen()
     detail.show_session({"id": 7, "date_time": "2026-10-10T07:30:00", "duration": 600})
     asked, opened = [], []
-    wire(detail, on_export_csv=lambda ids, folder, name: asked.append((ids, folder, name)))
+    wire(detail, on_name_export=lambda sessions: f"of {[s['id'] for s in sessions]}.csv",
+         on_export_csv=lambda ids, folder, name: asked.append((ids, folder, name)))
     monkeypatch.setattr(android_jni, "on_android", lambda: True)
     monkeypatch.setattr(ThemedPopup, "open", lambda self, *a, **k: opened.append(self))
     next(w for w in detail.walk() if getattr(w, "text", "") == "Export CSV").dispatch("on_release")
     (dialog,) = opened
     next(w for w in dialog.content.walk() if getattr(w, "text", "") == "Save").dispatch("on_release")
-    assert asked == [([7], None, "session_7.csv")]
+    assert asked == [([7], None, "of [7].csv")]

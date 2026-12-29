@@ -74,7 +74,7 @@ class GraphSeries:
             self._show_row(btn, graph, key)
             btn.bind(on_release=lambda b, k=key: self._toggle(graph, k, b))
             if is_live and key in FORMULA_KEYS:
-                row = BoxLayout(orientation="horizontal", spacing=S.GAP_SM, height=S.TOUCH, size_hint_y=None)
+                row = BoxLayout(orientation="horizontal", spacing=S.GAP, height=S.TOUCH, size_hint_y=None)
                 btn.size_hint_x = 1
                 choose_btn = StyledButton(
                     text="Choose…", height=S.TOUCH, size_hint_x=None, width=dp(90),
@@ -116,7 +116,7 @@ class GraphSeries:
 
         current = next((entry for entry in formulas if entry.get("formula") == slot.formula), None)
         pick_one_popup("Choose saved formula", [(saved_formula_label(i, entry), entry) for i, entry in enumerate(formulas)],
-                       current, choose, empty="No saved formulas: save one in Settings › Custom Formula.")
+                       current, choose, empty="No saved formulas: save one in Settings › Custom formulas.")
 
     def _show_row(self, btn, graph, key: str) -> None:
         """A picker row's look: the series' current name, filled and bold while it is ticked."""

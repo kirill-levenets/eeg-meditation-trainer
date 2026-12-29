@@ -1,6 +1,7 @@
 """A finished backup is announced in a toast that names it: the status line alone went unseen, and a popup would ask for
 a tap with nothing to decide."""
 
+import re
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -72,10 +73,11 @@ def test_saf_write_failure_is_reported_not_announced(monkeypatch):
 
 def test_the_backup_is_named_for_the_active_profile_after_its_settings_are_saved(monkeypatch):
     order = []
-    flow = make_flow(user_name=lambda: order.append("name") or "carl",
-                     save_settings=MagicMock(side_effect=lambda: order.append("save")))
+    db = MagicMock()
+    db.get_user.side_effect = lambda uid: order.append("name") or {"id": uid, "name": "carl"}
+    flow = make_flow(db, user_id=lambda: 7, save_settings=MagicMock(side_effect=lambda: order.append("save")))
     monkeypatch.setattr(android_jni, "on_android", lambda: False)
     flow._open_backup_save_picker = MagicMock()
     flow.on_backup_pressed()
     assert order == ["save", "name"]
-    assert "carl" in flow._open_backup_save_picker.call_args.args[0]
+    assert re.fullmatch(r"eeg_backup_carl_[-\d]+_\d\d-\d\d\.db", flow._open_backup_save_picker.call_args.args[0])

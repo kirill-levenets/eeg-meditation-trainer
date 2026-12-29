@@ -148,8 +148,8 @@ def test_a_profile_without_a_headset_never_shows_another_profiles(app, paired):
     paired.arrive()  # nothing paired
     assert app._real_stream._device_address is None
     assert app._headset.state() == (None, None)
-    assert app._headset.name() == "Real EEG" and _shown(app) == "[Real EEG]"
-    assert app._settings_screen.device._device_meta_label.text == "Mode: Real Device"
+    assert app._headset.name() == "Real EEG" and _shown(app) == "Real EEG"
+    assert app._settings_screen.device._device_meta_label.text == "Sessions use the headset"
     assert _saved(app, b) is None
 
 
@@ -192,7 +192,7 @@ def test_a_mock_profile_does_not_scan(app, paired):
     _load(app, b, mock=True)
     assert not paired.queued
     assert APP.USE_MOCK_DEVICE is True
-    assert app._real_stream._device_address is None and _shown(app) == "[Mock EEG]"
+    assert app._real_stream._device_address is None and _shown(app) == "Demo"
 
 
 def test_the_serial_override_keeps_its_device(app, paired, monkeypatch):
@@ -387,7 +387,7 @@ def test_start_with_several_mindwaves_asks_which_in_settings(app, paired):
     assert session_buttons(app) == IDLE and app._live_screen.connect_overlay.opacity == 0
 
 
-@pytest.mark.parametrize("answer", ["pick", "another profile", "Mock Data"])
+@pytest.mark.parametrize("answer", ["pick", "another profile", "demo mode"])
 def test_starts_pick_one_prompt_goes_once_answered(app, paired, answer):
     paired.devices.extend([_mindwave(BLUE), _mindwave(GREY)])
     _load(app, _profile(app, "B"))
@@ -398,7 +398,7 @@ def test_starts_pick_one_prompt_goes_once_answered(app, paired, answer):
     assert banner.text
     if answer == "pick":
         app._headset.on_select(GREY, "MindWave Mobile")
-    elif answer == "Mock Data":
+    elif answer == "demo mode":
         app._settings_screen.device._device_mode_cb.active = True
     else:
         _load(app, _profile(app, "C", saved=BLUE))
@@ -433,7 +433,7 @@ def _raise():
 
 
 @pytest.mark.parametrize("devices, message", [
-    ([SPEAKER], "No MindWave found among paired devices."),
+    ([SPEAKER], "No MindWave among the paired devices."),
     ([], NOTHING_LISTED),
     (_raise, NOTHING_LISTED),  # a listing that fails finds nothing, never a stuck overlay
 ])

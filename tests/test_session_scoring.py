@@ -7,10 +7,11 @@ import tempfile
 import pytest
 
 from app.config import APP
+from app.metrics.mind_state import MindState
 from app.session.manager import NO_SCORE, SessionManager, SessionState
 from app.session.scoring import goal_stats
 from app.storage.database import DatabaseManager
-from tests._app import FedSession, calls_of, frames, program_mode, reload_with
+from tests._app import FedSession, calls_of, frames, program_mode, reload_with, tick_metrics
 
 
 def _ticks(**series):
@@ -326,3 +327,13 @@ def test_a_session_stopped_before_any_tick_records_the_feedback_metric(fresh_app
     _session(fresh_app, monkeypatch, metric, formulas)
     row = _saved(fresh_app)
     assert (row["score_metric_key"], row["score_metric_name"], row["avg_score"]) == (*recorded, None)
+
+
+def test_a_sessions_statistics_give_the_share_of_its_ticks_spent_distracted_and_sinking():
+    session = SessionManager()
+    session.start()
+    states = [MindState.DISTRACTED] * 3 + [MindState.SINKING] * 2 + [MindState.SUBTLE] * 4 + [MindState.FOCUS]
+    for state in states:
+        session.add_metric({**tick_metrics(), "state": state})
+    stats = session.compute_statistics()
+    assert (stats["distraction_rate"], stats["sinking_rate"]) == (30.0, 20.0)

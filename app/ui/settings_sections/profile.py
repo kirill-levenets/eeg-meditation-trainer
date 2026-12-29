@@ -1,4 +1,4 @@
-"""Settings → User Profile: the active profile, the others to switch to, a new one, and a profile's delete."""
+"""Settings → User profile: the active profile, the others to switch to, a new one, and a profile's delete."""
 
 from kivy.metrics import dp
 
@@ -42,7 +42,5 @@ class ProfileSection:
         name = next((u["name"] for u in self.picker.users if u["id"] == user_id), "")
         n = self.session_counter(user_id)
         sessions = "Its sessions" if n is None else f"Its {format_count(n, 'session')}"  # None: the count failed
-        message = (f'Delete profile "{name}"?\n\n'
-                   f"{sessions} and all its settings will be permanently deleted.\n"
-                   "This cannot be undone.")
-        confirm_popup("Confirm Delete", message, "Delete", lambda: self.on_delete(user_id), ok_color=C.DESTROY)
+        message = f'"{name}"\n\n{sessions} and all its settings will be deleted. This can\'t be undone.'
+        confirm_popup("Delete this profile?", message, "Delete", lambda: self.on_delete(user_id), ok_color=C.DESTROY)

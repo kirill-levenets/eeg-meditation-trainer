@@ -60,7 +60,7 @@ The shots are `ROOT/shots/PART_NN_stop__theme__size.png`, a part's stops numbere
 
 | Part | Its stops |
 |------|-----------|
-| `1_session` | Idle, the picker beside Start on both its sides, the target picker, the connecting card, a running session, the stats' AVG side, Raw EEG, an alert, paused, the Stop confirmation, the end card |
+| `1_session` | Idle, the picker beside Start on both its sides, the target picker, the connecting card, a running session, the stats' Avg side, Raw EEG, an alert, paused, the Stop confirmation, the end card |
 | `2_history` | The calendar, the 14-day bars, a day picked, Select mode, the label picker, a set and labelled rows, the label filter, a set's detail and its delete's choice (Ungroup or Delete) |
 | `3_detail` | A session's detail, the whole page; its name being edited, its delete's confirmation, the export dialog, the toast after it |
 | `4_settings` | Each section open, from its header; the profile's toast, a program's page, its segment's dialog and the toast its delete leaves, the diagnostic report, the restore file chooser, the sound picker |
@@ -78,7 +78,7 @@ The shots are not committed.
 ## Publish
 
 The videos are never committed: a re-recording would add its whole size to the history.
-They are re-recorded when a release is built, so they show the app as released; a change to the UI waits for that.
+They are re-recorded when a release is built, so they show the app as released; a change to the UI waits for that, and so do the page's screenshots (`scene_shots.py`).
 They are the files of the `demo-video` release, which the Pages workflow (`.github/workflows/pages.yml`) copies into the site when it deploys: on a push to master that changes `site/`, or run by hand.
 
 The first time, in this order (the workflow fails without the release, and GitHub refuses the deploy until Pages is on):

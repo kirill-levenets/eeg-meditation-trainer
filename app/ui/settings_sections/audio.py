@@ -24,16 +24,16 @@ class SourceSpec:
     default: str
 
 
-FEEDBACK = SourceSpec("Feedback sound:", "Feedback sound",
+FEEDBACK = SourceSpec("Feedback sound (below threshold)", "Feedback sound",
                       (("Off", "none"), ("Rain", "noise"), ("Tone", "tone"), ("Custom file...", "custom")), "noise")
 # Reward adds the periodic Crickets cue (issue #11); below-threshold feedback does not.
 # ("heartbeat" is the stable internal source id — the timbre is a cricket chirp.)
-REWARD = SourceSpec("Reward sound (above threshold):", "Reward sound",
+REWARD = SourceSpec("Reward sound (above threshold)", "Reward sound",
                     (("Off", "none"), ("Rain", "noise"), ("Tone", "tone"), ("Crickets", "heartbeat"),
                      ("Custom file...", "custom")), "none")
 # Each alert toggle by the setting it holds.
-ALERTS = (("sinking_alert", "Enable Sinking Alert Bell"), ("subtle_alert", "Enable Distraction Chime"),
-          ("disconnect_alert", "Audio alert on disconnect / signal loss"))
+ALERTS = (("sinking_alert", "Bell for sinking"), ("subtle_alert", "Chime for subtle distraction"),
+          ("disconnect_alert", "Warble for a lost connection"))
 
 
 class SourcePicker:
@@ -75,15 +75,15 @@ class AudioSection:
     def __init__(self, section) -> None:
         desc = ThemedLabel(
             text=(
-                "Rain noise — volume decreases as meditation deepens\n"
-                "Test: reward sample, feedback sweep (0-max-0), sinking bell (every 15s),\n"
-                "distraction chime (subtle > 30, every 20s), disconnect warble (device lost)"
+                "The feedback sound gets quieter as you near the threshold.\n"
+                "Test audio plays the reward sound, the feedback sound rising and falling, then the bell, the chime "
+                "and the warble."
             ),
             font_size=F.SMALL, size_hint_y=None, color=C.TEXT_SECONDARY, halign="left",
         )
         fit_height_to_text(desc)
         section.add_widget(desc)
-        test_btn = StyledButton(text="Test Audio", font_size=F.H3, bold=True, bg_color=C.ACTION, size_hint_y=None,
+        test_btn = StyledButton(text="Test audio", font_size=F.H3, bold=True, bg_color=C.ACTION, size_hint_y=None,
                                 height=S.TOUCH)
         test_btn.bind(on_release=lambda *_a: self.on_test_audio())
         section.add_widget(test_btn)

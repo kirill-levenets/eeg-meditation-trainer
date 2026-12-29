@@ -205,17 +205,24 @@ def test_two_tick_bodies_past_their_checks_end_the_run_once(locked, monkeypatch,
     assert locked.sounds.count("mute") == 1
 
 
-def test_a_failed_final_save_still_ends_the_run_on_screen_and_says_so(fresh_app, monkeypatch):
+@pytest.mark.parametrize(("saved_before", "lost", "kept"), [
+    (False, "The session", ""), (True, "The end of the session", "History has it up to its last save. ")])
+def test_a_failed_final_save_still_ends_the_run_on_screen_and_says_so(fresh_app, monkeypatch, saved_before, lost,
+                                                                           kept):
     # The screen stayed "running" with the wake lock held and nothing said, and every later Stop was ignored.
     app, reported = fresh_app, []
-    monkeypatch.setattr(rs, "report_soft_error", lambda label, detail, **_k: reported.append(label))
+    monkeypatch.setattr(rs, "report_soft_error", lambda *said, **_k: reported.append(said))
     fed = FedSession(app, monkeypatch)
     fed.tick()
+    if saved_before:
+        app._session.recorder.checkpoint()
     releases = calls_of(monkeypatch, app._session.keep_awake, "release")
     monkeypatch.setattr(app._db, "checkpoint_session", lambda *_a, **_k: (_ for _ in ()).throw(OSError("disk full")))
     app._controls.stop_and_save()
     frames()
-    assert reported == ["session_save_failed"] and app._session.run is None and releases
+    assert reported == [("session_save_failed", f"{lost} wasn't saved: disk full\n{kept}"
+                                                "If the device is out of space, free some before the next session.")]
+    assert app._session.run is None and releases
     assert app._live_screen.end_card.session_id is None and session_buttons(app) == IDLE
 
 

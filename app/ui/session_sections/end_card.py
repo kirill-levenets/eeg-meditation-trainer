@@ -86,8 +86,8 @@ class EndCard(ModalScrim):
         self._set_rows([
             ("Duration", format_duration(int(stats.get("duration", 0) or 0))),
             *session_score_rows(stats),  # the scored metric, its average and threshold
-            ("Time Above Threshold", format_duration(int(stats.get("time_above_threshold", 0) or 0))),
-            ("Longest Streak", format_duration(int(stats.get("longest_streak", 0) or 0))),
+            ("Time above threshold", format_duration(int(stats.get("time_above_threshold", 0) or 0))),
+            ("Longest streak", format_duration(int(stats.get("longest_streak", 0) or 0))),
         ])
         self._notes.text = ""
         self._scroll.scroll_y = 1  # each card opens at its title, wherever the last one was scrolled to

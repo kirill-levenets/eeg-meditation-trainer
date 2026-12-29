@@ -17,7 +17,7 @@ DIP = 0.35  # the fade through black at each end of a clip, s
 REVEAL = 0.3  # the crossfade between the headset card's stills, each adding a row
 AUDIO_RATE = 176400  # SDL's disk driver: s16le, 44.1 kHz, stereo
 # The app's sound only shows that feedback exists, under the music (RMS -29 dB before loudnorm, 2026-12-10): 0.2 puts
-# the session's rain at -38..-41 dB; the ceiling (-34 dB) compresses the Test Audio alerts, which reached -23 dB.
+# the session's rain at -38..-41 dB; the ceiling (-34 dB) compresses the Test audio alerts, which reached -23 dB.
 APP_GAIN = 0.2
 APP_CEILING = 0.02
 # A card: (PNG, seconds); stills crossfaded into one clip: [(PNG, seconds), ...]; a scene: (folder,), cut from its

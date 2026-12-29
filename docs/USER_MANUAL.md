@@ -21,7 +21,7 @@ On Android 12 and later a card first says why Android is about to ask about near
 
 A profile that already has a headset saved uses it straight away.
 Each profile keeps its own headset: switching to a profile that has none saved never uses another profile's.
-On a real headset, the app looks for one among the paired devices: one MindWave is selected for that profile, and with several **Start** asks which; a profile on Mock Data stays on it, and only a new profile falls back to demo mode.
+On a real headset, the app looks for one among the paired devices: one MindWave is selected for that profile, and with several **Start** asks which; a profile in demo mode stays in it, and only a new profile falls back to it.
 You land on the Session screen, ready to meditate.
 On later launches the app restores your last profile and headset.
 
@@ -55,7 +55,7 @@ Tap **Start** to begin; the app connects to your headset.
 If none is selected yet, it first looks among the paired devices: one MindWave is used, several open Settings → Device to pick one, and none gets a message to pair it.
 
 The **connection overlay** shows the progress:
-- "Connecting to MindWave Mobile... Timeout in 25s", counting down from 30 s
+- "Connecting to MindWave Mobile... Waiting for the headset, 25 s left", counting down from 30 s
 - "Connected to MindWave Mobile", then "Waiting for EEG data..." or "Place sensor on forehead...", with the sensor's contact: no contact, poor, fair or good
 - the session starts as soon as EEG data arrives
 
@@ -68,11 +68,21 @@ If it fails, the overlay says why, with **Retry** and **Close**.
 - **Metrics**: the scores over time (Shamatha, Distraction, Sinking, etc.)
 - **Raw EEG**: the raw waveform (512 Hz) and the frequency bands
 
-The header shows the headset, the start and elapsed time, and the current state, colour-coded: green = Stable Focus, yellow = Subtle Distraction, red = Gross Distraction, orange = Sinking.
+The header shows the headset, the start and elapsed time, and the current state, colour-coded: green = Stable focus, yellow = Subtle distraction, red = Distraction, orange = Sinking, grey = Neutral.
+- **Stable focus**: the Shamatha score is at or above your threshold and steady, and none of the states below fits.
+- **Subtle distraction**: the score is at or above the threshold but has changed a lot over the last 20 seconds.
+- **Distraction**: thoughts carry the mind away; the Distraction line is at 50 or more.
+- **Sinking**: the mind is calm but losing clarity, on the way to drowsiness. It can feel pleasant and pass for meditation.
+  The Sinking line is at 50 or more.
+- **Neutral**: none of the others.
+
+If several fit, the upper one shows.
+In a program the threshold for these states is its first segment's target, to the end.
+
 A marker before the headset's name shows its connection: a green dot while it is connected, between sessions too (the app keeps the connection for the next Start);
 a red dot while a session records on it (a paused session shows green); an amber ring while a Start or a session connects or reconnects to it; a grey ring when it isn't connected.
-In demo mode (Use Mock Data) the dot is green, red while a session records: the demo headset is always there.
-When the metric the session is scored on (the one that drives the sound) holds at or above its target, the state turns into a bold badge on a green pill: **SHAMATHA** for the shamatha score, **On target** for another metric.
+In demo mode the name is **Demo** and the dot is green, red while a session records: the demo headset is always there.
+When the metric the session is scored on (the one that drives the sound) holds at or above its target, the state turns into a bold badge on a green pill: **Shamatha** for the shamatha score, **On target** for another metric.
 It reverts when you drop below (after a short delay, so it doesn't flicker) and goes out while the session is paused.
 
 **Scrolling and zooming:** drag sideways on a graph to scroll back through up to 3 hours.
@@ -100,7 +110,7 @@ The buttons follow the session: before it, **Start** and its length; while it ru
 
 Every ending (Stop, the timer, a lost signal) shows the same **Session saved** card, titled with the session's name (date, start time and headset).
 With the phone held sideways, the stats are on the left and the notes on the right:
-- Duration, **Metric** (the one that drove the feedback sound, e.g. "Shamatha"; for a program, its name), **Average** (that metric's, over the session; none for a program) and **Threshold**, then Time Above Threshold and Longest Streak.
+- Duration, **Metric trained** (the one that drove the feedback sound, e.g. "Shamatha"; for a program, its name), **Average** (that metric's, over the session; none for a program) and **Threshold**, then Time above threshold and Longest streak.
   **Threshold** is e.g. "50"; "50 › 65" when you moved it during the session, its first and last value with more than three ("50 › … › 70"); "Per segment" for a program.
 - A quick notes field: what you type is saved when the card closes, when you open another tab, or when the app goes to the background or closes ("Notes saved").
 - **OK** closes the card.
@@ -114,12 +124,12 @@ Start a new session to continue.
 ### Bottom stats toggle
 
 The stats row under the graph follows the metric the session is scored on, the one the feedback sound follows.
-**LIVE** shows its value now, the **Target** it is scored against (your threshold, or a program segment's target) and the current **Streak** above it.
-**AVG** shows the numbers the end-of-session card will show: the **Average**, the time **On target** (above the threshold) and the **Best streak** (the longest).
+**Live** shows its value now, the **Target** it is scored against (your threshold, or a program segment's target) and the current **Streak** above it.
+**Avg** shows the numbers the end-of-session card will show: the **Average**, the time **On target** (above the threshold) and the **Best streak** (the longest).
 In a program the row follows each segment's metric and target; its average is the running segment's (**Segment avg**), since segments can use different metrics, while the times are the whole session's.
-Tap **LIVE** or **AVG** to switch; your choice is remembered.
+Tap **Live** or **Avg** to switch; your choice is remembered.
 
-**Setting the target.** In **LIVE**, tap the number under **Target** to set your threshold without going to Settings: pick a preset, or move the slider and tap **Set 85**.
+**Setting the target.** In **Live**, tap the number under **Target** to set your threshold without going to Settings: pick a preset, or move the slider and tap **Set 85**.
 It is the same threshold as in Settings → Threshold.
 With no session running it is the next session's; during one it applies at once.
 A program sets its own targets, so with one loaded or running a message says so instead.
@@ -130,7 +140,7 @@ Distraction, Sinking and the NeuroSky values can be shown on the graph from its 
 
 You can start a session and lock the phone: the session runs on for hours, with a notification while it is active.
 EEG processing, scoring and the feedback sound carry on with the screen off.
-If the session ends unexpectedly (no EEG data for 10 seconds), a short warble plays so you notice; with **Audio alert on disconnect / signal loss** on, a dropped connection warbles too.
+If the session ends unexpectedly (no EEG data for 10 seconds), a short warble plays so you notice; with **Warble for a lost connection** on, a dropped connection warbles too.
 
 Some phones close background apps to save battery, notification or not: Huawei, Xiaomi, Samsung, OnePlus, Oppo, Vivo and others.
 A locked session then ends early; what was saved up to the last minute is kept.
@@ -145,17 +155,17 @@ The same buttons are under Settings → Device → **Locked-screen sessions**.
 ### If the app crashes
 
 A dialog shows the crash report.
-Tap **Copy**, paste it into a new issue at `github.com/kirill-levenets/eeg-meditation-trainer/issues`, then tap **Dismiss & Exit**.
+Tap **Copy**, paste it into a new issue at `github.com/kirill-levenets/eeg-meditation-trainer/issues`, then tap **Close the app**.
 On Linux the copy lasts only while the app is open, unless your desktop keeps clipboard history, so paste it first.
 
 ---
 
 ## History
 
-The **Cal** and **14d** switch at the end of the date row above the chart changes its view:
+The **Weeks** and **Days** switch at the end of the date row above the chart changes its view:
 
-- **Cal**: a GitHub-style calendar, each day coloured by its average Shamatha; brighter green = better days.
-- **14d**: 14 bars, one per day, as tall as that day's average Shamatha; a day without sessions is a thin stub, so streaks and gaps show.
+- **Weeks**: a GitHub-style calendar, each day coloured by its average Shamatha; brighter green = better days.
+- **Days**: 14 bars, one per day, as tall as that day's average Shamatha; a day without sessions is a thin stub, so streaks and gaps show.
 
 Each profile remembers the view.
 
@@ -197,7 +207,7 @@ A period without sessions shows "–".
 ### Day Filter
 
 In either view, tap a day (cell or bar) to list only its sessions and see its totals.
-Tap it again, or **Show All**, to list every session and go back to today's totals.
+Tap it again, or **Show all**, to list every session and go back to today's totals.
 
 ### Session List
 
@@ -205,7 +215,7 @@ Each row shows:
 - a colour mark for its score
 - **date and start time**, e.g. "Sat 26 Sep · 14:30", with the year when it isn't this one
 - the **duration** and the **longest streak** above the threshold, e.g. "25m 00s · Streak 4m 30s" (a streak of 0 is left out).
-  A session scored on another metric than Shamatha, or a program session, starts with its name: "Evening · 25m 00s · Streak 52s".
+  A session scored on another metric than Shamatha, or a program session, ends with its name: "25m 00s · Streak 52s · Evening".
 - a small **curve** of the score through the session, over a thin line at its threshold, which steps where a program's target changes.
   Rows with a threshold up to 100 have the same scale, so you can compare them; with a large text size on a narrow phone a row may have no room for it.
 - a **number**: the session's average score, or for a program, whose segments can use different metrics, the share of the time on target ("35%")
@@ -219,6 +229,7 @@ With no sessions yet, a button there opens the Session screen.
 
 **Export several sessions:** tap **Select** (right of the list's heading) to enter selection mode, tap rows to tick them (or **Select all**), then **Export N**.
 It saves them as one **ZIP** with a CSV per session in `Documents/EEGMeditation/` (on desktop, in your Documents folder), and a short message names the file.
+The ZIP's name carries the profile and the time of the export (`eeg_sessions_<profile>_2026-12-10_21-30.zip`); each CSV in it is named as one exported alone.
 **Cancel** leaves selection mode.
 
 **Delete several sessions:** in selection mode, **Delete N** deletes the chosen sessions after one confirmation that says how many and over which days.
@@ -231,10 +242,10 @@ Deleting the session the Session screen still shows clears it from there too.
 ### Session Detail
 
 Tapping a session opens it at once, at its title: its stats and notes are there straight away, and the band power, the time at levels and the graphs show "Loading…" until their data is in.
-Under its date, time and name, it shows Duration, **Metric**, **Average** and **Threshold** as the Session saved card does, then Time Above Threshold, Longest Streak and Mood Rating.
-Sessions recorded before the app saved their scored metric show **Avg Shamatha** and **Threshold Used** in place of Metric, Average and Threshold.
+Under its date, time and name, it shows Duration, **Metric trained**, **Average** and **Threshold** as the Session saved card does, then Time above threshold, Longest streak and Mood.
+Sessions recorded before the app saved their scored metric show **Average Shamatha** and **Threshold used** in place of Metric trained, Average and Threshold.
 The **pencil** beside the title renames the session: you edit the name, the date and time stay.
-Under the stats come three graph tabs (the Metrics legend marks the scored series with **»**), then **Try another threshold**, **Time at levels**, **Band Power (whole session)**, and the notes, labels and mood:
+Under the stats come three graph tabs (the Metrics legend marks the scored series with **»**), then **Try another threshold**, **Time at levels**, **Band power (whole session)**, and the notes, labels and mood:
 - **Metrics**: all computed metrics; the threshold line steps, with each level's value on it, where the threshold changed (a moved slider, a program's segments)
 - **Raw EEG**: a waveform synthesized from the stored band powers
 - **Frequencies**: the band powers over time
@@ -245,7 +256,7 @@ It stays on as you open other sessions, and pinching or the mouse wheel zooms on
 Zooming a session's graphs doesn't change the Session screen's, and the reverse.
 Past an hour the time axis reads hours (1:15:00).
 
-**Try another threshold** (under the graph) shows what Time Above Threshold and Longest Streak would have been at another threshold.
+**Try another threshold** (under the graph) shows what Time above threshold and Longest streak would have been at another threshold.
 Move the slider (or −/+ by 5): both are recalculated from the session's own recorded data, and the Metrics graph's threshold line moves with it.
 **Reset** goes back to the session as recorded; the line under the title says what that was ("Recorded at 70", or "70 › 85" when the threshold was moved during it).
 One threshold applies to the whole session.
@@ -261,23 +272,24 @@ Tags typed into earlier versions' Tags field became labels, split at the commas.
 A session you haven't rated reads **Not rated**, and its slider has no knob until you touch it.
 The notes and the mood are saved as you leave the session (**Back**, another tab, the app going to the background), with a short "Notes saved"; leaving without a change writes nothing.
 
-**Band Power (whole session)** is a sortable table of each band's share of the session's total power, as a coloured bar and a percentage: a quick read of where your brainwave energy was concentrated.
+**Band power (whole session)** is a sortable table of each band's share of the session's total power, as a coloured bar and a percentage: a quick read of where your brainwave energy was concentrated.
 **Detailed / Grouped** switches between the 8 bands and 5 grouped ones (Alpha = Alpha 1 + Alpha 2, Beta = Beta 1 + Beta 2, Gamma = Gamma 1 + Gamma 2).
 Each band's frequency range, as the headset measures it, is in a small line under its name:
 Delta 0.5–2.75 Hz, Theta 3.5–6.75, Alpha 1 7.5–9.25, Alpha 2 10–11.75, Beta 1 13–16.75, Beta 2 18–29.75, Gamma 1 31–39.75, Gamma 2 41–49.75 Hz.
 A grouped band shows the span of its two (Alpha 7.5–11.75, Beta 13–29.75, Gamma 31–49.75 Hz), though the headset leaves small gaps between them (9.25–10, 16.75–18 and 39.75–41 Hz).
 Tap a column header to sort by it (tap again to reverse).
 Each profile remembers the view and the sort.
-It starts folded: the chevron right after the **Band Power** title opens the table and folds it away again, and each profile remembers which.
+It starts folded: the chevron right after the **Band power** title opens the table and folds it away again, and each profile remembers which.
 
-**Time at levels** is how long the score the session was scored on (the one Time Above Threshold measures) stayed in each 10-point band: **under 80**, **80–89**, **90–99** and so on up to **200 and over**, with each band's share of the session.
+**Time at levels** is how long the score the session was scored on (the one Time above threshold measures) stayed in each 10-point band: **under 80**, **80–89**, **90–99** and so on up to **200 and over**, with each band's share of the session.
 The times add up to the session's recorded time and the shares to 100%, give or take rounding; bands above its highest score are left out.
 In a program whose segments train different metrics, each tick counts with the metric it was scored on.
 A session whose custom formula can't be rebuilt says it can't be replayed, as Try another threshold does.
-Its chevron folds it away like Band Power's; each profile remembers whether it was folded.
+Its chevron folds it away like Band power's; each profile remembers whether it was folded.
 
-**Export CSV** saves the session's data under a file name you can change (`session_<id>.csv`): on Android into `Documents/EEGMeditation/`, on desktop into a folder you pick.
-On Android a name already there gets a number (`session_<id> (1).csv`), and a short message names the file written.
+**Export CSV** saves the session's data under a file name you can change: on Android into `Documents/EEGMeditation/`, on desktop into a folder you pick.
+The name says whose session it is and when it started: `eeg_session_<profile>_2026-12-10_07-05.csv`.
+A name already there gets a number (`… (1).csv`), and a short message names the file written.
 Each row also says what it was scored on: `score_key` (the metric), `score_value` (its value) and `score_target` (the threshold in force); these are empty for sessions recorded before the app saved them.
 
 **Delete session**, under Export CSV, deletes it for good after a confirmation, and returns to History.
@@ -285,8 +297,8 @@ Each row also says what it was scored on: `score_key` (the metric), `score_value
 ### Session Sets
 
 A set puts several sessions on one row, such as one sit broken by a reconnect or a morning's three short sits; the sessions themselves stay as they are.
-In selection mode, tick two or more sessions and tap **Combine N**: they become one set ("3 sessions combined into a set").
-Ticking a set's row ticks all its sessions, so **Combine N** with a set and other sessions ticked adds them to that set, and with two sets ticked merges them.
+In selection mode, tick two or more sessions and tap **Make a set**: they become one set ("Made a set of 3 sessions").
+Ticking a set's row ticks all its sessions, so **Make a set** with a set and other sessions ticked adds them to that set, and with two sets ticked merges them.
 A session is in one set at most.
 
 A set's row starts at its first session's date and time and shows how many sessions it holds, and its name once you give it one.
@@ -296,13 +308,13 @@ The label filter and a picked day show a set when any of its sessions passes the
 In selection mode **Export N**, **Label N** and **Delete N** act on a set's sessions.
 
 Tapping a set opens it like a session; the pencil beside its title names it.
-Its stats are its sessions' total Duration, how many **Sessions** it holds, its **Metric** (**Mixed** with **Threshold Per session** when they differ), Time Above Threshold and its longest streak; a set has no notes, mood or labels of its own.
+Its stats are its sessions' total Duration, how many **Sessions** it holds, its **Metric trained** (**Mixed** with **Threshold Per session** when they differ), Time above threshold and its longest streak; a set has no notes, mood or labels of its own.
 Under **Sessions in this set**, tap a session to open it (**Back** returns to the set where you left it), or **Remove** to take it out of the set after a confirmation; it isn't deleted, and a set left with one session is ungrouped.
-**Ungroup** ends the set and keeps its sessions.
+**Ungroup the set** ends the set and keeps its sessions.
 **Delete set** asks what to delete: **Ungroup** puts its sessions back on rows of their own, **Delete N** deletes the sessions themselves (it can't be undone).
 Its graphs show its sessions one after another, a dashed vertical line where the next one starts, and the whole set however long it is; a custom formula's line shows only when every session recorded the same formula.
 **Try another threshold** gets a slider per session (per segment for a program session), titled with its number, start time, metric and recorded target, then the **Whole set** totals; a streak never runs from one session into the next.
-**Export CSV** saves all its sessions' data in one file (`set_<id>.csv`).
+**Export CSV** saves all its sessions' data in one file, named by its first session's start (`eeg_set_<profile>_2026-12-10_07-05.csv`).
 
 ---
 
@@ -311,7 +323,7 @@ Its graphs show its sessions one after another, a dashed vertical line where the
 Settings is a list of sections: tap a section's header to open or close it.
 When the list runs longer than a screen, a round arrow button shows while it scrolls and jumps to its top or its end, as in History.
 
-### User Profile
+### User profile
 
 - The current profile shows at the top.
 - **Existing profiles** are listed above the name field: tap one to switch to it.
@@ -327,9 +339,9 @@ When the list runs longer than a screen, a round arrow button shows while it scr
   Stop it first.
 - Switching to another profile clears the last session from the Session screen (it stays in History); if its Session saved card is still open, it closes and keeps the notes you typed.
 
-### Data Backup
+### Data backup
 
-Settings → **Data Backup** saves a copy of your sessions to a file and restores it later.
+Settings → **Data backup** saves a copy of your sessions to a file and restores it later.
 
 - **Backup database** saves your current settings, then writes a transaction-safe copy of the whole database (all profiles).
   The suggested file name carries the profile name and the date and time, e.g. `eeg_backup_Anna_2026-09-29_17-49.db`.
@@ -370,7 +382,7 @@ A new program left without any change isn't kept.
 **A segment** has, each in its own field:
 
 - **Length, minutes**
-- **Metric to train**: what drives the feedback sound and is scored: Shamatha, Meditation, NS Attention, NS Meditation or any formula saved in Settings → Custom Formula
+- **Metric to train**: what drives the feedback sound and is scored: Shamatha, Meditation, NeuroSky attention, NeuroSky meditation or any formula saved in Settings → Custom formulas
 - **Target**: its threshold, usually 50 to 160
 - **Sound while it runs**: **Usual sound** (the one set in Settings → Audio), **Rain**, **Tone** or **Custom file...**
 - **Sound when it ends**: **Chime** or **Warble**; the last segment ends with the session's end sound
@@ -399,12 +411,12 @@ If you used programs before, everything you had is there: a program you had chan
 ### Device
 
 - The connection status and mode.
-- **Use Mock Data (off for a real headset)**: simulated EEG (demo mode); switch it off for a real headset.
-- **Scan Paired Devices** lists the paired Bluetooth devices, each with its name and address: every MindWave has the same Bluetooth name.
+- **Demo mode, without a headset**: the app makes the signal up, so you can try everything without a headset; switch it off to use one.
+- **Scan paired devices** lists the paired Bluetooth devices, each with its name and address: every MindWave has the same Bluetooth name.
   When there is no MindWave among them, it says where to pair one.
-- Tap a device to use it; this also turns Mock Data off.
-  The row of the headset in use is filled, and the connected one shows a Bluetooth sign (with Mock Data on, none is marked).
-  You can't switch headsets or change Mock Data while a session runs or connects.
+- Tap a device to use it; this also turns demo mode off.
+  The row of the headset in use is filled, and the connected one shows a Bluetooth sign (in demo mode none is marked).
+  You can't switch headsets or change demo mode while a session runs or connects.
 - **Name a headset**: tap the pencil on its row, type a name and tap **Save** (or Enter).
   The name is the same for every profile on the phone and shows in the device status, on the Session screen and in the names of new sessions.
   Leave it blank to go back to the Bluetooth name.
@@ -416,14 +428,14 @@ If you used programs before, everything you had is there: a program you had chan
 - A slider from 20 to 180 (−/+ by 5), with presets 50, 80, 100, 130 and 160; the same threshold as the Session screen's **Target**.
 - It sets the threshold line on the graphs, the time above threshold and the feedback sound's target.
 - Moving it during a session changes the threshold once the slider stays put for half a second (a drag is one change, at the value it stops on).
-  The feedback sound, Time Above Threshold, Longest Streak and the on-target badge (**SHAMATHA** or **On target**) follow it, and the graph's threshold line steps at the change, live and later in History.
+  The feedback sound, Time above threshold, Longest streak and the on-target badge (**Shamatha** or **On target**) follow it, and the graph's threshold line steps at the change, live and later in History.
   The session keeps each threshold it ran with.
 - With no session running, a new threshold clears the last session from the Session screen (its graphs, numbers, timer and state; it stays in History) and shows the new line.
   With a program picked the program sets the targets, so moving it changes neither: the line stays at the program's first target, which the next session starts with.
 - During a program session the segments set the targets, so the threshold is locked until it stops: the slider, −/+ and presets are dimmed and don't move, and touching them shows **Session in progress** with the reason.
-- **Time above threshold** and **Longest streak** are measured on the **Audio control metric** below, the one that drives the feedback sound; the live graph's legend marks it with **»** when its line is shown.
+- **Time above threshold** and **Longest streak** are measured on the **Metric to train** below, the one that drives the feedback sound; the live graph's legend marks it with **»** when its line is shown.
   Each session records the metric it was scored on; sessions recorded before the app did that were measured on Meditation.
-- **Audio control metric**: Shamatha Score, NS Meditation, NS Attention or Custom Formula, its slot picked with the **1**, **2**, **3** buttons.
+- **Metric to train**: Shamatha, NeuroSky meditation, NeuroSky attention or Custom formula, which of the three picked with the **1**, **2**, **3** buttons.
   If that slot has no valid formula, Shamatha drives the sound.
   While a session runs or connects, this choice and the formula in the selected slot are locked: a session is scored on one metric from start to stop.
   The other formula slots and the threshold stay editable.
@@ -452,9 +464,9 @@ If you used programs before, everything you had is there: a program you had chan
   A sound picked during a session rings from the next session; the running one ends with the sound it started with.
   While it rings, other apps' audio is lowered (a session with a feedback sound has already paused it).
   If the app can't play the file, the session ends with the default bell, and **Test** says so.
-- **Test Audio** plays the reward sound (Crickets included), then a feedback sweep, the bell, the chime and the warble.
+- **Test audio** plays the reward sound (Crickets included), then the feedback sound rising and falling, the bell, the chime and the warble.
   It is refused during a session (stop it first), and starting a session ends a test still playing.
-- **Enable Sinking Alert Bell**, **Enable Distraction Chime** and **Audio alert on disconnect / signal loss** turn those alerts on (all off by default).
+- **Bell for sinking**, **Chime for subtle distraction** and **Warble for a lost connection** turn those alerts on (all off by default).
 - The volume rises on a log curve: quickly at first, then flattening (max 0.3).
 
 ### Display
@@ -465,25 +477,26 @@ If you used programs before, everything you had is there: a program you had chan
   A gradient keeps every part of the line readable on the current theme.
   In a program each part of the graph colours the line its segment trained, and a new segment leaves what is already drawn as it was.
   It applies at once.
-- **Line Width**: a slider from 0.5 to 4.0, with presets.
-- **Rotate Screen** (desktop): each tap turns the screen 90° (0, 90, 180, 270).
-- **Marker Hotkey** (desktop): the key that places a marker.
+- **Line width**: a slider from 0.5 to 4.0, with presets.
+- **Rotate screen** (desktop): each tap turns the screen 90° (0, 90, 180, 270).
+- **Marker hotkey** (desktop): the key that places a marker.
 
-### Custom Formula
+### Custom formulas
 
-Three slots (**Formula 1**, **2** and **3**), each with:
+A custom formula is a metric of your own, made from the bands and scores.
+There are three slots (**Formula 1**, **2** and **3**), each with:
 
 - **name**: the label of its series on the graphs and in a session's detail
-- **formula**: a Python-style expression of band powers, normalized bands, computed metrics and math functions, with `avg(expr, N)` for a moving average
-- **Apply**: evaluates it; a status line shows the current value or the error, and a formula with an error leaves the slot as it was.
+- **formula**: a formula of band powers, normalized bands, computed metrics and math functions, with `avg(expr, N)` for a moving average
+- **Apply**: uses it in your sessions and shows its line on the graph (an empty one takes the line off); a status line says so or shows the error, and a formula with an error leaves the slot as it was.
   Applied while a finished session is still on the Session screen, its line is on the graph from your next session with the timer: the finished one keeps the lines it recorded
-- **Save**: stores it in your formula library under the slot's name; a formula with an error isn't saved, and the status line shows the error;
-  a name already in the library asks before overwriting that formula, as saving a program does
+- **Save**: keeps it in **Saved formulas**, to apply later or to train on in a program, under the slot's name; a formula with an error isn't saved, and the status line shows the error;
+  a name already there asks before overwriting that formula, as saving a program does
 
-**Saved Formulas** below the slots is your library: tap one to put it into the first empty slot (Formula 1 when all three are in use), or its bin to delete it (after a confirmation).
+**Saved formulas** are below the slots: tap one to put it into the first empty slot (Formula 1 when all three are in use), or its bin to delete it (after a confirmation).
 A saved formula with an error (one saved before Save checked it) can't go into a slot, from this list or through **Choose…**: the slot and its fields stay as they were, and a message says why.
-**Export to .txt** writes the library's formulas, one per line, to `Documents/EEGMeditation/formulas_user_<n>.txt` (on a computer, `EEGMeditation` in your Documents folder), and a short message says where.
-On Android, exporting again keeps the earlier file and names the new one with a number, such as `formulas_user_1 (1).txt`.
+**Export to .txt** writes the saved formulas, one per line, to `Documents/EEGMeditation/eeg_formulas_<profile>_2026-12-10_21-30.txt` (on a computer, `EEGMeditation` in your Documents folder), and a short message says where.
+Exporting again keeps the earlier file; one exported in the same minute gets a number.
 
 To put a saved formula into a slot without opening Settings, tap **Choose…** on that slot's row in the live metrics graph's series list.
 Settings → Threshold picks which slot drives the feedback sound.
@@ -494,10 +507,10 @@ A session's detail **replays the formulas that were active during it**: it recom
 
 ### Theme
 
-Four colour themes: **Dark Blue** (default), **Dark Green**, **Light Cream** and **Light Green**.
+Four colour themes: **Dark blue** (default), **Dark green**, **Light cream** and **Light green**.
 A change applies at once.
 
-### Help & Troubleshooting
+### Help & troubleshooting
 
 The in-app help: quick start, connection troubleshooting, supported devices, sensor tips and more.
 On Android it shows in the phone's language: Ukrainian on a phone set to Ukrainian, English otherwise.

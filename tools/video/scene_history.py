@@ -24,7 +24,7 @@ W, H = scene.WIDTH, scene.HEIGHT
 def chart(d):
     """The chart from the dates above it to its bottom."""
     dates = d.need(cls=StyledButton, where=d.is_history_period)
-    bottom = d.rect(d.need(text="14d", cls=StyledButton))[1]
+    bottom = d.rect(d.need(text="Days", cls=StyledButton))[1]
     return 0, bottom, W, d.rect(dates)[1] + dates.height - bottom
 
 
@@ -63,11 +63,11 @@ def steps(d, app):
     yield 1.5
     yield d.hide_cursor()
     yield from d.say(t("history.weeks"), chart(d), side="below")
-    yield from d.say(t("history.calendar"), chart(d), also=[d.need(text="Cal", cls=StyledButton)], side="below")
-    yield from d.tap(d.need(text="14d", cls=StyledButton))
+    yield from d.say(t("history.calendar"), chart(d), also=[d.need(text="Weeks", cls=StyledButton)], side="below")
+    yield from d.tap(d.need(text="Days", cls=StyledButton))
     yield 1.2
     yield d.hide_cursor()
-    yield from d.say(t("history.bars"), chart(d), also=[d.need(text="14d", cls=StyledButton)], side="below")
+    yield from d.say(t("history.bars"), chart(d), also=[d.need(text="Days", cls=StyledButton)], side="below")
     totals = d.union(d.need(text="Total"), d.need(text="Best streak"), d.need(text="All time"))
     yield from d.say(t("history.totals"), (0, totals[1], W, totals[3]), side="below")
     first = d.need(where=d.is_history_row)
@@ -75,7 +75,7 @@ def steps(d, app):
     yield from d.tap(first)
     yield 2.5
     yield d.hide_cursor()
-    stats = d.union(d.need(text="Duration"), d.need(text="Mood Rating"))
+    stats = d.union(d.need(text="Duration"), d.need(text="Mood"))
     yield from d.say(t("history.detail"), (stats[0], stats[1], W - 2 * stats[0], stats[3]), side="below")
     yield from bring_to_middle(d)
     graph = d.need(cls=ScrollableGraphWidget, where=lambda w: w.graph_id == "diary_metrics")
@@ -97,7 +97,7 @@ def steps(d, app):
     yield 0.8
     yield d.hide_cursor()
     fold = d.union(d.need(text="Try another threshold"), plus,
-                   d.need(text="Longest Streak", where=lambda w: d.rect(w)[1] < d.rect(minus)[1]))
+                   d.need(text="Longest streak", where=lambda w: d.rect(w)[1] < d.rect(minus)[1]))
     yield from d.say(t("history.try_threshold"), (fold[0], fold[1], W - 2 * fold[0], fold[3]), side="below")
     yield 1.0
 

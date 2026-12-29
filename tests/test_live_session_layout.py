@@ -3,8 +3,10 @@ from kivy.core.window import Window
 from kivy.metrics import dp
 from kivy.tests.common import UnitTestTouch
 
+from app.metrics.mind_state import MindState
 from app.session.session_watch import LOW_BATTERY_ALERT, NOISE_ALERT
 from app.ui.live_session import _BODY_TOP, _GRAPH_MIN_FIXED, LiveSessionScreen, _graph_height
+from app.ui.session_sections.header import IDLE
 from app.ui.theme import TEXT_SIZES, C, F, S
 from tests._app import settle
 
@@ -93,7 +95,7 @@ def test_a_warning_lies_over_the_graph_moves_nothing_and_a_tap_puts_it_away():
         assert panel.parent is None and page() == before
         screen.show_alert(LOW_BATTERY_ALERT.format(pct=7))
         settle()
-        assert panel.parent is not None and panel.text == "Low headset battery (7%)."
+        assert panel.parent is not None and panel.text == LOW_BATTERY_ALERT.format(pct=7)
         tap = UnitTestTouch(0, 0)
         tap.pos = panel.center
         assert panel.on_touch_down(tap) is True  # taken: not a tap on the graph's buttons under it
@@ -108,14 +110,14 @@ def test_a_warning_lies_over_the_graph_moves_nothing_and_a_tap_puts_it_away():
 
 @pytest.mark.parametrize("scale", [scale for scale, _name in TEXT_SIZES])
 def test_a_state_change_moves_nothing_on_a_phone(phone, scale):
-    """The header holds the tallest state name ("Gross / Distraction" wraps in its third on a phone), so a state
+    """The header holds the tallest state name ("Subtle / distraction" wraps in its third on a phone), so a state
     change mid-session leaves the view switch where it was."""
     F.set_scale(scale)
     try:
         screen = LiveSessionScreen()
         phone.add_widget(screen)
         header, places, parts = screen.header, set(), []
-        for state in ("Neutral", "Gross Distraction", "Sinking", "Subtle Distraction"):
+        for state in MindState:
             header.update_state(state)
             settle()
             parts.append(header._state_label.height)
@@ -131,7 +133,7 @@ def test_a_state_change_moves_nothing_on_a_phone(phone, scale):
 
 
 def test_the_header_follows_the_width_and_shows_a_state_off_its_list_whole(phone):
-    """Wider, "Gross Distraction" takes one line and the header gives back the room, even while a one-line state
+    """Wider, "Subtle distraction" takes one line and the header gives back the room, even while a one-line state
     shows; a text it doesn't list (a new state, the profile prompt) still shows whole."""
     screen = LiveSessionScreen()
     phone.add_widget(screen)
@@ -150,8 +152,8 @@ def test_the_header_follows_the_width_and_shows_a_state_off_its_list_whole(phone
 
 
 @pytest.mark.parametrize(("state", "role"), [
-    ("Stable Focus", "STATE_FOCUS"), ("Subtle Distraction", "STATE_SUBTLE"), ("Gross Distraction", "STATE_DISTRACTED"),
-    ("Sinking", "STATE_SINKING"), ("Neutral", "STATE_NEUTRAL"), ("IDLE", "TEXT_SECONDARY"),
+    (MindState.FOCUS, "STATE_FOCUS"), (MindState.SUBTLE, "STATE_SUBTLE"), (MindState.DISTRACTED, "STATE_DISTRACTED"),
+    (MindState.SINKING, "STATE_SINKING"), (MindState.NEUTRAL, "STATE_NEUTRAL"), (IDLE, "TEXT_SECONDARY"),
     ("A state nobody named", "STATE_NEUTRAL"),
 ])
 def test_each_state_shows_in_its_colour(state, role):

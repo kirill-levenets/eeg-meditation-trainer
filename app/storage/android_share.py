@@ -12,6 +12,7 @@ import os
 from app import android_jni
 from app.logger import logger
 from app.storage import android_saf
+from app.storage.file_names import free_path
 from app.storage.fileops import copy_file_atomic, discard_file, documents_folder
 
 
@@ -25,7 +26,7 @@ def copy_to_documents(private_path: str, subfolder: str = "EEGMeditation",
         display_name: Filename as shown in file browser. Defaults to basename.
 
     Returns:
-        Human-readable path (e.g. "Documents/EEGMeditation/session_1.csv")
+        Human-readable path (e.g. "Documents/EEGMeditation/eeg_session_Anna_2026-12-10_07-05.csv")
         or None on failure.
     """
     if not os.path.isfile(private_path):
@@ -51,10 +52,10 @@ def move_to_documents(private_path: str, display_name: str = "") -> str | None:
 
 
 def _copy_desktop(private_path: str, subfolder: str, display_name: str) -> str | None:
-    """Desktop fallback: copy to subfolder/ in the user's Documents."""
+    """Desktop fallback: copy to subfolder/ in the user's Documents, beside a file of the same name, as MediaStore does."""
     docs = os.path.join(documents_folder(), subfolder)
     os.makedirs(docs, exist_ok=True)
-    dest = os.path.join(docs, display_name)
+    dest = free_path(os.path.join(docs, display_name))
     copy_file_atomic(private_path, dest)
     logger.info(f"Copied to: {dest}")
     return dest

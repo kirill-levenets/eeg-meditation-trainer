@@ -1,4 +1,4 @@
-"""Settings → Custom Formula: three named formula slots with Apply and Save, the saved formulas with their export, and
+"""Settings → Custom formulas: three named formula slots with Apply and Save, the saved formulas with their export, and
 the formula syntax reference."""
 from collections.abc import Callable
 
@@ -21,6 +21,9 @@ from app.ui.theme import (
 )
 from app.ui.widgets.styled_button import StyledButton, delete_button, neutral_button
 
+_WHAT_IT_IS = ("A metric of your own: a formula over the bands and scores listed below.\n"
+               "Apply uses it in your sessions and shows its line on the graph; an empty one takes the line off. "
+               "Save keeps it in Saved formulas, to apply later or to train on in a program.")
 _EXAMPLES = ("Examples:\n"
              "  (alpha1 + alpha2) / (beta1 + beta2 + 1)\n"
              "  sqrt(alpha_norm) * 100\n"
@@ -54,7 +57,7 @@ class FormulaSlot:
                              color=C.TEXT_SECONDARY, halign="left")
         text_fills_box(header)
         section.add_widget(header)
-        self._name_input = CenteredTextInput(text="", hint_text=f"name (default Custom {index + 1})", font_size=F.SMALL,
+        self._name_input = CenteredTextInput(text="", hint_text=f"Name (empty: Custom {index + 1})", font_size=F.SMALL,
                                              size_hint_y=None, height=S.TOUCH, multiline=False,
                                              background_color=C.BG_INPUT, foreground_color=C.TEXT)
         self._name_input.bind(on_text_validate=lambda _w: apply())
@@ -132,8 +135,7 @@ class FormulaSection:
 
     def __init__(self, section) -> None:
         self.saved: list[dict] = []  # the saved formulas, which a program segment can also pick
-        section.add_widget(_text("Enter a Python-style formula to track as an extra metric.\nLeave empty to disable.",
-                                 F.SMALL, C.TEXT_SECONDARY))
+        section.add_widget(_text(_WHAT_IT_IS, F.SMALL, C.TEXT_SECONDARY))
         self.slots = [FormulaSlot(section, i, lambda i=i: self._apply(i), lambda i=i: self._save(i))
                       for i in range(len(FORMULA_KEYS))]
         section.add_widget(self._saved_header())
@@ -144,7 +146,7 @@ class FormulaSection:
 
     def _saved_header(self) -> BoxLayout:
         header = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
-        label = ThemedLabel(text="Saved Formulas:", font_size=F.SMALL, size_hint_x=0.6, color=C.TEXT_SECONDARY,
+        label = ThemedLabel(text="Saved formulas", font_size=F.SMALL, size_hint_x=0.6, color=C.TEXT_SECONDARY,
                             halign="left", valign="middle")
         text_fills_box(label)
         header.add_widget(label)

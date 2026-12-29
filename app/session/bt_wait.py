@@ -66,7 +66,7 @@ class BtWait:
             logger.error("BT connection timed out")
             return WaitEnd(False, f"Connection to {name} timed out.\nMake sure the device is turned on and in range.")
         remaining = int(self.CONNECT_TIMEOUT - elapsed)
-        self._emit(run, Waiting(f"Connecting to {name}...\nTimeout in {remaining}s"))
+        self._emit(run, Waiting(f"Connecting to {name}...\nWaiting for the headset, {remaining} s left"))
         return None
 
     def _link_dropped(self, run: SessionRun, name: str) -> WaitEnd | None:
@@ -105,7 +105,7 @@ class BtWait:
             logger.error("No ThinkGear packets — likely low battery or needs power cycle")
             return WaitEnd(False, "No EEG data received.\nCheck battery or restart headset.")
         # Headset streaming: no timeout, wait for contact
-        wait_msg = "Place sensor on forehead..." if has_packets else f"Waiting for EEG data... {signal_remaining}s"
+        wait_msg = "Place sensor on forehead..." if has_packets else f"Waiting for data, {signal_remaining} s left"
         logger.debug(
             f"BT signal wait: sq={sq} total={total:.0f} "
             f"packets={'yes' if has_packets else 'no'} "

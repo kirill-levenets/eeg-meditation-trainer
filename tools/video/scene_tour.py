@@ -16,7 +16,7 @@ from app.ui.widgets.styled_button import StyledButton
 
 W, H = scene.WIDTH, scene.HEIGHT
 NAV = (0, 0, W, 120)  # the bottom tabs, in window px
-OPENED = [("Data Backup", "tour.backup"), ("Display", "tour.display"), ("Theme", "tour.theme")]
+OPENED = [("Data backup", "tour.backup"), ("Display", "tour.display"), ("Theme", "tour.theme")]
 
 
 def steps(d, app):
@@ -31,11 +31,11 @@ def steps(d, app):
     yield from d.say(t("tour.history"), (0, bottom, W, d.rect(dates)[1] + dates.height - bottom), side="below")
     yield from d.tap(d.nav("Settings"))
     yield 1.0
-    first, last = d.section("User Profile"), d.section("Help & Troubleshooting")
+    first, last = d.section("User profile"), d.section("Help & troubleshooting")
     top = d.rect(first)[1] + first.height
     yield from d.say(t("tour.settings"), (0, d.rect(last)[1], W, top - d.rect(last)[1]))
-    yield from d.say(t("tour.profile"), d.section_content("User Profile"))
-    yield from d.tap(d.section("User Profile"))
+    yield from d.say(t("tour.profile"), d.section_content("User profile"))
+    yield from d.tap(d.section("User profile"))
     yield 0.8
     yield from d.say(t("tour.setup_sections"), d.section("Audio"),
                      also=[d.section("Programs"), d.section("Threshold")], side="below")
@@ -43,16 +43,16 @@ def steps(d, app):
         yield from d.tap(d.section(title))
         yield 1.0
         if title == "Theme":
-            yield from d.tap(d.need(text="Light Cream"))
+            yield from d.tap(d.need(text="Light cream"))
             yield 0.8
             yield from d.say(t(key), d.section_content(title), side="below")
-            yield from d.tap(d.need(text="Dark Blue"))
+            yield from d.tap(d.need(text="Dark blue"))
             yield 0.8
         else:
             yield from d.say(t(key), d.section_content(title), side="below")
         yield from d.tap(d.section(title))
         yield 0.6
-    yield from d.tap(d.section("Help & Troubleshooting"))
+    yield from d.tap(d.section("Help & troubleshooting"))
     yield 1.0
     yield from d.say(t("tour.help"), d.need(where=lambda w: str(getattr(w, "text", "")).startswith("1. Create a profile")))
     yield 1.0

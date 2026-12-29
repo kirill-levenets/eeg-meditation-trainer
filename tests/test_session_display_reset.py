@@ -4,6 +4,7 @@ import pytest
 
 from app.session.manager import LiveScore
 from app.ui.live_session import LiveSessionScreen
+from app.ui.session_sections.header import IDLE
 from tests._app import (
     FedSession,
     calls_of,
@@ -27,7 +28,7 @@ def _finished_screen() -> LiveSessionScreen:
     screen.stats.update(SCORE)
     screen.set_start_time(1_760_000_000.0)
     screen.header.update_timer("05:00")
-    screen.header.update_state("FINISHED")
+    screen.header.update_state("Finished")
     screen.graphs.metrics.add_point(METRICS)
     return screen
 
@@ -40,7 +41,7 @@ def test_clear_readout_shows_what_a_fresh_screen_shows():
     screen.clear_readout()
     assert _texts(screen) == _texts(fresh)
     assert screen.header._timer_label.text == fresh.header._timer_label.text == "00:00"
-    assert screen.header._state_label.text == fresh.header._state_label.text == "IDLE"
+    assert screen.header._state_label.text == fresh.header._state_label.text == IDLE
     assert tuple(screen.header._state_label.color) == tuple(fresh.header._state_label.color)
     screen.header.update_timer("00:01")
     assert screen.header._timer_label.text == "00:01"  # no start time of the last session in front of it
@@ -265,5 +266,5 @@ def test_idle_looks_the_same_however_it_is_reached():
     fresh = LiveSessionScreen()
     cancelled = LiveSessionScreen()
     cancelled.header.update_state("Running")
-    cancelled.header.update_state("IDLE")  # a start cancelled before any tick
+    cancelled.header.update_state(IDLE)  # a start cancelled before any tick
     assert tuple(cancelled.header._state_label.color) == tuple(fresh.header._state_label.color)

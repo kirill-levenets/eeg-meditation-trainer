@@ -1,6 +1,7 @@
-"""Settings › Custom Formula (#102): a formula that doesn't compile isn't saved and doesn't change a slot, Export
+"""Settings › Custom formulas (#102): a formula that doesn't compile isn't saved and doesn't change a slot, Export
 reaches the Documents folder and says so in a popup, and Save and Export ask for a profile as Load and Delete do."""
 import os
+import re
 from unittest.mock import MagicMock
 
 import pytest
@@ -43,7 +44,7 @@ def test_a_formula_that_compiles_is_saved(make):
 @pytest.mark.parametrize("via", ["apply", "choose", "library"])
 def test_a_formula_that_doesnt_compile_leaves_the_slot_as_it_was(make, via, caplog):
     fs, db, uid = make()
-    for slot in range(3):  # all in use: a tap in Saved Formulas goes to the first slot
+    for slot in range(3):  # all in use: a tap in Saved formulas goes to the first slot
         fs.on_slot_change(slot, f"Mine{slot}", "alpha1")
     saved = db.get_user_json_setting(uid, "active_formulas")
     fs._show_line.reset_mock()
@@ -59,8 +60,9 @@ def test_a_formula_that_doesnt_compile_leaves_the_slot_as_it_was(make, via, capl
         else:
             db.add_saved_formula(uid, "Broken", "alpha1 +")
             fs.on_load(0)
-        assert fs._ctx.info.call_args.args == ("Can't use this formula",
-                                                  '"Broken" can\'t run: Syntax error: invalid syntax')
+        assert fs._ctx.info.call_args.args == (
+            "Can't use this formula",
+            '"Broken" can\'t run: Syntax error: invalid syntax.\nSave a corrected one under its name to replace it.')
         for slot in fs._section.slots:
             slot.show.assert_not_called()  # a draft typed in its inputs stays
             slot.show_status.assert_not_called()
@@ -85,7 +87,7 @@ def test_a_full_library_says_so_under_the_slot(make):
     for n in range(db._MAX_SAVED_FORMULAS):
         db.add_saved_formula(uid, f"F{n}", "alpha1")
     fs.on_save(0, "One more", "alpha1")
-    assert fs._section.slots[0].show_status.call_args.args == (f"Limit reached ({db._MAX_SAVED_FORMULAS} max)",)
+    assert fs._section.slots[0].show_status.call_args.args == (f"Not saved: the list is full ({db._MAX_SAVED_FORMULAS} formulas). Delete one below first.",)
     assert len(db.get_saved_formulas(uid)) == db._MAX_SAVED_FORMULAS
 
 
@@ -109,8 +111,8 @@ def test_export_delivers_to_documents_and_leaves_no_private_copy(make, tmp_path,
         return f"Documents/EEGMeditation/{display_name}"
     monkeypatch.setattr(formula_settings, "copy_to_documents", deliver)
     fs.on_export()
-    name = f"formulas_user_{uid}.txt"
-    assert delivered == {name: "alpha1 * 2\n"}
+    (name, text), = delivered.items()
+    assert re.fullmatch(r"eeg_formulas_\w+_[-\d]+_\d\d-\d\d\.txt", name) and text == "alpha1 * 2\n"
     assert not os.path.exists(tmp_path / name)  # the private copy is gone once it's delivered
     # A toast, not slot 1's status line: it is far from the button, and clipped at the larger text sizes.
     fs._ctx.toast.assert_called_once_with(f"Exported 1 formula to Documents/EEGMeditation/\n{name}")
@@ -123,7 +125,7 @@ def test_an_export_with_nothing_saved_says_so_in_a_popup(make):
     assert fs._ctx.info.call_args.args[0] == "Nothing to export"
 
 
-@pytest.mark.parametrize("failure, why", [("write", "No space left on device"), ("deliver", "see the log")])
+@pytest.mark.parametrize("failure, why", [("write", "No space left on device"), ("deliver", "couldn't be copied")])
 def test_an_export_that_fails_says_so_and_why(make, tmp_path, monkeypatch, failure, why):
     fs, db, uid = make()
     db.add_saved_formula(uid, "Alpha", "alpha1")
@@ -139,4 +141,4 @@ def test_an_export_that_fails_says_so_and_why(make, tmp_path, monkeypatch, failu
     assert [label for label, _ in reports] == ["formula_export_failed"]
     assert why in reports[0][1]
     fs._ctx.info.assert_not_called()
-    assert not os.path.exists(tmp_path / f"formulas_user_{uid}.txt")  # nothing left in app storage either
+    assert not list(tmp_path.glob("eeg_formulas_*"))  # nothing left in app storage either

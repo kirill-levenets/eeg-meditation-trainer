@@ -89,7 +89,7 @@ def test_leaving_or_another_session_closes_the_editor(opened):
 
 def _delete(app, choice: str) -> None:
     tap(app._diary_screen, "Delete session")
-    assert popup_titles() == ["Confirm Delete"]
+    assert popup_titles() == ["Delete this session?"]
     tap(popups()[0].content, choice)
     frames_until(lambda: not popups())
 

@@ -83,7 +83,7 @@ def test_the_formula_slot_that_drives_the_sound_cant_change_while_a_session_runs
 
 
 def test_picking_a_slot_while_another_metric_drives_is_only_remembered(app):
-    # Shamatha drives the sound: the slot choice waits for Custom Formula to be picked, so it changes no scoring.
+    # Shamatha drives the sound: the slot choice waits for Custom formula to be picked, so it changes no scoring.
     app._audio_metric.on_formula_index(2)
     assert not _refused(app)
     store = app._user_settings._store

@@ -39,7 +39,7 @@ def window_rect(widget, rect=None) -> tuple[float, float, float, float]:
 
 def touch_in_window_rect(widget, touch, rect) -> bool:
     """True if `touch` (in the widget's parent frame) falls in the widget's `rect`, compared in window coordinates,
-    the one frame not ambiguous under GraphAwareScrollView's forwarding; touch.sx/sy ignore Rotate Screen."""
+    the one frame not ambiguous under GraphAwareScrollView's forwarding; touch.sx/sy ignore Rotate screen."""
     if rect is None:
         return False
     return point_in_rect(*widget.to_window(*touch.pos), window_rect(widget, rect))

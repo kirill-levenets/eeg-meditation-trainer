@@ -64,7 +64,7 @@ class HistoryScreen(Screen):
     on_chart_collapse = Hook()  # the user folded the chart (True) or opened it
     on_label_filter = Hook()  # the Label button tapped: the labels to filter by
     on_label_sessions = Hook()  # (ids): Select mode's Label N
-    on_combine_sessions = Hook()  # (ids): Select mode's Combine N
+    on_combine_sessions = Hook()  # (ids): Select mode's Make a set
     on_ungroup_set = Hook()  # a set's id: its sessions out of it
 
     def __init__(self, **kwargs):
@@ -107,7 +107,7 @@ class HistoryScreen(Screen):
         self._root.add_widget(self._title_row)
 
     def _build_date_row(self) -> None:
-        """The list heading, then Show All while a day is picked, the label filter, and Select outside select mode
+        """The list heading, then Show all while a day is picked, the label filter, and Select outside select mode
         (_sync_date_row); the heading over them while a word of it doesn't fit beside them (_place_heading)."""
         self._date_box = BoxLayout(orientation="vertical", size_hint_y=None)
         fit_height_to_children(self._date_box)
@@ -119,7 +119,7 @@ class HistoryScreen(Screen):
         self._date_label.pos_hint = {"center_y": 0.5}
         self._date_label.bind(height=self._fit_date_row, text=self._place_heading)
         self._date_row.add_widget(self._date_label)
-        self._btn_show_all = text_button("Show All", size_hint_x=None, width=dp(80))
+        self._btn_show_all = text_button("Show all", size_hint_x=None, width=dp(80))
         self._btn_show_all.bind(on_release=lambda *a: self._reset_filter())
         self._btn_select = text_button("Select", size_hint_x=None, width=dp(72))
         self._btn_select.bind(on_release=lambda *a: self.set_select_mode(True))
@@ -170,7 +170,7 @@ class HistoryScreen(Screen):
         self._btn_label_selected = neutral_button("Label 0", font_size=F.SMALL)
         self._btn_label_selected.disabled = True
         self._btn_label_selected.bind(on_release=lambda *a: self.label_selected())
-        self._btn_combine = neutral_button("Combine 0", font_size=F.SMALL)
+        self._btn_combine = neutral_button("Make a set", font_size=F.SMALL)
         self._btn_combine.disabled = True
         self._btn_combine.bind(on_release=lambda *a: self.combine_selected())
         self._btn_select_all = StyledButton(text="Select all", bg_color=C.BG_CARD, text_color=C.TEXT,
@@ -254,7 +254,7 @@ class HistoryScreen(Screen):
 
     def _update_selection_buttons(self, n: int) -> None:
         for button, verb in ((self._btn_export, "Export"), (self._btn_label_selected, "Label"),
-                             (self._btn_combine, "Combine"), (self._btn_delete, "Delete")):
+                             (self._btn_delete, "Delete")):
             button.text = f"{verb} {n}"
             button.disabled = n == 0
         self._btn_combine.disabled = not self._combinable(self.session_list.selected_ids)
@@ -266,13 +266,13 @@ class HistoryScreen(Screen):
         wanted = set(session_ids)
         sessions = [s for s in self._all if s.get("id") in wanted]  # a set's sessions the label filter hides too
         if len(session_ids) == 1:
-            what = f'Delete session\n"{session_title(sessions[0])}"?' if sessions else "Delete this session?"
+            title, what = "Delete this session?", f'"{session_title(sessions[0])}"\n' if sessions else ""
         else:
             days = sorted({session_day(s) for s in sessions})
-            span = "" if not days else f" on {days[0]}" if len(days) == 1 else f" from {days[0]} to {days[-1]}"
-            what = f"Delete {format_count(len(session_ids), 'session')}{span}?"
+            title = f"Delete {format_count(len(session_ids), 'session')}?"
+            what = "" if not days else f"{days[0]}\n" if len(days) == 1 else f"{days[0]} to {days[-1]}\n"
 
-        confirm_popup("Confirm Delete", f"{what}\nThis can't be undone.", "Delete",
+        confirm_popup(title, f"{what}This can't be undone.", "Delete",
                       lambda: self.on_delete_sessions(list(session_ids), done), ok_color=C.DESTROY)
 
     def confirm_delete_set(self, set_id: int, done: Callable[[bool], None]) -> None:
@@ -282,7 +282,7 @@ class HistoryScreen(Screen):
         if session_set is None:
             return
         n = len(session_set.members)
-        choice_popup("Delete set", f'"{set_title(session_set)}"\nUngroup keeps its {format_count(n, "session")}. '
+        choice_popup("Delete this set?", f'"{set_title(session_set)}"\nUngroup the set to keep its {format_count(n, "session")}. '
                      "Deleting them can't be undone.",
                      [("Ungroup", C.ACTION, lambda: self.on_ungroup_set(set_id)),
                       (f"Delete {n}", C.DESTROY, lambda: self.on_delete_sessions(session_set.ids, done))])
@@ -431,13 +431,13 @@ class HistoryScreen(Screen):
         self._show_day(date_str)
 
     def _set_filter(self, date_str: str | None) -> None:
-        """The one owner of the day filter: the filtered day, its outline and totals in the chart area, Show All."""
+        """The one owner of the day filter: the filtered day, its outline and totals in the chart area, Show all."""
         self._filtered_date = date_str
         self.chart_area.pick_day(date_str)
         self._sync_date_row()
 
     def _sync_date_row(self) -> None:
-        """Show All while a day is picked, the label filter, Select outside select mode, each detached otherwise: hidden
+        """Show all while a day is picked, the label filter, Select outside select mode, each detached otherwise: hidden
         in place, a button kept its room beside the heading (which wrapped) and its taps."""
         shown = [(self._btn_show_all, self._filtered_date is not None), (self._btn_label, True),
                  (self._btn_select, not self.session_list.select_mode)]

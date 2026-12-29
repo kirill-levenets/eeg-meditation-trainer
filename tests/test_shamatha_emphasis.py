@@ -1,6 +1,7 @@
 import pytest
 from kivy.metrics import dp
 
+from app.metrics.mind_state import MindState
 from app.session.scoring import shamatha_transition
 from app.ui.theme import THEMES, C, readable_fg, text_width
 from tests._app import on_window, settle
@@ -42,19 +43,19 @@ def test_shamatha_transition_above_tick_resets_exit_streak():
 def test_set_shamatha_overrides_status_text_and_chip():
     from app.ui.live_session import LiveSessionScreen
     screen = LiveSessionScreen()
-    screen.header.update_state("Stable Focus")
-    assert screen.header._state_label.text == "Stable Focus"
+    screen.header.update_state(MindState.FOCUS)
+    assert screen.header._state_label.text == MindState.FOCUS
     assert screen.header._shamatha_active is False
     assert screen.header._shamatha_bg.a == 0
 
     screen.header.set_shamatha(True)
-    assert screen.header._state_label.text == "SHAMATHA"
+    assert screen.header._state_label.text == "Shamatha"
     assert screen.header._shamatha_active is True
     assert screen.header._shamatha_bg.a > 0
 
     # While active, classified-state ticks must NOT overwrite the chip.
     screen.header.update_state("Sinking")
-    assert screen.header._state_label.text == "SHAMATHA"
+    assert screen.header._state_label.text == "Shamatha"
 
     screen.header.set_shamatha(False)
     assert screen.header._state_label.text == "Sinking"
@@ -79,7 +80,7 @@ def test_a_lit_signs_word_follows_the_metric_scored_on(lit_header):
     lit_header.set_scored("native_meditation")
     assert lit_header._state_label.text == "On target"
     lit_header.set_scored("shamatha_score")
-    assert lit_header._state_label.text == "SHAMATHA"
+    assert lit_header._state_label.text == "Shamatha"
 
 
 def test_the_pill_hugs_its_text_not_the_labels_third(lit_header):

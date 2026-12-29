@@ -137,12 +137,12 @@ def session(d, shots):
     yield from d.wait_for(lambda: d.find(where=d.is_connecting) is not None, 5, "the connecting card")
     yield from shots("connecting")
     yield from d.wait_for(lambda: d.find(where=d.is_connecting) is None, CONNECTING_HOLD + 15, "the headset's data")
-    yield from d.wait_for(lambda: d.find(text="SHAMATHA") is not None, 60, "the SHAMATHA badge")
+    yield from d.wait_for(lambda: d.find(text="Shamatha") is not None, 60, "the Shamatha badge")
     yield from shots("running")
-    yield from d.tap(button(d, "AVG"))
+    yield from d.tap(button(d, "Avg"))
     yield 0.6
     yield from shots("stats_avg")
-    yield from d.tap(button(d, "LIVE"))
+    yield from d.tap(button(d, "Live"))
     yield from d.tap(button(d, "Raw EEG"))
     yield 1.5
     yield from shots("raw_eeg")
@@ -173,15 +173,15 @@ def history(d, shots):
     yield from d.tap(d.nav("History"))
     yield 1.5
     yield from shots("calendar")
-    yield from d.tap(button(d, "14d"))
+    yield from d.tap(button(d, "Days"))
     yield 1.2
     yield from shots("14_days")
-    yield from d.tap(button(d, "Cal"))
+    yield from d.tap(button(d, "Weeks"))
     yield 1.0
     yield from d.tap(d.need(where=lambda w: type(w).__name__ == "CalendarHeatmap"), 0.93, 0.7)
     yield 1.0
     yield from shots("day_picked")
-    yield from d.tap(button(d, "Show All"))
+    yield from d.tap(button(d, "Show all"))
     yield 1.0
     yield from d.tap(button(d, "Select"))
     yield 1.0
@@ -204,7 +204,7 @@ def labels_and_a_set(d, shots):
     yield 1.0
     yield from d.tap(in_popup(d, "Done"))
     yield 1.0
-    yield from d.tap(button(d, "Combine 2"))
+    yield from d.tap(button(d, "Make a set"))
     yield 4.0  # its toast gone
     yield from shots("a_set_and_labels")
     yield from d.tap(button(d, "Label"))
