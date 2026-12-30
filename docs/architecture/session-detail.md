@@ -5,7 +5,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Detail screen
 
-- **Diary detail** (`diary_screen.py`): session stats, notes, labels and mood, graph tabs (metrics/raw/freq).
+- **Diary detail** (`diary_screen.py`): session stats, notes, labels and mood, graph tabs (Metrics, EEG signal, Band power).
   Its parts are sections in `app/ui/detail_sections/`, each built into the detail's page by the screen and reached as its attribute:
   `.stats` (the stats grid's `rows.StatRows`), `.bands` `BandSection`, `.notes` `SessionNotes`, `.graphs` `DetailGraphs` (with `detail_graph_data`); the what-if panel is `.what_if`.
   Each part keeps its own loading state;

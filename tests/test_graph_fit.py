@@ -261,10 +261,13 @@ def test_the_detail_zooms_apart_from_the_live_graphs_and_the_saved_zoom(build_ap
     for g in live + detail:
         _an_hour_in(g)
     assert all(g._fit_callback is not None for g in live + detail)  # every graph
-    live[1]._fit_callback(live[1])  # a tap on the live raw graph's glyph fits the live graphs, together
-    assert all(g.fitted for g in live) and not any(g.fitted for g in detail)
-    live[0]._fit_callback(live[0])
-    assert not any(g.fitted for g in live)
+    scores, signal, band = live
+    band._fit_callback(band)  # a tap on the band power's glyph fits the scores with it, not the signal
+    assert scores.fitted and band.fitted and not signal.fitted and not any(g.fitted for g in detail)
+    signal._fit_callback(signal)
+    assert signal.fitted
+    scores._fit_callback(scores)
+    assert not scores.fitted and not band.fitted and signal.fitted
     detail[0].set_fitted(True)
     detail[0].zoom_in()  # a fitted session, hours wide, zoomed from there
     assert detail[2].viewport_points == detail[0].viewport_points  # the detail's tabs keep one window
@@ -306,18 +309,15 @@ def test_a_drag_that_starts_on_a_glyph_pans_and_fires_nothing():
         Window.remove_widget(g)
 
 
-def test_the_plot_keeps_its_margins_as_an_auto_scaled_peak_crosses_a_digit():
-    g = ScrollableGraphWidget(GraphKind(colors={"a": (1, 1, 1, 1)}, scales={"a": 1.0}, auto_scale=True),
-                              size=(dp(900), dp(400)), pos=(0, 0))
-    g.load_static_data({"a": [80000.0] * 50})
+def test_the_plot_keeps_its_margins_as_a_lines_value_gains_and_loses_a_digit():
+    g = _graph(n=50)
     g._draw()
-    g.add_point({"a": 120000.0})
+    g.add_point({"a": 1234567.0})
     g._draw()
-    wide = g._plot_rect()  # six digits
-    for _ in range(200):  # the peak scrolls out of the window: the axis is back to five digits
-        g.add_point({"a": 80000.0})
+    wide = g._plot_rect()
+    g.add_point({"a": 50.0})
     g._draw()
-    assert g._plot_rect() == wide  # grown for six digits, not shrunk back
+    assert g._plot_rect() == wide  # grown for seven digits, not shrunk back
     g.clear_data()  # the next session starts from its own labels
     g.add_point({"a": 5.0})
     g._draw()

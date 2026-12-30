@@ -293,8 +293,11 @@ def test_upright_the_arrow_row_sits_over_the_chart(window_history, mode):
     h.chart_area._cascade_layout()
     chart = h.chart_area._active_chart()
     assert h.chart_area._period_row.parent is h.chart_area._graph_wrap and h.chart_area._totals.parent is h.chart_area
-    assert h.chart_area._graph_row.height == pytest.approx(chart.height + h.chart_area._PERIOD_H + S.GAP)
-    assert h.chart_area._period_row.y == pytest.approx(chart.top + S.GAP)  # a finger's room over the chart's days
+    assert h.chart_area._graph_row.height == pytest.approx(
+        chart.height + h.chart_area._caption.height + h.chart_area._PERIOD_H)
+    caption = h.chart_area._caption
+    assert (h.chart_area._period_row.y, caption.y) == pytest.approx((caption.top, chart.top))
+    assert caption.height >= S.GAP  # a finger's room between the row's buttons and the chart's days
 
 
 @pytest.mark.parametrize("mode", ["calendar", "bars"])
@@ -306,7 +309,7 @@ def test_sideways_the_arrow_row_takes_the_room_over_the_table_beside_the_chart(w
     chart = h.chart_area._active_chart()
     assert list(reversed(h.chart_area._side_col.children)) == [h.chart_area._period_row, h.chart_area._totals]
     side = h.chart_area._PERIOD_H + h.chart_area._totals.height
-    assert h.chart_area._graph_row.height == pytest.approx(max(chart.height, side))  # the arrows take no row of their own
+    assert h.chart_area._graph_row.height == pytest.approx(max(chart.height + h.chart_area._caption.height, side))  # the arrows take no row of their own
     assert h.chart_area._period_row.top == pytest.approx(h.chart_area._graph_row.top)  # at the top, level with the chart
     assert h.chart_area._totals.y >= h.chart_area._graph_row.y - 0.5  # the row and the table fit beside the chart
     h._root.width = dp(360)  # and back upright

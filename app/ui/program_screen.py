@@ -11,7 +11,7 @@ from app.session.session_program import SessionProgram, segment_target, stored_m
 from app.ui.formatting import format_length
 from app.ui.hooks import Hook
 from app.ui.program_sections.segment_dialog import SegmentDialog, formula_label, segment_sounds
-from app.ui.settings_sections.programs import STARTS_THIS, row_chevron
+from app.ui.settings_sections.programs import STARTS_THIS
 from app.ui.theme import (
     ICONS_AVAILABLE,
     C,
@@ -31,6 +31,7 @@ from app.ui.theme import (
 )
 from app.ui.widgets.profile_badge import ProfileBadge, top_row
 from app.ui.widgets.program_graphic import segment_colours
+from app.ui.widgets.rows import row_chevron
 from app.ui.widgets.scroll_jump import StableScrollView, rest_at
 from app.ui.widgets.styled_button import RowButton, StyledButton, danger_button, neutral_button
 

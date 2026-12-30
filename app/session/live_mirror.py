@@ -5,7 +5,7 @@ from collections import deque
 from typing import NamedTuple
 
 from app.config import APP
-from app.eeg.band_spec import group_powers
+from app.eeg.band_spec import BAND_KEYS, band_and_group_powers
 from app.metrics.mind_state import MindState
 from app.session.recorder import RecordedTick
 
@@ -42,7 +42,7 @@ class LiveMirror:
         """Tick thread: one tick's metrics with what it was scored on (score_key, score_target), its bands and waveform,
         and its marker."""
         score, raw_sample = tick.score, tick.raw_sample
-        bands = group_powers(lambda k: raw_sample.get(k, 0.0))
+        bands = band_and_group_powers(lambda k: raw_sample.get(k, 0.0))
         waveform = raw_sample.get("raw_eeg_waveform")
         with self._lock:
             self.metrics.append({**tick.metrics, "score_target": score["score_target"],
@@ -51,7 +51,7 @@ class LiveMirror:
             if waveform:
                 self.waveform.extend(waveform)
             else:
-                self.waveform.append(sum(bands.values()))
+                self.waveform.append(sum(bands[key] for key in BAND_KEYS))
             self._ticks += 1
             self._samples += len(waveform) if waveform else 1
             if tick.marked:  # where the live graphs put it: on this tick, and on its last raw sample

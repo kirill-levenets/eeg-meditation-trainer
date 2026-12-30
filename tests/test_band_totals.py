@@ -1,7 +1,12 @@
+import pytest
+from kivy.graphics import Color
+
 from app.storage.database import DatabaseManager
+from app.ui.theme import THEMES, C
 from app.ui.widgets.band_totals import (
     BANDS,
     GROUPS,
+    Bar,
     band_rows,
     band_shares,
     grouped_totals,
@@ -174,3 +179,14 @@ def test_band_totals_view_detailed_grouped_switch_emits_and_shows_the_choice():
     toggle().buttons["grouped"].dispatch("on_release")
     assert seen[-1] == ("grouped", "band", False)
     assert toggle().chosen == "grouped"  # the view redraws its switch with the rest
+
+
+def test_a_bands_bar_follows_the_theme():
+    saved, bar = C.theme_name, Bar(C.BAND_DELTA)
+    fill = next(i for i in bar.canvas.children if isinstance(i, Color))
+    try:
+        for name in THEMES:
+            C.set_theme(name)
+            assert tuple(fill.rgba) == pytest.approx(tuple(C.resolve(C.BAND_DELTA)))
+    finally:
+        C.set_theme(saved)

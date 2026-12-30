@@ -193,7 +193,9 @@ def test_a_session_as_its_runner_records_it_is_shared_whole(fast_ticks, fresh_ap
     assert lines[4] == "Metric trained,Shamatha" and len(ticks) >= 3
     for tick in ticks:  # score_key names a column of the file, and that column holds the score
         assert tick[tick["score_key"]] == tick["score_value"] and lines[5] == f"Threshold,{float(tick['score_target']):g}"
-        assert float(tick["Ratio"]) == pytest.approx(float(tick["alpha1_raw"]) / float(tick["beta1_raw"]), rel=1e-3)
+        if float(tick["beta1_raw"]):  # the demo's band falls to 0 now and then: no ratio to compare
+            assert float(tick["Ratio"]) == pytest.approx(float(tick["alpha1_raw"]) / float(tick["beta1_raw"]), rel=1e-3)
+    assert any(float(tick["Ratio"]) for tick in ticks)
 
 
 _DEEP = [{"minutes": 5, "target": 60, "formula": {"name": "Deep", "formula": "alpha1"}},

@@ -11,9 +11,11 @@ from kivy.tests.common import UnitTestTouch
 
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections import common
+from app.ui.history_sections.caption import ScoreKey
 from app.ui.history_sections.charts import CalendarHeatmap, Last14DaysBars
 from app.ui.hooks import wire
-from app.ui.theme import ThemedLabel
+from app.ui.theme import TEXT_SIZES, F, S, ThemedLabel, text_height
+from tests._app import settle
 
 TODAY = datetime.date(2026, 10, 9)  # a Friday
 DATA = {"2026-10-05": 62.4, "2026-10-07": 81.0, "2026-09-30": 40.0}
@@ -128,8 +130,119 @@ def test_a_draw_with_fewer_texts_detaches_the_labels_it_no_longer_needs(mounted)
     chart.set_data({"2026-10-07": 55.0})  # two scores fewer
     after = _labels(chart)
     assert len(after) == len(before) - 2 and {id(lb) for lb in after} <= {id(lb) for lb in before}
-    texts = {lb.text for lb in after}
-    assert "55" in texts and not texts & {"62", "81", "40"}
+    scores = {lb.text for lb in after if lb.valign == "bottom"}  # over the bars; 40 is on the axis too
+    assert scores == {"55"}
+
+
+def _axis_values(chart) -> list[str]:
+    return [lb.text for lb in _labels(chart) if lb.halign == "right"]
+
+
+def test_the_bars_axis_has_the_live_graphs_steps_and_holds_a_day_over_100(mounted):
+    chart = mounted(Last14DaysBars)
+    assert sorted(map(int, _axis_values(chart))) == [0, 20, 40, 60, 80, 100]
+    chart.set_data({**DATA, "2026-10-08": 136.0})
+    assert sorted(map(int, _axis_values(chart))) == [0, 40, 80, 120, 160, 200]
+    x, y, w, h = chart._cell_positions["2026-10-08"]
+    assert y + h <= chart.top  # it was drawn past the chart's top
+    tallest = {day: rect[3] for day, rect in chart._cell_positions.items()}
+    assert tallest["2026-10-08"] / tallest["2026-10-07"] == pytest.approx(136 / 81)
+    chart.set_data({**DATA, "2026-01-02": 136.0})  # a day out of view doesn't move it
+    assert max(map(int, _axis_values(chart))) == 100
+
+
+def _fills(widget) -> list[tuple]:
+    return [tuple(i.rgba) for i in widget.canvas.children if isinstance(i, Color)]
+
+
+def test_the_key_is_the_colours_the_days_are_drawn_in():
+    key = ScoreKey()
+    assert [w.text for w in reversed(key.children) if isinstance(w, ThemedLabel)] == ["0", "100+"]
+    key.do_layout()
+    key._draw()
+    assert _fills(key._cells) == [pytest.approx(common.score_colour(score)) for score in (10, 30, 50, 70, 90)]
+    assert common.score_colour(100) == common.score_colour(136)  # "100+"
+    cells = [i for i in key._cells.canvas.children if isinstance(i, RoundedRectangle)]
+    assert all(b.pos[0] >= a.pos[0] + a.size[0] for a, b in zip(cells, cells[1:]))  # side by side in their box
+    assert cells[0].pos[0] == key._cells.x and cells[-1].pos[0] + cells[-1].size[0] <= key._cells.right
+    assert key.width == pytest.approx(sum(w.width for w in key.children) + 2 * key.spacing)
+
+
+def _day(day: str, score: float) -> dict:
+    return {"date_time": f"{day} 18:00:00", "avg_shamatha": score, "duration": 60}
+
+
+def test_the_caption_sums_up_the_days_the_chart_shows(monkeypatch):
+    monkeypatch.setattr(common, "today", lambda: TODAY)
+    area = HistoryScreen().chart_area
+    assert area._caption._name.text == "Average Shamatha"
+    area.set_sessions([_day("2026-10-05", 60), _day("2026-10-05", 80), _day("2026-10-07", 40), _day("2026-09-01", 100)])
+    assert area._caption._name.text == "Average Shamatha: 70 over 3 days"  # a day counts once, as its cell does
+    area.set_view_mode("bars")
+    assert area._caption._name.text == "Average Shamatha: 55 over 2 days"
+    area.shift_period(-1)
+    assert area._caption._name.text == "Average Shamatha"  # two weeks with none
+    area.shift_period(-1)
+    assert area._caption._name.text == "Average Shamatha: 100 over 1 day"
+
+
+@pytest.mark.parametrize("scale", [scale for scale, _name in TEXT_SIZES])
+def test_another_view_or_period_moves_nothing_under_the_chart(phone, monkeypatch, scale):
+    """The caption of days with sessions took two lines at a large text, that of days with none one."""
+    monkeypatch.setattr(common, "today", lambda: TODAY)
+    screen = HistoryScreen()
+    phone.add_widget(screen)
+    area = screen.chart_area
+    F.set_scale(scale)
+    try:
+        area.set_view_mode("bars")
+        area.set_sessions([_day(f"2026-09-{day}", 64) for day in ("08", "10", "12", "14")])  # none in the last 14 days
+        places, texts = set(), set()
+        for move in (lambda: None, lambda: area.set_view_mode("calendar"), lambda: area.set_view_mode("bars"),
+                     lambda: area.shift_period(-1), lambda: area.shift_period(1)):
+            move()
+            settle()
+            caption = area._caption
+            assert caption._name.texture_size[1] <= caption.height
+            places.add(round(area._totals.to_window(0, area._totals.top)[1], 1))
+            texts.add(caption._name.text)
+        assert len(texts) > 1 and len(places) == 1
+        assert scale > 1 or caption.height == text_height("Ag", F.SMALL, dp(328))  # one line at the normal size
+    finally:
+        F.set_scale(1.0)
+
+
+def test_a_day_with_no_score_isnt_counted(monkeypatch):
+    """Its cell has no colour."""
+    monkeypatch.setattr(common, "today", lambda: TODAY)
+    area = HistoryScreen().chart_area
+    area.set_sessions([_day("2026-10-05", 60), _day("2026-10-07", 0)])
+    assert area._caption._name.text == "Average Shamatha: 60 over 1 day"
+
+
+def test_the_chart_names_what_its_days_are_coloured_by_but_while_sessions_are_picked():
+    screen = HistoryScreen()
+    area = screen.chart_area
+    for mode in ("calendar", "bars"):
+        area.set_view_mode(mode)
+        chart = area._active_chart()
+        assert list(area._graph_wrap.children[:2]) == [chart, area._caption]  # right over it
+        assert [type(part) for part in reversed(area._caption.children)] == [ThemedLabel, ScoreKey]
+        with_key = area._graph_row.height
+        screen.set_select_mode(True)
+        assert area._caption.parent is None
+        assert area._graph_row.height == pytest.approx(with_key - area._caption.height + S.GAP)
+        assert area._graph_wrap.spacing == S.GAP  # the caption was the gap under the dates
+        screen.set_select_mode(False)
+        assert list(area._graph_wrap.children[:2]) == [chart, area._caption] and area._graph_row.height == with_key
+
+
+def test_a_taller_caption_makes_the_row_taller_and_not_the_chart_shorter():
+    """A larger text size."""
+    area = HistoryScreen().chart_area
+    row, caption = area._graph_row.height, area._caption.height
+    area._caption.height = caption + 10
+    assert area._graph_row.height == pytest.approx(row + 10)
 
 
 def _drawn(chart) -> list[str]:

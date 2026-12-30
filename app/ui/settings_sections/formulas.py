@@ -18,6 +18,7 @@ from app.ui.theme import (
     fit_height_to_text,
     message_label,
     text_fills_box,
+    wrapped_label,
 )
 from app.ui.widgets.styled_button import StyledButton, delete_button, neutral_button
 
@@ -135,14 +136,14 @@ class FormulaSection:
 
     def __init__(self, section) -> None:
         self.saved: list[dict] = []  # the saved formulas, which a program segment can also pick
-        section.add_widget(_text(_WHAT_IT_IS, F.SMALL, C.TEXT_SECONDARY))
+        section.add_widget(wrapped_label(text=_WHAT_IT_IS, font_size=F.SMALL, color=C.TEXT_SECONDARY))
         self.slots = [FormulaSlot(section, i, lambda i=i: self._apply(i), lambda i=i: self._save(i))
                       for i in range(len(FORMULA_KEYS))]
         section.add_widget(self._saved_header())
         self._saved_box = _SavedList()
         section.add_widget(self._saved_box)
-        section.add_widget(_text(_EXAMPLES, F.BODY, C.TEXT_MUTED, valign="top"))
-        section.add_widget(_text(_REFERENCE, F.SMALL, C.TEXT_MUTED, valign="top"))
+        section.add_widget(wrapped_label(text=_EXAMPLES, font_size=F.BODY, color=C.TEXT_MUTED, valign="top"))
+        section.add_widget(wrapped_label(text=_REFERENCE, font_size=F.SMALL, color=C.TEXT_MUTED, valign="top"))
 
     def _saved_header(self) -> BoxLayout:
         header = BoxLayout(size_hint_y=None, height=S.TOUCH, spacing=S.GAP)
@@ -170,10 +171,3 @@ class FormulaSection:
         self.saved = list(formulas)
         self._saved_box.fill(formulas, lambda i: self.on_load_formula(i),
                              lambda i: self.on_delete_formula(i))
-
-
-def _text(text: str, font_size, color, **kwargs) -> ThemedLabel:
-    """A multi-line label as tall as its text."""
-    label = ThemedLabel(text=text, font_size=font_size, size_hint_y=None, color=color, halign="left", **kwargs)
-    fit_height_to_text(label)
-    return label

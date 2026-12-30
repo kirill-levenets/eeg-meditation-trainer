@@ -57,7 +57,8 @@ fullscreen = 0
 # BLUETOOTH/BLUETOOTH_ADMIN: BT Classic on Android <12
 # BLUETOOTH_CONNECT/BLUETOOTH_SCAN: BT on Android 12+; SCAN only for cancelDiscovery(): the app reads paired devices
 # and never discovers, so it needs no location permission on any Android version
-# WRITE/READ_EXTERNAL_STORAGE: exports to the shared Documents before Android 10; MediaStore needs none from 10
+# WRITE/READ_EXTERNAL_STORAGE: exports to the shared Documents before Android 10 (not working yet, #204); MediaStore
+# needs none from 10
 android.permissions = (name=android.permission.BLUETOOTH;maxSdkVersion=30),(name=android.permission.BLUETOOTH_ADMIN;maxSdkVersion=30),BLUETOOTH_CONNECT,(name=android.permission.BLUETOOTH_SCAN;usesPermissionFlags=neverForLocation),(name=android.permission.WRITE_EXTERNAL_STORAGE;maxSdkVersion=28),(name=android.permission.READ_EXTERNAL_STORAGE;maxSdkVersion=28),WAKE_LOCK,FOREGROUND_SERVICE,FOREGROUND_SERVICE_MEDIA_PLAYBACK,POST_NOTIFICATIONS,REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 
 # (int) Target Android API

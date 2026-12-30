@@ -1,4 +1,5 @@
-"""History's chart area: the chart (heatmap or 14-day bars), the period it shows and its paging, and the totals table."""
+"""History's chart area: the chart (heatmap or 14-day bars) under its caption, the period it shows and its paging, and
+the totals table."""
 import datetime
 
 from kivy.metrics import dp
@@ -8,6 +9,7 @@ from kivy.uix.gridlayout import GridLayout
 from app.ui import period_totals
 from app.ui.formatting import format_duration
 from app.ui.history_sections import common
+from app.ui.history_sections.caption import ChartCaption
 from app.ui.history_sections.charts import CalendarHeatmap, DayChart, Last14DaysBars
 from app.ui.hooks import Hook, wire
 from app.ui.period_totals import ALL_TIME, period_text, periods_around, session_day
@@ -53,11 +55,11 @@ class ChartArea(BoxLayout):
         self._first_day: datetime.date | None = None  # the first session's: paging back stops once it is shown
         self._drawn_for: datetime.date | None = None  # the "today" the chart and the totals were last drawn for
 
-        # The chart row: the chart (heatmap OR bars, one parented at a time) under the period row, which ends in the
-        # Weeks / Days switch; its height follows the chart (_fit_graph_row).
+        # The chart row: the chart (heatmap OR bars, one parented at a time) under its caption and the period row, which
+        # ends in the Weeks / Days switch; its height follows the chart (_fit_graph_row).
         self._graph_row = BoxLayout(orientation="horizontal", size_hint_y=None,
                                     height=Last14DaysBars.HEIGHT + self._PERIOD_H + S.GAP, spacing=S.GAP)
-        self._graph_wrap = BoxLayout(orientation="vertical", size_hint_x=1, spacing=S.GAP)
+        self._graph_wrap = BoxLayout(orientation="vertical", size_hint_x=1)  # the caption is the gap
         self._build_period_row()
         self._heatmap = CalendarHeatmap()
         self._bars = Last14DaysBars()  # built but NOT parented until the user toggles to the bars view
@@ -65,6 +67,9 @@ class ChartArea(BoxLayout):
             wire(chart, on_day_tap=lambda day: self.on_day_tap(day), on_swipe=self.shift_period,
                  period_source=lambda: self.period_end)
             chart.bind(height=self._on_active_widget_height)
+        self._caption = ChartCaption()
+        self._caption.bind(height=lambda *_a: self._fit_graph_row())
+        self._graph_wrap.add_widget(self._caption)
         self._graph_wrap.add_widget(self._heatmap)
         self._graph_row.add_widget(self._graph_wrap)
         self._view_toggle = ChoiceToggle([("calendar", "Weeks"), ("bars", "Days")], "calendar", self._on_toggle_pressed,
@@ -189,7 +194,10 @@ class ChartArea(BoxLayout):
         self._update_period_row()
 
     def _update_period_row(self) -> None:
-        self._period_label.text = period_text(*self._active_chart().window(self.period_end), common.today())
+        """The period's dates, whether it pages on, and what the caption says of its days."""
+        chart = self._active_chart()
+        self._period_label.text = period_text(*chart.window(self.period_end), common.today())
+        self._caption.show(chart.shown_scores())
         self._btn_prev.disabled = not self._can_page_back()
         self._btn_next.disabled = self._period_offset == 0
 
@@ -216,6 +224,16 @@ class ChartArea(BoxLayout):
         self._active_chart().redraw()  # it didn't draw while off screen
         self._fit_graph_row()
         self._cascade_layout()
+
+    def show_caption(self, shown: bool) -> None:
+        """The key over the chart, or its line for the list under it."""
+        if shown != (self._caption.parent is not None):
+            if shown:
+                self._graph_wrap.add_widget(self._caption, index=1)  # right over the chart
+            else:
+                self._graph_wrap.remove_widget(self._caption)
+            self._graph_wrap.spacing = 0 if shown else S.GAP
+            self._fit_graph_row()
 
     def _on_toggle_pressed(self, mode: str) -> None:
         self.set_view_mode(mode)
@@ -247,11 +265,12 @@ class ChartArea(BoxLayout):
         self._fit_graph_row()
 
     def _fit_graph_row(self) -> None:
-        """The chart's height, plus the period row's where it sits over the chart; beside it, the row over the table
-        where they are the taller (the bars at the touch floor's row)."""
-        chart = self._active_chart().height
+        """The chart's height with its caption, plus the period row's where it sits over them; beside them, the row over
+        the table where they are the taller (the bars at the touch floor's row)."""
         over = self._period_row.parent is self._graph_wrap
-        height = chart + self._PERIOD_H + S.GAP if over else max(chart, self._PERIOD_H + self._totals.height)
+        captioned = self._caption.parent is not None
+        chart = self._active_chart().height + (self._caption.height if captioned else S.GAP if over else 0)
+        height = chart + self._PERIOD_H if over else max(chart, self._PERIOD_H + self._totals.height)
         if height != self._graph_row.height:
             self._graph_row.height = height
             self._cascade_layout()

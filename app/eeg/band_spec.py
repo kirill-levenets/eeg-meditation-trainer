@@ -44,6 +44,11 @@ def range_text(band: Band) -> str:
     return f"{band.low_hz:g}–{band.high_hz:g} Hz"
 
 
+def band_and_group_powers(power_of: Callable[[str], float]) -> dict[str, float]:
+    """The headset's bands and their groups by key (a band alone in its group is that group)."""
+    return {**{key: power_of(key) for key in BAND_KEYS}, **group_powers(power_of)}
+
+
 def group_powers(power_of: Callable[[str], float]) -> dict[str, float]:
     """Each grouped band's power, the sum of its sub-bands', with `power_of(band_key)` read from wherever they're kept."""
     out = dict.fromkeys(GROUP_KEYS, 0.0)

@@ -1,5 +1,5 @@
-"""The on-screen keyboard: Android slides the window so the field being typed in stays above it (#167), and a dialog
-with buttons under its field opens high enough for them to stay above it too."""
+"""The on-screen keyboard: Android slides the window so the field being typed in stays above it (#167), and the Share
+dialog, whose buttons are under its field, opens high enough for them to stay above it too."""
 import pytest
 from kivy.core.window import Window
 from kivy.metrics import dp

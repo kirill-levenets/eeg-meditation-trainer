@@ -5,7 +5,9 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.screenmanager import Screen
 
+from app.session.manager import LiveScore
 from app.ui.graph_scroll import GraphAwareScrollView
+from app.ui.session_labels import on_target_line
 from app.ui.session_sections.connect_overlay import ConnectOverlay
 from app.ui.session_sections.control_bar import ControlBar
 from app.ui.session_sections.end_card import EndCard
@@ -74,12 +76,18 @@ class LiveSessionScreen(Screen):
         self.end_card = EndCard(float_root)
         self.connect_overlay = ConnectOverlay()
         float_root.add_widget(self.connect_overlay)
+        self.overlays, self.page = float_root, self._scroll  # what a tip is laid over, and the page it points into
         self.add_widget(float_root)
         self._scroll.bind(height=self._reflow)
 
     def on_enter(self, *args) -> None:
         Window.bind(on_resize=self._reflow, on_rotate=self._reflow)
         self._reflow()
+
+    def uncovered(self) -> bool:
+        """The screen is on show with nothing laid over its page: no card, no connecting, no warning."""
+        return (self.manager is not None and self.manager.current == self.name and self.end_card.parent is None
+                and self._alert_label.parent is None and not self.connect_overlay.is_visible)
 
     def _reflow(self, *args) -> None:
         """The graph's height for the page's viewport."""
@@ -93,9 +101,15 @@ class LiveSessionScreen(Screen):
         self.graphs.set_training_series(key)
         self.stats.set_scored(key)
 
+    def show_score(self, score: LiveScore) -> None:
+        """The score so far, on the strip and as the metrics graph's summary."""
+        self.stats.update(score)
+        self.graphs.metrics.set_summary(on_target_line(score.time_above, score.seconds))
+
     def clear_readout(self) -> None:
         """Back to the readout a fresh screen shows: no session's numbers, timer, start time, state or alert."""
         self.stats.clear()
+        self.graphs.metrics.set_summary("")
         self.header.clear()
         self.graphs.metrics.set_start_wall_time(None)
         self.hide_alert()

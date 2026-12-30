@@ -12,6 +12,7 @@ from texts import t
 demo_link.install()
 
 from app.ui.app_manager import EEGMeditationApp
+from app.ui.help_screen import TITLE as HELP
 from app.ui.widgets.styled_button import StyledButton
 
 W, H = scene.WIDTH, scene.HEIGHT
@@ -31,7 +32,7 @@ def steps(d, app):
     yield from d.say(t("tour.history"), (0, bottom, W, d.rect(dates)[1] + dates.height - bottom), side="below")
     yield from d.tap(d.nav("Settings"))
     yield 1.0
-    first, last = d.section("User profile"), d.section("Help & troubleshooting")
+    first, last = d.section("User profile"), d.need(text=HELP, cls=StyledButton)
     top = d.rect(first)[1] + first.height
     yield from d.say(t("tour.settings"), (0, d.rect(last)[1], W, top - d.rect(last)[1]))
     yield from d.say(t("tour.profile"), d.section_content("User profile"))
@@ -52,9 +53,11 @@ def steps(d, app):
             yield from d.say(t(key), d.section_content(title), side="below")
         yield from d.tap(d.section(title))
         yield 0.6
-    yield from d.tap(d.section("Help & troubleshooting"))
+    yield from d.tap(d.need(text=HELP, cls=StyledButton))
     yield 1.0
-    yield from d.say(t("tour.help"), d.need(where=lambda w: str(getattr(w, "text", "")).startswith("1. Create a profile")))
+    connect = d.need(text="Connection troubleshooting").parent
+    yield from d.say(t("tour.help"), d.need(text="Quick start").parent, also=[connect], side="below")
+    yield from d.tap(connect)
     yield 1.0
 
 

@@ -28,6 +28,7 @@ class LiveScore:
     segmented: bool = False  # a program's: the average is its running segment's
     time_above: float = 0.0
     longest_streak: float = 0.0
+    seconds: float = 0.0  # the session's length so far
 
 
 NO_SCORE = LiveScore()
@@ -242,7 +243,7 @@ class SessionManager:
         ticks = self._score_ticks - ticks_from
         average = round((self._score_sum - sum_from) / ticks, 2) if ticks else None  # as avg_score rounds it
         return LiveScore(value, target, self._goal.current_streak, average, self._segmented, self._goal.time_above,
-                         self._goal.longest_streak)
+                         self._goal.longest_streak, self.elapsed_seconds)
 
     def _reset_scoring(self) -> None:
         self._goal = GoalAccrual()

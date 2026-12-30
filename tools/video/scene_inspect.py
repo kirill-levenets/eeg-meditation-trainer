@@ -13,8 +13,7 @@ demo_link.install()
 from app.ui.app_manager import EEGMeditationApp
 from app.ui.widgets.styled_button import StyledButton
 
-SECTIONS = ["User profile", "Device", "Data backup", "Display", "Custom formulas", "Theme", "Developer tools",
-            "Help & troubleshooting"]
+SECTIONS = ["User profile", "Device", "Data backup", "Display", "Custom formulas", "Theme", "Developer tools"]
 
 
 def steps(d, app):

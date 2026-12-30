@@ -14,14 +14,18 @@ The Android screen-lock fix splits live-graph updates into two paths:
 These tests run the built app's own session: the ticks are the test's, on the headset sample and the engine result
 it gives (``tests/_app.FedSession``), and the lock and unlock are the app's ``on_pause`` and ``on_resume``.
 """
+from dataclasses import replace
+
 import pytest
 
+from app.eeg.band_spec import BAND_KEYS, GROUP_KEYS
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.metrics.engine import MetricsEngine
 from app.session.live_mirror import LiveMirror
 from app.session.manager import SessionState, elapsed_clock
 from app.session.recorder import RecordedTick
 from app.session.session_run import Phase
+from app.ui import live_session
 from app.ui.graph_kinds import METRICS_COLORS
 from app.ui.live_session import LiveSessionScreen
 from tests._app import (
@@ -33,8 +37,6 @@ from tests._app import (
     start_connecting,
     tick_metrics,
 )
-
-BAND_KEYS = ("alpha", "beta", "gamma", "theta", "delta")
 
 
 @pytest.fixture
@@ -71,7 +73,8 @@ def test_tick_band_record_aggregates_paired_bands(fed):
     assert band["gamma"] == raw["gamma1"] + raw["gamma2"]
     assert band["theta"] == raw["theta"]
     assert band["delta"] == raw["delta"]
-    assert set(band) == set(BAND_KEYS)
+    assert set(band) == {*BAND_KEYS, *GROUP_KEYS}
+    assert all(band[key] == raw[key] for key in BAND_KEYS)
 
 
 def test_tick_writes_three_distinct_custom_formula_series(fed):
@@ -96,10 +99,11 @@ def test_tick_writes_no_formula_series_when_no_slot_is_valid(fed):
 
 def test_tick_waveform_fallback_appends_band_sum(fed):
     fed.tick(raw_sample(seed=2.0, with_waveform=False))
-    # No raw waveform → one synthetic point equal to the band-record sum.
+    # No raw waveform → one synthetic point, the sum of the headset's bands, each counted once.
     mirror = _mirror(fed)
     assert len(mirror.waveform) == 1
-    assert mirror.waveform[-1] == sum(mirror.bands[-1].values())
+    raw = raw_sample(seed=2.0)
+    assert mirror.waveform[-1] == sum(raw[key] for key in BAND_KEYS)
 
 
 def test_tick_stores_metrics_copy_not_reference(fed):
@@ -165,7 +169,7 @@ def test_resume_reload_series_shapes_match_buffers(fed, monkeypatch):
     assert set(metric_series) == set(METRICS_COLORS)
     assert all(len(v) == 5 for v in metric_series.values())
     band_series = loads["bands"][0][0]
-    assert set(band_series) == set(BAND_KEYS)
+    assert set(band_series) == {*BAND_KEYS, *GROUP_KEYS}
     assert all(len(v) == 5 for v in band_series.values())
     raw_series = loads["raw"][0][0]
     assert set(raw_series) == {"eeg"}
@@ -196,9 +200,28 @@ def test_resume_refreshes_stats_state_and_timer(fed, monkeypatch):
     states = calls_of(monkeypatch, screen.header, "update_state")
     timers = calls_of(monkeypatch, screen.header, "update_timer")
     _unlock(fed)
-    assert stats == [(app._session.manager.live_score(),)]  # the score kept while locked
+    [(shown,)] = stats
+    assert replace(shown, seconds=0) == replace(app._session.manager.live_score(), seconds=0)  # the score kept while locked
     assert states == [("Shamatha",)]
     assert timers == [(app._session.manager.elapsed_formatted,)]
+
+
+def test_the_summary_on_the_graph_is_the_scores_wherever_the_score_is_shown(fed, monkeypatch):
+    """A tick, an unlock, an ending; and none once the readout clears."""
+    app, graph = fed.app, fed.app._live_screen.graphs.metrics
+    shown = []
+    monkeypatch.setattr(live_session, "on_target_line", lambda _on_target, _seconds: shown.append(1) or f"line {len(shown)}")
+    fed.tick()
+    assert graph._summary == "line 1"
+    _locked_for(fed, 2)
+    assert graph._summary == "line 1"
+    _unlock(fed)
+    assert graph._summary == "line 2"
+    app._controls.stop_and_save()
+    frames()
+    assert graph._summary == "line 3"
+    app._live_screen.clear_readout()
+    assert graph._summary == ""
 
 
 def test_resume_shows_the_shamatha_pill_the_locked_ticks_lit(fresh_app, monkeypatch):

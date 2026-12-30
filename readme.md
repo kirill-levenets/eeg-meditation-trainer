@@ -15,8 +15,10 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 
 - **Real-time EEG visualization** — a scrollable graph with the Y-axis up to 200, horizontal grid lines every 20 and vertical ones on the time axis, live value labels, and elapsed and wall-clock time on the X-axis;
   a solid threshold line, its value on it, steps where the threshold changed (a moved slider, a program's segments), live and in History.
-- **Raw EEG view** — the Session screen's Metrics / Raw EEG toggle shows the 512 Hz raw waveform and a frequency-band chart with an adaptive Y-axis.
-- **Scrollable graphs** — drag to scroll, pinch (Android) or mouse wheel (desktop) to zoom, and the graphs of one screen zoom together;
+- **EEG signal view** — to check the headset: the last 2 seconds of its 512 Hz signal, and the frequency bands, 5 or 8 of them, on a logarithmic axis.
+- **Tips and in-app help** — a new profile gets tips on the Session screen, one at a time, each beside the control it is about; the help is a list of topics, each on its own page.
+- **Graphs that say what they show** — a title with the window's length, and on the live scores a line that sums the session up ("On target 4m 10s (33%)"); History's charts name their scale.
+- **Scrollable graphs** — drag to scroll, pinch (Android) or mouse wheel (desktop) to zoom, and one screen's scores and band power zoom together;
   one tap fits the whole session (the Session screen's as it grows), another opens a graph full screen;
   a graph's buttons sit in a strip over it, its margins take only what its labels need, and time labels read hours past an hour.
 - **Meditation scoring** — the Vernihor shamatha formula ([below](#shamatha-formula)), matched against the original Windows app (MSE ~28);
@@ -42,16 +44,16 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   a ThinkGear parser (8 band powers, attention, meditation, signal quality, 512 Hz raw wave) on a background reader thread that reconnects after a read error.
   At Start the app waits for the connection and the first data and shows its status;
   Settings → Device lists the paired headsets, marks the one in use and the connected one, and lets you name each.
-- **Settings panel** — accordion sections: User profile, Programs, Device, Data backup, Threshold (20-180), Audio, Display, Custom formulas, Theme, Help & troubleshooting, and Developer tools in a debug build;
+- **Settings panel** — accordion sections: User profile, Programs, Device, Data backup, Threshold (20-180), Audio, Display, Custom formulas, Theme, and Developer tools in a debug build, with the help under them;
   preset buttons under the sliders; settings are saved per profile.
-  Help & troubleshooting shows in Ukrainian on a phone set to Ukrainian, English otherwise.
+  The help shows in Ukrainian on a phone set to Ukrainian, English otherwise.
   Display holds the text size (Normal / Large / Larger), the scored line's colours (mono or one of six gradients), line width and, on a desktop, screen rotation and the marker hotkey.
 - **Custom formula engine** — 3 named slots, each with a name, an expression, Apply, Save and a status line;
   an expression is Python-style over band powers, combined, normalized and sqrt-relative bands, computed metrics, math functions and windowed `avg(expr, N)`, AST-parsed against a whitelist;
   a formula library per profile; any slot can drive the audio; all 3 share one Y-axis (scale 200);
   the graph's series picker has a "Choose…" button per slot to assign a library formula without opening Settings.
 - **Session detail** — notes, labels and mood (notes and mood saved as you leave the session), rename, delete and share;
-  a whole-session band power table, the time the score spent in each 10-point band, and tabbed graphs (Metrics / Raw EEG / Frequencies) with markers and the threshold line;
+  a whole-session band power table, the time the score spent in each 10-point band, and tabbed graphs (Metrics / EEG signal / Band power) with markers and the threshold line;
   a Try another threshold slider (one per segment for a program) recalculates time above threshold and the longest streak, view only.
   A session is named after its start time and headset; rename and delete are in its detail.
 - **Full signal storage** — raw bands, computed metrics, native NeuroSky values and markers, per tick, in SQLite with automatic schema migration; a running session is saved every minute.

@@ -161,7 +161,10 @@ class DiaryScreen(Screen):
                 self._buttons.remove_widget(self._ungroup)
         self._share.text = "Share set" if of_set else "Share session"
         self._delete.text = "Delete set" if of_set else "Delete session"
-        self.bands.set_title("Band power (whole set)" if of_set else "Band power (whole session)")
+        whole = "set" if of_set else "session"
+        self.bands.set_title(f"Band power (whole {whole})")
+        for graph in self.graphs.all:
+            graph.whole = whole
         self.what_if.show_loading()
         self.bands.show_loading()
         self.levels.show_loading()

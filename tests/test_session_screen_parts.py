@@ -46,10 +46,11 @@ def test_each_kind_of_graph_is_drawn_alike_on_both_screens(theme):
     live, detail = LiveSessionScreen().graphs, DiaryScreen().graphs
     for on_live, on_detail in ((live.metrics, detail.metrics), (live.raw, detail.raw), (live.band, detail.freq)):
         assert on_live._colors is on_detail._colors and on_live._scales is on_detail._scales
-        assert (on_live._names, on_live._sample_rate, on_live._viewport_points, on_live._bipolar, on_live._auto_scale) \
-            == (on_detail._names, on_detail._sample_rate, on_detail._viewport_points, on_detail._bipolar,
-                on_detail._auto_scale)
-    for name in THEMES:  # the raw EEG line in its theme's colour on the detail too
+        assert (on_live._names, on_live._sample_rate, on_live._viewport_points, on_live._bipolar, on_live._log,
+                on_live._clock) == (on_detail._names, on_detail._sample_rate, on_detail._viewport_points,
+                                    on_detail._bipolar, on_detail._log, on_detail._clock)
+    assert live.raw.title.startswith("EEG signal,") and detail.raw.title.startswith("Signal rebuilt from bands,")
+    for name in THEMES:  # the EEG signal's line in its theme's colour on the detail too
         C.set_theme(name)
         assert detail.raw.series_color("eeg") == live.raw.series_color("eeg") == C.resolve(C.MEDITATION)
 

@@ -33,8 +33,7 @@ def plot(d, graph):
 def threshold_band(d, graph, value):
     """A thin band around the threshold's line."""
     x, y, w, h = plot(d, graph)
-    scale = graph._y_scale(graph._visible_slices()[2])
-    line_y = graph._y_of(value, scale, y, h)
+    line_y = y + graph._y_axis({}).height(value) * h
     return x, line_y - dp(7), w, dp(14)
 
 

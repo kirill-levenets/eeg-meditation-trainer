@@ -16,6 +16,7 @@ from app.ui.app_context import AppContext
 from app.ui.settings_sections.common import saved_formula_label
 from app.ui.theme import C, S
 from app.ui.widgets.popups import make_scroll_popup, pick_one_popup
+from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton, cancel_button
 
 # The live metrics graph's first-run selection, and the fallback of a profile saved before the per-graph selection.
@@ -38,6 +39,13 @@ def show_program_series(graph, plan: RunnablePlan) -> None:
     for k in graph.series_keys():
         graph.set_visible(k, k in plan.keys)
     graph.set_program_lines(plan.keys)
+
+
+def _mark_set(row: PresetRow | None, graph) -> None:
+    """Which of the graph's sets of lines it shows; none for a pick of the user's own."""
+    if row is not None:
+        shown = set(graph.visible_keys())
+        row.set_selected(next((keys for _name, keys in graph.line_sets if set(keys) == shown), None))
 
 
 class GraphSeries:
@@ -67,12 +75,16 @@ class GraphSeries:
         # The live graph's program lines are computed only for its session (the idle preview's aren't).
         listed_program_lines = graph.program_keys if not is_live or self._ctx.session.on_graph() else frozenset()
         rows = []
+        buttons: dict[str, StyledButton] = {}
+        sets = self._line_sets_row(graph, buttons)
+        if sets is not None:
+            rows.append(sets)
         for key in graph.series_keys():
             if key in PROGRAM_FORMULA_KEYS and key not in listed_program_lines:
                 continue  # program-controlled: listed only while its program runs and computes it, or a detail shows it
-            btn = StyledButton(height=S.TOUCH)
+            btn = buttons[key] = StyledButton(height=S.TOUCH)
             self._show_row(btn, graph, key)
-            btn.bind(on_release=lambda b, k=key: self._toggle(graph, k, b))
+            btn.bind(on_release=lambda b, k=key: (self._toggle(graph, k, b), _mark_set(sets, graph)))
             if is_live and key in FORMULA_KEYS:
                 row = BoxLayout(orientation="horizontal", spacing=S.GAP, height=S.TOUCH, size_hint_y=None)
                 btn.size_hint_x = 1
@@ -93,6 +105,22 @@ class GraphSeries:
         close_btn.bind(on_release=lambda *_a: popup.dismiss())
         popup.bind(on_dismiss=lambda *_a: self.persist(graph))
         popup.open()
+
+    def _line_sets_row(self, graph, buttons: dict[str, StyledButton]) -> PresetRow | None:
+        """The graph's sets of lines, each shown at a tap in place of the lines on it (the headset's eight bands, or their
+        five groups), the one it shows marked; None for a graph with no sets."""
+        if not graph.line_sets:
+            return None
+
+        def show(keys: tuple[str, ...]) -> None:
+            for key, button in buttons.items():
+                graph.set_visible(key, key in keys)
+                self._show_row(button, graph, key)
+            _mark_set(row, graph)
+
+        row = PresetRow(items=[(name, keys) for name, keys in graph.line_sets], callback=show)
+        _mark_set(row, graph)
+        return row
 
     def _choose_saved_formula(self, slot_idx: int, toggle_btn) -> None:
         """Open a second popup listing saved formulas; selecting one assigns it to
@@ -208,7 +236,7 @@ class GraphSeries:
 
         set_visible drives each graph's own legend refresh on a change. The live metrics graph
         migrates the pre-F2 toggle_<key> rows when it has no JSON yet; other graphs
-        default to all-visible (their pre-picker behavior)."""
+        default to the lines they start with."""
         for graph in self._pickable():
             self.apply_saved(graph, user_id)
 
@@ -230,12 +258,12 @@ class GraphSeries:
         series = self._ctx.db.get_user_json_setting(user_id, f"graph_series_{graph.graph_id}")
         if isinstance(series, list) and all(isinstance(key, str) for key in series):  # else none stored, or damaged
             return set(series)
-        return self._legacy_live(user_id) if graph is self._live_graph else set(graph.series_keys())
+        return self._legacy_live(user_id) if graph is self._live_graph else set(graph.first_shown)
 
     def apply_saved(self, graph, user_id: int) -> None:
         """Apply one graph's persisted series selection (graph_series_<id>). The live
         metrics graph migrates the pre-F2 toggle_<key> rows when it has no JSON yet and
-        gates custom-formula slots on validity; other graphs default to all-visible. The live graph keeps the series
+        gates custom-formula slots on validity; other graphs default to the lines they start with. The live graph keeps the series
         of the session on it, one that has ended too."""
         if graph is self._live_graph and self._ctx.session.on_graph():
             return

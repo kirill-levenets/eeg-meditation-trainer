@@ -15,11 +15,14 @@ import scene
 
 demo_link.install()
 
+from kivy.app import App
 from kivy.uix.textinput import TextInput
 
 from app.session.session_watch import LOW_BATTERY_ALERT
 from app.ui.app_manager import EEGMeditationApp
 from app.ui.graph_scroll import GraphAwareScrollView
+from app.ui.help_screen import TITLE as HELP
+from app.ui.help_screen import HelpScreen
 from app.ui.live_session import LiveSessionScreen
 from app.ui.program_screen import ProgramScreen, SegmentCard
 from app.ui.session_sections.end_card import EndCard
@@ -35,7 +38,7 @@ SETTLE = 0.6  # seconds a theme or size change is given to redraw (the graphs re
 VARIANTS = len(THEMES) * len(SIZES)
 CONNECTING_HOLD = VARIANTS * (SETTLE + 0.2) + 8  # the simulated headset connects after the connecting card's shots
 PAGE_STEP = 0.85  # of a screen: the rest is shown twice, so a row cut at one shot's edge is whole in the next
-SECTION_SCREENS = 3  # of a Settings section: only the help's text runs longer, ten screens of one layout
+PAGES = 3  # of a Settings section or the help: what is longer is more of one layout
 QUICK = bool(os.environ.get("EEG_REVIEW_QUICK"))  # one shot a stop: the walk itself, checked fast
 
 
@@ -117,6 +120,11 @@ def session(d, shots):
     yield from d.tap(d.nav("Session"))
     yield 1.0
     yield from shots("idle")
+    tips = App.get_running_app()._tips
+    tips._load(frozenset())
+    yield 0.6
+    yield from shots("tip")
+    d.close_tips(App.get_running_app())
     yield from d.tap(d.need(where=lambda w: type(w).__name__ == "ControlBar").picker.button)
     yield 1.0
     yield from shots("picker_timer")
@@ -143,9 +151,9 @@ def session(d, shots):
     yield 0.6
     yield from shots("stats_avg")
     yield from d.tap(button(d, "Live"))
-    yield from d.tap(button(d, "Raw EEG"))
+    yield from d.tap(button(d, "EEG signal"))
     yield 1.5
-    yield from shots("raw_eeg")
+    yield from shots("eeg_signal")
     yield from d.tap(button(d, "Metrics"))
     yield 1.0
     screen = d.need(cls=LiveSessionScreen)
@@ -303,7 +311,7 @@ def settings(d, shots):
             yield from d.tap(section._header)
             yield 1.0
         title = section._header.text
-        yield from shots(title.split()[0].lower(), page=page, start=section._header, most=SECTION_SCREENS)
+        yield from shots(title.split()[0].lower(), page=page, start=section._header, most=PAGES)
         if title.startswith("User"):
             yield from shots("toast", again=lambda: profile_toast(d))
             yield 3.0
@@ -332,6 +340,13 @@ def settings(d, shots):
             yield from shots("sound_picker")
             yield from d.tap(in_popup(d, "Cancel"))
             yield 0.8
+    yield from tap_on(d, page, button(d, HELP))
+    yield 1.0
+    topics = d.need(cls=HelpScreen)
+    yield from shots("help", page=topics._scroll, most=PAGES)
+    topics.show_topic("connect")
+    yield 0.6
+    yield from shots("help_topic", page=topics._scroll, most=PAGES)
 
 
 PARTS = {"session": session, "history": history, "detail": detail, "settings": settings}

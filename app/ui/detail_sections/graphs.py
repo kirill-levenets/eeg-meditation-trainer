@@ -1,5 +1,5 @@
 """The session detail's graphs: their data, built from a session's stored rows off the main thread, and the three
-graphs (metrics, raw EEG, band power) behind their tabs with the shown one's legend."""
+graphs (metrics, EEG signal, band power) behind their tabs with the shown one's legend."""
 import math
 from collections.abc import Sequence
 
@@ -7,23 +7,22 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.config import APP
-from app.eeg.band_spec import BAND_KEYS, group_powers
+from app.eeg.band_spec import BAND_KEYS, band_and_group_powers
 from app.logger import timed
 from app.metrics.formula_slots import COMPUTED_SERIES
 from app.session.scoring import scored_steps, target_steps
 from app.session.session_program import RunnablePlan, recorded_program
 from app.session.what_if import ScoredTicks
-from app.ui.graph_kinds import BAND_POWER, METRICS, METRICS_COLORS, RAW_EEG
+from app.ui.graph_kinds import BAND_POWER, METRICS, METRICS_COLORS, REBUILT_SIGNAL
 from app.ui.graph_series import show_program_series
 from app.ui.hooks import wire
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
 from app.ui.theme import C, F, S, ThemedLabel
-from app.ui.widgets.band_totals import BAND_COLORS
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.legend import LegendBar
 from app.ui.widgets.what_if import LOAD_FAILED, LOADING
 
-_SYNTH_RATE: float = RAW_EEG.sample_rate
+_SYNTH_RATE: float = REBUILT_SIGNAL.sample_rate
 _TICK_DURATION: float = 0.5
 _SAMPLES_PER_TICK: int = int(_SYNTH_RATE * _TICK_DURATION)
 
@@ -93,9 +92,9 @@ def detail_graph_data(rows: list[dict], formula_series: dict[str, list[float]], 
     with timed("diary.synth_waveform"):
         synth, raw_start = _synthesize_waveform(rows)  # tail only, see _synthesize_waveform
 
-    freq_series: dict[str, list[float]] = {k: [] for k in BAND_COLORS}
+    freq_series: dict[str, list[float]] = {k: [] for k in BAND_POWER.colors}
     for row in rows:
-        for key, power in group_powers(lambda k: row.get(f"{k}_raw", 0.0)).items():
+        for key, power in band_and_group_powers(lambda k: row.get(f"{k}_raw", 0.0)).items():
             freq_series[key].append(power)
 
     markers = [i for i, row in enumerate(rows) if row.get("marker", 0)]
@@ -120,7 +119,7 @@ def steps_from_ticks(data: dict, ticks: ScoredTicks | None) -> None:
             data[name] = steps
 
 
-TABS = (("metrics", "Metrics"), ("raw", "Raw EEG"), ("freq", "Frequencies"))
+TABS = (("metrics", "Metrics"), ("raw", "EEG signal"), ("freq", "Band power"))
 
 
 class DetailGraphs:
@@ -140,7 +139,7 @@ class DetailGraphs:
         # The Session screen's kinds: a session's Metric is saved under the live graph's names.
         self.metrics = ScrollableGraphWidget(METRICS, graph_id="diary_metrics", size_hint_y=1)
         # Its cap is what the synthesizer keeps: the raw marker indices count into it.
-        self.raw = ScrollableGraphWidget(RAW_EEG, graph_id="diary_raw", max_points=_RAW_MAX_SAMPLES, size_hint_y=1)
+        self.raw = ScrollableGraphWidget(REBUILT_SIGNAL, graph_id="diary_raw", max_points=_RAW_MAX_SAMPLES, size_hint_y=1)
         self.freq = ScrollableGraphWidget(BAND_POWER, graph_id="diary_freq", size_hint_y=1)
         self._by_tab = {"metrics": self.metrics, "raw": self.raw, "freq": self.freq}
         # The legend follows the shown graph's visible set; a picker toggle (or a restore) on it rebuilds the legend.
@@ -153,7 +152,7 @@ class DetailGraphs:
 
     @property
     def all(self) -> tuple[ScrollableGraphWidget, ...]:
-        """The three graphs: metrics, raw EEG, band power."""
+        """The three graphs: metrics, EEG signal, band power."""
         return self.metrics, self.raw, self.freq
 
     @property

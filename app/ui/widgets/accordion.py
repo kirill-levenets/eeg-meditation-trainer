@@ -1,4 +1,4 @@
-"""The Settings screen's accordion: one section open at a time, each a header over its content."""
+"""The Settings screen's accordion: one section open at a time, each a header over its content, and rows that open a page."""
 
 from functools import partial
 
@@ -7,7 +7,14 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 
 from app.ui.theme import C, F, Icons, S, fit_height_to_children
+from app.ui.widgets.rows import row_chevron
 from app.ui.widgets.styled_button import StyledButton
+
+
+def _heading(title: str, icon: str) -> StyledButton:
+    """A row across the screen: the headings touch, one surface, each after its icon, as Android's settings start theirs."""
+    return StyledButton(text=title, icon=icon, halign="left", bg_color=C.BG_CARD, text_color=C.TEXT_SECONDARY,
+                        font_size=F.H3, height=S.TOUCH, fills_box=True, bold=True)
 
 
 class ThemedAccordion(BoxLayout):
@@ -32,6 +39,13 @@ class ThemedAccordion(BoxLayout):
         super().add_widget(section)
         self._sections.append(section)
         return section
+
+    def add_link(self, title: str, icon: str) -> StyledButton:
+        """A row among the headings that opens a page: its chevron at the right end, where a fold's is at the left."""
+        row = _heading(title, icon)
+        row.add_widget(row_chevron())
+        super().add_widget(row)
+        return row
 
     def _on_section_open(self, opened_section):
         """Close all other sections when one opens."""
@@ -78,18 +92,7 @@ class _AccordionSection(BoxLayout):
         self._accordion = accordion
 
         # Header button
-        icon_text = icon if icon else (Icons.CHEVRON_RIGHT if collapsed else Icons.CHEVRON_DOWN)
-        self._header = StyledButton(
-            text=title,
-            icon=icon_text,
-            halign="left",  # after its chevron, as Android's settings start theirs
-            bg_color=C.BG_CARD,
-            text_color=C.TEXT_SECONDARY,
-            font_size=F.H3,
-            height=S.TOUCH,
-            fills_box=True,  # a row across the screen: the headings touch, one surface
-            bold=True,
-        )
+        self._header = _heading(title, icon or (Icons.CHEVRON_RIGHT if collapsed else Icons.CHEVRON_DOWN))
         self._header.bind(on_release=self._toggle)
         self._header_icon_text = icon  # user icon (empty = use chevron)
         super().add_widget(self._header)

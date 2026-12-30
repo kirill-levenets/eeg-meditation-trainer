@@ -61,6 +61,7 @@ With no active user the first-run popup (the user gate) is shown.
   `THEMES` holds each palette through `_readable`, which brings those roles to `TEXT_FLOOR` (4.5:1) on every surface (`_SURFACES`: `BG`, `BG_CARD`, `BG_INPUT`, `GRAPH_BG`), darker on a light theme, so a series' name in its line's colour reads and its line with it.
   `GO`, `SELECTED` and `LABEL` take `ACTION`'s readable colour, the theme's own hue: Start is blue in Dark blue and Light cream, where green is left to the statuses (on target, connected).
   Darkening moves hues of a like lightness together, so the series' base colours are picked for what they become: a program's lines (`PROGRAM`, `PROGRAM2`, `PROGRAM3`) and `CUSTOM3` stay at least 10 apart in CIEDE2000 from every other line in every theme (`test_a_graphs_lines_stay_apart_in_every_theme`).
+  The bands have roles of their own (`BAND_*`, eight bands and the three groups that hold two), on the graphs and in the band table alike, under the same two rules.
   A text field's hint is `TEXT_MUTED` (Kivy's grey is under 4.5:1 on every theme's field).
 - **Theme colours** follow a runtime switch by role, not by snapshot (#38).
   `C` is a `_ColorAccessor`; every colour read from it (`C.BG_CARD`) is a `ThemeColor`, a tuple that also carries its `role`; `list()` or a slice of it is a plain, fixed colour.
@@ -190,8 +191,8 @@ With no active user the first-run popup (the user gate) is shown.
 - **Shared widgets** (`widgets/`): `UserPickerForm` (the first-run popup and Settings → User profile): the existing profiles filtered by the name typed (`_ProfileList`), a name input, and under it what is wrong with the name (`_NamePrompt`: too short, or taken, with an inline "Use existing" / "Change name" choice; it holds the profile it offers, dropped whenever it hides).
   Its handlers are hooks (`on_create`, `on_pick`, `on_count`, `on_delete`): unwired, a row shows no session count and no delete button.
   `ChoiceToggle` (`widgets/choice_toggle.py`) is a switch whose every position shows what it picks: one tinted track with a button per choice, the chosen one filled and bold, the others bare in the text colour, so they read on a card as on the screen;
-  every switch between views or modes uses it, each with its own button size: the Session screen's Metrics / Raw EEG and its stats bar's Live / Avg, History's Weeks / Days,
-  the session detail's Metrics / Raw EEG / Frequencies and its band breakdown's Detailed / Grouped, the Timer / Program of the picker beside Start, Settings › Threshold's formula Slot and Settings › Theme.
+  every switch between views or modes uses it, each with its own button size: the Session screen's Metrics / EEG signal and its stats bar's Live / Avg, History's Weeks / Days,
+  the session detail's Metrics / EEG signal / Band power and its band breakdown's Detailed / Grouped, the Timer / Program of the picker beside Start, Settings › Threshold's formula Slot and Settings › Theme.
   `ProfileBadge` (`widgets/profile_badge.py`) is the active profile's initial in a circle at a screen's top right, in a screen's top row (`top_row`; `title_row` when the row starts with the screen's title, growing with it).
   A profile's colour is fixed across themes: Tableau 10's hues without its red (the app's recording and danger) and grey, each at luminance 0.15, where a white letter reads 4.5:1 on it and it reads 3:1 on every theme's background;
   a hue lightened or darkened per theme to read on it (`with_contrast`) would drift, the pink into the app's red on a light theme.

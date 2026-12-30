@@ -101,10 +101,11 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
 ### Help and charts: usually Medium
 
 24. The app teaches through use: a tip beside the control it explains, one or two sentences, shown until the user has done that thing, one tip at a time, never again once dismissed;
-    the help text holds the details ([onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding), [offering help](https://developer.apple.com/design/human-interface-guidelines/offering-help)).
+    the help holds the details (how: [Tips](live-session-and-settings.md#tips);
+    why: [onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding), [offering help](https://developer.apple.com/design/human-interface-guidelines/offering-help)).
 25. A chart the user hasn't seen before is taught on first use and carries a one-line summary of what matters in it ([charting data](https://developer.apple.com/design/human-interface-guidelines/charting-data)).
 26. Charts of the same data look alike on every screen: colours, axes, the threshold line.
-    *Check for 24–26:* review.
+    *Check for 24–26:* `tests/test_tips.py` for when a tip shows; review for the rest.
 
 ## Reviewing a screen
 

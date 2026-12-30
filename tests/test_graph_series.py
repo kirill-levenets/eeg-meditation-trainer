@@ -2,12 +2,14 @@ import types
 
 import pytest
 
+from app.eeg.band_spec import BAND_KEYS, GROUP_KEYS
 from app.session.session_program import PROGRAM_FORMULA_KEYS
 from app.ui import graph_series
-from app.ui.graph_kinds import METRICS_COLORS, METRICS_SCALES, GraphKind
+from app.ui.graph_kinds import BAND_POWER, METRICS_COLORS, METRICS_SCALES, GraphKind
 from app.ui.hooks import wire
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
-from app.ui.widgets.band_totals import BAND_COLORS
+from app.ui.theme import C
+from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
 from tests._app import frames_until, popups, reload_with, tap, ticked
 
@@ -54,9 +56,10 @@ def test_first_run_defaults(fresh_app):
     app = fresh_app  # a new profile's load restored them
     # Live metrics: FIRST_RUN_LIVE_SERIES = Shamatha only.
     assert app._live_screen.graphs.metrics.visible_keys() == ["shamatha_score"]
-    # Other multi-series graphs: all visible.
-    band = app._live_screen.graphs.band
-    assert set(band.visible_keys()) == set(band.series_keys())
+    # The band graphs: the five groups, the headset's eight bands to pick from.
+    for band in (app._live_screen.graphs.band, app._diary_screen.graphs.freq):
+        assert set(band.visible_keys()) == set(GROUP_KEYS)
+        assert set(band.series_keys()) == set(GROUP_KEYS) | set(BAND_KEYS)
 
 
 def test_single_series_graphs_untouched(fresh_app):
@@ -100,6 +103,38 @@ def test_a_detail_showing_a_programs_lines_lists_them_and_saves_none_of_its_set(
     assert diary.series_name("program_formula") in listed
     app._graph_series.persist(diary)
     assert app._db.get_user_json_setting(uid, "graph_series_diary_metrics") is None
+
+
+def _marked(row: PresetRow) -> list[str]:
+    return [button.text for button in reversed(row.children) if button.bold]
+
+
+def test_detailed_and_grouped_show_the_headsets_bands_or_their_groups(fresh_app):
+    app, uid = fresh_app, fresh_app._current_user_id
+    band = app._live_screen.graphs.band
+    app._graph_series.present_picker(band)
+    content = popups()[0].content
+    sets = next(w for w in content.walk() if isinstance(w, PresetRow))
+    assert _marked(sets) == ["Grouped"]  # what the graph starts with
+    tap(content, "Detailed")
+    assert set(band.visible_keys()) == set(BAND_KEYS) and _marked(sets) == ["Detailed"]
+    ticked = {w.text for w in content.walk() if isinstance(w, StyledButton) and tuple(w.bg_color) == tuple(C.SELECTED) and w not in sets.children}
+    assert ticked == {band.series_name(key) for key in BAND_KEYS}  # the rows under them follow
+    tap(content, "Grouped")
+    assert set(band.visible_keys()) == set(GROUP_KEYS) and _marked(sets) == ["Grouped"]
+    tap(content, "Delta")  # a pick of one's own is neither
+    assert _marked(sets) == []
+    tap(content, "Detailed")
+    popups()[0].dismiss()
+    frames_until(lambda: not popups())
+    assert set(app._db.get_user_json_setting(uid, "graph_series_live_band")) == set(BAND_KEYS)
+    _restore(app)
+    assert set(band.visible_keys()) == set(BAND_KEYS)
+
+
+def test_a_graph_with_one_set_of_lines_offers_no_sets(fresh_app):
+    fresh_app._graph_series.present_picker(fresh_app._live_screen.graphs.metrics)
+    assert not [w for w in popups()[0].content.walk() if isinstance(w, PresetRow)]
 
 
 def test_custom_formula_gated_on_live_graph_only(fresh_app):
@@ -147,7 +182,6 @@ def test_the_custom_formulas_shown_or_hidden_choice_survives_reload(fresh_app, p
 
 def _threshold_ys(g) -> tuple[list[float], float, float]:
     """The y of every threshold line the graph drew, and its plot area's bottom and top (its outer grid lines)."""
-    from app.ui.theme import C
     ys, grid, colour = [], [], None
     for ins in g._gfx.children:
         if ins.__class__.__name__ in ("Color", "ThemedColor"):
@@ -180,7 +214,7 @@ def test_the_live_screen_and_a_sessions_detail_draw_a_series_in_one_colour():
     live, detail = LiveSessionScreen(), DiaryScreen()
     for key in METRICS_COLORS:
         assert detail.graphs.metrics.series_color(key) == live.graphs.metrics.series_color(key), key
-    for key in BAND_COLORS:
+    for key in BAND_POWER.colors:
         assert detail.graphs.freq.series_color(key) == live.graphs.band.series_color(key), key
 
 

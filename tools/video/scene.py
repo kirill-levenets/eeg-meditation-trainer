@@ -19,7 +19,6 @@ Config.set("graphics", "maxfps", "30")  # the capture's rate: more frames are dr
 
 from kivy.animation import Animation
 from kivy.clock import Clock
-from kivy.core.text import Label as CoreLabel
 from kivy.core.window import Window
 from kivy.event import EventDispatcher
 from kivy.graphics import (
@@ -28,8 +27,6 @@ from kivy.graphics import (
     InstructionGroup,
     Line,
     Mesh,
-    Rectangle,
-    RoundedRectangle,
     Triangle,
 )
 from kivy.metrics import dp
@@ -38,13 +35,14 @@ from kivy.tests.common import UnitTestTouch
 from kivy.uix.modalview import ModalView
 from tool_log import tool_log
 
+from app.ui.tips import IN_ORDER
+from app.ui.widgets.tip import TAIL_H, TipBubble
+
 log = tool_log("scene", "[scene %(relativeCreated)7.0f ms] %(message)s")
 
 # The pointer's outline in its own units, tip at the origin, y down (a classic arrow).
 _ARROW = [(0, 0), (0, 17), (4.5, 13), (7.5, 20), (10.2, 18.9), (7.2, 12.4), (12.5, 12.4)]
 _HIGHLIGHT = (1.0, 0.82, 0.2)
-_BUBBLE_FILL = (0.99, 0.97, 0.91)
-_BUBBLE_TEXT = (0.10, 0.10, 0.12)
 
 
 def _on_screen(rect: tuple[float, float, float, float], margin: float) -> tuple[float, float, float, float]:
@@ -67,7 +65,8 @@ class Overlay(EventDispatcher):
         self._group = InstructionGroup()
         Window.canvas.after.add(self._group)
         self._ripples: list[list[float]] = []  # [x, y, started]
-        self._bubble: dict | None = None
+        self._bubble: TipBubble | None = None
+        self._outlines: list[tuple[float, float, float, float]] = []
         self.cursor_visible = False
         self._drawn = None
         Clock.schedule_interval(self._redraw, 1 / 30)
@@ -86,7 +85,7 @@ class Overlay(EventDispatcher):
             g.add(Color(*_HIGHLIGHT, 0.9 * (1 - k)))
             g.add(Line(circle=(x, y, dp(10) + dp(34) * k), width=dp(2.2)))
         if self._bubble is not None and self.bubble_alpha > 0:
-            self._draw_bubble(g, self._bubble, self.bubble_alpha)
+            self._draw_bubble(g)
         if self.cursor_visible:
             self._draw_cursor(g)
 
@@ -105,52 +104,32 @@ class Overlay(EventDispatcher):
         g.add(Color(0, 0, 0, 1))
         g.add(Line(points=[c for p in pts for c in p], close=True, width=dp(1.1)))
 
-    def _draw_bubble(self, g, b: dict, alpha: float) -> None:
-        bx, by, bw, bh, tail = b["x"], b["y"], b["w"], b["h"], b["tail"]
-        g.add(Color(*_HIGHLIGHT, 0.95 * alpha))
-        for x, y, w, h in b["outlines"]:
+    def _draw_bubble(self, g) -> None:
+        g.add(Color(*_HIGHLIGHT, 0.95 * self.bubble_alpha))
+        for x, y, w, h in self._outlines:
             g.add(Line(rounded_rectangle=(x, y, w, h, dp(8)), width=dp(1.4)))
-        g.add(Color(0, 0, 0, 0.25 * alpha))
-        g.add(RoundedRectangle(pos=(bx + dp(2), by - dp(3)), size=(bw, bh), radius=[dp(14)]))
-        g.add(Color(*_BUBBLE_FILL, alpha))
-        g.add(RoundedRectangle(pos=(bx, by), size=(bw, bh), radius=[dp(14)]))
-        g.add(Triangle(points=tail))
-        g.add(Color(*_HIGHLIGHT, alpha))
-        g.add(Line(rounded_rectangle=(bx, by, bw, bh, dp(14)), width=dp(1.6)))
-        g.add(Color(1, 1, 1, alpha))
-        tex = b["texture"]
-        g.add(Rectangle(texture=tex, pos=(bx + b["pad"], by + b["pad"]), size=tex.size))
+        self._bubble.opacity = self.bubble_alpha
+        g.add(self._bubble.canvas)
 
     def ripple(self, x: float, y: float) -> None:
         self._ripples.append([x, y, time.monotonic()])
 
     def show_bubble(self, text: str, targets: list[tuple[float, float, float, float]], side: str = "auto") -> None:
-        """A bubble about the first of `targets` (x, y, w, h in window px), each outlined; above it if there is room
-        (or `side` says so), else below, its tail touching it."""
-        pad, gap, tail_h = dp(14), dp(5), dp(12)
-        label = CoreLabel(text=text, font_size=dp(17), color=(*_BUBBLE_TEXT, 1), text_size=(WIDTH * 0.74, None),
-                          halign="left", line_height=1.15)
-        label.refresh()
-        tex = label.texture
-        bw, bh = tex.width + 2 * pad, tex.height + 2 * pad
-        outlines = [_on_screen(r, dp(4)) for r in targets]
-        tx, ty, tw, th = outlines[0]
-        anchor_x = tx + tw / 2
-        bx = min(max(anchor_x - bw / 2, dp(12)), WIDTH - bw - dp(12))
-        fits_above = ty + th + gap + tail_h + bh < HEIGHT - dp(12)
-        fits_below = ty - gap - tail_h - bh > dp(12)
-        above = fits_above if side == "auto" else (side == "above" and fits_above) or (side == "below" and not fits_below)
-        if above:
-            by = ty + th + gap + tail_h
-            base_y, tip_y = by, ty + th + gap
-        else:
-            by = ty - gap - tail_h - bh
-            base_y, tip_y = by + bh, ty - gap
-        by = min(max(by, dp(12)), HEIGHT - bh - dp(12))  # a target taller than the screen: the bubble stays on it
-        tip_x = min(max(anchor_x, bx + dp(24)), bx + bw - dp(24))
-        tail = [tip_x - dp(11), base_y, tip_x + dp(11), base_y, tip_x, tip_y]
-        self._bubble = {"x": bx, "y": by, "w": bw, "h": bh, "pad": pad, "texture": tex, "tail": tail,
-                        "outlines": outlines}
+        """The app's own tip bubble, with no buttons, about the first of `targets` (x, y, w, h in window px), each
+        outlined; above it if there is room (unless `side` says "below" and it fits there), else below."""
+        self._outlines = [_on_screen(r, dp(4)) for r in targets]
+        bubble = TipBubble(text)
+        bubble.label.font_size = dp(17)  # a video is watched smaller than a phone
+        edge = dp(12)
+        x, y, w, h = self._outlines[0]
+        area = (edge, edge, WIDTH - 2 * edge, HEIGHT - 2 * edge)
+        bubble.point_at((x, y - dp(4), w, h + dp(8)), area)
+        bubble.do_layout()  # its height now, not a frame later: the text's width, its lines at it, the bubble around them
+        bubble.label.texture_update()
+        bubble.do_layout()
+        if side == "below" and y - dp(4) - TAIL_H - bubble.height >= edge:
+            bubble.point_at((x, y - dp(4), w, h + dp(8)), (edge, edge, area[2], y - edge))  # no room left above
+        self._bubble = bubble
         Animation.cancel_all(self, "bubble_alpha")
         Animation(bubble_alpha=1.0, d=0.25).start(self)
 
@@ -186,11 +165,18 @@ class Director:
 
         def begin(_dt):
             self.overlay = Overlay()
+            self.close_tips(app)
             self.event("scene_start")
             self._advance()
 
         Clock.schedule_once(begin, 1.0)
         app.run()
+
+    @staticmethod
+    def close_tips(app) -> None:
+        """The profile has seen the app's tips: the scene's bubbles say what they would."""
+        for key in IN_ORDER:
+            app._tips.done(key)
 
     def _advance(self, _dt=None) -> None:
         try:

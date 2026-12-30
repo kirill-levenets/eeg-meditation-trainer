@@ -737,10 +737,10 @@ def test_with_a_program_target_says_where_its_targets_are_set(fresh_app, monkeyp
     assert _idle_line(app_)[1] == 60 and app_._settings_screen.threshold.value == 70
 
 
-def test_the_avg_side_has_no_target_to_tap(fresh_app):
+def test_the_avg_side_has_no_target_to_tap(fresh_app, monkeypatch):
     """Its slot there is the average: only the live side's Target sets one."""
     strip, taps = fresh_app._live_screen.stats, []
-    strip.on_target = lambda: taps.append(1)
+    monkeypatch.setattr(strip, "on_target", lambda: taps.append(1))
     for mode, tapped in (("aggregate", []), ("live", [1])):
         strip.set_mode(mode)
         slot = next(w for w in strip.walk() if isinstance(w, _TargetSlot))

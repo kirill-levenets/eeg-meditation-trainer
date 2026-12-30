@@ -9,6 +9,7 @@ from kivy.uix.floatlayout import FloatLayout
 
 from app.ui.settings_screen import SettingsScreen
 from tests._app import KIVY_CLOCK
+from tests._views import PROGRAMS
 
 PROFILES = [{"id": i, "name": f"Mock profile {i}"} for i in range(1, 4)]
 
@@ -49,6 +50,11 @@ def tall_settings():
 
 def _fold(screen, title):
     return next(s for s in screen._accordion._sections if s._header.text == title)
+
+
+def many_programs(screen) -> None:
+    """The Programs fold several screens long."""
+    screen.programs.show([{**PROGRAMS[0], "id": str(i), "name": f"Sit {i}"} for i in range(40)], "0")
 
 
 def _opened(screen, title, scroll_y):
@@ -151,10 +157,10 @@ def _tap_header(screen, fold, after: float = 0.5):
 
 
 def test_a_long_fold_tapped_open_at_the_bottom_of_settings_shows_its_header_at_the_top(settings):
-    # Kivy keeps the scroll as a fraction of the page: the 5000 px of help text pushed the header far above the screen.
+    # Kivy keeps the scroll as a fraction of the page: a long fold's content pushed the header far above the screen.
     settings._settings_scroll.scroll_y = 0
     _frames()
-    fold = _fold(settings, "Help & troubleshooting")
+    fold = _fold(settings, "Custom formulas")
     _tap_header(settings, fold)
     assert not fold._collapsed
     assert _header_below_top(settings, fold) == pytest.approx(0, abs=1)
@@ -194,14 +200,15 @@ def test_a_fold_tapped_closed_keeps_its_header_where_it_was(settings):
 
 def test_a_fold_tapped_right_after_another_still_shows_its_header(tall_settings):
     # Audio closed makes the page shorter than the screen again and Kivy's scroll effect is still moving for a moment:
-    # a position set beside it, not through it, was undone and Help's header landed 46 dp down.
+    # a position set beside it, not through it, was undone and the third fold's header landed 46 dp down.
     screen = tall_settings
+    many_programs(screen)
     profile, audio = _fold(screen, "User profile"), _fold(screen, "Audio")
-    help_fold = _fold(screen, "Help & troubleshooting")
+    programs = _fold(screen, "Programs")
     _tap_header(screen, profile)  # closed
     _tap_header(screen, audio)  # open
-    _tap_header(screen, audio, after=0.15)  # closed, and Help tapped at once
-    _tap_header(screen, help_fold)
-    assert not help_fold._collapsed
-    assert _header_below_top(screen, help_fold) == pytest.approx(0, abs=1)
+    _tap_header(screen, audio, after=0.15)  # closed, and Programs tapped at once
+    _tap_header(screen, programs)
+    assert not programs._collapsed
+    assert _header_below_top(screen, programs) == pytest.approx(0, abs=1)
 

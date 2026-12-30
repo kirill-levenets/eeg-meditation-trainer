@@ -5,8 +5,21 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## ScrollableGraphWidget
 
-- Every live and session-detail graph is a `ScrollableGraphWidget` (`app/ui/raw_eeg_screen.py`), built from a `GraphKind` (its lines' colour roles, scales and names, the seconds it shows, its sample rate, bipolar, auto-scaled), its id and its data cap.
-  The app's three kinds, `graph_kinds.METRICS`, `RAW_EEG` and `BAND_POWER`, are shared by the Session screen and the session detail, so each kind draws alike on both.
+- Every live and session-detail graph is a `ScrollableGraphWidget` (`app/ui/raw_eeg_screen.py`), built from a `GraphKind`, its id and its data cap.
+  A kind says what the graph plots: its lines' colour roles, scales and names, what it shows in its title's words, the seconds it shows, its sample rate;
+  whether it is bipolar, logarithmic or has a clock, the lines it starts with and the sets its picker offers.
+  The app's kinds (`graph_kinds.py`) are shared by the Session screen and the session detail, so each draws alike on both:
+  `METRICS`; `EEG_SIGNAL`, the headset's own 512 Hz signal, and `REBUILT_SIGNAL`, the same graph for a finished session, which keeps no signal, only its bands' powers; `BAND_POWER`.
+- **The EEG signal is for checking the headset**: it opens on 2 seconds, 1024 samples, about one per pixel of a phone, so single waves and blinks show; ten seconds were a solid block.
+  Its window is its own: no zoom group, no saved zoom, and no time axis, whose minutes say nothing about seconds (`clock=False`).
+- **Title and summary.**
+  Each graph says in its strip what it shows and over how long (`GraphGlyphs.title`: "Scores, last minute", "EEG signal, last 2 seconds", `formatting.format_window`);
+  the words follow the zoom, a pan back drops "last", and a fitted graph says "whole session" ("whole set" on a set's page: `whole`), but one whose data ran past its cap or that has no clock says its window.
+  The live metrics graph has a second line, what matters in it (`set_summary`: "On target 4m 10s (33%)", `session_labels.on_target_line`), set with every tick's `LiveScore`; it stays after the session until the readout clears.
+  Both are drawn into a group of their own (`_title_gfx`), so a new summary redraws no line, in the largest of `_TITLE_SIZES` that fits the strip between the glyphs.
+- **Axes** (`graph_scale.py`, Kivy-free): `LinearAxis` from 0 in a fixed step, `CentredAxis` around 0, `LogAxis`; each turns values into heights, and gives the grid's values and their texts.
+  The band power's is logarithmic: Delta is often a hundred times Gamma, and on a linear axis every other line lay on the floor.
+  Its floor is the decade under the quietest shown line's peak, at most `LOG_FLOOR` (1000), and its top the next 1, 3 or 10 of a decade over the loudest, so it steps rarely and never by a few pixels; a power under the floor is drawn on it.
 - **Plot area.**
   `_label_pads` sizes the margins from the labels at each draw:
   left the axis's widest label, right the lines' end values and the threshold's (drawn in that margin), bottom the time rows, top the tools' strip (`_tools_height`), and either side at least half a time label (a mark at the plot's edge centres its label on it).
@@ -14,7 +27,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `_plot_rect()` is the one plot rectangle: drawing, glyphs and the pan code read it.
   A line's end label takes the nearest free slot between the plot's bottom and the widget's top (`_free_label_y`, upward first), since the top margin leaves no room above and the bottom one holds the time rows;
   the threshold's value has its slot first, level with its line, so a score on its target is written beside it, not over it.
-  The Y grid is bounded: the fixed 20-unit step (`_Y_GRID_STEP`) that would draw more than `_MAX_Y_GRID_LINES` lines gives way to `_compute_nice_step`, since each line carries a label (a 200000 scale at the default 20-unit step would draw 10000).
+  The Y grid is bounded: a fixed step that would draw more than `graph_scale._MAX_LINES` lines gives way to `_nice_step`, since each line carries a label.
 - **Glyphs** (the `GraphGlyphs` mixin, `app/ui/graph_glyphs.py`: their callbacks, rects and drawing) sit in a strip over the plot, `S.TOUCH` tall (`_tool_rect`), so none lies on a line:
   the series picker at the left, fit then expand at the right (in fullscreen the close cross, `set_expand_callback(cb, closes=True)`); a graph with no callbacks, or one too small for the strip and a plot under it (`_LEAST_PLOT`), has no strip.
   `GraphSet.wire_glyphs` (`app/ui/graph_set.py`, the app's `_graphs`: its six graphs) wires them on every graph (`GraphSet.all()`), the one place for cross-graph affordances.
@@ -32,27 +45,29 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `_follow_fit` keeps it whole wherever the data's length changes:
   `add_point` / `add_points_batch` (a live session growing), `load_static_data` / `clear_data` (another session: going back then lands at its end).
   A tap fits the graph's zoom group together (`toggle_fit`, over its `_sync_group`), each graph to its own data: a fit is never propagated through the link.
-  Raw EEG holds only its last minute, so fitted it shows that; a session longer than the 3 h buffer (`GRAPH_POINTS_MAX`) shows its last 3 h;
+  The EEG signal holds only its last minute, so fitted it shows that; a session longer than the 3 h buffer (`GRAPH_POINTS_MAX`) shows its last 3 h;
   a session detail's graph holds all its points (`set_capacity`, for a set of sessions past 3 h), and a set's joins are dashed vertical lines (`set_joins`, `_draw_joins`).
   Any `_set_viewport` (a pinch, the wheel, a linked graph's zoom) ends the fit;
-  a zoom from a fit starts from the group's widest fitted span (`_zoom_base`), not the zoomed graph's own (raw EEG's is capped at its minute).
+  a zoom from a fit starts from the group's widest fitted span (`_zoom_base`), not the zoomed graph's own, which its data may cap.
   A live session's reload after a screen lock is the same session (`load_static_data(..., new_session=False)`): the fit's way back and the margins carry on.
   A fitted long session redraws at about the cost of the default window: the fold (5) bounds what it draws by the graph's width and line.
 - **Zoom groups.**
   `link_zoom` links graphs so a zoom on one zooms all:
-  the requested window travels (each graph converts it through its own sample rate and clamps it to its own limits, so raw EEG's one-minute cap never narrows the others), and the group is aligned to the first graph's window as it is linked.
-  There are two groups, the live graphs and the session detail's (`GraphSet.live` / `GraphSet.detail`, each linked once when the set is built):
+  the requested window travels (each graph converts it through its own sample rate and clamps it to its own limits), and the group is aligned to the first graph's window as it is linked.
+  There are two groups, the scores with the band power on the Session screen and in the session detail (of `GraphSet.live` and `GraphSet.detail`, each linked once when the set is built); the EEG signal is in none:
   the saved zoom (`graph_zoom_seconds`) is the live metrics graph's `zoom_seconds`, its window before any fit, so a detail zoomed out over a long session must never reach it.
   Loading it (`GraphSet.settings`, whose apply starts both groups at it) sets both; only the live group's is ever saved.
   The line width is the set's too: one held setting every graph draws at, shown on the Display slider.
   The window's mouse wheel reaches every graph; `_on_window_mouse_down` ignores one not attached to the window (`get_root_window()`), since a graph on a hidden screen or tab keeps its last geometry under the pointer.
 - **Series names.**
   Each graph keeps its own copy of the `names` it is built with, so a rename (`set_series_name`: a formula slot's name, a program's line, a session's recorded formulas in the detail) never reaches another graph.
-  `SERIES_NAMES` (`app/metrics/series_names.py`, read-only) is the defaults every metrics graph starts from, and what `GraphSeries.apply_saved` puts back on the program lines when the saved selection takes the graph again; the band graphs start from `band_spec.GROUP_NAMES`.
+  `SERIES_NAMES` (`app/metrics/series_names.py`, read-only) is the defaults every metrics graph starts from, and what `GraphSeries.apply_saved` puts back on the program lines when the saved selection takes the graph again;
+  the band graphs start from `band_spec`'s names of the 8 bands and the 5 groups.
 - **Series picker.**
-  The picker is wired on every graph with more than one series (all but the two raw EEG graphs), since a single-series graph's picker could only blank the line.
+  The picker is wired on every graph with more than one series (all but the two signal graphs), since a single-series graph's picker could only blank the line.
   One presenter, `GraphSeries.present_picker(graph)` (`app/ui/graph_series.py`, the app's `_graph_series`, which also saves and restores each graph's selection), reads the graph's own catalog, labels and colours:
   `series_keys()` / `series_name()` / `series_color()`, no hardcoded metric list.
+  A kind's `line_sets` stand over the list as buttons that show one set and hide the rest: the band power's Detailed (8) and Grouped (5), as the band table's switch.
   Which lines are a program's, each graph says itself: `show_program_series` marks the set it shows (`program_keys`), and `set_program_lines()` clears the mark.
   The picker lists a marked program line on the session detail's metrics graph, and on the live graph only while the graph is a session's (`ctx.session.on_graph()`), whose program computes it; the idle preview's lines compute nothing and aren't listed.
   An ended session's graph keeps the lines it recorded, their names and values (#198), so nothing done meanwhile changes them, and what is chosen then is saved for the next timer session line by line (`GraphSeries._save_line`):
@@ -64,7 +79,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A formula applied in the pause a session ended in has no value there: `ShownSession.reload_whole` takes its line off, and it waits like the others.
   Limit: a slot has one line, named by its formula in use, so one changed while a session runs or is paused keeps the values its earlier formula gave under the new name.
   Each graph carries a `graph_id` (`live_metrics`, `live_band`, `diary_metrics`, `diary_freq`, …) and its selection persists per graph as `graph_series_<graph_id>` (JSON, per user);
-  the live metrics graph migrates legacy `toggle_<key>` rows when it has no JSON yet, other graphs default to all visible.
+  the live metrics graph migrates legacy `toggle_<key>` rows when it has no JSON yet, other graphs start with their kind's `shown` (all, when it names none).
   `set_visible` (only when it changes something) and `set_series_name` fire the graph's `on_series_change` hook, so the owning screen's legend (visible-filtered) follows any picker toggle, Choose…, restore or program segment;
   a fullscreen graph's legend follows it too ([Fullscreen](#fullscreen)).
   The formula slots' validity gate (`FormulaSlots.for_key(key).is_valid`) applies only to the live metrics graph: the detail's formula lines are recorded data and toggle freely.
@@ -86,6 +101,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a key that is no series of the graph (a program session's "program" from before per-tick keys, a session from before #51) colours none.
   A program session's detail shows exactly the program's lines, its formula lines too, as the live graph did ([session-detail](session-detail.md)), so every segment's line is drawn and coloured there as it was live.
   Settings → Display shows Mono and the six gradients in a grid of three (`PresetRow(cells=3)`), Mirrored in the middle cell of the third row, each gradient with a `GradientStrip` of itself as the graphs draw it on the current theme; the choice is the per-profile `line_colours` setting.
+- `threshold_place` is where the threshold in force is drawn, for the tip that points at it ([Tips](live-session-and-settings.md#tips)).
 - `ScrollableGraphWidget.set_threshold_steps(steps)` draws the threshold line piecewise, along a list of `(start_tick, target)` steps, one level line per step;
   either way it is solid, opaque and in a colour of its own, `_THRESHOLD_PX` thick, with the value in force at the plot's right edge and each earlier step's over its own end, on a patch of the graph's colour (none on a step narrower than it);
   steps take precedence over `set_threshold(value)`'s single line, and `set_threshold_steps(None)` reverts to it.
@@ -101,7 +117,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Graph drawing cost**: `ScrollableGraphWidget._draw` rebuilds the graph from scratch on every `add_point` (2 Hz per live graph, within the budget of (6)), and GL re-renders it every frame.
   It draws in this order: the background, the y axis (`_draw_y_axis`), the border, the threshold's levels (`_threshold_runs`) and the reference line (`_draw_threshold`) and the value in force (`_draw_threshold_value`),
   then, with data in view, the time axis (`_draw_x_axis`), the series (`_draw_lines`, the scored parts last, each end label `_draw_end_label`), the earlier thresholds' values (`_draw_past_thresholds`), the markers (`_draw_markers`) and a set's joins (`_draw_joins`), and the glyphs last;
-  `_visible_slices` and `_y_scale` give them the window and the scale.
+  `_visible_slices` and `_y_axis` give them the window and the axis;
+  the title and the summary are drawn on their own (`_draw_title`).
   (1) Axis and value labels come from `_LABEL_CACHE`, an LRU of 512 white `CoreLabel`s keyed by text and size;
   the `CoreLabel` is kept, not just its texture, because it is the texture's reload observer after an Android GL context loss.
   Each is drawn under the `Color` `_paint_text(colour)` adds: its colour, or as near it as reads at `TEXT_FLOOR` on the theme's `GRAPH_BG` (`with_contrast`), since this text has no label for the contrast test to read:
@@ -116,7 +133,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the fold (5) doesn't make the split moot for a thin line on a wide fullscreen graph.
   A stencil mask over a gradient doesn't work instead: Kivy counts overlapping mask fragments (wide-line joints), so `equal` leaves holes and `lequal` leaks outside an enclosing ScrollView's stencil;
   and `StencilUse(func_op=...)` in the constructor is silently ignored (only the property setter applies; the getter raises on Python 3).
-  (4) `set_drawing_enabled(False)` pauses a graph its owner detached (`LiveGraphs.show_view`: the hidden Metrics/Raw view), which keeps its size and would redraw every tick unseen;
+  (4) `set_drawing_enabled(False)` pauses a graph its owner detached (`LiveGraphs.show_view`: the hidden view), which keeps its size and would redraw every tick unseen;
   data keeps accruing and the graph redraws once re-enabled.
   (5) A zoomed-out series draws each run of samples' min and max (MinMax; #70, #104):
   The fold is `app/ui/graph_runs.py`, Kivy-free arithmetic the widget's `_drawn_indices(key, values, start_idx, per_px)` calls (`run_indices`):
@@ -165,7 +182,7 @@ A graph's touch handling is the `GraphGestures` mixin (`app/ui/graph_gestures.py
   `tests/test_graph_scroll_touch.py` uses the session detail's real shape (notes above, graph at the bottom) and the live body's (graph filling a translated viewport):
   taps across the visible graph, vertical swipe scrolls, horizontal drag pans, pinch never scrolls.
   **`GraphAwareScrollView.on_touch_down`/`on_scroll_start` only intercept touches inside the ScrollView's own viewport** (`self.collide_point` guard):
-  a graph's *logical* bounds extend past the visible viewport when the body overflows (scroll mode), so `_graph_under_touch` would otherwise match, and steal, touches aimed at widgets outside the scroll (e.g. the Metrics/Raw toggle above it).
+  a graph's *logical* bounds extend past the visible viewport when the body overflows (scroll mode), so `_graph_under_touch` would otherwise match, and steal, touches aimed at widgets outside the scroll (e.g. the view switch above it).
   Regression-tested in `tests/test_ui_widgets.py::TestGraphAwareScrollViewGuard`.
 
 ## Fullscreen

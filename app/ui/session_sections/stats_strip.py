@@ -70,6 +70,7 @@ class StatsStrip(Card):
             self._values.append(value)
             self.add_widget(box)
             if slot == _TARGET:
+                self.target_slot = box
                 value.markup = True  # its dropdown sign is an icon
                 box.bind(on_release=lambda *_a: self._mode == "live" and self.on_target())
 

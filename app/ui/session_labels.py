@@ -136,7 +136,17 @@ def row_number(entry: dict | SessionSet) -> str:
     seconds, on_target = _row_total(entry, "duration"), _row_total(entry, "time_above_threshold")
     if key not in ("program", MIXED) or seconds <= 0:
         return ""
+    return _share(on_target, seconds)
+
+
+def _share(on_target: float, seconds: float) -> str:
     return f"{min(100, 100 * on_target / seconds):.0f}%"
+
+
+def on_target_line(on_target: float, seconds: float) -> str:
+    """What matters in a session's graph, in one line: 'On target 4m 10s (33%)'; '' before its first second."""
+    held = int(on_target)  # the seconds shown and their share agree
+    return f"On target {format_duration(held)} ({_share(held, seconds)})" if seconds >= 1 else ""
 
 
 def _row_total(entry: dict | SessionSet, key: str) -> float:

@@ -12,7 +12,7 @@ from app.ui.history_screen import HistoryScreen
 from app.ui.theme import Icons
 from app.ui.widgets.scroll_jump import FADE_S, GAP, GLIDE_S, LINGER_S, SIDE, ScrollJump, rest_at
 from tests._app import KIVY_CLOCK
-from tests.test_settings_scroll import _fold, _frames, _shown, _tap
+from tests.test_settings_scroll import _fold, _frames, _shown, _tap, many_programs
 
 WHERE = pytest.mark.parametrize("where", ["settings", "history"])
 
@@ -60,11 +60,12 @@ def _at(jump: ScrollJump, y: float) -> None:
 
 @pytest.fixture
 def settings():
-    """Settings on a phone held upright (360 x 600 dp) with Help & troubleshooting open: several screens long. The
+    """Settings on a phone held upright (360 x 600 dp) with many programs in its open fold: several screens long. The
     Clock moves only by the test's frames: a glide and a fling move on it."""
     with KIVY_CLOCK.held():
         holder, screen = _shown(360, 600)
-        _fold(screen, "Help & troubleshooting").open()
+        many_programs(screen)
+        _fold(screen, "Programs").open()
         _frames()
         yield screen
         Window.remove_widget(holder)
@@ -170,7 +171,7 @@ def test_it_goes_when_the_page_gets_shorter_than_a_jump(settings):
     _at(jump, 0.5)
     _finger(jump, 120)
     assert _arrow(jump) == "down"
-    _fold(settings, "Help & troubleshooting")._toggle()
+    _fold(settings, "Programs")._toggle()
     _frames()
     KIVY_CLOCK.run(FADE_S + 0.1)
     assert _arrow(jump) is None
@@ -213,10 +214,10 @@ def test_a_finger_that_trembles_does_not_turn_the_arrow(settings):
 def test_a_fold_opened_by_a_tap_moves_the_page_without_it(settings):
     jump = _jump(settings)
     _at(jump, 0.5)
-    _fold(settings, "Help & troubleshooting")._set_collapsed(True)
+    _fold(settings, "Programs")._set_collapsed(True)
     _frames()
-    header = _fold(settings, "Help & troubleshooting")._header
-    _tap(*header.to_window(*header.center))  # its long text comes up under the header
+    header = _fold(settings, "Programs")._header
+    _tap(*header.to_window(*header.center))  # its long list comes up under the header
     _frames()
     assert _arrow(jump) is None
 
