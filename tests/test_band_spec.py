@@ -117,7 +117,6 @@ def test_the_live_band_graph_plots_the_bands_and_their_groups():
     screen.graphs.add_raw_sample(dict(SAMPLE))
     plotted = {key: points[-1] for key, points in screen.graphs.band._data.items()}
     assert plotted == {**SAMPLE, **group_powers(SAMPLE.__getitem__)}
-    assert screen.graphs.raw._data["eeg"][-1] == sum(SAMPLE.values())
 
 
 def test_the_detail_band_graph_plots_the_bands_and_their_groups():

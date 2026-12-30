@@ -3,6 +3,7 @@ metrics, the EEG signal (a session's is rebuilt from its bands) and the band pow
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
+from app.config import APP
 from app.eeg.band_spec import BAND_KEYS, BANDS, GROUP_KEYS, GROUP_NAMES
 from app.metrics.series_names import SERIES_NAMES
 from app.ui.theme import C
@@ -80,7 +81,7 @@ BAND_COLORS = {
 METRICS = GraphKind(METRICS_COLORS, METRICS_SCALES, SERIES_NAMES, shows="Scores")
 # To check the headset's signal: two seconds, about a sample per pixel of a phone, so single waves and blinks show.
 EEG_SIGNAL = GraphKind({"eeg": C.MEDITATION}, {"eeg": 500.0}, {"eeg": "EEG"}, shows="EEG signal", viewport_seconds=2,
-                       sample_rate=512.0, bipolar=True, clock=False)
+                       sample_rate=APP.RAW_RATE_HZ, bipolar=True, clock=False)
 REBUILT_SIGNAL = replace(EEG_SIGNAL, shows="Signal rebuilt from bands")  # a session keeps no signal, only its bands' powers
 BAND_POWER = GraphKind(BAND_COLORS, names={**GROUP_NAMES, **{band.key: band.name for band in BANDS}},
                        shows="Band power", log=True, shown=GROUP_KEYS,

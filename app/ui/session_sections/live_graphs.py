@@ -4,8 +4,8 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.config import APP
-from app.eeg.band_spec import BAND_KEYS, band_and_group_powers
-from app.session.live_mirror import MirrorView
+from app.eeg.band_spec import band_and_group_powers
+from app.session.live_mirror import MirrorView, tick_signal
 from app.session.scoring import scored_steps, target_steps
 from app.ui.graph_kinds import BAND_POWER, EEG_SIGNAL, METRICS, METRICS_COLORS
 from app.ui.hooks import Hook, wire
@@ -90,12 +90,8 @@ class LiveGraphs:
         self._show_metric_legend(self.metrics.visible_keys())
 
     def add_raw_sample(self, sample: dict[str, float]) -> None:
-        """A tick's raw sample: its waveform (or the bands' sum, without one) and its band powers."""
-        waveform = sample.get("raw_eeg_waveform", [])
-        if waveform:
-            self.raw.add_points_batch("eeg", waveform)
-        else:
-            self.raw.add_point({"eeg": sum(sample.get(k, 0.0) for k in BAND_KEYS)})
+        """A tick's raw sample: its signal and its band powers."""
+        self.raw.add_points_batch("eeg", tick_signal(sample))
         self.band.add_point(band_and_group_powers(lambda k: sample.get(k, 0.0)))
 
     def load_mirror(self, view: MirrorView) -> None:

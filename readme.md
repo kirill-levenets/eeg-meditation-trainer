@@ -17,7 +17,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   a solid threshold line, its value on it, steps where the threshold changed (a moved slider, a program's segments), live and in History.
 - **EEG signal view** — to check the headset: the last 2 seconds of its 512 Hz signal, and the frequency bands, 5 or 8 of them, on a logarithmic axis.
 - **Tips and in-app help** — a new profile gets tips on the Session screen, one at a time, each beside the control it is about; the help is a list of topics, each on its own page.
-- **Graphs that say what they show** — a title with the window's length, and on the live scores a line that sums the session up ("On target 4m 10s (33%)"); History's charts name their scale.
+- **Graphs that say what they show** — each has a title, and History's charts name their scale.
 - **Scrollable graphs** — drag to scroll, pinch (Android) or mouse wheel (desktop) to zoom, and one screen's scores and band power zoom together;
   one tap fits the whole session (the Session screen's as it grows), another opens a graph full screen;
   a graph's buttons sit in a strip over it, its margins take only what its labels need, and time labels read hours past an hour.
@@ -59,7 +59,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **Full signal storage** — raw bands, computed metrics, native NeuroSky values and markers, per tick, in SQLite with automatic schema migration; a running session is saved every minute.
 - **Share a session** — as one CSV file: what it was on top (profile, date, length, metric, threshold, mood, labels, notes, the last three only if you want), then the full recorded data, with a column per custom formula;
   on Android sent to any app through the share menu and kept in `Documents/EEGMeditation/`, on desktop saved to a folder you pick; a set, or several sessions from History's select mode, go as one ZIP.
-- **Mock EEG simulation** — NeuroSky-compatible band powers from a state machine (relaxed, focused, drowsy, distracted, deep calm) with smooth transitions, a 128 Hz synthesized raw waveform and eSense values.
+- **Mock EEG simulation** — NeuroSky-compatible band powers from a state machine (relaxed, focused, drowsy, distracted, deep calm) with smooth transitions, a 512 Hz synthesized raw waveform and eSense values.
 - **User profiles** — sessions, settings, formulas and headset per profile; the last profile opens at start, and the app can't be used without one;
   every screen shows the active profile's first letter in a circle of its own colour.
 - **Session guards** — Start needs a profile and, with no headset selected, scans the paired ones first; every ending (Stop, timer, lost signal) saves the session.

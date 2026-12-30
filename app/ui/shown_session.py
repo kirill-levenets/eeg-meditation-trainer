@@ -111,7 +111,7 @@ class ShownSession:
     def _show_tick(self, tick: Ticked) -> None:
         screen = self._live_screen
         screen.graphs.metrics.add_point(tick.metrics, threshold=tick.target, scored=tick.score_key)  # coloured from this point
-        screen.show_score(tick.live)
+        screen.stats.update(tick.live)
         screen.header.update_state(tick.metrics.get("state", MindState.NEUTRAL))
         screen.header.set_scored(tick.score_key)
         if tick.shamatha is not None:
@@ -167,7 +167,7 @@ class ShownSession:
         for key in FORMULA_KEYS:
             if self.recorded(key) is None:
                 self._live_screen.graphs.metrics.set_visible(key, False)
-        self._live_screen.show_score(self._session.manager.live_score())
+        self._live_screen.stats.update(self._session.manager.live_score())
 
     def _reload_graphs(self) -> None:
         """The live graphs reloaded from the mirror with the whole session: a locked stretch never reached them tick by
@@ -187,7 +187,7 @@ class ShownSession:
         started = time.monotonic()
         self._reload_graphs()
         if self.mirror.last_metrics:  # no tick yet: the readout still shows the start's
-            self._live_screen.show_score(self._session.manager.live_score())
+            self._live_screen.stats.update(self._session.manager.live_score())
             self._live_screen.header.update_state(self.mirror.last_state)
             run = self._session.run
             self._live_screen.header.set_scored(run.sign_key)  # it may have changed while the screen was locked

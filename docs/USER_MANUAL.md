@@ -74,10 +74,9 @@ They come one at a time, before, during and after your first sessions: **Start**
 - **Metrics**: the scores over time (Shamatha, Distraction, Sinking, etc.)
 - **EEG signal**: the headset's own signal, 512 readings a second, and the power of the frequency bands under it, to check that the headset reads well
 
-Each graph's title says what it shows and over how long, such as "Scores, last minute", and follows your zoom.
-Under the Metrics graph's title a line sums the session up: "On target 4m 10s (33%)" is how long your score has held the target so far, and its share of the session.
+Each graph's title says what it shows: "Scores", "EEG signal", "Band power".
 
-The **EEG signal** shows the last 2 seconds, so single waves show, and a blink as one tall wave; a flat or a wild line means poor contact.
+The **EEG signal** opens on the last 2 seconds, so single waves show, and a blink as one tall wave; a wild line means poor contact, a flat one poor contact or no data coming from the headset.
 The **band power** graph draws Delta, Theta, Alpha, Beta and Gamma; its line list also has the headset's 8 bands (**Detailed**, or tick single ones).
 Its axis is logarithmic, each 10 times one step up, as slow bands are often a hundred times stronger than fast ones.
 
@@ -178,7 +177,6 @@ On Linux the copy lasts only while the app is open, unless your desktop keeps cl
 The **Weeks** and **Days** switch at the end of the date row above the chart changes its view:
 
 - **Weeks**: a GitHub-style calendar, each day coloured by its average Shamatha, from dim blue at 0 to bright green at 100 and over; the key over it shows the scale.
-  The line beside the key sums the period up: "Average Shamatha: 64 over 23 days", counting the days that have a score.
 - **Days**: 14 bars, one per day, as tall as that day's average Shamatha on an axis of 0 to 100, or to 200 when a day shown is over 100; a day without sessions is a thin stub, so streaks and gaps show.
 
 Each profile remembers the view.

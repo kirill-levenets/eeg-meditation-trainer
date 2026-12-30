@@ -22,17 +22,6 @@ def format_length(minutes: int | None) -> str:
     return " ".join(part for part in (f"{hours} h" if hours else "", f"{rest} min" if rest or not hours else "") if part)
 
 
-def format_window(seconds: float, last: bool) -> str:
-    """The stretch of time a graph shows: 'last 2 seconds', 'last minute', 'last 1 h 30 min'; '1 minute' when it isn't
-    the `last` one."""
-    whole, minutes = round(seconds), round(seconds / 60)
-    if whole == 60:
-        return "last minute" if last else "1 minute"
-    text = (format_count(whole, "second") if whole < 120 else format_count(minutes, "minute") if minutes < 60
-            else format_length(minutes))
-    return f"last {text}" if last else text
-
-
 def format_compact(value: float) -> str:
     """A large number in three figures at most: '950', '4.7k', '27k', '1.4M'."""
     for size, unit in ((1e6, "M"), (1e3, "k")):

@@ -22,10 +22,6 @@ from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.legend import LegendBar
 from app.ui.widgets.what_if import LOAD_FAILED, LOADING
 
-_SYNTH_RATE: float = REBUILT_SIGNAL.sample_rate
-_TICK_DURATION: float = 0.5
-_SAMPLES_PER_TICK: int = int(_SYNTH_RATE * _TICK_DURATION)
-
 _BAND_FREQS = {
     "delta": 2.5,
     "theta": 6.0,
@@ -43,18 +39,15 @@ _GRAPH_H = dp(280)  # its tools' strip in it; with the stats over it, most of th
 
 
 _RAW_KEYS = {k: f"{k}_raw" for k in BAND_KEYS}
-# The raw-EEG preview graph's deque is capped at sample_rate*60 (last 60s), so
-# synthesizing the whole session then discarding all but the tail cost ~3.6s on
-# a 47-min session. Synthesize only the retained tail.
-_RAW_MAX_SAMPLES: int = int(_SYNTH_RATE * 60)
 
 
 def _synthesize_waveform(rows: list[dict]) -> tuple[list[float], int]:
     """(the waveform's tail, its first tick): per tick, 0.5 s of sines at each band's frequency, amplitude the root of
     its stored power; only the samples the graph keeps are built, on the global sample index, so the tail matches a
     full synthesis."""
-    spt = _SAMPLES_PER_TICK
-    keep_ticks = -(-_RAW_MAX_SAMPLES // spt)  # ceil
+    spt = APP.RAW_PER_TICK
+    # The whole of a 47-minute session took 3.6 s, for a graph that keeps a minute.
+    keep_ticks = -(-APP.RAW_WAVEFORM_MAX // spt)  # ceil
     start = max(0, len(rows) - keep_ticks)
     waveform: list[float] = []
     sample_idx = start * spt
@@ -65,7 +58,7 @@ def _synthesize_waveform(rows: list[dict]) -> tuple[list[float], int]:
             amps[band] = math.sqrt(power) * _AMPLITUDE_SCALE
 
         for _i in range(spt):
-            t = sample_idx / _SYNTH_RATE
+            t = sample_idx / APP.RAW_RATE_HZ
             val = 0.0
             for band, freq in _BAND_FREQS.items():
                 val += amps.get(band, 0.0) * math.sin(2.0 * math.pi * freq * t)
@@ -100,7 +93,7 @@ def detail_graph_data(rows: list[dict], formula_series: dict[str, list[float]], 
     markers = [i for i, row in enumerate(rows) if row.get("marker", 0)]
 
     def in_raw(ticks) -> list[int]:  # the raw graph holds only the tail (from raw_start): offset to it
-        return [(i - raw_start) * _SAMPLES_PER_TICK for i in ticks if i >= raw_start]
+        return [(i - raw_start) * APP.RAW_PER_TICK for i in ticks if i >= raw_start]
 
     joins = list(joins)
     return {"metrics": (metrics_series, markers, joins), "raw": ({"eeg": synth}, in_raw(markers), in_raw(joins)),
@@ -139,7 +132,8 @@ class DetailGraphs:
         # The Session screen's kinds: a session's Metric is saved under the live graph's names.
         self.metrics = ScrollableGraphWidget(METRICS, graph_id="diary_metrics", size_hint_y=1)
         # Its cap is what the synthesizer keeps: the raw marker indices count into it.
-        self.raw = ScrollableGraphWidget(REBUILT_SIGNAL, graph_id="diary_raw", max_points=_RAW_MAX_SAMPLES, size_hint_y=1)
+        self.raw = ScrollableGraphWidget(REBUILT_SIGNAL, graph_id="diary_raw", max_points=APP.RAW_WAVEFORM_MAX,
+                                         size_hint_y=1)
         self.freq = ScrollableGraphWidget(BAND_POWER, graph_id="diary_freq", size_hint_y=1)
         self._by_tab = {"metrics": self.metrics, "raw": self.raw, "freq": self.freq}
         # The legend follows the shown graph's visible set; a picker toggle (or a restore) on it rebuilds the legend.

@@ -26,9 +26,9 @@ When the score holds at or above its target, the status (top right) lights up as
 
 ## [graphs] Graphs
 
-Metrics on the Session screen shows your scores over the last minute. The line above the graph says how long you have been on target, and what share of the session that is.
+Metrics on the Session screen shows your scores over the last minute.
 
-EEG signal shows what the headset hears, the last 2 seconds of it, to check the contact: a blink is a tall wave, and with the sensor off the skin the line jumps about or lies flat.
+EEG signal shows what the headset hears, the last 2 seconds of it, to check the contact: a blink is a tall wave, and with the sensor off the skin the line jumps about or lies flat. It also lies flat while no data comes from the headset.
 
 Band power under it shows how strong each band of the signal is. Each line of its scale is ten times the one below, as Delta can be a hundred times stronger than Gamma. Its list of lines has two sets: Detailed, the headset's eight bands, and Grouped, the five groups.
 
@@ -137,7 +137,7 @@ Some phones (Huawei, Xiaomi, Samsung and others) close background apps anyway. A
 
 Tap a day in the calendar (Weeks) or the bars of 14 days (Days) to list its sessions; tap it again or Show all to list every session.
 
-A day's colour, and that of a session's curve, goes from dark blue for a low average Shamatha score to green for 100 and over: the key is over the chart, and Days has a scale beside it. The line next to the key is the average over the days shown that have a score.
+A day's colour, and that of a session's curve, goes from dark blue for a low average Shamatha score to green for 100 and over: the key is over the chart, and Days has a scale beside it.
 
 The arrows above the chart (or a sideways swipe on it) show earlier or later days, back to your first session; tap the dates between them to return to today.
 

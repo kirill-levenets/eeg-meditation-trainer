@@ -11,7 +11,7 @@ from kivy.tests.common import UnitTestTouch
 
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections import common
-from app.ui.history_sections.caption import ScoreKey
+from app.ui.history_sections.caption import ChartCaption, ScoreKey
 from app.ui.history_sections.charts import CalendarHeatmap, Last14DaysBars
 from app.ui.hooks import wire
 from app.ui.theme import TEXT_SIZES, F, S, ThemedLabel, text_height
@@ -172,23 +172,8 @@ def _day(day: str, score: float) -> dict:
     return {"date_time": f"{day} 18:00:00", "avg_shamatha": score, "duration": 60}
 
 
-def test_the_caption_sums_up_the_days_the_chart_shows(monkeypatch):
-    monkeypatch.setattr(common, "today", lambda: TODAY)
-    area = HistoryScreen().chart_area
-    assert area._caption._name.text == "Average Shamatha"
-    area.set_sessions([_day("2026-10-05", 60), _day("2026-10-05", 80), _day("2026-10-07", 40), _day("2026-09-01", 100)])
-    assert area._caption._name.text == "Average Shamatha: 70 over 3 days"  # a day counts once, as its cell does
-    area.set_view_mode("bars")
-    assert area._caption._name.text == "Average Shamatha: 55 over 2 days"
-    area.shift_period(-1)
-    assert area._caption._name.text == "Average Shamatha"  # two weeks with none
-    area.shift_period(-1)
-    assert area._caption._name.text == "Average Shamatha: 100 over 1 day"
-
-
 @pytest.mark.parametrize("scale", [scale for scale, _name in TEXT_SIZES])
 def test_another_view_or_period_moves_nothing_under_the_chart(phone, monkeypatch, scale):
-    """The caption of days with sessions took two lines at a large text, that of days with none one."""
     monkeypatch.setattr(common, "today", lambda: TODAY)
     screen = HistoryScreen()
     phone.add_widget(screen)
@@ -197,7 +182,7 @@ def test_another_view_or_period_moves_nothing_under_the_chart(phone, monkeypatch
     try:
         area.set_view_mode("bars")
         area.set_sessions([_day(f"2026-09-{day}", 64) for day in ("08", "10", "12", "14")])  # none in the last 14 days
-        places, texts = set(), set()
+        places = set()
         for move in (lambda: None, lambda: area.set_view_mode("calendar"), lambda: area.set_view_mode("bars"),
                      lambda: area.shift_period(-1), lambda: area.shift_period(1)):
             move()
@@ -205,19 +190,22 @@ def test_another_view_or_period_moves_nothing_under_the_chart(phone, monkeypatch
             caption = area._caption
             assert caption._name.texture_size[1] <= caption.height
             places.add(round(area._totals.to_window(0, area._totals.top)[1], 1))
-            texts.add(caption._name.text)
-        assert len(texts) > 1 and len(places) == 1
+        assert len(places) == 1 and caption._name.text == "Average Shamatha"  # and no number of the period's
         assert scale > 1 or caption.height == text_height("Ag", F.SMALL, dp(328))  # one line at the normal size
     finally:
         F.set_scale(1.0)
 
 
-def test_a_day_with_no_score_isnt_counted(monkeypatch):
-    """Its cell has no colour."""
-    monkeypatch.setattr(common, "today", lambda: TODAY)
-    area = HistoryScreen().chart_area
-    area.set_sessions([_day("2026-10-05", 60), _day("2026-10-07", 0)])
-    assert area._caption._name.text == "Average Shamatha: 60 over 1 day"
+def test_the_charts_title_is_as_tall_as_its_text_after_a_change_of_text_size(phone):
+    caption = ChartCaption()
+    phone.add_widget(caption)
+    settle()
+    normal = caption.height
+    try:
+        F.set_scale(max(scale for scale, _name in TEXT_SIZES))
+        assert caption.height == text_height("Average Shamatha", F.SMALL, caption._name.width) > normal
+    finally:
+        F.set_scale(1.0)
 
 
 def test_the_chart_names_what_its_days_are_coloured_by_but_while_sessions_are_picked():

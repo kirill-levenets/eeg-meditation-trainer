@@ -14,9 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Tips for a new profile** (#190): a bubble beside Start, then beside your target on the live graph, the Target you can change and what Start runs, one at a time over the first sessions.
   Got it, or using the control, closes a tip for good; More opens the help on it.
   A profile that already has sessions gets only the last two.
-- **Graphs say what they show** (#190): a title with the window's length ("Scores, last minute"), and on the live scores a line that sums the session up, "On target 4m 10s (33%)".
+- **Graphs say what they show** (#190): each has a title, "Scores", "EEG signal" or "Band power".
 - **All 8 of the headset's bands on the band power graph** (#190), in its line list: Detailed shows the 8, Grouped the 5, and any can be ticked alone.
-- **A key, an axis and a summary on History's charts** (#190): the calendar's colours from 0 to 100, the Days chart's axis, which goes to 200 when a day is over 100, and a line such as "Average Shamatha: 64 over 23 days".
+- **A key, an axis and a title on History's charts** (#190): the calendar's colours from 0 to 100, the Days chart's axis, which goes to 200 when a day is over 100, and what both show, "Average Shamatha".
   Before, such a bar grew out of the chart's top.
 
 ### Changed
@@ -118,6 +118,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - a deleted program no longer runs: Start went on with the copy it had loaded;
   - segments can be moved to another place in the program;
   - the last segment no longer offers an end cue, which never played: the session's end sound plays there.
+- **The demo's EEG signal runs at the headset's speed** (#190): it had 128 readings a second and not 512, so the graph drew its waves four times too narrow.
+- **The EEG signal lies flat while the headset sends nothing** (#190): each half second without data drew one point at the top of the graph and took no time on it.
 - **A finished session keeps its own graph** (#198): picking another program or a timer beside Start put the next session's lines on it, one never recorded lying flat at 0; they show once you start, or once the session leaves the screen.
   A formula you apply, change or clear after a session waits for your next timer session too: it drew a flat line, put the new name on the old values, or took the recorded line off.
 - **A formula you apply shows in the next session** (#198): its line was hidden again as you went back to the Session screen.

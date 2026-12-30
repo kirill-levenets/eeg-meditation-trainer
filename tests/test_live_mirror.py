@@ -35,7 +35,7 @@ def test_a_full_buffer_shifts_the_markers_and_drops_the_ones_it_dropped(monkeypa
     monkeypatch.setattr(APP, "GRAPH_POINTS_MAX", 3)  # the metrics and bands keep the last 3 ticks
     screen = LiveSessionScreen()
     screen.graphs.load_mirror(_marked_mirror(5, {0, 3}, waveform=0).snapshot())
-    assert _markers(screen) == [[1], [1], [0, 3]]  # the raw buffer still holds every sample
+    assert _markers(screen) == [[1], [1], [255, 1023]]  # the raw buffer still holds every sample: 256 of no signal a tick
 
 
 def test_a_full_raw_buffer_shifts_its_markers_and_drops_the_ones_it_dropped(monkeypatch):
@@ -76,7 +76,7 @@ def test_the_live_graphs_and_a_reload_put_a_marker_in_the_same_places(fresh_app,
 
 def test_the_mirror_keeps_as_many_raw_samples_as_the_raw_graph():
     # A reload's raw marker indices count back from the mirror's buffer: it must hold what the graph holds.
-    assert LiveMirror().waveform.maxlen == LiveSessionScreen().graphs.raw._data["eeg"].maxlen
+    assert LiveMirror().waveform.maxlen == LiveSessionScreen().graphs.raw._data["eeg"].maxlen == 60 * APP.RAW_RATE_HZ
 
 
 def _guarded(lock: NotedLock, base: type) -> type:

@@ -58,11 +58,6 @@ class DayChart(Widget):
         self._day_values = day_values
         self.redraw()
 
-    def shown_scores(self) -> list[float]:
-        """The average of each day it shows that has one."""
-        first, last = (day.isoformat() for day in self._shown_window())
-        return [score for day, score in self._day_values.items() if first <= day <= last and score > 0]
-
     def select(self, day: str | None) -> None:
         """Outline this day ("YYYY-MM-DD"), or none: the day the list is filtered to."""
         self._selected_date = day
@@ -314,7 +309,9 @@ class Last14DaysBars(DayChart):
 
     def _axis(self) -> LinearAxis:
         """0 to 100 in the live graphs' steps, or to 200 with a day over 100 in view (a trained score goes past it)."""
-        top = _TOP if max(self.shown_scores(), default=0) <= _TOP else 2 * _TOP
+        first, last = (day.isoformat() for day in self._shown_window())
+        highest = max((score for day, score in self._day_values.items() if first <= day <= last), default=0)
+        top = _TOP if highest <= _TOP else 2 * _TOP
         return LinearAxis(top, step=top / 5)
 
     def _render_labels(self, graph_y: float, graph_h: float, axis: LinearAxis) -> None:

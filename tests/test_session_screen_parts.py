@@ -5,6 +5,7 @@ import pytest
 from kivy.metrics import dp
 from kivy.uix.floatlayout import FloatLayout
 
+from app.config import APP
 from app.metrics.series_names import SERIES_NAMES
 from app.ui.diary_screen import DiaryScreen
 from app.ui.live_session import LiveSessionScreen
@@ -49,10 +50,14 @@ def test_each_kind_of_graph_is_drawn_alike_on_both_screens(theme):
         assert (on_live._names, on_live._sample_rate, on_live._viewport_points, on_live._bipolar, on_live._log,
                 on_live._clock) == (on_detail._names, on_detail._sample_rate, on_detail._viewport_points,
                                     on_detail._bipolar, on_detail._log, on_detail._clock)
-    assert live.raw.title.startswith("EEG signal,") and detail.raw.title.startswith("Signal rebuilt from bands,")
+    assert (live.raw.title, detail.raw.title) == ("EEG signal", "Signal rebuilt from bands")
     for name in THEMES:  # the EEG signal's line in its theme's colour on the detail too
         C.set_theme(name)
         assert detail.raw.series_color("eeg") == live.raw.series_color("eeg") == C.resolve(C.MEDITATION)
+
+
+def test_the_eeg_signal_opens_on_two_seconds_where_single_waves_show():
+    assert LiveSessionScreen().graphs.raw.viewport_points == 2 * APP.RAW_RATE_HZ
 
 
 def _legend(graphs: LiveGraphs) -> list[str]:

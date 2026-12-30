@@ -14,10 +14,10 @@ The Android screen-lock fix splits live-graph updates into two paths:
 These tests run the built app's own session: the ticks are the test's, on the headset sample and the engine result
 it gives (``tests/_app.FedSession``), and the lock and unlock are the app's ``on_pause`` and ``on_resume``.
 """
-from dataclasses import replace
 
 import pytest
 
+from app.config import APP
 from app.eeg.band_spec import BAND_KEYS, GROUP_KEYS
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.metrics.engine import MetricsEngine
@@ -25,7 +25,6 @@ from app.session.live_mirror import LiveMirror
 from app.session.manager import SessionState, elapsed_clock
 from app.session.recorder import RecordedTick
 from app.session.session_run import Phase
-from app.ui import live_session
 from app.ui.graph_kinds import METRICS_COLORS
 from app.ui.live_session import LiveSessionScreen
 from tests._app import (
@@ -97,13 +96,19 @@ def test_tick_writes_no_formula_series_when_no_slot_is_valid(fed):
     assert not any(k.startswith("custom_formula") for k in metrics)
 
 
-def test_tick_waveform_fallback_appends_band_sum(fed):
-    fed.tick(raw_sample(seed=2.0, with_waveform=False))
-    # No raw waveform → one synthetic point, the sum of the headset's bands, each counted once.
-    mirror = _mirror(fed)
-    assert len(mirror.waveform) == 1
-    raw = raw_sample(seed=2.0)
-    assert mirror.waveform[-1] == sum(raw[key] for key in BAND_KEYS)
+@pytest.mark.parametrize("locked", [False, True])
+def test_a_headset_that_sends_nothing_draws_a_flat_line_in_real_time(fed, locked):
+    for _ in range(2):
+        fed.tick({**raw_sample(), "raw_eeg_waveform": [100.0] * APP.RAW_PER_TICK})
+    if locked:
+        fed.app.on_pause()
+    for _ in range(4):
+        fed.tick(raw_sample(with_waveform=False))
+    if locked:
+        fed.app.on_resume()
+        frames()
+    graph = fed.app._live_screen.graphs.raw
+    assert list(graph._data["eeg"]) == list(_mirror(fed).waveform) == [100.0] * 512 + [0.0] * 1024
 
 
 def test_tick_stores_metrics_copy_not_reference(fed):
@@ -200,28 +205,9 @@ def test_resume_refreshes_stats_state_and_timer(fed, monkeypatch):
     states = calls_of(monkeypatch, screen.header, "update_state")
     timers = calls_of(monkeypatch, screen.header, "update_timer")
     _unlock(fed)
-    [(shown,)] = stats
-    assert replace(shown, seconds=0) == replace(app._session.manager.live_score(), seconds=0)  # the score kept while locked
+    assert stats == [(app._session.manager.live_score(),)]  # the score kept while locked
     assert states == [("Shamatha",)]
     assert timers == [(app._session.manager.elapsed_formatted,)]
-
-
-def test_the_summary_on_the_graph_is_the_scores_wherever_the_score_is_shown(fed, monkeypatch):
-    """A tick, an unlock, an ending; and none once the readout clears."""
-    app, graph = fed.app, fed.app._live_screen.graphs.metrics
-    shown = []
-    monkeypatch.setattr(live_session, "on_target_line", lambda _on_target, _seconds: shown.append(1) or f"line {len(shown)}")
-    fed.tick()
-    assert graph._summary == "line 1"
-    _locked_for(fed, 2)
-    assert graph._summary == "line 1"
-    _unlock(fed)
-    assert graph._summary == "line 2"
-    app._controls.stop_and_save()
-    frames()
-    assert graph._summary == "line 3"
-    app._live_screen.clear_readout()
-    assert graph._summary == ""
 
 
 def test_resume_shows_the_shamatha_pill_the_locked_ticks_lit(fresh_app, monkeypatch):

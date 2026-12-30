@@ -2,6 +2,7 @@
 
 import math
 
+from app.config import APP
 from app.logger import logger
 
 
@@ -12,7 +13,7 @@ class PowerLineDetector:
     After enough samples are collected, result() returns the detection.
     """
 
-    SAMPLE_RATE: int = 512
+    SAMPLE_RATE: int = APP.RAW_RATE_HZ
     MIN_SAMPLES: int = 2048  # ~4 seconds at 512Hz
     # Frequency must be this many times louder than median to count as a peak
     PEAK_RATIO: float = 5.0
@@ -49,11 +50,11 @@ class PowerLineDetector:
         freqs_to_check = [50, 60]
         magnitudes = {}
         for freq in freqs_to_check:
-            magnitudes[freq] = self._goertzel(self._samples, freq, self.SAMPLE_RATE)
+            magnitudes[freq] = self.goertzel(self._samples, freq, self.SAMPLE_RATE)
 
         # Compute average magnitude across a few reference frequencies
         ref_freqs = [20, 30, 35, 45, 55, 70, 80, 90]
-        ref_mags = [self._goertzel(self._samples, f, self.SAMPLE_RATE) for f in ref_freqs]
+        ref_mags = [self.goertzel(self._samples, f, self.SAMPLE_RATE) for f in ref_freqs]
         ref_mags.sort()
         median_mag = ref_mags[len(ref_mags) // 2] if ref_mags else 1.0
         if median_mag < 1e-6:
@@ -75,7 +76,7 @@ class PowerLineDetector:
             self._result = (False, None)
 
     @staticmethod
-    def _goertzel(samples: list[float], target_freq: float, sample_rate: int) -> float:
+    def goertzel(samples: list[float], target_freq: float, sample_rate: int) -> float:
         """Goertzel algorithm — efficient single-frequency DFT magnitude."""
         n = len(samples)
         k = round(target_freq * n / sample_rate)

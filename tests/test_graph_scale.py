@@ -3,7 +3,7 @@ import pytest
 from kivy.graphics import Line
 from kivy.metrics import dp
 
-from app.ui.formatting import format_compact, format_window
+from app.ui.formatting import format_compact
 from app.ui.graph_kinds import BAND_POWER, EEG_SIGNAL, METRICS, REBUILT_SIGNAL
 from app.ui.graph_scale import LOG_FLOOR, CentredAxis, LinearAxis, LogAxis
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
@@ -44,17 +44,6 @@ def test_a_log_axis_holds_every_lines_peak_and_moves_seldom(peaks, floor, top):
                                              (16_000_000, "16M")])
 def test_a_power_reads_in_three_figures_at_most(value, text):
     assert format_compact(value) == text
-
-
-@pytest.mark.parametrize(("seconds", "text"), [(1, "last 1 second"), (2, "last 2 seconds"), (60, "last minute"),
-                                               (90, "last 90 seconds"), (120, "last 2 minutes"), (600, "last 10 minutes"),
-                                               (3570, "last 1 h"), (5400, "last 1 h 30 min")])
-def test_a_graphs_window_reads_as_a_length_of_time(seconds, text):
-    assert format_window(seconds, last=True) == text
-
-
-def test_a_window_scrolled_back_is_not_the_last():
-    assert [format_window(s, last=False) for s in (2, 60, 600)] == ["2 seconds", "1 minute", "10 minutes"]
 
 
 @pytest.mark.parametrize(("kind", "axis"), [(METRICS, LinearAxis), (EEG_SIGNAL, CentredAxis), (REBUILT_SIGNAL, CentredAxis),

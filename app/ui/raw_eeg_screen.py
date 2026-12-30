@@ -111,9 +111,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         self._reference_value: float | None = None
         self._start_wall_time: float | None = None
         self._init_glyphs()
-        self._shows: str = kind.shows
-        self.whole: str = "session"  # what a fitted graph shows all of: a session or a "set"
-        self._summary: str = ""
+        self.title: str = kind.shows
         self._pads: tuple[float, float, float, float] = (dp(30), dp(30), dp(20), dp(6))  # left, right, bottom, top
         self._pads_floor: tuple[float, float, float, float] | None = None  # the widest since the data was (re)loaded
         self._fit_restore: tuple[int, int] | None = None  # while the whole data is shown: (width, scroll) to go back to
@@ -122,8 +120,6 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         self._deferred_redraw = None  # the one pending Clock event of a data redraw waiting for its budget
         self._gfx: InstructionGroup = InstructionGroup()
         self.canvas.add(self._gfx)
-        self._title_gfx: InstructionGroup = InstructionGroup()  # its own: a new summary redraws no line
-        self.canvas.add(self._title_gfx)
         self.bind(size=self._redraw, pos=self._redraw)
         TC.add_listener(self._redraw)
         F.add_listener(self._on_text_size)
@@ -170,13 +166,6 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         axis = self._y_axis({})
         runs = self._threshold_runs(rect, axis, *self._visible_slices()[:2]) if self._total_points and min(rect[2:]) >= 10 else []
         return (runs[-1][0], runs[-1][2], runs[-1][1] - runs[-1][0], 0.0) if runs else None
-
-    def set_summary(self, text: str) -> None:
-        """What matters in it now, a line under its title; redraws the title alone, so a tick can set one."""
-        if text != self._summary:
-            self._summary = text
-            if self._drawing_enabled:
-                self._draw_title()
 
     def set_reference_line(self, value: float | None) -> None:
         """Set the grey horizontal reference line at `value` (graph units); None clears it."""
@@ -356,9 +345,9 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             _LABEL_CACHE.move_to_end(key)
         return cl.texture
 
-    def _paint_text(self, colour, gfx: InstructionGroup | None = None) -> None:
+    def _paint_text(self, colour) -> None:
         """The colour the next text is drawn in: `colour`, or as near it as reads on the graph (ui-design.md, rule 2)."""
-        (gfx or self._gfx).add(Color(*with_contrast(colour, TC.resolve(TC.GRAPH_BG), TEXT_FLOOR), 1))
+        self._gfx.add(Color(*with_contrast(colour, TC.resolve(TC.GRAPH_BG), TEXT_FLOOR), 1))
 
     def set_drawing_enabled(self, enabled: bool) -> None:
         """Owners that detach a graph pause its drawing; data still accrues and is drawn once it is shown again."""
@@ -393,7 +382,6 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
 
     def _draw(self) -> None:
         self._gfx.clear()
-        self._title_gfx.clear()
         if self.width < 10 or self.height < 10:
             return
         start_idx, end_idx, slices = self._visible_slices()

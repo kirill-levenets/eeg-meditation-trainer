@@ -49,7 +49,7 @@ Add a new shared function or widget here in the change that adds it.
 - a profile's headset `Headset.load` / `Headset.scan`, the paired devices `Headset.find_paired`
 - the Android check `android_jni.on_android()`, the app's Activity `android_jni.activity()`
 - legends `LegendBar`
-- a graph's y axis `graph_scale` (`LinearAxis`, `CentredAxis`, `LogAxis`), its window in words `formatting.format_window`, a number too long for an axis `formatting.format_compact`
+- a graph's y axis `graph_scale` (`LinearAxis`, `CentredAxis`, `LogAxis`), a number too long for an axis `formatting.format_compact`
 - a tip on a Session screen's control: a `Tip` in `tips.py`, its bubble `widgets.tip.TipBubble`; a topic of the help `HelpScreen.open(opened_from, topic)`
 - an exported file's name `AppContext.file_name(what, when, ext)` (`storage.file_names`), a name not yet taken `free_name` / `free_path`
 - file copy `copy_file_atomic`, a file the app writes `write_file_atomic`, a file exported to Documents `android_share.move_to_documents`, one sent to another app `android_share.send_to_app`, a file name the user typed `file_names.typed_name`

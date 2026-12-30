@@ -3,7 +3,6 @@
 import os
 import sqlite3
 import tempfile
-from dataclasses import replace
 
 import pytest
 
@@ -120,21 +119,6 @@ def test_the_live_score_follows_the_scored_metric_from_running_totals():
     assert score.average == pytest.approx(74.0) == sm.compute_statistics()["avg_score"]  # the end card's average
 
 
-def test_the_live_score_says_how_long_the_session_has_run_without_its_pauses(monkeypatch):
-    now = [1000.0]
-    monkeypatch.setattr("app.session.manager.time.time", lambda: now[0])
-    sm = SessionManager()
-    sm.start(threshold=60)
-    now[0] += 90
-    assert sm.live_score().seconds == 90
-    sm.pause()
-    now[0] += 30
-    assert sm.live_score().seconds == 90
-    sm.resume()
-    now[0] += 10
-    assert sm.live_score().seconds == 100
-
-
 def test_a_program_segment_starts_its_own_average_and_the_streak_carries_over():
     sm = SessionManager()
     sm.start(threshold=50)
@@ -165,7 +149,7 @@ def test_the_score_stays_after_the_stop_and_a_new_session_starts_with_none():
     sm.stop()
     assert sm.live_score().time_above == 0.5  # the end of a session shows its numbers
     sm.start(threshold=50)
-    assert replace(sm.live_score(), seconds=0.0) == NO_SCORE
+    assert sm.live_score() == NO_SCORE
 
 # --- the record: key, display name and average, on every save path ---------------------------------------------
 

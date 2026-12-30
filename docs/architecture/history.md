@@ -8,9 +8,9 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **History screen** (`history_screen.py`): the title and its fold with the profile's badge (`profile_badge.title_row`), the chart area, the list heading, the select bar and the session list; its parts are in `history_sections/`.
   The screen owns the sessions History holds (`_sessions`) and the day filter, and gives both to its parts: `ChartArea` (`chart_area.py`, the screen's `chart_area`) and `SessionList` (`session_list.py`, its `session_list`).
   The chart is `CalendarHeatmap` (GitHub-style, by average shamatha) or `Last14DaysBars` (a bar per day) (`charts.py`), switched by Weeks / Days at the end of the period row.
-  Over it stands its caption (`caption.py` `ChartCaption`): what the chart shows and its average over the period's days ("Average Shamatha: 64 over 23 days", each day counted once),
+  Over it stands its caption (`caption.py` `ChartCaption`): what the chart shows, "Average Shamatha", with no number of the period's,
   and the calendar's colour scale as five cells between 0 and 100+ (`ScoreKey`), as a colour alone gives no value.
-  It is always as tall as its longest text, one line, or two on a narrow screen or at a large text size, so a switch or a page moves nothing under it.
+  It says the same for each view and period, so a switch or a page moves nothing under it.
   Select mode takes the caption away, whose room the list needs at the largest text.
   The bars' axis runs 0 to 100 in steps of 20, to 200 in steps of 40 once a day shown is over 100.
   Both charts are as tall as the calendar is at the area's width (`CalendarHeatmap.height_for`), so a switch moves neither the totals nor the list under them;

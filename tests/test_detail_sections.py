@@ -3,8 +3,11 @@ and say when it won't come, each on its own; the stats rows reuse their labels; 
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
+from app.config import APP
+from app.eeg.band_spec import BAND_KEYS
+from app.metrics.noise_detector import PowerLineDetector
 from app.ui.detail_sections.bands import BandSection
-from app.ui.detail_sections.graphs import DetailGraphs, detail_graph_data
+from app.ui.detail_sections.graphs import DetailGraphs, _synthesize_waveform, detail_graph_data
 from app.ui.detail_sections.stats import stats_rows
 from app.ui.diary_screen import DiaryScreen
 from app.ui.hooks import wire
@@ -48,6 +51,26 @@ def test_each_graph_tab_shows_its_graph_once_its_data_is_in():
     assert graphs._area.children == [graphs._placeholder] and graphs._placeholder.text.startswith("Couldn't load")
     graphs.show_tab("raw")
     assert graphs._area.children == [graphs.raw]  # what arrived is still shown
+
+
+def test_the_rebuilt_signal_is_the_sessions_last_minute():
+    ticks, kept = 200, int(60 / APP.UPDATE_FREQUENCY)
+    silent = {f"{key}_raw": 0.0 for key in BAND_KEYS}
+    rows = [{**silent, "alpha1_raw": 1e6 if i == ticks - kept else 0.0, "marker": i == ticks - kept}
+            for i in range(ticks)]
+    graphs = DetailGraphs(_page())
+    graphs.fill("raw", detail_graph_data(rows, {}))
+    signal = list(graphs.raw._data["eeg"])
+    assert len(signal) == 60 * APP.RAW_RATE_HZ
+    assert any(signal[:APP.RAW_PER_TICK]) and not any(signal[APP.RAW_PER_TICK:])  # it starts with its first kept tick
+    assert graphs.raw._markers == [0]
+
+
+def test_the_rebuilt_signal_waves_at_its_bands_frequency():
+    rows = [{**{f"{key}_raw": 0.0 for key in BAND_KEYS}, "alpha1_raw": 1e6}] * 8
+    signal, _start = _synthesize_waveform(rows)
+    strength = {hz: PowerLineDetector.goertzel(signal, hz, APP.RAW_RATE_HZ) for hz in (4.5, 9.0, 18.0, 36.0)}
+    assert max(strength, key=strength.get) == 9.0
 
 
 def test_the_legend_marks_the_series_the_session_was_scored_on():

@@ -3,7 +3,6 @@ close) at the right, and between them what the graph shows. The same rect places
 from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.metrics import dp
 
-from app.ui.formatting import format_window
 from app.ui.theme import ICONS_AVAILABLE, Icons, S
 from app.ui.theme import C as TC
 from app.ui.touch_utils import touch_in_window_rect
@@ -94,38 +93,21 @@ class GraphGlyphs:
         self._draw_glyph(self._expand_icon_rect(), *((Icons.CLOSE, "Close") if self._expand_closes
                                                      else (Icons.FULLSCREEN, "Full")))
 
-    @property
-    def title(self) -> str:
-        """What the graph shows and how much time of it: 'Band power, last minute', 'Scores, whole session'; '' for one
-        with no title."""
-        if not self._shows:
-            return ""
-        if self.fitted and self._clock and self._total_points < self._max_viewport:  # full, it has dropped its oldest
-            return f"{self._shows}, whole {self.whole}"
-        return f"{self._shows}, {format_window(self._viewport_points / self._sample_rate, last=not self._scroll_offset)}"
-
     def _draw_title(self) -> None:
-        """The title, and under it the summary, between the tools: in the largest size that fits the strip; none
-        where the smallest doesn't."""
-        self._title_gfx.clear()
-        lines = [(text, colour) for text, colour in ((self.title, TC.TEXT_SECONDARY), (self._summary, TC.TEXT)) if text]
-        if not lines or not self._tools_height():
+        """The title between the tools: in the largest size that fits the strip; none where the smallest doesn't."""
+        if not self.title or not self._tools_height():
             return
         first, after = self._series_icon_rect(), self._fit_icon_rect() or self._expand_icon_rect()
         left = first[0] + first[2] if first else self._plot_rect()[0]
         room = int((after[0] if after else self.right) - left - S.GAP_SM)
         for size in _TITLE_SIZES:
-            textures = [self._make_text_texture(text, size=size, wrap_at=room) for text, _colour in lines]
-            height = sum(texture.height for texture in textures)
-            if height <= S.TOUCH:
+            texture = self._make_text_texture(self.title, size=size, wrap_at=room)
+            if texture.height <= S.TOUCH:
                 break
         else:
             return
-        top = self.top - (S.TOUCH - height) / 2
-        for texture, (_text, colour) in zip(textures, lines, strict=True):
-            top -= texture.height
-            self._paint_text(colour, self._title_gfx)
-            self._title_gfx.add(Rectangle(texture=texture, size=texture.size, pos=(left, top)))
+        self._paint_text(TC.TEXT_SECONDARY)
+        self._gfx.add(Rectangle(texture=texture, size=texture.size, pos=(left, self.top - (S.TOUCH + texture.height) / 2)))
 
     def _draw_glyph(self, rect, icon: str, word: str) -> None:
         """The icon in the middle of its rect, or the word that says it where the icon font is missing."""

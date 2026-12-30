@@ -11,12 +11,12 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The app's kinds (`graph_kinds.py`) are shared by the Session screen and the session detail, so each draws alike on both:
   `METRICS`; `EEG_SIGNAL`, the headset's own 512 Hz signal, and `REBUILT_SIGNAL`, the same graph for a finished session, which keeps no signal, only its bands' powers; `BAND_POWER`.
 - **The EEG signal is for checking the headset**: it opens on 2 seconds, 1024 samples, about one per pixel of a phone, so single waves and blinks show; ten seconds were a solid block.
+  Its window is counted in the samples that came; a tick in which nothing came adds half a second of flat line (`tick_signal` in `app/session/live_mirror.py`, for the graph and its mirror).
   Its window is its own: no zoom group, no saved zoom, and no time axis, whose minutes say nothing about seconds (`clock=False`).
-- **Title and summary.**
-  Each graph says in its strip what it shows and over how long (`GraphGlyphs.title`: "Scores, last minute", "EEG signal, last 2 seconds", `formatting.format_window`);
-  the words follow the zoom, a pan back drops "last", and a fitted graph says "whole session" ("whole set" on a set's page: `whole`), but one whose data ran past its cap or that has no clock says its window.
-  The live metrics graph has a second line, what matters in it (`set_summary`: "On target 4m 10s (33%)", `session_labels.on_target_line`), set with every tick's `LiveScore`; it stays after the session until the readout clears.
-  Both are drawn into a group of their own (`_title_gfx`), so a new summary redraws no line, in the largest of `_TITLE_SIZES` that fits the strip between the glyphs.
+- **Title.**
+  Each graph says in its strip what it shows, and no length of time (`GraphKind.shows`: "Scores", "EEG signal", "Band power").
+  A title holds nothing that changes: a number goes to a place of its own on the screen, as the live scores' to the stats strip.
+  It is drawn in the largest of `_TITLE_SIZES` that fits the strip between the glyphs.
 - **Axes** (`graph_scale.py`, Kivy-free): `LinearAxis` from 0 in a fixed step, `CentredAxis` around 0, `LogAxis`; each turns values into heights, and gives the grid's values and their texts.
   The band power's is logarithmic: Delta is often a hundred times Gamma, and on a linear axis every other line lay on the floor.
   Its floor is the decade under the quietest shown line's peak, at most `LOG_FLOOR` (1000), and its top the next 1, 3 or 10 of a decade over the loudest, so it steps rarely and never by a few pixels; a power under the floor is drawn on it.
@@ -116,9 +116,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 - **Graph drawing cost**: `ScrollableGraphWidget._draw` rebuilds the graph from scratch on every `add_point` (2 Hz per live graph, within the budget of (6)), and GL re-renders it every frame.
   It draws in this order: the background, the y axis (`_draw_y_axis`), the border, the threshold's levels (`_threshold_runs`) and the reference line (`_draw_threshold`) and the value in force (`_draw_threshold_value`),
-  then, with data in view, the time axis (`_draw_x_axis`), the series (`_draw_lines`, the scored parts last, each end label `_draw_end_label`), the earlier thresholds' values (`_draw_past_thresholds`), the markers (`_draw_markers`) and a set's joins (`_draw_joins`), and the glyphs last;
-  `_visible_slices` and `_y_axis` give them the window and the axis;
-  the title and the summary are drawn on their own (`_draw_title`).
+  then, with data in view, the time axis (`_draw_x_axis`), the series (`_draw_lines`, the scored parts last, each end label `_draw_end_label`), the earlier thresholds' values (`_draw_past_thresholds`), the markers (`_draw_markers`) and a set's joins (`_draw_joins`), and the glyphs and the title (`_draw_title`) last;
+  `_visible_slices` and `_y_axis` give them the window and the axis.
   (1) Axis and value labels come from `_LABEL_CACHE`, an LRU of 512 white `CoreLabel`s keyed by text and size;
   the `CoreLabel` is kept, not just its texture, because it is the texture's reload observer after an Android GL context loss.
   Each is drawn under the `Color` `_paint_text(colour)` adds: its colour, or as near it as reads at `TEXT_FLOOR` on the theme's `GRAPH_BG` (`with_contrast`), since this text has no label for the contrast test to read:

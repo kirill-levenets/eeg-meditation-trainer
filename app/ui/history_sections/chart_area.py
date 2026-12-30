@@ -194,10 +194,9 @@ class ChartArea(BoxLayout):
         self._update_period_row()
 
     def _update_period_row(self) -> None:
-        """The period's dates, whether it pages on, and what the caption says of its days."""
+        """The period's dates and whether it pages on."""
         chart = self._active_chart()
         self._period_label.text = period_text(*chart.window(self.period_end), common.today())
-        self._caption.show(chart.shown_scores())
         self._btn_prev.disabled = not self._can_page_back()
         self._btn_next.disabled = self._period_offset == 0
 
