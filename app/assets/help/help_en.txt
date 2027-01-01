@@ -156,6 +156,8 @@ As a long list scrolls, a round button at the bottom jumps the way it moves, to 
 
 A session's row shows its day and time, how long it was, its longest streak, a small curve of its score over the threshold and its average. A program shows the share of the time on target instead ("35%"): its segments can use different metrics.
 
+To delete a session, drag its row to the left and tap the bin; the app asks first. A tap or a scroll closes the row again.
+
 Tap a session to open it: the pencil beside its title renames it, Delete session, under Share session, deletes it. Notes and mood are saved as you leave; a session you haven't rated reads "Not rated" until you touch its mood slider.
 
 ## [labels] Labels

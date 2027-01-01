@@ -38,6 +38,7 @@ Add a new shared function or widget here in the change that adds it.
 - inline rename `rows.RenameRow`, a whole number with − and + `rows.NumberRow`
 - a row or card tapped as a whole, holding several texts or a drawing `styled_button.RowButton`; any other widget made tappable `styled_button.PressBehavior`, never Kivy's `ButtonBehavior`, which acts once per finger; the option in use among several side by side `StyledButton.chosen`
 - one action for several fingers, in a widget that handles its own touches `touch_utils.down_together`, one that acts on the press `touch_utils.part_of_press` ([ui-theme](ui-theme.md#widgets))
+- a list whose rows a finger slides aside off a button `history_sections/swipe_rows.py` `SwipeListView`, `SwipeRow` ([history](history.md#swiping-a-row))
 - a session's stats rows `rows.StatRows`
 - debounced change `UserSettings.after_settle`
 - session titles and stats lines `app/ui/session_labels.py`

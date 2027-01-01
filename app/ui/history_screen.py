@@ -85,7 +85,8 @@ class HistoryScreen(Screen):
         self.chart_area = ChartArea()
         wire(self.chart_area, on_day_tap=self._on_day_tap)
         self.session_list = SessionList()
-        wire(self.session_list, on_selection=self._update_selection_buttons)
+        wire(self.session_list, on_selection=self._update_selection_buttons, on_delete=lambda sid: self.confirm_delete([sid]),
+             on_delete_set=self.confirm_delete_set)
         self._build_title_row()
         self._root.add_widget(self.chart_area)
         self._build_date_row()
@@ -213,6 +214,9 @@ class HistoryScreen(Screen):
     def on_pre_enter(self, *_a) -> None:
         self.chart_area.follow_today()
 
+    def on_leave(self, *_a) -> None:
+        self.session_list.close_swiped(at_once=True)
+
     # ── Select mode and its actions (issue #7) ──
 
     def set_select_mode(self, on: bool) -> None:
@@ -262,9 +266,9 @@ class HistoryScreen(Screen):
         self._btn_combine.disabled = not self._combinable(self.session_list.selected_ids)
         self._lay_out_select_bar()  # a longer count may not fit
 
-    def confirm_delete(self, session_ids: list[int], done: Callable[[bool], None]) -> None:
-        """Confirm, then delete one session (its detail's Delete) or the selection (Delete N) through the one callback;
-        `done(True)` once they are deleted."""
+    def confirm_delete(self, session_ids: list[int], done: Callable[[bool], None] | None = None) -> None:
+        """Confirm, then delete one session (its detail's Delete, its swiped row's) or the selection (Delete N) through
+        the one callback; `done(True)` once they are deleted."""
         wanted = set(session_ids)
         sessions = [s for s in self._all if s.get("id") in wanted]  # a set's sessions the label filter hides too
         if len(session_ids) == 1:
@@ -277,7 +281,7 @@ class HistoryScreen(Screen):
         confirm_popup(title, f"{what}This can't be undone.", "Delete",
                       lambda: self.on_delete_sessions(list(session_ids), done), ok_color=C.DESTROY)
 
-    def confirm_delete_set(self, set_id: int, done: Callable[[bool], None]) -> None:
+    def confirm_delete_set(self, set_id: int, done: Callable[[bool], None] | None = None) -> None:
         """A set's delete: ungroup it, its sessions kept, or delete them through the one delete path (`done(True)` once
         they are); or neither."""
         session_set = self.session_set(set_id)

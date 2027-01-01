@@ -99,10 +99,18 @@ def _history_states(screen):
         [_member(i, f"2026-10-0{i} 07:30", avg_score=60.0 + 10 * i, avg_shamatha=60.0 + 10 * i) for i in (1, 2, 3)])
     yield " select mode", lambda: (screen.set_select_mode(True), screen._update_selection_buttons(12))
     yield " rows ticked", lambda: screen.session_list.toggle({1, 2})
-    yield " a day picked", lambda: (screen.set_select_mode(False), screen._on_day_tap("2026-10-03"))
+    yield " a row swiped", lambda: (screen.set_select_mode(False), _swiped(screen.session_list, 2))
+    yield " a day picked", lambda: screen._on_day_tap("2026-10-03")
     yield " 14 days", lambda: screen.chart_area.set_view_mode("bars")
     yield " a long label filtering it", lambda: screen.set_label_filter({1: "After a long walk by the river"})
     yield " no sessions yet", lambda: (screen.set_label_filter({}), screen._reset_filter(), screen.load_sessions([]))
+
+
+def _swiped(session_list, key) -> None:
+    """Session `key`'s row slid aside, as a finger leaves it."""
+    session_list._rv.swiped = key
+    row = session_list._rv.row(key)
+    row.slide_to(row.reach, at_once=True)
 
 
 def _settings_states(screen):
@@ -271,6 +279,7 @@ SHOWS = {
     "session in shamatha": ("Shamatha",),
     "history select mode": (_checkbox_glyph(False),),
     "history rows ticked": (_checkbox_glyph(True),),
+    "history a row swiped": (Icons.DELETE,),
     "settings headsets, one connected": (f"Connected: {HEADSET}", device_row_text("Spare headset", "00:00:00:00:00:02"),
                                          "Sessions use the headset"),
     "settings formula statuses": FORMULA_STATUSES,
