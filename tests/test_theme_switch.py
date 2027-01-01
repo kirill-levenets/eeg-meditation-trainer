@@ -446,7 +446,7 @@ def test_a_profile_pick_with_another_theme_and_text_size_reaches_each_screen_as_
     app, me = fresh_app, fresh_app._current_user_id
     first, second = C.theme_name, next(name for name in THEMES if name != C.theme_name)
     other = app._db.create_user("other")
-    for key, value in {"use_mock": "True", "theme": second, "text_size": "1.5"}.items():
+    for key, value in {"theme": second, "text_size": "1.5"}.items():
         app._db.set_user_setting(other, key, value)
     sid = app._db.checkpoint_session(None, {"duration": 2, "threshold_used": 70, "user_id": other,
                                             "session_name": "a sit"}, [{"timestamp": 0.0, "shamatha_score": 60.0}])

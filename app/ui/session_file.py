@@ -38,6 +38,7 @@ def _info(session: dict, rows: list[dict], profile: str, personal: bool) -> Iter
         ("Profile", profile),
         ("Date", start_stamp(started) if started is not None else session.get("date_time")),
         ("Name", session_label(session)),
+        ("Demo", "Yes" if session.get("is_demo") else "No"),
         ("Duration", timedelta(seconds=int(session.get("duration") or 0))),  # 0:20:00: a spreadsheet reads 20:00 as 8 pm
         ("Metric trained", dict(session_score_rows(session)).get("Metric trained")),
         ("Threshold", session_threshold(session, rows)),

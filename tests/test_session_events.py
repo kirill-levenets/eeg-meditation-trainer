@@ -28,11 +28,11 @@ from tests._app import (
 from tests._program_run import shown_on
 
 
-def test_a_start_on_the_mock_data_shows_the_session_running_at_once(fresh_app, monkeypatch):
+def test_a_demo_shows_the_session_running_at_once(fresh_app, monkeypatch):
     app, screen = fresh_app, fresh_app._live_screen
     started, chimes = calls_of(monkeypatch, app._audio, "start"), calls_of(monkeypatch, app._audio, "play_connect_sound")
     start_ticked_by_hand(app)
-    assert (screen.header._device_label.text, screen.header._device_label.marker) == ("Demo", ("dot", "RECORDING"))
+    assert (screen.header._device_label.text, screen.header._device_label.marker) == ("Demo", ("ring", "TEXT_SECONDARY"))
     assert screen.header._last_state == "Running" and screen.connect_overlay.opacity == 0
     assert started == [()] and chimes == []  # the feedback plays; the connect chime is a headset's
 
@@ -75,7 +75,7 @@ def test_a_start_whose_screen_part_fails_plays_no_feedback(fresh_app, monkeypatc
                         if isinstance(event, Connected) else show(event))
     monkeypatch.setattr(app._session, "start_running", lambda: None)
     with pytest.raises(RuntimeError):
-        app._controls.start()
+        app._controls.start_demo()
     assert started == []
     monkeypatch.undo()
     app._controls.stop_and_save()  # the start got that far: its ending, for the next test
@@ -88,7 +88,7 @@ def test_an_ending_leaves_the_screen_finished_and_idle(fresh_app, monkeypatch):
     fed = FedSession(app, monkeypatch)
     for _ in range(3):
         fed.tick(metrics=tick_metrics(80.0))
-    assert screen.header._shamatha_active and screen.header._device_label.marker == ("dot", "RECORDING")
+    assert screen.header._shamatha_active and screen.header._device_label.text == "Demo"
     app._history._history_dirty = False
     screen.header.update_timer("59:59")  # the clock as a screen lock froze it
     app._controls.stop_and_save()
@@ -96,7 +96,7 @@ def test_an_ending_leaves_the_screen_finished_and_idle(fresh_app, monkeypatch):
     duration = app._db.get_all_sessions(app._current_user_id)[0]["duration"]
     assert screen.header._last_state == "Finished" and screen.header._timer_label.text.endswith(elapsed_clock(duration))
     assert not screen.header._shamatha_active and app._history._history_dirty
-    assert (screen.header._device_label.text, screen.header._device_label.marker) == ("Demo", ("dot", "CONNECTED"))
+    assert (screen.header._device_label.text, screen.header._device_label.marker) == ("No headset", ("ring", "TEXT_SECONDARY"))
 
 
 def test_the_session_screens_buttons_reach_its_controls(fresh_app, monkeypatch):

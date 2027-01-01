@@ -114,8 +114,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A typed name is made safe for a file and gets its ending (`file_names.typed_name`, the desktop backup's too): "sit 12/10" is saved as "sit 12_10.csv".
   On Android it ends in **Send…** and **Save**, and says that the file is kept in Documents either way; on a computer it has the folder and **Save**, since there is no share sheet to open.
 - **The file** (`session_file.session_file`, Kivy-free) is plain CSV, with no plan behind it but to be readable by a person, a spreadsheet and a script:
-  nine `name,value` rows named as the session's page names them (Profile, Date, Name, Duration, Metric trained, Threshold, Mood, Labels, Notes), an empty line, then the ticks under their header.
-  - The rows are always the same nine in the same order, an unknown or left out one empty, and a line break inside a text becomes a space, so a script skips ten lines.
+  ten `name,value` rows named as the session's page names them (Profile, Date, Name, Demo: Yes or No, Duration, Metric trained, Threshold, Mood, Labels, Notes), an empty line, then the ticks under their header.
+  - The rows are always the same ten in the same order, an unknown or left out one empty, and a line break inside a text becomes a space, so a script skips eleven lines.
   - Metric trained is empty for a session from before #51, which saved none (`scoring.recorded_score`).
     Threshold is every target in order, not the card's cut line; a program's lists its segments, each with its length, the metric its ticks were scored on (`what_if.program_keys`, the what-if's own) and its target (`session_labels.session_threshold`).
   - Each formula the session recorded has a column under its name, replayed as the page's graphs replay it (`formula_slots.session_formulas` → `recompute_formula_series`):

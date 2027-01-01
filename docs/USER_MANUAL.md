@@ -13,15 +13,15 @@ When you open the app for the first time, it asks you to **create a profile or p
 Your profile keeps your sessions and settings.
 
 The app then looks for your headset among the phone's paired Bluetooth devices.
-On Android 12 and later a card first says why Android is about to ask about nearby devices: **Continue** goes on to its question, **Not now** leaves the profile in demo mode, and Settings › Device connects a headset later.
+On Android 12 and later a card first says why Android is about to ask about nearby devices: **Continue** goes on to its question, **Not now** puts it off until you press **Start**.
 
 - **One MindWave paired**: it is selected for you.
 - **Several**: tapping **Start** opens Settings → Device so you can pick the one to use.
-- **None**: the app runs on simulated EEG data (demo mode); pair your MindWave, then pick it in Settings → Device.
+- **None**: tapping **Start** says so; pair your MindWave and tap **Retry**, or tap **Try a demo session** to see the app work without a headset.
 
 A profile that already has a headset saved uses it straight away.
 Each profile keeps its own headset: switching to a profile that has none saved never uses another profile's.
-On a real headset, the app looks for one among the paired devices: one MindWave is selected for that profile, and with several **Start** asks which; a profile in demo mode stays in it, and only a new profile falls back to it.
+For a profile with none saved the app looks among the paired devices each time: one MindWave is selected for that profile, and with several **Start** asks which.
 You land on the Session screen, ready to meditate.
 On later launches the app restores your last profile and headset.
 
@@ -61,6 +61,20 @@ The **connection overlay** shows the progress:
 
 **Cancel** stops a connection attempt.
 If it fails, the overlay says why, with **Retry** and **Close**.
+When no headset was found at all, it also offers **Try a demo session**.
+
+### Demo Session
+
+A demo session shows the app without a headset: one session on a signal the app makes up.
+Start it with **Try a demo session**, on the card Start shows when it finds no headset, or in Settings › Device.
+It is for that one session: the next **Start** looks for your headset again.
+
+- **DEMO** stands large behind the lines of its graphs, live and on its page in History.
+- It is saved like any session, and its row in History starts with "Demo", whatever you name it.
+- It counts in none of History's charts, averages and totals, and can't be put into a set with a headset's sessions.
+
+Demo sessions you recorded before this version are marked the same way, and taken out of a set they shared with a headset's sessions.
+The app can't tell the ones you had renamed, or recorded before sessions got names, from a headset's, so delete them if they shouldn't count.
 
 ### Tips
 
@@ -93,7 +107,7 @@ In a program the threshold for these states is its first segment's target, to th
 
 A marker before the headset's name shows its connection: a green dot while it is connected, between sessions too (the app keeps the connection for the next Start);
 a red dot while a session records on it (a paused session shows green); an amber ring while a Start or a session connects or reconnects to it; a grey ring when it isn't connected.
-In demo mode the name is **Demo** and the dot is green, red while a session records: the demo headset is always there.
+With no headset selected the name is **No headset**; during a demo session it is **Demo**, with a grey ring: the app is connected to nothing.
 When the metric the session is scored on (the one that drives the sound) holds at or above its target, the state turns into a bold badge on a green pill: **Shamatha** for the shamatha score, **On target** for another metric.
 It reverts when you drop below (after a short delay, so it doesn't flicker) and goes out while the session is paused.
 
@@ -215,6 +229,7 @@ Under the chart (beside it with the phone held sideways), a table sums your sess
 - **Best streak**: the longest unbroken run above the threshold in any one session of the period.
 
 A period without sessions shows "–".
+Demo sessions are not counted.
 
 ### Day Filter
 
@@ -226,7 +241,7 @@ Tap it again, or **Show all**, to list every session and go back to today's tota
 Each row shows:
 - a colour mark for its score
 - **date and start time**, e.g. "Sat 26 Sep · 14:30", with the year when it isn't this one
-- the **duration** and the **longest streak** above the threshold, e.g. "25m 00s · Streak 4m 30s" (a streak of 0 is left out).
+- the **duration** and the **longest streak** above the threshold, e.g. "25m 00s · Streak 4m 30s" (a streak of 0 is left out), after "Demo" for a demo session.
   A session scored on another metric than Shamatha, or a program session, ends with its name: "25m 00s · Streak 52s · Evening".
 - a small **curve** of the score through the session, over a thin line at its threshold, which steps where a program's target changes.
   Rows with a threshold up to 100 have the same scale, so you can compare them; with a large text size on a narrow phone a row may have no room for it.
@@ -310,7 +325,7 @@ Its chevron folds it away like Band power's; each profile remembers whether it w
 A set puts several sessions on one row, such as one sit broken by a reconnect or a morning's three short sits; the sessions themselves stay as they are.
 In selection mode, tick two or more sessions and tap **Make a set**: they become one set ("Made a set of 3 sessions").
 Ticking a set's row ticks all its sessions, so **Make a set** with a set and other sessions ticked adds them to that set, and with two sets ticked merges them.
-A session is in one set at most.
+A session is in one set at most, and a set holds either demo sessions or a headset's, not both.
 
 A set's row starts at its first session's date and time and shows how many sessions it holds, and its name once you give it one.
 It adds its sessions up: their total time, the longest streak in any one of them, their curves one after another and their average (weighted by length);
@@ -340,7 +355,7 @@ A name already there gets a number (`… (1).csv`), and after **Save** a short m
 A message also says how many of the sessions had nothing recorded and are not in it.
 
 The file is plain text (CSV) that any spreadsheet opens.
-Its first nine rows say what the session was: Profile, Date, Name, Duration, Metric trained, Threshold, Mood, Labels, Notes.
+Its first ten rows say what the session was: Profile, Date, Name, Demo (Yes or No), Duration, Metric trained, Threshold, Mood, Labels, Notes.
 Threshold lists every target in order when you moved it ("70, 85"), and a program's segments ("5 min Shamatha at 50; 10 min Calm at 60"); Metric trained is empty for a session recorded before the app saved it.
 After an empty line comes the table: a row per reading, with every band, metric and marker, and a column for each custom formula the session used, under its name.
 Each row also says what it was scored on: `score_key` (the metric's column), `score_value` (its value) and `score_target` (the threshold in force); these are empty for sessions recorded before the app saved them.
@@ -441,16 +456,16 @@ If you used programs before, everything you had is there: a program you had chan
 
 ### Device
 
-- The connection status and mode.
-- **Demo mode, without a headset**: the app makes the signal up, so you can try everything without a headset; switch it off to use one.
+- The connection status and the selected headset.
 - **Scan paired devices** lists the paired Bluetooth devices, each with its name and address: every MindWave has the same Bluetooth name.
   When there is no MindWave among them, it says where to pair one.
-- Tap a device to use it; this also turns demo mode off.
-  The row of the headset in use is filled, and the connected one shows a Bluetooth sign (in demo mode none is marked).
-  You can't switch headsets or change demo mode while a session runs or connects.
+- Tap a device to use it.
+  The row of the headset in use is filled, and the connected one shows a Bluetooth sign.
+  You can't switch headsets while a session runs or connects.
 - **Name a headset**: tap the pencil on its row, type a name and tap **Save** (or Enter).
   The name is the same for every profile on the phone and shows in the device status, on the Session screen and in the names of new sessions.
   Leave it blank to go back to the Bluetooth name.
+- **Try a demo session** starts one session without a headset (see [Demo Session](#demo-session)).
 - **Locked-screen sessions** (Android): whether battery optimisation applies to the app, with the buttons that open the phone's settings (see Locked-screen sessions above).
 - **Show diagnostics** opens a report on the app, the headset and the paired devices, to read first; **Copy** copies it, to paste where you ask for help.
 
@@ -591,7 +606,7 @@ For good EEG signal quality:
 
 ## Tips
 
-- **Try demo mode first** to learn the app before connecting a real headset.
+- **Try a demo session first** (Settings › Device) to learn the app before connecting a headset.
 - **Set your threshold** by experience: beginners 40–60, experienced 80–130.
 - **Use markers** to note significant moments during practice.
 - **Write quick notes** on the Session saved card right after a session.

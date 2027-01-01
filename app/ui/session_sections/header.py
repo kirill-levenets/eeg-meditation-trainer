@@ -7,7 +7,7 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.metrics.mind_state import MindState
-from app.ui.device_labels import MOCK_LABEL
+from app.ui.device_labels import NO_HEADSET
 from app.ui.theme import (
     C,
     F,
@@ -97,7 +97,7 @@ class SessionHeader(BoxLayout):
         # The headset's and the state's names wrap in their thirds ("Subtle / distraction"), the header as tall as
         # the headset's name or the tallest state name (_fit_height).
         self._device_label = HeadsetLabel(
-            text=MOCK_LABEL,
+            text=NO_HEADSET,
             size_hint=(1 / 3, None),
             color=C.TEXT_SECONDARY,
             font_size=F.capped(F.SMALL),  # a status line

@@ -139,7 +139,7 @@ def test_a_missing_gong_is_warned_about_at_start_only_when_the_session_will_ring
 
 
 def test_a_mock_session_ignores_the_headsets_link(fresh_app, monkeypatch):
-    # The link outlives sessions: up, then silent for longer than the stale stop allows, during a mock session.
+    # The link outlives sessions: up, then silent for longer than the stale stop allows, during a demo session.
     app = fresh_app
     fed = FedSession(app, monkeypatch)
     monkeypatch.setattr(NeuroSkyStream, "is_connected", property(lambda _s: True))

@@ -199,7 +199,6 @@ def test_another_profile_starts_with_all_its_sessions(labelled):
     screen, me = labelled._history_screen, labelled._current_user_id
     screen.set_label_filter({labelled.morning: "Morning"})
     other = labelled._db.create_user("other")
-    labelled._db.set_user_setting(other, "use_mock", "True")
     labelled._profiles.on_switch(other)
     labelled._history.refresh(force=True)
     assert screen.label_filter == {} and screen._btn_label.text == "Label"

@@ -51,7 +51,7 @@ _APP_FIXTURES = {"build_app", "fresh_app"}
 
 def pytest_collection_modifyitems(config, items):
     # The tests on a built app run after all the others, in their own order: a built app owns process-wide state
-    # while it lives (the device mode), and each one dropped slows every collection after it (tests/_app.py).
+    # while it lives, and each one dropped slows every collection after it (tests/_app.py).
     items.sort(key=lambda item: bool(_APP_FIXTURES & set(getattr(item, "fixturenames", ()))))
     if config.getoption("--run-slow"):
         return
@@ -167,7 +167,7 @@ def _english_help(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _restore_config():
-    """A test that changes the global config (APP.USE_MOCK_DEVICE, a threshold) must not leave it to the next file."""
+    """A test that changes the global config (a threshold, a limit) must not leave it to the next file."""
     saved = [(cfg, dict(vars(cfg))) for cfg in (APP, METRICS, SIGMOID)]
     yield
     for cfg, attrs in saved:

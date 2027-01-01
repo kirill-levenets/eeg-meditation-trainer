@@ -109,7 +109,6 @@ def test_clear_live_display_empties_the_graphs_their_mirrors_and_the_readout(sho
 
 def _other_profile(app) -> int:
     other = app._db.create_user("other")
-    app._db.set_user_setting(other, "use_mock", "True")
     app._profiles.refresh()
     return other
 

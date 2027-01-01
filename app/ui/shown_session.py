@@ -144,12 +144,13 @@ class ShownSession:
     def found(self, name: str) -> None:
         self._live_screen.connect_overlay.update(f"Found {name}\nConnecting...")
 
-    def scan_failed(self, message: str) -> None:
-        """A Start's scan found no headset to start on: Retry offered with `message`."""
-        self._live_screen.connect_overlay.show_retry(message)
+    def scan_failed(self, message: str, demo: bool) -> None:
+        """A Start's scan found no headset to start on: Retry offered with `message`, and a `demo` session."""
+        self._live_screen.connect_overlay.show_retry(message, demo=demo)
 
-    def starting(self) -> None:
-        """A session's setup: no training mark until a program's first segment."""
+    def starting(self, demo: bool) -> None:
+        """A session's setup: its graphs marked when it is a `demo`, no training mark until a program's first segment."""
+        self._live_screen.graphs.show_demo(demo)
         self._live_screen.set_training_series(None)
 
     def show_threshold(self, value: float) -> None:
@@ -273,8 +274,9 @@ class ShownSession:
         self._on_cleared()
 
     def _empty(self) -> None:
-        """Graphs, their mirrors, threshold steps and the readout."""
+        """Graphs with their DEMO, their mirrors, threshold steps and the readout."""
         self.mirror.clear()
+        self._live_screen.graphs.show_demo(False)
         self._live_screen.graphs.metrics.clear_data()
         self._live_screen.graphs.raw.clear_data()
         self._live_screen.graphs.band.clear_data()

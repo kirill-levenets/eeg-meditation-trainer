@@ -39,7 +39,7 @@ def test_band_totals_that_arrived_stay_when_the_rest_fails():
 
 def test_each_graph_tab_shows_its_graph_once_its_data_is_in():
     graphs = DetailGraphs(_page())
-    graphs.show_loading("shamatha_score")
+    graphs.show_loading("shamatha_score", demo=False)
     data = detail_graph_data(ROWS, {})
     graphs.fill("raw", data)  # the shown tab is Metrics: still waiting
     assert graphs._area.children == [graphs._placeholder] and graphs._placeholder.text == "Loading…"
@@ -75,7 +75,7 @@ def test_the_rebuilt_signal_waves_at_its_bands_frequency():
 
 def test_the_legend_marks_the_series_the_session_was_scored_on():
     graphs = DetailGraphs(_page())
-    graphs.show_loading("shamatha_score")
+    graphs.show_loading("shamatha_score", demo=False)
     graphs.fill("metrics", detail_graph_data(ROWS, {}))
     marked = [w.text for w in graphs._legend.children if "»" in w.text]
     assert len(marked) == 1 and graphs.metrics.series_name("shamatha_score") in marked[0]

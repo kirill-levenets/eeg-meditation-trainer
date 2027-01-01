@@ -57,18 +57,19 @@ def test_every_tick_key_lands_in_its_column(db):
         col: default for col, _sql, _key, default in database._METRIC_COLUMNS}  # a tick without a value: the default
 
 
-def test_a_checkpoint_updates_what_it_inserted_but_the_profile_and_name(db):
+def test_a_checkpoint_updates_what_it_inserted_but_the_profile_the_name_and_the_demo_mark(db):
     uid, other = db.create_user("A"), db.create_user("B")
     row = {"duration": 60, "threshold_used": 70, "avg_score": 61.5, "score_targets": "[70]", "user_id": uid,
-           "session_name": "first", "custom_formulas": "[1]", "session_program": "[2]", "engine_version": "3",
+           "session_name": "first", "is_demo": 1, "custom_formulas": "[1]", "session_program": "[2]", "engine_version": "3",
            "started_at": 1_759_648_500.0}
     sid = db.checkpoint_session(None, row, [])
     db.checkpoint_session(sid, {**row, "duration": 120, "user_id": other, "session_name": "renamed",
-                                "custom_formulas": "[9]", "started_at": 0.0}, [])
+                                "is_demo": 0, "custom_formulas": "[9]", "started_at": 0.0}, [])
     stored = db.get_session(sid)
     assert (stored["duration"], stored["custom_formulas"], stored["session_program"], stored["engine_version"]) \
         == (120, "[9]", "[2]", "3")
-    assert (stored["user_id"], stored["session_name"], stored["date_time"]) == (uid, "first", "2025-10-05T10:15:00")
+    assert (stored["user_id"], stored["session_name"], stored["is_demo"], stored["date_time"]) \
+        == (uid, "first", 1, "2025-10-05T10:15:00")
     db.checkpoint_session(sid, {"duration": 180}, [])  # a row without its fields keeps them
     stored = db.get_session(sid)
     assert (stored["duration"], stored["custom_formulas"], stored["avg_score"]) == (180, "[9]", None)

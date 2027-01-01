@@ -7,7 +7,15 @@ from kivy.clock import Clock
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.ui.theme import THEMES, C, with_contrast
 from app.ui.theme import _contrast as contrast
-from tests._app import HEADSET, HeadsetSession, calls_of, frames, frames_until, on_window, start_connecting
+from tests._app import (
+    HEADSET,
+    HeadsetSession,
+    calls_of,
+    frames,
+    on_window,
+    start_connecting,
+    start_ticked_by_hand,
+)
 
 
 class Link:
@@ -29,17 +37,12 @@ def _watch(app) -> None:
     app._headset._watch_link(1.0)
 
 
-def _real_mode(app) -> None:
-    app._user_settings.change("use_mock", False)
-    app._real_stream.set_device(*HEADSET)
-
-
 NAME = HEADSET[1]
 CONNECTED = (NAME, ("dot", "CONNECTED"), f"Connected: {NAME}", "Sessions use the headset")
 RECORDING = (NAME, ("dot", "RECORDING"), f"Connected: {NAME}", "Sessions use the headset")
 NOT_CONNECTED = (NAME, ("ring", "TEXT_SECONDARY"), "Not connected", f"Selected: {NAME}")
 CONNECTING = ("ring", "CONNECTING")
-MOCK = ("Demo", ("dot", "CONNECTED"), "Not connected", f"Saved device: {NAME}")
+ON_DEMO = ("Demo", ("ring", "TEXT_SECONDARY"))  # the label and its marker, whatever the headset's link is
 
 
 def test_a_session_that_ended_with_its_link_up_shows_the_headset_connected(fresh_app, monkeypatch):
@@ -71,7 +74,7 @@ def test_after_a_session_the_labels_follow_the_link_dropping_and_coming_back(fre
 
 def test_a_link_that_comes_up_outside_a_session_shows(fresh_app, monkeypatch):
     link = Link(monkeypatch)
-    _real_mode(fresh_app)
+    fresh_app._real_stream.set_device(*HEADSET)
     fresh_app._headset.show_selected()
     assert _shown(fresh_app) == NOT_CONNECTED
     link.up = True
@@ -105,31 +108,34 @@ def test_a_profile_picked_with_its_headset_still_linked_shows_it_connected(fresh
     uid = fresh_app._db.create_user("Linked")
     fresh_app._db.set_user_setting(uid, "bt_device_address", HEADSET[0])
     fresh_app._db.set_user_setting(uid, "bt_device_name", NAME)
-    fresh_app._db.set_user_setting(uid, "use_mock", "False")
     fresh_app._activate_user(uid)
     assert _shown(fresh_app) == CONNECTED
 
 
 @pytest.mark.parametrize("up", [False, True])
-def test_the_mode_switch_shows_the_link_in_real_mode_and_the_mock_in_mock_mode(fresh_app, monkeypatch, up):
-    Link(monkeypatch, up=up)
+def test_a_demo_session_shows_demo_and_no_link_and_its_end_the_headset_again(fresh_app, monkeypatch, up):
+    """A link kept from a session on the headset is none of the demo's: Settings alone tells of it."""
+    link = Link(monkeypatch, up=up)
     fresh_app._real_stream.set_device(*HEADSET)
-    fresh_app._settings_screen.device._device_mode_cb.active = False
-    assert _shown(fresh_app) == (CONNECTED if up else NOT_CONNECTED)
-    fresh_app._settings_screen.device._device_mode_cb.active = True
-    assert _shown(fresh_app) == MOCK
-
-
-def test_in_mock_mode_the_watch_leaves_the_labels_alone(fresh_app, monkeypatch):
-    link = Link(monkeypatch)
-    fresh_app._real_stream.set_device(*HEADSET)
-    fresh_app._headset.show_selected()
-    shown = _shown(fresh_app)
-    repaints = calls_of(monkeypatch, fresh_app._settings_screen.device, "update_device_status")
-    link.up = True  # a link kept from a real session: the mock is in use
+    start_ticked_by_hand(fresh_app, ticks=2)
+    shown = CONNECTED if up else NOT_CONNECTED
+    assert _shown(fresh_app) == (*ON_DEMO, *shown[2:])
+    fresh_app._controls.toggle_pause()
+    frames()
+    assert _shown(fresh_app)[:2] == ON_DEMO
+    link.up = not up  # the headset switched on or off meanwhile
     _watch(fresh_app)
-    assert _shown(fresh_app) == shown == MOCK
-    assert repaints == []  # nor repaints them every second
+    shown = NOT_CONNECTED if up else CONNECTED
+    assert _shown(fresh_app) == (*ON_DEMO, *shown[2:])
+    fresh_app._controls.stop_and_save()
+    frames()
+    assert _shown(fresh_app) == shown
+
+
+def test_with_no_headset_yet_the_labels_say_so(fresh_app):
+    fresh_app._headset.show_selected()
+    assert _shown(fresh_app) == ("No headset", ("ring", "TEXT_SECONDARY"), "Not connected",
+                                 "Start looks for a paired MindWave")
 
 
 def test_the_watch_runs_every_second_on_the_clock(fresh_app):
@@ -139,7 +145,7 @@ def test_the_watch_runs_every_second_on_the_clock(fresh_app):
 
 def test_the_watch_repaints_nothing_while_the_link_stays_as_shown(fresh_app, monkeypatch):
     Link(monkeypatch, up=True)
-    _real_mode(fresh_app)
+    fresh_app._real_stream.set_device(*HEADSET)
     fresh_app._headset.show_selected()
     repaints = calls_of(monkeypatch, fresh_app._settings_screen.device, "update_device_status")
     _watch(fresh_app)
@@ -157,17 +163,6 @@ def test_a_paused_session_shows_the_headset_connected_and_a_resumed_one_recordin
     assert _shown(fresh_app) == RECORDING
     fresh_app._controls.stop_and_save()
     frames()
-
-
-def test_a_mock_session_records_on_the_mock(fresh_app):
-    fresh_app._controls.start()
-    frames()
-    label = fresh_app._live_screen.header._device_label
-    assert label.marker == ("dot", "RECORDING")
-    fresh_app._controls.stop_and_save()
-    frames_until(lambda: not fresh_app._session.live() and fresh_app._shown.owner is not None
-                 and label.marker != ("dot", "RECORDING"))
-    assert _shown(fresh_app)[:2] == MOCK[:2]
 
 
 @pytest.mark.parametrize(("link", "recording", "shape", "role"), [

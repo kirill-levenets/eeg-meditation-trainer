@@ -12,11 +12,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   It reaches the app only through a `SessionHost` (the database, the active profile, the main thread; the app's `AppContext` is one) and its events, so `app/session/` imports neither Kivy nor `app.ui` at import time (`tests/test_session_package.py` loads every module of it in a fresh interpreter and fails on either);
   `report_soft_error` (`app/crash_handler.py`), which a failed save or tick calls, still loads them on that path.
 - **A session runs on its config.** Start reads Settings once into a frozen `SessionConfig` (`app/session/session_config.py`, built by `SessionSettings.read`, `app/ui/session_settings.py`: Settings as a Start and an ending use them):
-  the metric that drives the sound, the Settings formulas' names and texts, the timer's minutes (a program's total, or none), its end sound, mock or headset (from the stream Start chose), the device's name,
+  the metric that drives the sound, the Settings formulas' names and texts, the timer's minutes (a program's total, or none), its end sound, demo or headset, the device's name,
   the live graph's shown lines (read after the Start refreshed the idle series), the threshold it starts with (a program's first target, else the slider) and the program with its name.
 - **A Start has the app's part and the session's.** The app (`SessionControls._start`) reads the config, empties the display and makes the screen ready;
   the session opens the run (`RunningSession.open`), then `prepare(config, feedback_ids)` builds its own formula lines (so their `avg()` windows begin empty), arms its timer, resets the engine and the record, starts its program and holds the phone awake,
-  and, once the app has locked a program's threshold, `connect()` starts it at once on the mock data or a link kept from the last session (`Connected`, raised at once) or enters the BT wait, and starts its runner unless the reader refused (`StartFailed`, raised at once).
+  and, once the app has locked a program's threshold, `connect()` starts it at once on a demo's signal or a link kept from the last session (`Connected`, raised at once) or enters the BT wait, and starts its runner unless the reader refused (`StartFailed`, raised at once).
   Every ending undoes both through `SessionControls._undo`: the session's part first (`RunningSession.undo_setup`: its run dropped, the program ended, timer and manager reset, the wake lock released), then the screen's.
   While the session runs, nothing reads a setting (`tests/test_session_config.py` fails a tick or a checkpoint that does), so a Settings edit or a profile's reload (re-picking the active profile is allowed mid-session) applies to the next session.
   Three changes reach a running session's state, each as an explicit call:
@@ -36,7 +36,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   What the screen must do comes back as events (`app/session/session_events.py`), queued for the main thread for that run only (`on_main_for`) and delivered by `RunningSession._deliver`:
   first to `SessionControls.on_event`, then the session's own sound for it (`docs/architecture/audio.md`).
   The app acts on `StartFailed` and `Ended` (the teardown's order), `LinkChanged` and a headset's `Connected` (the headset's row) and `Notice` (a popup), and hands the screen's part of every event to `ShownSession.show`, which applies them to the Session screen:
-  `Connected` (Running, the running controls, the start time, the overlay gone, a mock start's device row), `Paused`/`Resumed` (the controls, the header's "Paused"),
+  `Connected` (Running, the running controls, the start time, the overlay gone, a demo's label), `Paused`/`Resumed` (the controls, the header's "Paused"),
   `Ticked` (the graphs and readout), `SegmentStarted`, `ProgramShown` (a program's lines), `Connecting`/`Waiting` (the BT wait's overlay) and `Alert`.
   An event raised on the main thread (the BT wait's and a program's start) is delivered at once, so nothing on screen moves a frame later;
   the session and its parts (`ProgramRun`, `BtWait`, `SessionWatch`) hold no widget.
@@ -49,7 +49,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A tick that overruns drops the ticks it missed: two back to back would read one sample twice (a doubled row, half a second too many on the timer and the time above).
   One runner per run means each tick is processed once: two writers processed every tick twice (the timer at double speed, `add_metric`'s fixed 0.5 s per call inflating time above threshold, every metric row saved twice).
   UI work goes through `Clock.schedule_once`, which queues while the app is paused and drains on resume; the per-tick graph and stats update is skipped while paused (`RunningSession.ui_paused`) instead ([below](#screen-lock-and-android)).
-- Session names are generated as `"YYYY-MM-DD HH:MM - DeviceName"` (`RunningSession.session_name`: `start_stamp` of `SessionManager.started_at`, then the config's device: the headset's name at Start, or `Demo`; `Mock` in demo sessions from before #189); older sessions carry `"HH:MM - DeviceName"`.
+- Session names are generated as `"YYYY-MM-DD HH:MM - DeviceName"` (`RunningSession.session_name`: `start_stamp` of `SessionManager.started_at`, then the config's device: the headset's name at Start, or `Demo`; `Mock` in demo sessions from before #189; the row's `is_demo`, not the name, says which a session is); older sessions carry `"HH:MM - DeviceName"`.
   Neither is shown raw: `app/ui/session_labels.py` (#49) composes what a session is called on screen, for the session detail, the end card and a set's sessions; [History's rows](history.md#session-list) have texts of their own there (`row_title`, `row_facts`, `row_number`, `given_name`).
   `start_stamp` is the one `YYYY-MM-DD HH:MM` format: the default name is written with it and the title recognises it.
   `session_title` is `"YYYY-MM-DD HH:MM - <label>"`, the date and time parsed from `date_time` (never sliced); an unnamed session gets just the date and time.

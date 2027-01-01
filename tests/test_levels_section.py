@@ -72,7 +72,6 @@ def test_the_folded_levels_are_saved_per_profile(app):  # noqa: F811
     a, _workers = app
     me, d = a._current_user_id, a._diary_screen
     other = a._db.create_user("other")
-    a._db.set_user_setting(other, "use_mock", "True")
     assert not d.levels.collapsed
     d.levels.chevron.dispatch("on_release")  # "me" folds it
     assert d.levels.collapsed and a._db.get_user_setting(me, "levels_collapsed") == "True"

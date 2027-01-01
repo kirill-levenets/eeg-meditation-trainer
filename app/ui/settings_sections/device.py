@@ -1,15 +1,13 @@
-"""Settings → Device: the mock or real headset, the paired MindWaves to pick from (each can be renamed), the
-connection status, what may close a locked session (Android) and the diagnostics copy."""
+"""Settings → Device: the connection status, the paired MindWaves to pick from (each can be renamed), a demo session, what may
+close a locked session (Android) and the diagnostics copy."""
 
 from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
-from app.config import APP
 from app.logger import logger
 from app.ui.device_labels import MAX_DEVICE_ALIAS, device_row_text
 from app.ui.hooks import Hook
-from app.ui.settings_sections.common import checkbox_row
 from app.ui.theme import (
     C,
     F,
@@ -24,14 +22,14 @@ from app.ui.theme import (
 from app.ui.widgets.rows import RenameRow
 from app.ui.widgets.styled_button import StyledButton, rename_button
 
-DEMO_MODE = "Sessions use a simulated signal"
+DEMO_NOTE = "To try the app without a headset: one session on a simulated signal, left out of your totals."
 
 
 class DeviceSection:
     """Builds the section's content into `section` and reports the user's actions through its callbacks; `scroll` is
     the Settings scroll view, which focus_device_section brings the section into."""
 
-    on_device_mode_toggle = Hook()
+    on_demo_session = Hook()
     on_scan_devices = Hook()
     on_device_select = Hook()
     device_state = Hook(default=(None, None))  # (selected, connected) addresses
@@ -51,17 +49,14 @@ class DeviceSection:
     def _build(self, section) -> None:
         self._device_section = section
         self._build_status(section)
-        device_mode_row, self._device_mode_cb = checkbox_row(
-            "Demo mode, without a headset", active=APP.USE_MOCK_DEVICE)
-        self._device_mode_cb.bind(active=self._on_device_mode_change)
-        section.add_widget(device_mode_row)
         self._build_device_list(section)
         self._build_device_rename_row()
+        self._build_demo(section)
         self._build_diagnostics(section)
         self._build_power_box()
 
     def _build_status(self, section) -> None:
-        """The banner that asks for a pick (empty until focus_device_section), the link's status and the mode line."""
+        """The banner that asks for a pick (empty until focus_device_section), the link's status and which headset it is to."""
         # The two-line prompt is 48 dp at the normal size.
         self._device_picker_banner = message_label(dp(8), font_size=F.BODY, color=C.WARNING, bold=True, halign="left")
         section.add_widget(self._device_picker_banner)
@@ -69,7 +64,7 @@ class DeviceSection:
                                                 height=dp(24), color=C.TEXT_SECONDARY, halign="left")
         text_fills_box(self._device_status_label)
         section.add_widget(self._device_status_label)
-        self._device_meta_label = ThemedLabel(text=DEMO_MODE, font_size=F.SMALL, size_hint_y=None,
+        self._device_meta_label = ThemedLabel(text="", font_size=F.SMALL, size_hint_y=None,
                                               height=dp(20), color=C.TEXT_MUTED, halign="left")
         text_fills_box(self._device_meta_label)
         section.add_widget(self._device_meta_label)
@@ -86,6 +81,16 @@ class DeviceSection:
         fit_height_to_children(self._bt_device_list)
         self._bt_section.add_widget(self._bt_device_list)
         section.add_widget(self._bt_section)
+
+    def _build_demo(self, section) -> None:
+        """A demo is one session, not a mode: the next Start is the headset's again."""
+        self._demo_btn = StyledButton(text="Try a demo session", font_size=F.BODY, bg_color=C.ACTION_DIM,
+                                      size_hint_y=None, height=S.TOUCH)
+        self._demo_btn.bind(on_release=lambda *_: self.on_demo_session())
+        section.add_widget(self._demo_btn)
+        note = ThemedLabel(text=DEMO_NOTE, font_size=F.SMALL, color=C.TEXT_MUTED, size_hint_y=None, halign="left")
+        fit_height_to_text(note)
+        section.add_widget(note)
 
     def _build_diagnostics(self, section) -> None:
         """A report to read and copy, for users we can't reach in person (the crash handler's dialog)."""
@@ -128,9 +133,6 @@ class DeviceSection:
             self._power_box.remove_widget(self._power_buttons)
         if self._power_box.parent is None:
             self._device_section.add_widget(self._power_box, index=1)  # above Show diagnostics
-
-    def _on_device_mode_change(self, checkbox, active) -> None:
-        self.on_device_mode_toggle(active)
 
     def _on_scan_pressed(self, *args) -> None:
         self.on_scan_devices()
@@ -226,10 +228,8 @@ class DeviceSection:
         self._close_device_rename()
         self.on_device_rename(address, self._bt_devices[address]["name"], text)
 
-    def update_device_status(
-        self, connected: bool, name: str = "", meta: str = ""
-    ) -> None:
-        """Update device status display in settings."""
+    def update_device_status(self, connected: bool, name: str = "", meta: str = "") -> None:
+        """The link, and under it `meta`: which headset a session uses."""
         if connected:
             self._device_status_label.text = f"Connected: {name}" if name else "Connected"
             self._device_status_label.color = C.CONNECTED
@@ -238,15 +238,10 @@ class DeviceSection:
             self._device_status_label.text = "Not connected"
             self._device_status_label.color = C.TEXT_SECONDARY
         self.mark_bt_devices()
-        if meta:
-            self._device_meta_label.text = meta
-        elif self._device_mode_cb.active:
-            self._device_meta_label.text = DEMO_MODE
-        else:
-            self._device_meta_label.text = "Sessions use the headset"
+        self._device_meta_label.text = meta
 
     def clear_picker_banner(self) -> None:
-        """Start's pick-one prompt is answered: a headset picked or connected, demo mode, or another profile."""
+        """Start's pick-one prompt is answered: a headset picked or connected, or another profile."""
         self._device_picker_banner.text = ""
 
     def focus_device_section(self, message: str = "") -> None:

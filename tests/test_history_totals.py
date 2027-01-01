@@ -194,7 +194,6 @@ def test_the_folded_chart_is_saved_per_profile(fresh_app):
     app = fresh_app
     history, me = app._history_screen, app._current_user_id
     other = app._db.create_user("other")
-    app._db.set_user_setting(other, "use_mock", "True")
     history._btn_collapse.dispatch("on_release")  # "me" folds it
     assert history.chart_collapsed and app._db.get_user_setting(me, "history_chart_collapsed") == "True"
     app._profiles.on_switch(other)

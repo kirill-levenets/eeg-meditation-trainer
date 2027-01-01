@@ -49,6 +49,7 @@ class ChartArea(BoxLayout):
         super().__init__(orientation="vertical", size_hint_y=None, spacing=S.GAP)
         fit_height_to_children(self)
         self._sessions: list[dict] = []  # its screen's, given at every change
+        self._counted: list[dict] = []  # of them, the ones on a headset
         self._picked: str | None = None  # the day the list is filtered to: the totals are around it
         self._view_mode = "calendar"
         self._period_offset = 0  # days from today to the chart's period end: 0 is today's page, a page back below it
@@ -122,15 +123,17 @@ class ChartArea(BoxLayout):
     # ── What it shows ──
 
     def set_sessions(self, sessions: list[dict]) -> None:
-        """Each day's average shamatha on both charts, the first day paging back stops at, and the totals."""
+        """Each day's average shamatha on both charts and the totals, of the sessions on a headset: a demo one is no
+        practice (#209). Paging back stops at the first day with either, whose tap lists it."""
+        self._sessions = sessions
+        self._counted = [s for s in sessions if not s.get("is_demo")]
         day_scores: dict[str, list[float]] = {}
-        for s in sessions:
+        for s in self._counted:
             day = session_day(s)
             if len(day) == 10:
                 day_scores.setdefault(day, []).append(s.get("avg_shamatha", 0) or 0)
         day_avg = {day: sum(scores) / len(scores) for day, scores in day_scores.items()}
-        self._sessions = sessions
-        self._first_day = min(filter(None, map(_iso_date, day_avg)), default=None)
+        self._first_day = min(filter(None, (_iso_date(session_day(s)) for s in sessions)), default=None)
         self._drawn_for = common.today()
         self._heatmap.set_data(day_avg)
         self._bars.set_data(day_avg)
@@ -154,7 +157,7 @@ class ChartArea(BoxLayout):
         today = common.today()
         day = datetime.date.fromisoformat(self._picked) if self._picked else today
         for row, (label, start, end) in zip(self._totals_rows, [*periods_around(day, today), ALL_TIME]):
-            totals = period_totals.period_totals(self._sessions, start, end)
+            totals = period_totals.period_totals(self._counted, start, end)
             row[0].text = label
             for cell, seconds in zip(row[1:], (totals.seconds, totals.on_target, totals.best_streak)):
                 cell.text = format_duration(seconds) if totals.sessions else "–"

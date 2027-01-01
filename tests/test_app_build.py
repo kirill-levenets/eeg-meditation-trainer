@@ -7,7 +7,6 @@ from datetime import datetime
 import pytest
 from kivy.core.window import Window
 
-from app.config import APP
 from app.ui import app_manager
 from app.ui.share_dialog import ShareChoice
 from app.ui.widgets.user_picker import UserPickerForm
@@ -71,80 +70,12 @@ def test_with_no_profile_to_restore_the_gate_blocks_the_app_until_one_is_made(bu
     assert app._ctx.file_name("backup", datetime(2026, 12, 10, 7, 5), "db") == "eeg_backup_new_2026-12-10_07-05.db"
 
 
-SAVED = ("00:11:22:33:44:55", "MindWave Mobile")  # the profile's headset
-
-
-def _pick_saved(app) -> None:
-    """Its row tapped in Settings › Device (the stream already set to it, as a profile load leaves it)."""
-    app._real_stream.set_device(*SAVED)
-    app._headset.on_select(*SAVED)
-
-
-def _mode_writes(app, monkeypatch) -> list:
-    """Every DB write of `use_mock` from now on, as (uid, value)."""
-    writes, put = [], app._db.set_user_setting
-    monkeypatch.setattr(app._db, "set_user_setting", lambda uid, key, value: (
-        writes.append((uid, value)) if key == "use_mock" else None, put(uid, key, value))[1])
-    return writes
-
-
 def test_an_app_a_test_is_done_with_opens_no_gate_in_a_later_one(build_app):
     app = build_app(lambda _db: None)  # no profile: its gate opens half a second on
     assert not app._gate.shown()
     retire(app)
     KIVY_CLOCK.advance(1.0)
     assert popup_titles() == []
-
-
-def test_a_profile_switch_applies_the_device_mode_without_writing_it(fresh_app, monkeypatch):
-    app = fresh_app
-    real = app._db.create_user("real")
-    app._db.set_user_setting(real, "use_mock", "False")
-    writes = _mode_writes(app, monkeypatch)
-    app._profiles.on_switch(real)
-    frames()
-    assert APP.USE_MOCK_DEVICE is False and not app._settings_screen.device._device_mode_cb.active
-    assert app._user_settings.value("use_mock") is False and writes == []
-
-
-def test_the_mode_checkbox_and_a_headset_pick_change_the_mode_through_the_store(fresh_app, monkeypatch):
-    app = fresh_app
-    uid, writes = app._current_user_id, _mode_writes(app, monkeypatch)
-    app._settings_screen.device._device_mode_cb.active = False  # the user's toggle
-    assert APP.USE_MOCK_DEVICE is False and app._user_settings.value("use_mock") is False
-    app._settings_screen.device._device_mode_cb.active = True
-    app._headset._use_real_device()  # a pick or a scan's find: the checkbox, whose hook is the one writer
-    assert APP.USE_MOCK_DEVICE is False and app._user_settings.value("use_mock") is False
-    assert writes == [(uid, "False"), (uid, "True"), (uid, "False")]
-    app._settings_screen.device._device_mode_cb.active = True
-    app._db.set_user_setting(uid, "use_mock", "False")  # a stale row: the batch save (leaving the app) writes the held value
-    app._save_user_settings()
-    assert app._db.get_user_setting(uid, "use_mock") == "True"
-
-
-def test_picking_the_saved_headset_while_idle_leaves_the_mock(fresh_app):
-    app = fresh_app
-    _pick_saved(app)  # in demo mode
-    assert APP.USE_MOCK_DEVICE is False and app._user_settings.value("use_mock") is False
-    assert not app._settings_screen.device._device_mode_cb.active
-
-
-def test_a_mode_change_during_a_session_is_refused(fast_ticks, fresh_app, monkeypatch):
-    app = fresh_app
-    app._controls.start()
-    frames_until(lambda: len(app._shown.mirror.metrics) >= 1, 5.0)
-    label = app._live_screen.header._device_label
-    shown = (label.text, list(label.color))
-    app._settings_screen.device._device_mode_cb.active = False
-    assert APP.USE_MOCK_DEVICE is True and app._settings_screen.device._device_mode_cb.active
-    assert popup_titles() == ["Session in progress"] and app._user_settings.value("use_mock") is True
-    assert (label.text, list(label.color)) == shown  # the refusal repaints nothing
-    _pick_saved(app)
-    assert popup_titles() == ["Session in progress"] * 2 and APP.USE_MOCK_DEVICE is True
-    assert (label.text, list(label.color)) == shown
-    app._controls.stop_and_save()
-    frames_until(lambda: app._session.run is None, 2.0)  # its runner saved it; its Ended event tore the screen down
-    assert app._db.get_all_sessions(app._current_user_id)[0]["session_name"].endswith("Demo")
 
 
 def test_a_slider_value_off_by_rounding_applies_its_width_once(fresh_app, monkeypatch):
@@ -157,11 +88,11 @@ def test_a_slider_value_off_by_rounding_applies_its_width_once(fresh_app, monkey
     assert app._settings_screen.display._line_width_slider.value == 2.0 and applied[-1] == (2.0,)
 
 
-def test_mock_sessions_on_their_real_runner_are_each_saved_once(fast_ticks, fresh_app):
+def test_demo_sessions_on_their_real_runner_are_each_saved_once(fast_ticks, fresh_app):
     app = fresh_app
     uid = app._current_user_id
     for n in (1, 2):  # the second Start: a fresh run, ticking
-        app._controls.start()
+        app._controls.start_demo()
         frames_until(lambda: len(app._shown.mirror.metrics) >= 3, 5.0)
         assert runner_alive(app) and len(app._shown.mirror.metrics) >= 3
         app._controls.stop_and_save()  # a command: the runner ends and saves the run, and its Ended event tears the screen down
@@ -179,7 +110,7 @@ def test_a_session_as_its_runner_records_it_is_shared_whole(fast_ticks, fresh_ap
                         lambda title, name, on_choice: on_choice(ShareChoice(name, str(tmp_path))))
     monkeypatch.setattr(app_manager, "show_toast", said.append)
     app._formula_settings.on_slot_change(0, "Ratio", "alpha1 / beta1")
-    app._controls.start()
+    app._controls.start_demo()
     frames_until(lambda: len(app._shown.mirror.metrics) >= 3, 5.0)
     app._controls.stop_and_save()
     frames_until(lambda: app._session.run is None and not runner_alive(app), 2.0)
@@ -189,10 +120,10 @@ def test_a_session_as_its_runner_records_it_is_shared_whole(fast_ticks, fresh_ap
     frames_until(lambda: any(s.startswith("Saved to ") for s in said), 5.0)
     (path,) = tmp_path.glob("*.csv")
     lines = path.read_text(encoding="utf-8-sig").splitlines()
-    ticks = list(csv.DictReader(lines[10:]))
-    assert lines[4] == "Metric trained,Shamatha" and len(ticks) >= 3
+    ticks = list(csv.DictReader(lines[11:]))
+    assert lines[3] == "Demo,Yes" and lines[5] == "Metric trained,Shamatha" and len(ticks) >= 3
     for tick in ticks:  # score_key names a column of the file, and that column holds the score
-        assert tick[tick["score_key"]] == tick["score_value"] and lines[5] == f"Threshold,{float(tick['score_target']):g}"
+        assert tick[tick["score_key"]] == tick["score_value"] and lines[6] == f"Threshold,{float(tick['score_target']):g}"
         if float(tick["beta1_raw"]):  # the demo's band falls to 0 now and then: no ratio to compare
             assert float(tick["Ratio"]) == pytest.approx(float(tick["alpha1_raw"]) / float(tick["beta1_raw"]), rel=1e-3)
     assert any(float(tick["Ratio"]) for tick in ticks)
@@ -214,7 +145,7 @@ def _program_rows(app, monkeypatch) -> list[str]:
 
 
 def _start_and_tick(app) -> None:
-    app._controls.start()
+    app._controls.start_demo()
     frames_until(lambda: len(app._shown.mirror.metrics) >= 2, 5.0)
 
 

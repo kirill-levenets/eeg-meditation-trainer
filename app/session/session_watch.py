@@ -29,7 +29,7 @@ class SessionWatch:
 
     def check(self, run: SessionRun, elapsed: float, *, on_headset: bool) -> tuple[str, str] | None:
         """The recording limit, then on a headset session its link and stale data: the (reason, alert) the session must
-        end with now, or None. A mock session has no link to follow (the headset's may be up from another session)."""
+        end with now, or None. A demo session has no link to follow (the headset's may be up from another session)."""
         ending = self.at_limit(elapsed)
         if ending or not on_headset:
             return ending

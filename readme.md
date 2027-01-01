@@ -59,13 +59,14 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **Full signal storage** — raw bands, computed metrics, native NeuroSky values and markers, per tick, in SQLite with automatic schema migration; a running session is saved every minute.
 - **Share a session** — as one CSV file: what it was on top (profile, date, length, metric, threshold, mood, labels, notes, the last three only if you want), then the full recorded data, with a column per custom formula;
   on Android sent to any app through the share menu and kept in `Documents/EEGMeditation/`, on desktop saved to a folder you pick; a set, or several sessions from History's select mode, go as one ZIP.
-- **Mock EEG simulation** — NeuroSky-compatible band powers from a state machine (relaxed, focused, drowsy, distracted, deep calm) with smooth transitions, a 512 Hz synthesized raw waveform and eSense values.
+- **Demo session** — one session on a simulated signal, to try the app without a headset: marked DEMO on its graphs and left out of History's charts and totals;
+  NeuroSky-compatible band powers from a state machine (relaxed, focused, drowsy, distracted, deep calm) with smooth transitions, a 512 Hz synthesized raw waveform and eSense values.
 - **User profiles** — sessions, settings, formulas and headset per profile; the last profile opens at start, and the app can't be used without one;
   every screen shows the active profile's first letter in a circle of its own colour.
 - **Session guards** — Start needs a profile and, with no headset selected, scans the paired ones first; every ending (Stop, timer, lost signal) saves the session.
 - **Navigation** — 3-tab bottom navigation (Session / History / Settings) with Material Design icons.
 - **First run** — create a profile or pick an existing one, so a restored database doesn't lose history;
-  a single paired MindWave is then selected automatically, with several Start opens Settings → Device to pick one, and with none the app runs on simulated EEG (demo mode).
+  a single paired MindWave is then selected automatically, with several Start opens Settings → Device to pick one, and with none it offers a demo session.
 - **Existing-user picker** — the first-run popup and Settings → User profile share one form: pick an existing profile or type a new name;
   a duplicate name offers "Use existing" or "Change name" inline (the DB enforces unique names).
 - **Session end summary** — an end card with the stats and a notes field, which can also delete the session after a confirmation.

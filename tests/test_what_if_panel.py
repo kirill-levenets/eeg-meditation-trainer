@@ -420,7 +420,6 @@ def test_the_folded_panel_is_saved_per_profile(app):  # noqa: F811
     a, _workers = app
     me, panel = a._current_user_id, a._diary_screen.what_if
     other = a._db.create_user("other")
-    a._db.set_user_setting(other, "use_mock", "True")
     assert not panel.collapsed
     panel._btn_collapse.dispatch("on_release")  # "me" folds it
     assert panel.collapsed and a._db.get_user_setting(me, "what_if_collapsed") == "True"

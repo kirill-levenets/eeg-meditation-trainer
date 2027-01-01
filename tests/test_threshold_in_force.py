@@ -490,7 +490,7 @@ def test_a_program_start_that_fails_in_its_setup_leaves_the_controls_unlocked(fr
 
     monkeypatch.setattr(app_._session.program_run, "begin", failing)
     with pytest.raises(RuntimeError):
-        app_._controls.start()
+        app_._controls.start_demo()
     assert app_._settings_screen.threshold._lock is None
 
 

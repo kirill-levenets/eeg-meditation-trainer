@@ -82,6 +82,15 @@ class SetStore:
         SetStore._dissolve_small(c)
 
     @staticmethod
+    def part_demos(c) -> int:
+        """Inside the caller's transaction: the demo sessions leave the sets that hold a headset's too; how many did."""
+        rows = [tuple(row) for row in c.execute(
+            "SELECT m.session_id FROM set_members m JOIN sessions s ON s.id = m.session_id WHERE s.is_demo = 1 AND m.set_id IN "
+            "(SELECT o.set_id FROM set_members o JOIN sessions h ON h.id = o.session_id WHERE h.is_demo = 0)").fetchall()]
+        SetStore.forget_sessions(c, rows)
+        return len(rows)
+
+    @staticmethod
     def forget_user(c, user_id: int) -> None:
         """Inside the caller's transaction, before its sessions go: a deleted profile's sets."""
         c.execute("DELETE FROM set_members WHERE set_id IN (SELECT id FROM session_sets WHERE user_id = ?)", (user_id,))

@@ -12,7 +12,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or EEG signal, the waveform, the band power and its legend, behind their switch, inline, no separate screen;
   the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
   `stats` (`StatsStrip`), `controls` (`ControlBar`, a hook per tap; `picker`, its `StartPicker`, [programs](programs.md#the-picker-beside-start)),
-  `end_card` (`EndCard`, the session-end card with quick notes) and `connect_overlay` (`ConnectOverlay`: the `LoadingOverlay` with Cancel, and Retry once the connection failed).
+  `end_card` (`EndCard`, the session-end card with quick notes) and `connect_overlay` (`ConnectOverlay`: the `LoadingOverlay` with Cancel, and once the connection failed Retry, with Try a demo session when no headset was found).
   The screen keeps what spans them: the training mark (`set_training_series`: legend and stats strip), the start time (header and graph) and `clear_readout`.
   The header's headset label (`HeadsetLabel`) draws a marker before the name, in the label's left padding, the name left-aligned after it: a grey ring not connected, an amber ring connecting, a green dot connected, a red dot recording.
   The headset's and the state's names wrap in their thirds of the header, which grows to the taller of them and the badge.
@@ -121,7 +121,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   whether battery optimisation applies to the app and the buttons that open the phone's settings, from `PowerExemption.refresh` ([app-platform](app-platform.md#background-running-android)).
   `DeviceSection.show_power_state` attaches the row, so off Android it never shows; a row with nothing to open has no button row.
 - **Device list** (Settings → Device): one row per paired device, `device_row_text(alias or Bluetooth name, address)` (`app/ui/device_labels.py`): every MindWave advertises the same name, so the address tells rows apart.
-  - **Marks:** the selected headset's row has the `SELECTED` fill and the connected one the Bluetooth glyph (`DeviceSection.mark_bt_devices`); in mock mode no headset is in use, so none is marked.
+  - **Marks:** the selected headset's row has the `SELECTED` fill and the connected one the Bluetooth glyph (`DeviceSection.mark_bt_devices`).
     The screen reads them from `Headset.state()` (`app/ui/headset.py`, the app's `_headset`) whenever it shows device status:
     a list populate, `update_device_status`, and `on_pre_enter`, since the link can drop between sessions with nothing on screen.
     Every row is built with the glyph so its slot exists (`StyledButton` makes an icon label only at construction) and `set_icon("")` blanks it.
@@ -139,6 +139,6 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 - **First run is the user gate's popup** (`ProfileGate`, see [app-platform](app-platform.md#user-gate-and-profiles)): a `UserPickerForm` to create a profile or pick an existing one (e.g. after a restore) without retyping the name.
   It is a Popup, not a Screen, because a TextInput inside a Screen doesn't get keyboard focus on some Android devices.
-  A new profile (`ProfileGate.complete_first_run`) starts on the mock and is scanned for (`Headset.scan_for_new_profile`, after a card that says why Android will ask for Bluetooth, [eeg-bluetooth](eeg-bluetooth.md#connection)): a paired MindWave takes it off the mock, the single one selected, and with several Start asks which;
-  a picked one (`ProfileGate.pick_existing`) keeps its own headset and mode, and its load scans for a real-mode profile without a headset ([eeg-bluetooth](eeg-bluetooth.md#connection)).
+  A new profile (`ProfileGate.complete_first_run`) and a picked one without a headset (`ProfileGate.pick_existing`) are scanned for by their load: a single paired MindWave is selected, and with several Start asks which;
+  before Android has allowed Bluetooth a new one gets a card that says why Android will ask instead (`Headset.explain_bluetooth`, [eeg-bluetooth](eeg-bluetooth.md#connection)).
   Both leave through `ProfileGate._finish_first_run` for the Session screen.

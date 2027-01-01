@@ -24,7 +24,7 @@ def test_entering_settings_reads_the_counts_again():
 
 
 def _session_ended_on(app, screen: str) -> None:
-    """A mock session of two ticks, ended (a timer's way: no confirm) while `screen` shows."""
+    """A demo session of two ticks, ended (a timer's way: no confirm) while `screen` shows."""
     start_ticked_by_hand(app, ticks=2)
     app._nav.switch(screen)
     app._controls.stop_and_save(reason="timer")

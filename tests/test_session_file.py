@@ -8,7 +8,7 @@ import pytest
 
 from app.ui.session_file import session_file
 
-INFO_ROWS = ["Profile", "Date", "Name", "Duration", "Metric trained", "Threshold", "Mood", "Labels", "Notes"]
+INFO_ROWS = ["Profile", "Date", "Name", "Demo", "Duration", "Metric trained", "Threshold", "Mood", "Labels", "Notes"]
 PROGRAM = [{"minutes": 5, "target": 50, "formula": "shamatha_score"},
            {"minutes": 90, "target": 60, "formula": {"name": "Calm", "formula": "alpha1 / beta1"}},
            {"minutes": 10, "target": 70, "formula": {"name": "Broken", "formula": "alpha1 +"}}]
@@ -27,18 +27,18 @@ def _rows(n: int = 2, **fields) -> list[dict]:
 
 
 def _read(session: dict, rows: list[dict] | None = None, formulas=None, *, personal: bool = True) -> tuple[dict, list[dict]]:
-    """(the info, the ticks) as a script reads them: the first ten lines, then a table."""
+    """(the info, the ticks) as a script reads them: the first eleven lines, then a table."""
     data = session_file(session, _rows() if rows is None else rows, formulas or {}, "Anna", personal=personal)
     lines = data.decode("utf-8-sig").split("\r\n")
-    info = list(csv.reader(lines[:9]))
-    assert [row[0] for row in info] == INFO_ROWS and all(len(row) == 2 for row in info) and lines[9] == ""
-    return dict(info), list(csv.DictReader(io.StringIO("\r\n".join(lines[10:]))))
+    info = list(csv.reader(lines[:10]))
+    assert [row[0] for row in info] == INFO_ROWS and all(len(row) == 2 for row in info) and lines[10] == ""
+    return dict(info), list(csv.DictReader(io.StringIO("\r\n".join(lines[11:]))))
 
 
 def test_the_whole_file():
     assert session_file(_session(), _rows(), {}, "Anna", personal=True).decode("utf-8") == (
-        "\ufeffProfile,Anna\r\nDate,2026-12-10 07:05\r\nName,Morning\r\nDuration,0:20:00\r\nMetric trained,Shamatha\r\n"
-        "Threshold,60\r\nMood,4\r\nLabels,\"calm, home\"\r\nNotes,Slept well\r\n\r\n"
+        "\ufeffProfile,Anna\r\nDate,2026-12-10 07:05\r\nName,Morning\r\nDemo,No\r\nDuration,0:20:00\r\n"
+        "Metric trained,Shamatha\r\nThreshold,60\r\nMood,4\r\nLabels,\"calm, home\"\r\nNotes,Slept well\r\n\r\n"
         "timestamp,alpha1_raw,score_key,score_value,score_target\r\n"
         "0.0,10.0,shamatha_score,55.0,60.0\r\n0.5,11.0,shamatha_score,55.0,60.0\r\n")
 
@@ -57,6 +57,10 @@ def test_a_session_with_no_tick_has_no_file():
 def test_what_the_user_typed_is_one_cell_of_text(typed, cell):
     info, ticks = _read(_session(notes=typed, session_name=typed, labels=[typed] if typed else []))
     assert (info["Notes"], info["Name"], info["Labels"]) == (cell, cell, cell) and len(ticks) == 2
+
+
+def test_a_demo_session_says_so_whatever_it_was_named():
+    assert _read(_session(is_demo=1, session_name="Morning"))[0]["Demo"] == "Yes"
 
 
 def test_without_the_personal_part_its_rows_stay_empty():

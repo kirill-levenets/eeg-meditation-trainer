@@ -28,6 +28,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Sessions from before #51 measured their time above on Meditation; the sum takes each as stored.
   A session's day is `session_day(session)` (`date_time[:10]`, compared as strings: ISO dates order as strings do), which the calendar's day buckets and the day filter use too;
   the totals run no query, only over History's own session list.
+  `ChartArea.set_sessions` leaves the demo sessions out (`is_demo`), so they are on neither chart and in no total; the list shows them, each row's facts starting with "Demo".
+  A day with only demo sessions is empty on the chart and its tap lists them, so paging back goes as far as the first session of either kind.
   The table is built once (`_build_totals`) and refilled by `_update_totals` from `ChartArea.set_sessions` (load, delete), `pick_day` (tap, Show all) and `follow_today`;
   `on_pre_enter` (also History's `ScreenHooks.resumed`: `Navigation.resumed` runs it when the app comes back onto History) runs `follow_today`, which re-runs `set_sessions` only when today differs from the day it last drew for (`_drawn_for`).
   The calendar, the bars, the totals and the list heading all take "today" from `history_sections/common.today()`, read through that module, so a test sets it in one place;

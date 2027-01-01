@@ -21,9 +21,9 @@ from app.session.level_bands import band_times
 from app.session.manager import LiveScore
 from app.session.session_set import SessionSet
 from app.session.session_watch import LIMIT_ALERT, LOW_BATTERY_ALERT, NOISE_ALERT, STALE_DATA_ALERT
-from app.ui.device_labels import device_row_text
+from app.ui.device_labels import DEMO_LABEL, device_row_text
 from app.ui.diary_screen import DiaryScreen
-from app.ui.headset import NO_MINDWAVE, PICK_PROMPT
+from app.ui.headset import NO_MINDWAVE, NOTHING_LISTED, PICK_PROMPT
 from app.ui.help_screen import HelpScreen
 from app.ui.help_texts import load_help_topics
 from app.ui.history_screen import HistoryScreen
@@ -70,6 +70,9 @@ def _session_states(screen):
     yield "", None
     header = screen.header
     yield " connecting", lambda: header.update_device_status(False, HEADSET, connecting=True)
+    yield " no headset found", lambda: (screen.connect_overlay.show(), screen.connect_overlay.show_retry(NOTHING_LISTED, demo=True))
+    yield " a demo session", lambda: (screen.connect_overlay.hide(), header.update_device_status(False, DEMO_LABEL),
+                                     screen.graphs.show_demo(True))
     for state in STATES:  # each colours the header's state label its own way
         yield f" {state}", lambda state=state: header.update_state(state)
     yield " in shamatha", lambda: header.set_shamatha(True)
@@ -135,11 +138,11 @@ def _open(screen, title: str) -> None:
 
 
 def _headsets(device):
-    """The paired headsets listed, the first selected and connected: the real headset's mode."""
+    """The paired headsets listed, the first selected and connected."""
     wire(device, device_state=lambda: ("00:00:00:00:00:01", "00:00:00:00:00:01"))
     device.populate_bt_devices([{"address": "00:00:00:00:00:01", "name": HEADSET},
                                 {"address": "00:00:00:00:00:02", "name": HEADSET, "alias": "Spare headset"}])
-    device.update_device_status(True, HEADSET)
+    device.update_device_status(True, HEADSET, meta="Sessions use the headset")
     device._device_section.open()
 
 
@@ -286,6 +289,8 @@ SHOWS = {
     "settings a headset renamed": ("Save",),
     "history no sessions yet": ("No sessions yet", "Open the session screen"),
     "settings no MindWave paired": (NO_MINDWAVE,),
+    "session no headset found": (NOTHING_LISTED, "Try a demo session", "Retry", "Close"),
+    "session a demo session": (DEMO_LABEL,),
     "label list a label renamed": ("Save",),
     "session detail": ("Average", "Mood: 4"),
     "session detail renamed": ("Save",),

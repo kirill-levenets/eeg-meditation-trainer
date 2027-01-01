@@ -70,6 +70,11 @@ class LiveGraphs:
         self.area.add_widget(self._raw_view if view == "raw" else self._metrics_view)
         self.toggle.show(view)
 
+    def show_demo(self, demo: bool) -> None:
+        """DEMO across the three graphs, or not: what they show is a demo session's."""
+        for graph in (self.metrics, self.raw, self.band):
+            graph.set_demo(demo)
+
     def _metric_lines_changed(self) -> None:
         shown = self.metrics.visible_keys()
         self._show_metric_legend(shown)

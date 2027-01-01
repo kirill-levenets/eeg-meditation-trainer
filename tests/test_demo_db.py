@@ -43,7 +43,7 @@ def test_one_seed_builds_one_history(tmp_path):
     assert len(first) == NEWEST
     for session, ticks in first:
         assert session["duration"] > 0 and len(ticks) == session["duration"] * 2  # 2 Hz, the whole session
-        assert session["mood_rating"] > 0
+        assert session["mood_rating"] > 0 and session["is_demo"] == 0  # History's charts and totals count it
         assert session["session_name"].endswith(" - MindWave Mobile")
     assert any(session["notes"] for session, _ in first)
     assert len({session["date_time"][:10] for session, _ in first}) == NEWEST  # one a day: the calendar's squares

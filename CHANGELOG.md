@@ -21,13 +21,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- **A session's file says what the session was** (#201): the profile, date, name, length, metric trained, threshold, mood, labels and notes stand over the recorded data, an empty line between them.
+- **Start is always for your headset, and a demo is one session you ask for** (#209), in place of Use Mock Data, a switch that stayed on until you turned it off, so a session could be recorded on made-up data by accident.
+  - With no headset found, Start says so and offers Try a demo session beside Retry; Settings › Device has the same button.
+    The next Start looks for the headset again, and a profile that had the switch on is a headset's profile after the update.
+  - DEMO stands large behind the lines of a demo session's graphs, live and on its page in History.
+  - History lists demo sessions, each row starting with "Demo", but its charts, averages and totals leave them out, so they can be lower than before the update.
+    The ones you already have are marked by the name the app gave them; one you renamed, or recorded before sessions got names, stays counted.
+  - A set holds demo sessions or a headset's, not both: the update takes the demo ones out of a set that has both.
+- **A session's file says what the session was** (#201): the profile, date, name, whether it is a demo (#209), length, metric trained, threshold, mood, labels and notes stand over the recorded data, an empty line between them.
   - Each custom formula the session used has a column under its own name; before, one column held the first slot's formula of today, whatever the session had used.
   - Cyrillic opens right in Excel, and the database's row numbers are gone.
-  - A script that read the old file skips the first ten lines.
+  - A script that read the old file skips the first eleven lines.
   - A set is a ZIP with a file per session, in place of one long CSV.
 - **The app's words say what happens, in plain sentence case** (#189): buttons, titles, sections and messages are written one way, and a thing has one name on every screen.
-  - "Use Mock Data" is now "Demo mode, without a headset"; "NS Attention" and "NS Meditation" are "NeuroSky attention" and "NeuroSky meditation"; "Audio control metric" is "Metric to train"; History's "Cal" and "14d" are "Weeks" and "Days"; "Combine 3" is "Make a set" and "Ungroup" on a set's page "Ungroup the set".
+  - "NS Attention" and "NS Meditation" are "NeuroSky attention" and "NeuroSky meditation"; "Audio control metric" is "Metric to train"; History's "Cal" and "14d" are "Weeks" and "Days"; "Combine 3" is "Make a set" and "Ungroup" on a set's page "Ungroup the set".
   - The alerts are named by their sound and what they are for: Bell for sinking, Chime for subtle distraction, Warble for a lost connection.
   - The state "Gross Distraction" on the Session screen is "Distraction", and the help explains all five states: what each means and what sets it. The Ukrainian texts call Sinking "утопання розуму" in place of "занурення".
   - A message that something went wrong says what to do next: a low headset battery, mains noise, no MindWave found, a file that can't be read or written.

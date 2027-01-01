@@ -32,11 +32,11 @@ class ProfileGate:
     delete, or when the process resumes with none."""
 
     def __init__(self, ctx: AppContext, bottom_nav, *, refresh_profiles: Callable[[], None],
-                 scan_for_new_profile: Callable[[], None]) -> None:
+                 explain_bluetooth: Callable[[], None]) -> None:
         self._ctx = ctx
         self._bottom_nav = bottom_nav
         self._refresh_profiles = refresh_profiles
-        self._scan_for_new_profile = scan_for_new_profile
+        self._explain_bluetooth = explain_bluetooth
         self._gate_popup = None  # the open gate popup
         self._gate_event = None  # its open, scheduled
 
@@ -111,8 +111,8 @@ class ProfileGate:
         self._reopen_if_unresolved()
 
     def complete_first_run(self, user_name: str) -> None:
-        """First-run popup: a typed name creates that profile, in mock mode until a headset is picked; a name that
-        exists picks that profile instead."""
+        """First-run popup: a typed name creates that profile, whose load looks for its headset; a name that exists picks
+        that profile instead."""
         if not user_name or len(user_name.strip()) < 2:
             logger.warning(f"First run with invalid name: '{user_name}', ignoring")
             return
@@ -125,14 +125,12 @@ class ProfileGate:
         except sqlite3.Error as e:  # the popup's caller reopens the gate: no profile was made
             report_soft_error("user_create_failed", _not_created(user_name, e))
             return
-        self._ctx.db.set_user_setting(uid, "use_mock", "True")  # before its load, which applies it
         self._ctx.activate_user(uid)
-        self._scan_for_new_profile()
-        logger.info("First run: using mock device until a MindWave is found")
+        self._explain_bluetooth()
         self._finish_first_run(f"user '{user_name}' created")
 
     def pick_existing(self, user_id: int) -> None:
-        """First-run popup: an existing profile picked, activated as it is (its own headset and mode)."""
+        """First-run popup: an existing profile picked, activated as it is (its own headset)."""
         if not self._ctx.db.get_user(user_id):
             logger.warning(f"pick_existing: user {user_id} not found")
             return

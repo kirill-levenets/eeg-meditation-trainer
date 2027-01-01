@@ -163,7 +163,7 @@ def test_a_paused_session_keeps_its_length_up_to_the_pause():
 
 
 def _session_of(app, ticks: int, seconds: float) -> None:
-    """A mock session of `ticks` hand-run ticks that has been running for `seconds`."""
+    """A demo session of `ticks` hand-run ticks that has been running for `seconds`."""
     start_ticked_by_hand(app, ticks=ticks)
     app._session.manager._start_time = time.time() - seconds
 

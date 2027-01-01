@@ -129,7 +129,8 @@ class DiaryScreen(Screen):
         self.notes.show(session)
         self.labels.show(session.get("labels") or [])
         self._show_parts(of_set=False)
-        self.graphs.show_loading(score[0] if score is not None else None)  # a program's "program" is no series
+        self.graphs.show_loading(score[0] if score is not None else None,  # a program's "program" is no series
+                                 demo=bool(session.get("is_demo")))
         rest_at(self._scroll, 1)
 
     def show_set(self, session_set: SessionSet, scrolled: float = 1) -> None:
@@ -148,7 +149,7 @@ class DiaryScreen(Screen):
         ])
         self.members.show(session_set.members)
         self._show_parts(of_set=True)
-        self.graphs.show_loading(score[0] if score is not None else None)
+        self.graphs.show_loading(score[0] if score is not None else None, demo=session_set.demo)
         rest_at(self._scroll, scrolled)
 
     def _show_parts(self, of_set: bool) -> None:

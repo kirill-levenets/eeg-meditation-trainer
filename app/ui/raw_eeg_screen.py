@@ -40,6 +40,12 @@ _LABEL_CACHE_MAX = 512
 _X_GRID_STEPS_S = (10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200)
 _X_FINE_STEPS_S = (1, 2, 5, *_X_GRID_STEPS_S)  # ... on a graph with no clock, whose window is seconds
 _MIN_X_LABEL_GAP_DP = 70
+# A demo session's graphs say so across the plot, behind everything: as strong as still leaves the lines in the theme's
+# colours, drawn at TEXT_FLOOR on the graph, WCAG's 3:1 for graphics over it. A gradient has no more than 3:1 to begin
+# with, so a demo's is made for the word's colour (_gradient_ground).
+_DEMO = "DEMO"
+_DEMO_CONTRAST = TEXT_FLOOR / 3
+_DEMO_SHARE = (0.7, 0.5)  # of the plot's width and height, whichever is reached first
 _THRESHOLD_PX = 1.5  # dp, the threshold line's thickness: over a grid line's, under a score line's at its default
 # New data waits its last redraw's cost / _REDRAW_BUDGET once a redraw takes _SLOW_REDRAW_S (graphs.md, item 6).
 _REDRAW_BUDGET = 0.1
@@ -90,6 +96,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         self.line_sets = kind.line_sets
         self._markers: list[int] = []
         self._joins: list[int] = []  # where a set's next session starts: a dashed vertical line
+        self._demo: bool = False
         self._drawing_enabled: bool = True
         self._line_width: float = 1.2
         max_points = max_points if max_points > 0 else APP.GRAPH_POINTS_MAX
@@ -166,6 +173,12 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         axis = self._y_axis({})
         runs = self._threshold_runs(rect, axis, *self._visible_slices()[:2]) if self._total_points and min(rect[2:]) >= 10 else []
         return (runs[-1][0], runs[-1][2], runs[-1][1] - runs[-1][0], 0.0) if runs else None
+
+    def set_demo(self, demo: bool) -> None:
+        """What it shows is a demo session's: DEMO across the plot."""
+        if demo != self._demo:
+            self._demo = demo
+            self._redraw()
 
     def set_reference_line(self, value: float | None) -> None:
         """Set the grey horizontal reference line at `value` (graph units); None clears it."""
@@ -328,14 +341,15 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             self._follow_fit()
         self._redraw()
 
-    def _make_text_texture(self, text: str, size: float = 10, icon: bool = False, wrap_at: int | None = None):
+    def _make_text_texture(self, text: str, size: float = 10, icon: bool = False, wrap_at: int | None = None,
+                           bold: bool = False):
         """Render text to a white texture for canvas drawing; `size` in dp at the normal text size, an icon's at any;
         wrapped at `wrap_at` px."""
         font_size = F.glyph(size) if icon else F.px(size)
-        key = (text, font_size, wrap_at)
+        key = (text, font_size, wrap_at, bold)
         cl = _LABEL_CACHE.get(key)
         if cl is None:
-            cl = CoreLabel(text=text, font_size=font_size, text_size=(wrap_at, None),
+            cl = CoreLabel(text=text, font_size=font_size, text_size=(wrap_at, None), bold=bold,
                            **({"font_name": "Icons"} if icon else {}))
             cl.refresh()
             _LABEL_CACHE[key] = cl
@@ -396,6 +410,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         # Background
         self._gfx.add(Color(*TC.GRAPH_BG))
         self._gfx.add(Rectangle(pos=(self.x, self.y), size=(self.width, self.height)))
+        if self._demo:
+            self._draw_demo(rect)
         self._draw_y_axis(rect, axis)
         # Border
         self._gfx.add(Color(*TC.GRAPH_BORDER))
@@ -414,6 +430,24 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
             self._draw_joins(rect, start_idx, end_idx)
         self._draw_glyphs()
         self._draw_title()
+
+    def _draw_demo(self, rect: tuple[float, float, float, float]) -> None:
+        """DEMO in the middle of the plot, as big as its shares of it allow at any text size."""
+        graph_x, graph_y, graph_w, graph_h = rect
+        tex = self._make_text_texture(_DEMO, size=64, bold=True)
+        scale = min(graph_w * _DEMO_SHARE[0] / tex.width, graph_h * _DEMO_SHARE[1] / tex.height)
+        w, h = tex.width * scale, tex.height * scale
+        self._gfx.add(Color(*self._demo_colour(), 1))
+        self._gfx.add(Rectangle(texture=tex, pos=(graph_x + (graph_w - w) / 2, graph_y + (graph_h - h) / 2), size=(w, h)))
+
+    @staticmethod
+    def _demo_colour() -> tuple[float, float, float]:
+        """DEMO's, in the grid's hue: the background's own, darker, would be a vivid green in Light Green."""
+        return tuple(with_contrast(TC.resolve(TC.GRAPH_GRID), TC.resolve(TC.GRAPH_BG), _DEMO_CONTRAST))
+
+    def _gradient_ground(self) -> tuple:
+        """What a gradient must read on: the graph, and in a demo the word, the nearer of the two to its colours."""
+        return self._demo_colour() if self._demo else tuple(TC.GRAPH_BG)
 
     def _visible_slices(self) -> tuple[int, int, dict[str, list[float]]]:
         """The visible window's start and end sample and each shown series' samples in it."""
@@ -481,7 +515,8 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
         # Used to mark level 100 on the metrics graph.
         if self._reference_value is not None and not self._bipolar:
             y_ref = graph_y + axis.height(self._reference_value) * graph_h
-            self._gfx.add(Color(0.6, 0.6, 0.6, 0.7))
+            grey = (0.6, 0.6, 0.6)
+            self._gfx.add(Color(*with_contrast(grey, self._demo_colour()), 1) if self._demo else Color(*grey, 0.7))
             self._gfx.add(Line(
                 points=[graph_x, y_ref, graph_x + graph_w, y_ref], width=1,
             ))
@@ -682,7 +717,7 @@ class ScrollableGraphWidget(GraphGestures, GraphGlyphs, Widget):
                 vertices=verts[first * 16:(first + count) * 16],
                 indices=[b + o for b in range(0, 4 * count, 4) for o in (0, 1, 2, 2, 3, 0)],
                 mode="triangles",
-                texture=gradient_texture(LINE_COLOURS.name, tuple(TC.GRAPH_BG)),
+                texture=gradient_texture(LINE_COLOURS.name, self._gradient_ground()),
             ))
 
     def _draw_threshold_value(self, rect: tuple[float, float, float, float], runs: list) -> list[float]:

@@ -31,11 +31,11 @@ def _short_join(monkeypatch):
 
 @pytest.fixture
 def running(fast_ticks, fresh_app, monkeypatch):
-    """A mock session on its real runner, ticking every FAST_TICK_S s; `ticks` counts the runner's ticks."""
+    """A demo session on its real runner, ticking every FAST_TICK_S s; `ticks` counts the runner's ticks."""
     app, ticks = fresh_app, []
     tick = app._session.tick
     monkeypatch.setattr(app._session, "tick", lambda run: (ticks.append(threading.current_thread().name), tick(run)))
-    app._controls.start()
+    app._controls.start_demo()
     frames_until(lambda: len(ticks) >= 2, 2.0)  # returns on timeout too: each wait's condition is asserted after it
     assert len(ticks) >= 2
     app.ticks = ticks
@@ -145,7 +145,7 @@ def test_a_stop_ends_and_saves_the_session_even_when_its_runner_is_stuck(fast_ti
     # sent, and the runner, once its read returns, records nothing for it.
     app = fresh_app
     in_read, release = _stuck_in_its_first_read(app, monkeypatch)
-    app._controls.start()
+    app._controls.start_demo()
     runner = app._session._runner
     assert in_read.wait(2)
     app._controls.stop_and_save()
@@ -179,7 +179,7 @@ def test_an_overrun_tick_is_not_followed_by_a_catch_up_tick(fresh_app, monkeypat
         tick(run)
 
     monkeypatch.setattr(app._session, "tick", timed)
-    app._controls.start()
+    app._controls.start_demo()
     frames_until(lambda: len(starts) >= 4, 5.0)
     assert len(starts) >= 4
     assert starts[3] - starts[2] >= 0.5 * interval, starts  # the tick after the overrun's: an interval later, not at once
@@ -212,7 +212,7 @@ def test_closing_the_app_waits_for_the_running_sessions_final_save(fast_ticks, b
             finished.append(True)
         return result
 
-    app._controls.start()
+    app._controls.start_demo()
     frames_until(lambda: len(app._shown.mirror.metrics) >= 2, 3.0)
     assert len(app._shown.mirror.metrics) >= 2
     monkeypatch.setattr(app._db, "checkpoint_session", slow_final_save)
@@ -225,13 +225,13 @@ def test_a_late_runner_of_an_ended_run_leaves_the_next_runs_runner_in_place(fast
     # main thread beside its own runner.
     app, threads = fresh_app, []
     in_read, release = _stuck_in_its_first_read(app, monkeypatch)
-    app._controls.start()
+    app._controls.start_demo()
     old = app._session._runner
     assert in_read.wait(2)
     app._controls.stop_and_save()  # the stuck runner doesn't take it: the Stop ends the run here
     frames()
     app._shown.close(keep_notes=False)
-    app._controls.start()
+    app._controls.start_demo()
     new = app._session._runner
     release.set()
     old.join(2)
@@ -248,7 +248,7 @@ def test_a_start_after_a_stuck_runners_run_ended_puts_its_own_threshold_in_force
     # return, and the session, waiting for the headset, would start and be scored on what the last one left.
     app = fresh_app
     in_read, release = _stuck_in_its_first_read(app, monkeypatch)
-    app._controls.start()
+    app._controls.start_demo()
     old = app._session._runner
     assert in_read.wait(2)
     app._controls.stop_and_save()  # the stuck runner doesn't take it: the Stop ends the run here
@@ -268,14 +268,14 @@ def test_a_late_runner_drops_what_was_queued_for_its_ended_run(fast_ticks, fresh
     # A threshold queued behind its stuck read would, carried out when the read returns, replace the next session's.
     app = fresh_app
     in_read, release = _stuck_in_its_first_read(app, monkeypatch)
-    app._controls.start()
+    app._controls.start_demo()
     old = app._session._runner
     assert in_read.wait(2)
     app._session.set_threshold(40)  # queued behind the stuck read
     app._controls.stop_and_save()
     frames()
     app._shown.close(keep_notes=False)
-    app._controls.start()
+    app._controls.start_demo()
     in_force = app._session.manager.threshold
     assert in_force != 40
     release.set()

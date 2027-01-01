@@ -71,7 +71,6 @@ def test_the_folded_table_is_saved_per_profile(app):  # noqa: F811
     a, _workers = app
     me, d = a._current_user_id, a._diary_screen
     other = a._db.create_user("other")
-    a._db.set_user_setting(other, "use_mock", "True")
     assert d.bands.collapsed
     d.bands.chevron.dispatch("on_release")  # "me" opens it
     assert not d.bands.collapsed and a._db.get_user_setting(me, "band_power_folded") == "False"
@@ -85,7 +84,7 @@ def test_a_profile_from_before_it_started_folded_opens_folded_too(app):  # noqa:
     """Its settings hold the table as open whether it was chosen or not: every save writes them all."""
     a, _workers = app
     old = a._db.create_user("old")
-    a._db.set_user_settings(old, {"use_mock": "True", "band_power_collapsed": "False"})
+    a._db.set_user_settings(old, {"band_power_collapsed": "False"})
     a._diary_screen.bands.set_collapsed(False)
     a._profiles.on_switch(old)
     assert a._diary_screen.bands.collapsed

@@ -13,7 +13,6 @@ def app(fresh_app):
     reload_with(app, threshold="60")
     app.mine, app.other = app._current_user_id, app._db.create_user("B")
     app._db.set_user_setting(app.other, "threshold", "85")
-    app._db.set_user_setting(app.other, "use_mock", "True")
     app._profiles.refresh()
     return app
 
@@ -31,7 +30,7 @@ def _current(app) -> str:
 
 def test_switch_is_refused_while_a_session_runs(app, toasts):
     mine = _current(app)
-    app._controls.start()
+    app._controls.start_demo()
     app._settings_screen.profile._current_label.text = "Current: B"  # what the picker's tap showed
     tap_profile(app, "B")
     frames()

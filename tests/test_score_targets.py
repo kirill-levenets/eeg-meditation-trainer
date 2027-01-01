@@ -195,7 +195,7 @@ def test_the_next_checkpoint_updates_the_sessions_targets(db):
 def test_a_shared_file_has_each_ticks_score(db):
     sid = _scored_session(db)
     data = session_file(db.get_session(sid), db.get_session_metrics(sid), {}, "Anna", personal=True).decode("utf-8-sig")
-    shared = list(csv.DictReader(io.StringIO("\r\n".join(data.split("\r\n")[10:]))))
+    shared = list(csv.DictReader(io.StringIO("\r\n".join(data.split("\r\n")[11:]))))
     assert [(r["score_key"], r["score_target"]) for r in shared] == [
         ("shamatha_score", "70.0"), ("shamatha_score", "70.0"), ("shamatha_score", "85.0"), ("shamatha_score", "85.0")]
 

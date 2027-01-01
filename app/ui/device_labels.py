@@ -4,7 +4,8 @@ Bluetooth name, so lists show the address too."""
 from collections.abc import Mapping
 
 MAX_DEVICE_ALIAS = 24  # with the address, still one line in the device list
-MOCK_LABEL = "Demo"  # the mock headset, in mock mode
+DEMO_LABEL = "Demo"  # what stands for the headset in a demo session: its name says it too
+NO_HEADSET = "No headset"  # none is the profile's yet
 
 
 def device_label(address: str, name: str, aliases: Mapping[str, str]) -> str:
