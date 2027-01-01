@@ -38,7 +38,7 @@ from app.ui.theme import (
     text_width,
 )
 from app.ui.widgets.scroll_jump import ScrollJump, rest_at
-from app.ui.widgets.styled_button import StyledButton
+from app.ui.widgets.styled_button import StyledButton, delete_button
 
 _ROW_H = dp(56)
 _LINE_H = dp(20)  # a name, labels or notes line under the stats
@@ -55,7 +55,7 @@ def _checkbox_glyph(selected: bool) -> str:
 class _SessionRow(RecycleDataViewBehavior, SwipeRow):
     """One History row, reused for whichever session or set scrolls into it: every refresh sets everything it shows.
     Its head is the title over the facts, the score curve and the number; the name, labels and notes run under it, and
-    Delete is under its card, slid aside."""
+    the bin is under its card, slid aside."""
 
     def __init__(self, **kwargs):
         self._card = Card(orientation="horizontal", bg_color=C.BG_CARD, spacing=S.GAP_SM, padding=0)
@@ -141,7 +141,7 @@ class _SessionRow(RecycleDataViewBehavior, SwipeRow):
         self.show_curve(owner.curve(self._curve_of), self._curve_of)
 
     def make_under(self) -> StyledButton:
-        button = StyledButton(text="Delete", bg_color=C.DESTROY, hugs=True, fills_box=True)
+        button = delete_button()
         button.bind(on_release=lambda *_a: self._owner().ask_delete(self.key))
         return button
 
@@ -182,12 +182,12 @@ class _SessionRecycleView(SwipeListView):
 
 class SessionList(BoxLayout):
     """The sessions and sets its screen shows, select mode and its selection (session ids: a set's row stands for its
-    sessions); a row's tap opens or (in select mode) selects, and a swipe uncovers its Delete. What else is done with one
+    sessions); a row's tap opens or (in select mode) selects, and a swipe uncovers its bin. What else is done with one
     is on its own page."""
 
     on_open = Hook()  # a session's row tapped: its id
     on_open_set = Hook()  # a set's row tapped: its id
-    on_delete = Hook()  # a session's row, swiped, its Delete tapped: its id
+    on_delete = Hook()  # a session's row, swiped, its bin tapped: its id
     on_delete_set = Hook()  # ... a set's: its id
     on_start = Hook()  # with no session yet: the way to the first one
     on_selection = Hook()  # the selection changed: how many sessions are selected
@@ -354,14 +354,14 @@ class SessionList(BoxLayout):
 
     @property
     def swiped(self):
-        """The key of the row slid aside, its Delete in reach; None for none."""
+        """The key of the row slid aside, its bin in reach; None for none."""
         return self._rv.swiped
 
     def close_swiped(self, at_once: bool = False) -> None:
         self._rv.close(at_once)
 
     def ask_delete(self, key) -> None:
-        """A swiped row's Delete: the row closes, and the screen asks."""
+        """A swiped row's bin: the row closes, and the screen asks."""
         self.close_swiped()
         entry = self._entry(key)
         if isinstance(entry, SessionSet):
@@ -376,7 +376,7 @@ class SessionList(BoxLayout):
             return False
         view = next((view for view in self._views() if view.collide_point(*touch.pos)), None)
         if view is None or (view.key == self.swiped and view.under.collide_point(*touch.pos)):
-            return False  # its Delete takes its own press
+            return False  # its bin takes its own press
         entry = self._entry(view.key)
         if view.key == self.swiped:
             self.close_swiped()

@@ -140,7 +140,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `row_number` (the average score; for a program or a Mixed set, which have no one average, the share of the time on target, "35%") and `given_name` (none while the name is the default one, so the headset's name, the same on every row, is only on the session's page);
   it builds `_SessionRow` widgets only for the rows on screen, reused while scrolling.
   So a load, a day filter, Show all or Select/Cancel costs the rows on screen, not a widget tree per session (16 widgets each, seconds on the phone with a few hundred sessions); a load shows no spinner.
-  A row opens its session, in select mode selects it, or slides aside off its Delete ([below](#swiping-a-row)): what else is done with one session is on its [detail](session-detail.md#detail-screen).
+  A row opens its session, in select mode selects it, or slides aside off its bin ([below](#swiping-a-row)): what else is done with one session is on its [detail](session-detail.md#detail-screen).
   State a row shows but the session doesn't own (`_select_mode`, `_selected_ids`) lives on the `SessionList`, and `_SessionRow.sync(owner)` applies it from `refresh_view_attrs` **and** `on_parent`:
   Kivy reuses a row that returns to the index it last showed *without* calling `refresh_view_attrs`, so it would keep the checkbox of a change made while it was off screen.
   The row keeps its owner as a `weakref`: Kivy keeps unused rows in a module-level cache, `kivy.uix.recycleview.views._cached_views`;
@@ -177,7 +177,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ### Swiping a row
 
-A row dragged to the left slides off a red Delete at its right end (#210, `history_sections/swipe_rows.py`).
+A row dragged to the left slides off a bin at its right end, the app's `delete_button()` at its own size, centred on the row (#210, `history_sections/swipe_rows.py`).
 `SwipeRow` is the row's side: its front (the card), its button, and `slide`, how far the front is to the left;
 the button is built at the row's first swipe and attached only while `slide` is over 0, so at rest nothing under the card takes a tap.
 `SwipeListView` is the list's, and decides what a finger does:
@@ -198,7 +198,7 @@ a finger that comes down anywhere else in the window, the bottom tabs included (
 a tap on the row itself, which doesn't open it;
 the list scrolled by more than `_STILL`, as a resting scroll effect still rounds its place to a whole pixel;
 select mode, a new list or one changed in place, and leaving the screen.
-Delete closes the row and asks: a session's through `confirm_delete`, a set's through `confirm_delete_set`.
+The bin closes the row and asks: a session's through `confirm_delete`, a set's through `confirm_delete_set`.
 
 ### Score curves
 

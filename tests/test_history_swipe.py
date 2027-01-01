@@ -1,4 +1,4 @@
-"""A row of History dragged left uncovers Delete (#210): one row at a time, closed by a finger anywhere else, a scroll or
+"""A row of History dragged left uncovers its bin (#210): one row at a time, closed by a finger anywhere else, a scroll or
 leaving the screen; a row opens its session as the finger lifts, and a drag that isn't sideways still scrolls."""
 import pytest
 from kivy.core.window import Window
@@ -8,7 +8,7 @@ from kivy.uix.screenmanager import NoTransition, Screen, ScreenManager
 
 from app.ui.history_screen import HistoryScreen
 from app.ui.hooks import wire
-from app.ui.theme import TEXT_SIZES, C, F, S, text_width
+from app.ui.theme import TEXT_SIZES, F, S
 from app.ui.widgets.scroll_jump import rest_at
 from tests._app import (
     KIVY_CLOCK,
@@ -92,7 +92,7 @@ def _swipe(h: HistoryScreen, key, dx: float = -200, dy: float = 0, rest: float =
 
 
 def _uncovered(h: HistoryScreen) -> list:
-    """The rows with their Delete in sight, wherever it came from."""
+    """The rows with their bin in sight, wherever it came from."""
     return [row.key for row in h.session_list._rv._rows() if row.slide or len(row.children) > 1]
 
 
@@ -104,7 +104,7 @@ def _scrolled(h: HistoryScreen) -> float:
 
 
 @pytest.mark.parametrize("rest", [0, 0.6])
-def test_a_drag_to_the_left_uncovers_delete_and_opens_nothing(history, rest):
+def test_a_drag_to_the_left_uncovers_the_bin_and_opens_nothing(history, rest):
     """A finger that rests first too: Kivy gives one to the row under it after a quarter of a second."""
     _swipe(history, 28, rest=rest)
     row = _row(history, 28)
@@ -339,7 +339,7 @@ def test_a_finger_put_elsewhere_takes_the_row_from_the_one_sliding_it(history):
     assert _uncovered(history) == [] and history.opened == [26]
 
 
-def test_a_row_reused_for_another_session_shows_no_delete(history):
+def test_a_row_reused_for_another_session_shows_no_bin(history):
     """The list has widgets for the rows on screen only: the open one shows another session before it would have slid
     back."""
     _swipe(history, 28)
@@ -357,19 +357,19 @@ def test_a_label_or_a_name_changed_on_the_open_row_leaves_it_open(history):
     _swipe(history, 28)
     history.update_session(28, notes="a note")
     row = _row(history, 28)
-    assert row._notes_label.text == "a note" and _uncovered(history) == [28] and row.under.height == row.height
+    assert row._notes_label.text == "a note" and _uncovered(history) == [28] and row.under.center_y == row.center_y
 
 
-# ---- Delete ----
+# ---- its bin ----
 
 
-def _tap_delete(h: HistoryScreen, key) -> None:
+def _tap_bin(h: HistoryScreen, key) -> None:
     _swipe(h, key)
     _tap(_row(h, key).under)
 
 
-def test_delete_asks_and_cancel_leaves_the_session_listed(history):
-    _tap_delete(history, 28)
+def test_the_bin_asks_and_cancel_leaves_the_session_listed(history):
+    _tap_bin(history, 28)
     assert popup_titles() == ["Delete this session?"] and history.deleted == [] and history.opened == []
     assert _uncovered(history) == []
     tap(popups()[0], "Cancel")
@@ -378,7 +378,7 @@ def test_delete_asks_and_cancel_leaves_the_session_listed(history):
 
 
 def test_delete_confirmed_deletes_that_session_only(history):
-    _tap_delete(history, 28)
+    _tap_bin(history, 28)
     tap(popups()[0], "Delete")
     assert history.deleted == [[28]]
 
@@ -387,13 +387,13 @@ def test_a_sets_delete_asks_the_sets_own_question(history):
     ungrouped = []
     wire(history, on_ungroup_set=ungrouped.append)
     rest_at(history.session_list._rv, 0)  # the set is the last row
-    _tap_delete(history, SET)
+    _tap_bin(history, SET)
     assert popup_titles() == ["Delete this set?"]
     tap(popups()[0], "Delete 2")
     assert sorted(history.deleted[0]) == [1, 2] and ungrouped == [] and history.opened == []
 
 
-def test_delete_is_a_touch_target_and_holds_its_word_at_every_text_size(history):
+def test_the_bin_is_a_touch_target_at_every_text_size(history):
     try:
         for scale, _name in TEXT_SIZES:
             F.set_scale(scale)
@@ -401,11 +401,8 @@ def test_delete_is_a_touch_target_and_holds_its_word_at_every_text_size(history)
             row = _row(history, 28)
             button = row.under
             assert button.width >= dp(48) and button.height >= dp(48) and button.right == row.right
-            assert button.width >= text_width("Delete", button._label.font_size, bold=True) + 2 * S.BTN_PAD_NARROW
-            assert button._label.font_size == button.font_size
-            assert row.reach < row.width / 2  # what is being deleted stays in sight
-            assert button.width == button.natural_width() and button.painted()[3] == row.height
-            assert list(button.bg_color) == list(C.DESTROY)
+            assert button.center_y == row.center_y
+            assert button._icon_label.font_size < min(button.width, button.painted()[3])
             _swipe(history, 28, dx=200)
     finally:
         F.set_scale(1.0)
@@ -424,7 +421,7 @@ def test_in_the_app_a_swiped_session_is_deleted_and_the_list_keeps_its_place(fre
         middle = rv.to_local(*rv.center)
         sid, at = min(rv._rows(), key=lambda row: abs(row.center_y - middle[1])).key, _scrolled(h)
         assert at > S.TOUCH
-        _tap_delete(h, sid)
+        _tap_bin(h, sid)
         tap(popups()[0], "Delete")
         frames_until(lambda: h.session(sid) is None)
         KIVY_CLOCK.run(0.3)

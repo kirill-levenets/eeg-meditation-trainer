@@ -59,8 +59,7 @@ class SwipeRow(Widget):
         if self.slide > 0:
             if self.under.parent is None:
                 self.add_widget(self.under, index=len(self.children))  # drawn first: the front covers it
-            self.under.height = self.height
-            self.under.pos = (self.right - self.under.width, self.y)
+            self.under.pos = (self.right - self.under.width, self.center_y - self.under.height / 2)
         elif self._under is not None:
             self.remove_widget(self._under)
 

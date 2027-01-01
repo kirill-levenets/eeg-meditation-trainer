@@ -78,7 +78,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   A totals table under the chart sums the day, week and month around today or the tapped day, and all time: total time, time on target and best streak.
   A chevron folds the chart and the totals away so the list gets the screen.
   Each session row shows its date and start time, the duration, the longest streak, a small curve of its score over the threshold with its average (a program's share of the time on target), and the first line of its notes.
-  A row dragged to the left uncovers Delete, which asks first; Select mode shares or deletes several sessions at once; every file's name says whose it is and when.
+  A row dragged to the left uncovers a bin, which asks before it deletes; Select mode shares or deletes several sessions at once; every file's name says whose it is and when.
 - **Session sets** — Select mode's Make a set puts several sessions on one History row, which filters, shares, labels and deletes as its sessions;
   its detail shows their totals, one graph of them end to end with a dashed line at each join, a what-if slider per session and the sessions themselves, each opened or taken out of the set from there.
 - **Theme system** — 4 themes (Dark blue, Dark green, Light cream, Light green) with live refresh; custom styled widgets with rounded corners.

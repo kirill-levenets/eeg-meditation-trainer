@@ -252,7 +252,7 @@ Sessions recorded before the app saved their scored metric show their Shamatha: 
 Long names and notes are cut with "…" to fit.
 The headset's name is on the session's own page.
 Tap a row to open the session, where you can rename and delete it.
-**Delete it from the list:** drag its row to the left, by a finger or the mouse, and tap the red **Delete** that shows under it.
+**Delete it from the list:** drag its row to the left, by a finger or the mouse, and tap the bin that shows under it.
 The app asks first, since it can't be undone; for a [set](#session-sets) it asks whether to ungroup it or delete its sessions.
 A tap on the row, a tap elsewhere, a scroll or another row's swipe closes it again.
 In selection mode rows don't swipe.

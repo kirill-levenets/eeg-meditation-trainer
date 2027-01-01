@@ -509,7 +509,7 @@ def test_an_empty_list_takes_no_room():
 
 def _deletes(root, where: str) -> set[tuple]:
     """(view, its look) of each delete shown: an icon-only bin, or a button that says X."""
-    return {(_view(where), (w.text, w.icon, C._roles[w]["bg_color"], C._roles[w]["text_color"], w.tonal, w.width))
+    return {(_view(where), (w.text, w.icon, C._roles[w]["bg_color"], C._roles[w]["text_color"], w.tonal, w.width, w.painted()[3]))
             for w in root.walk() if isinstance(w, StyledButton) and shown(w)
             and (w.icon == Icons.DELETE and not w.text or w.text.strip() in {"X", "x", "\u2715", "\u00d7"})}
 
@@ -518,9 +518,9 @@ def test_every_rows_delete_looks_the_same():
     """A row's delete was a bin in the label list, an X on a tint for profiles and an X on a card for saved programs,
     formulas and segments: one control, one look (`delete_button`)."""
     found = _found_by(_deletes)
-    assert {where for where, _look in found} == {"settings", "label list", "popup"}
+    assert {where for where, _look in found} == {"settings", "label list", "popup", "history"}
     [(_text, *look)] = {look for _where, look in found}
-    assert look == [Icons.DELETE, "DESTROY", "DESTROY", True, S.TOUCH]
+    assert look == [Icons.DELETE, "DESTROY", "DESTROY", True, S.TOUCH, dp(40)]
 
 
 def _window_box(widget) -> tuple[float, float, float, float]:

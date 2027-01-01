@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **A landing page** (#181), [kirill-levenets.github.io/eeg-meditation-trainer](https://kirill-levenets.github.io/eeg-meditation-trainer/), in English and Ukrainian: what the app does, how it works, a six-minute video tour recorded from the app itself, what you need, the downloads and a privacy policy.
 - **Share a session** (#201): on Android, Send… gives it to Telegram, Viber, email or any other app through the phone's share menu, and Save keeps it in Documents, as Export CSV did.
   Share is where Export CSV was, on a session's and a set's page, and Export N in Select mode; a switch leaves the notes, mood and labels out.
-- **Delete a session from its row in History** (#210): drag the row to the left and tap the red Delete under it; the app asks first, as the session's page does, and a set's row asks the set's question.
+- **Delete a session from its row in History** (#210): drag the row to the left and tap the bin under it; the app asks first, as the session's page does, and a set's row asks the set's question.
   A tap or a scroll closes the row again, and the session's page and Select mode still delete as before.
 - **Tips for a new profile** (#190): a bubble beside Start, then beside your target on the live graph, the Target you can change and what Start runs, one at a time over the first sessions.
   Got it, or using the control, closes a tip for good; More opens the help on it.

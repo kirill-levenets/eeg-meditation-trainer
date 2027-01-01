@@ -279,7 +279,7 @@ SHOWS = {
     "session in shamatha": ("Shamatha",),
     "history select mode": (_checkbox_glyph(False),),
     "history rows ticked": (_checkbox_glyph(True),),
-    "history a row swiped": ("Delete",),
+    "history a row swiped": (Icons.DELETE,),
     "settings headsets, one connected": (f"Connected: {HEADSET}", device_row_text("Spare headset", "00:00:00:00:00:02"),
                                          "Sessions use the headset"),
     "settings formula statuses": FORMULA_STATUSES,
