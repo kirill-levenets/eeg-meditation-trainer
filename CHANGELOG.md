@@ -110,6 +110,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **On a phone the keyboard no longer covers OK and Delete session while you type a note at a session's end** (#207): the card stands higher on the screen.
+  With the phone held sideways, and on a small phone at a larger text size, it still covers them: Android's Back closes the keyboard and brings them back.
 - A file name you type is taken as you mean it (#201): "sit 12/10" is saved as "sit 12_10", where an export under it failed and a backup on a computer landed in a new folder "sit 12".
   On a computer a backup named without ".db" gets it, as Restore's list shows no other, and one under a name already there gets a number instead of replacing that file.
 - **Programs** (#195):

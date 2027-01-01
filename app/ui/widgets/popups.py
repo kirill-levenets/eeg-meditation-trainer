@@ -50,15 +50,33 @@ def paint_panel(widget) -> None:
 
 
 _MODAL_PAD = dp(12)  # Popup's frame padding, so in-screen modal cards match it
+_KEYBOARD = 0.4  # of the window's height, left free for a phone's on-screen keyboard: 0.39 on a 1080x2344 one
+
+
+def _middle_above_keyboard() -> float:
+    """The middle of the space above a phone's on-screen keyboard, in the window: for a dialog with buttons under a text
+    field, as Android keeps only the field itself in sight. The dialog stands there before the keyboard opens: Android
+    is told the field's place once, then."""
+    return Window.height * (1 + _KEYBOARD) / 2
 
 
 class ModalScrim(AnchorLayout):
     """The dimmed backdrop of an in-screen modal (session end, connection, loading): centres its ModalPanel and,
-    like a popup's overlay, keeps taps from reaching the screen behind."""
+    like a popup's overlay, keeps taps from reaching the screen behind. `above_keyboard`, set before it shows, puts the
+    panel in the middle of the space above a phone's on-screen keyboard."""
+
+    above_keyboard = False
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         fill_background(self, C.BG_OVERLAY)
+
+    def do_layout(self, *args) -> None:
+        super().do_layout(*args)
+        if self.above_keyboard:
+            _x, middle = self.to_widget(0, _middle_above_keyboard())
+            for child in self.children:  # its top never above the backdrop's
+                child.center_y = min(middle, self.top - self.padding[1] - child.height / 2)
 
     def on_touch_down(self, touch):
         if self.width <= 0 or self.height <= 0:  # collapsed (hidden): collide_point is still true at its origin
@@ -90,14 +108,12 @@ class ModalPanel(BoxLayout):
 _MESSAGE_WIDTH = 0.85  # a message popup's share of the window's width
 POPUP_MAX_HEIGHT = 0.85  # a popup's share of the window at most: past it, its content scrolls
 _ROW_H = S.TOUCH  # a list popup's row that brings no height
-_KEYBOARD = 0.4  # of the window's height, left free for a phone's on-screen keyboard: 0.39 on a 1080x2344 one
 
 
 class ThemedPopup(ThemedMixin, Popup):
     """The app's popup: the modal panel (paint_panel) over the theme's dimmed screen, with a bold centred title.
 
-    `above_keyboard`, set before it opens, puts it in the middle of the space above a phone's on-screen keyboard: for a
-    phone's dialog with buttons under a text field, as Android keeps only the field itself in sight."""
+    `above_keyboard`, set before it opens, puts it in the middle of the space above a phone's on-screen keyboard."""
 
     above_keyboard = False
 
@@ -134,8 +150,7 @@ class ThemedPopup(ThemedMixin, Popup):
         if not (self._is_open and self.above_keyboard):
             super()._align_center(*args)
             return
-        middle = Window.height * (1 + _KEYBOARD) / 2
-        self.center = Window.center[0], min(middle, Window.height - self.height / 2)
+        self.center = Window.center[0], min(_middle_above_keyboard(), Window.height - self.height / 2)
 
     def _fit_height(self, *_a) -> None:
         content = self.content
