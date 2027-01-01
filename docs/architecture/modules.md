@@ -54,7 +54,7 @@ Add a new module here in the change that adds it.
   `shown_session.py` `ShownSession` (the session the screen shows, the screen's part of every session event), `tips.py` `Tips` (which tip shows when),
   `program_screen.py` (a program's page; its segment dialog in `program_sections/`) → [programs](programs.md);
   `settings_screen.py` (its folds, each a section in `settings_sections/`), `help_screen.py` `HelpScreen` (the topics' list and pages; `help_texts.py` reads them), `device_labels.py` → [live-session-and-settings](live-session-and-settings.md);
-  `history_screen.py` (its parts in `history_sections/`), `period_totals.py`, `history_flow.py` `HistoryFlow` (what is done with its rows), `row_curves.py` `RowCurves` (reads the rows' curves), `labels_flow.py` `LabelsFlow` (label filter, list), `sets_flow.py` `SetsFlow` (sets) → [history](history.md);
+  `history_screen.py` (its parts in `history_sections/`; `swipe_rows.py` there is the list whose rows slide aside), `period_totals.py`, `history_flow.py` `HistoryFlow` (what is done with its rows), `row_curves.py` `RowCurves` (reads the rows' curves), `labels_flow.py` `LabelsFlow` (label filter, list), `sets_flow.py` `SetsFlow` (sets) → [history](history.md);
   `diary_screen.py` (session detail; its parts in `detail_sections/`), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it),
   `share_flow.py` `ShareFlow` (sessions out of the app as files), `share_dialog.py`, `session_file.py` (what such a file holds) → [session-detail](session-detail.md);
   `session_labels.py` → [session](session.md)

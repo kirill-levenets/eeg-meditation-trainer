@@ -390,7 +390,8 @@ def text_button(text: str, **kwargs) -> StyledButton:
 
 
 def delete_button(**kwargs) -> StyledButton:
-    """A row's delete: the bin on a tonal danger fill, one look wherever a row can be deleted."""
+    """A row's delete: the bin on a tonal danger fill, one look wherever a row shows one. History's, out of sight until
+    its row is swiped, says Delete on the danger fill."""
     kwargs.setdefault("size_hint_x", None)
     kwargs.setdefault("width", S.TOUCH)
     return StyledButton(text="" if ICONS_AVAILABLE else "X", icon=Icons.DELETE, bg_color=C.DESTROY, text_color=C.DESTROY,

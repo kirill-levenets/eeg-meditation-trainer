@@ -49,10 +49,10 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   **Select mode** (issue #7): a **Select** button enters it;
   `set_select_mode(on)` is the screen's (the list, the select bar and the heading's row);
   it re-syncs the rows on screen so each gains a leading checkbox (attached and detached, not hidden in place, which keeps the touch layer clean; no row is rebuilt, see [Session list](#session-list)).
-  In select mode the list's `_list_touch_down` router toggles a row's selection on tap, and Select all selects every session in the current filter, including rows never shown.
+  In select mode no row swipes, and the list's `_list_touch_down` router toggles a row's selection on tap, and Select all selects every session in the current filter, including rows never shown.
   A `RevealBox` action bar (Share N / Label N / Make a set / Delete N / Select all / Cancel) is attached only in select mode.
   It takes the fewest rows in which each button holds its text on one line (`StyledButton.fits_on_one_line`): one, the four actions over Select all and Cancel, three to a row, then two (`_lay_out_select_bar`, again at a width, text size or count change).
-  **Delete N** (#57) → `delete_selected()` → `confirm_delete(ids, done)`, the one confirm for a session's delete (its detail's) and the selection (one session: its `session_title`; several: the count and the days);
+  **Delete N** (#57) → `delete_selected()` → `confirm_delete(ids, done)`, the one confirm for a session's delete (its detail's, its swiped row's) and the selection (one session: its `session_title`; several: the count and the days);
   then `on_delete_sessions(ids, done)`: `done(True)` ends select mode, a failure keeps the selection.
   The confirm is the shared `popups.confirm_popup`, which decides once: Kivy still delivers taps to a popup while it fades out, so a Delete tapped during the fade after Cancel would otherwise delete the selection.
   A selection survives a day-filter change: the count on the button and the confirm's day span show what goes.
@@ -140,7 +140,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `row_number` (the average score; for a program or a Mixed set, which have no one average, the share of the time on target, "35%") and `given_name` (none while the name is the default one, so the headset's name, the same on every row, is only on the session's page);
   it builds `_SessionRow` widgets only for the rows on screen, reused while scrolling.
   So a load, a day filter, Show all or Select/Cancel costs the rows on screen, not a widget tree per session (16 widgets each, seconds on the phone with a few hundred sessions); a load shows no spinner.
-  A row only opens its session or, in select mode, selects it: what is done with one session, its rename and its delete, is on its [detail](session-detail.md#detail-screen).
+  A row opens its session, in select mode selects it, or slides aside off its Delete ([below](#swiping-a-row)): what else is done with one session is on its [detail](session-detail.md#detail-screen).
   State a row shows but the session doesn't own (`_select_mode`, `_selected_ids`) lives on the `SessionList`, and `_SessionRow.sync(owner)` applies it from `refresh_view_attrs` **and** `on_parent`:
   Kivy reuses a row that returns to the index it last showed *without* calling `refresh_view_attrs`, so it would keep the checkbox of a change made while it was off screen.
   The row keeps its owner as a `weakref`: Kivy keeps unused rows in a module-level cache, `kivy.uix.recycleview.views._cached_views`;
@@ -174,6 +174,31 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `chart_w` is the calendar's width: Kivy's default 100, or 0, while the 14-day bars are shown, since the calendar is then detached.
   Kivy's scroll effect rounds a resting position to a whole pixel, so with a list of fractional height its top is within a pixel of `effect_y.max`, not on it.
 - The list sits in a `ScrollJump` ([ui-theme](ui-theme.md)): while it scrolls, a round arrow button over its bottom centre jumps to its top or its end.
+
+### Swiping a row
+
+A row dragged to the left slides off a red Delete at its right end (#210, `history_sections/swipe_rows.py`).
+`SwipeRow` is the row's side: its front (the card), its button, and `slide`, how far the front is to the left;
+the button is built at the row's first swipe and attached only while `slide` is over 0, so at rest nothing under the card takes a tap.
+`SwipeListView` is the list's, and decides what a finger does:
+
+- **A row acts as the finger lifts.**
+  Kivy's ScrollView hands a finger that has rested for `scroll_timeout` (250 ms) to what is under it, a press; the list doesn't (`_change_touch_mode`), or a scroll or a swipe that begins slowly would open the session.
+  The finger reaches the rows only at its lift, when it has gone no further than `scroll_distance` (20 sp).
+- **Past that distance it scrolls or swipes, by the way it has gone further**, from where it came down.
+  Kivy adds up every step along the list, there and back, so a slow swipe by a shaking finger would turn into a scroll.
+  A sideways finger belongs to the row it came down on until it lifts; in select mode, or on a closed row dragged to the right, it does nothing, and is no tap either.
+- **The last finger to land has the list**: while one rests there, Kivy would give the next one to the row under it at once, a tap.
+  A list still bouncing past its top or its end comes to rest at once, or the bounce would count as a scroll and close the row.
+- **Let go past half of `reach`** (the button's width and `S.GAP`) **the row stays open**, else it slides back.
+
+`swiped` is the key of the one open row, or of the one under a finger: it belongs to the list, since its rows are reused, and a row put on screen takes its `slide` from it (`_SessionRow.on_parent`).
+What closes it:
+a finger that comes down anywhere else in the window, the bottom tabs included (`_close_unless_on_it`), and then does what it does there, so a tap on another row opens that one;
+a tap on the row itself, which doesn't open it;
+the list scrolled by more than `_STILL`, as a resting scroll effect still rounds its place to a whole pixel;
+select mode, a new list or one changed in place, and leaving the screen.
+Delete closes the row and asks: a session's through `confirm_delete`, a set's through `confirm_delete_set`.
 
 ### Score curves
 

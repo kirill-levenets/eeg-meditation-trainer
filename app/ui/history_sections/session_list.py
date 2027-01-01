@@ -6,13 +6,13 @@ from kivy.graphics import Color, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.recycleboxlayout import RecycleBoxLayout
-from kivy.uix.recycleview import RecycleView
 from kivy.uix.recycleview.views import RecycleDataViewBehavior
 from kivy.uix.widget import Widget
 
 from app.session.session_set import SessionSet, entry_ids
 from app.ui.history_sections import common
 from app.ui.history_sections.score_curve import ScoreCurve
+from app.ui.history_sections.swipe_rows import SwipeListView, SwipeRow
 from app.ui.hooks import Hook
 from app.ui.session_labels import (
     given_name,
@@ -37,8 +37,7 @@ from app.ui.theme import (
     text_fills_box,
     text_width,
 )
-from app.ui.touch_utils import part_of_press
-from app.ui.widgets.scroll_jump import ScrollJump, StableScrollView, rest_at
+from app.ui.widgets.scroll_jump import ScrollJump, rest_at
 from app.ui.widgets.styled_button import StyledButton
 
 _ROW_H = dp(56)
@@ -53,18 +52,17 @@ def _checkbox_glyph(selected: bool) -> str:
     return "[x]" if selected else "[ ]"
 
 
-class _SessionRow(RecycleDataViewBehavior, BoxLayout):
+class _SessionRow(RecycleDataViewBehavior, SwipeRow):
     """One History row, reused for whichever session or set scrolls into it: every refresh sets everything it shows.
-    Its head is the title over the facts, the score curve and the number; the name, labels and notes run under it."""
+    Its head is the title over the facts, the score curve and the number; the name, labels and notes run under it, and
+    Delete is under its card, slid aside."""
 
     def __init__(self, **kwargs):
-        super().__init__(orientation="vertical", **kwargs)
-        self.key = None  # a session's id, or ("set", its id)
+        self._card = Card(orientation="horizontal", bg_color=C.BG_CARD, spacing=S.GAP_SM, padding=0)
+        super().__init__(self._card, **kwargs)
         self.session_ids: frozenset = frozenset()  # the sessions it stands for
         self._curve_of: tuple[int, ...] = ()  # ... in start order, as their curve runs
         self._metric = ""  # what that curve is of
-        self._card = Card(orientation="horizontal", size_hint_y=None, height=_ROW_H, bg_color=C.BG_CARD,
-                          spacing=S.GAP_SM, padding=0)
         self._checkbox = ThemedLabel(font_name="Icons" if ICONS_AVAILABLE else "Roboto", font_size=F.H2,
                                      size_hint_x=None, width=dp(36), halign="center", valign="middle")
         score_bar = Widget(size_hint_x=None, width=dp(4))
@@ -95,7 +93,6 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         self._body.add_widget(self._head)
         self._card.add_widget(score_bar)
         self._card.add_widget(self._body)
-        self.add_widget(self._card)
 
     def on_parent(self, _row, parent):
         ref = getattr(self, "_owner", None)
@@ -106,6 +103,8 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
             # Back at the position it last showed, Kivy reuses a row without refresh_view_attrs: it may have
             # missed a select-mode or selection change while it was off screen.
             self.sync(owner)
+            swiped = owner.swiped is not None and self.key == owner.swiped
+            self.slide_to(self.reach if swiped else 0, at_once=True)  # it may come from another session's row
 
     def refresh_view_attrs(self, rv, index, data):
         # Size and position come from the layout; nothing else in the data is a view property.
@@ -123,7 +122,6 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
             self._body.clear_widgets()
             for part in parts:
                 self._body.add_widget(part)
-        self._card.height = data["card_h"]
         self._score_color.rgba = data["color"]
         self.sync(rv.owner)
         self._fit_curve()
@@ -141,6 +139,11 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         self._checkbox.text = _checkbox_glyph(selected)
         self._checkbox.color = C.SELECTED if selected else C.TEXT_SECONDARY
         self.show_curve(owner.curve(self._curve_of), self._curve_of)
+
+    def make_under(self) -> StyledButton:
+        button = StyledButton(text="Delete", bg_color=C.DESTROY, hugs=True, fills_box=True)
+        button.bind(on_release=lambda *_a: self._owner().ask_delete(self.key))
+        return button
 
     def show_curve(self, curve: tuple, session_ids: tuple[int, ...]) -> None:
         """The curve just read, when it is this row's."""
@@ -164,7 +167,7 @@ class _SessionRow(RecycleDataViewBehavior, BoxLayout):
         self._curve.width = min(room, _CURVE_W)
 
 
-class _SessionRecycleView(StableScrollView, RecycleView):
+class _SessionRecycleView(SwipeListView):
     """One data item per shown session or set, row widgets only for the rows on screen."""
 
     def __init__(self, owner: "SessionList", **kwargs):
@@ -179,10 +182,13 @@ class _SessionRecycleView(StableScrollView, RecycleView):
 
 class SessionList(BoxLayout):
     """The sessions and sets its screen shows, select mode and its selection (session ids: a set's row stands for its
-    sessions); a row's tap opens or (in select mode) selects. What is done with one is on its own page."""
+    sessions); a row's tap opens or (in select mode) selects, and a swipe uncovers its Delete. What else is done with one
+    is on its own page."""
 
     on_open = Hook()  # a session's row tapped: its id
     on_open_set = Hook()  # a set's row tapped: its id
+    on_delete = Hook()  # a session's row, swiped, its Delete tapped: its id
+    on_delete_set = Hook()  # ... a set's: its id
     on_start = Hook()  # with no session yet: the way to the first one
     on_selection = Hook()  # the selection changed: how many sessions are selected
     on_curve = Hook()  # a row shown for the first time: its sessions' ids, for whoever reads its score curve
@@ -192,7 +198,6 @@ class SessionList(BoxLayout):
         self._shown: list[dict | SessionSet] = []
         self._select_mode = False
         self._selected_ids: set[int] = set()
-        self._pressed: tuple = (None, None)  # the last finger that acted on a row, and the row's key
         self._curves: dict[tuple[int, ...], tuple] = {}  # each shown row's, () until read; an ended session's stay
         self._empty = BoxLayout(orientation="vertical", size_hint_y=None)
         fit_height_to_children(self._empty)
@@ -262,7 +267,6 @@ class SessionList(BoxLayout):
             labels, notes = session_labels_line(entry), session_notes_line(entry)
             started, name = entry.get("date_time") or "", given_name(entry)
             colour = common.score_colour(entry.get("avg_shamatha", 0) or 0)
-        card_h = _ROW_H + _LINE_H * (bool(name) + bool(labels) + bool(notes))
         return {
             "key": key,
             "session_ids": tuple(entry_ids(entry)),
@@ -274,11 +278,11 @@ class SessionList(BoxLayout):
             "labels": labels,
             "notes": notes,
             "color": colour,
-            "card_h": card_h,
-            "height": card_h,
+            "height": _ROW_H + _LINE_H * (bool(name) + bool(labels) + bool(notes)),
         }
 
     def _show_items(self) -> None:
+        self.close_swiped(at_once=True)
         self._rv.data = [self._item(s) for s in self._shown]
         empty = not self._shown
         if empty and self._empty.parent is None:
@@ -325,8 +329,11 @@ class SessionList(BoxLayout):
         return self._selected_ids
 
     def set_select_mode(self, on: bool) -> None:
-        """Enter or leave select mode; leaving drops the selection. The rows on screen gain or lose their checkbox."""
+        """Enter or leave select mode, where no row swipes; leaving drops the selection. The rows on screen gain or lose
+        their checkbox."""
         self._select_mode = bool(on)
+        self._rv.swipes = not on
+        self.close_swiped()
         self.keep_selected(self._selected_ids if on else set())
 
     def toggle(self, ids) -> None:
@@ -343,27 +350,43 @@ class SessionList(BoxLayout):
         self._sync_rows()
         self.on_selection(len(self._selected_ids))
 
-    def _list_touch_down(self, rows, touch) -> bool:
-        """The one touch router for the rows: the visible row the tap landed in is selected or opened."""
-        if not rows.collide_point(*touch.pos):
+    # ── The swiped row ──
+
+    @property
+    def swiped(self):
+        """The key of the row slid aside, its Delete in reach; None for none."""
+        return self._rv.swiped
+
+    def close_swiped(self, at_once: bool = False) -> None:
+        self._rv.close(at_once)
+
+    def ask_delete(self, key) -> None:
+        """A swiped row's Delete: the row closes, and the screen asks."""
+        self.close_swiped()
+        entry = self._entry(key)
+        if isinstance(entry, SessionSet):
+            self.on_delete_set(entry.id)
+        elif entry is not None:
+            self.on_delete(key)
+
+    def _list_touch_down(self, _rows, touch) -> bool:
+        """The one touch router for the rows, which the list hands a finger as it lifts: the swiped row closes, any other
+        is selected or opened."""
+        if touch.is_mouse_scrolling:  # a wheel turned with the button held
             return False
-        for view in rows.children:
-            if not isinstance(view, _SessionRow) or not view.collide_point(*touch.pos):
-                continue
-            last, key = self._pressed
-            if key == view.key and part_of_press(touch, last):
-                return True
-            self._pressed = (touch, view.key)
-            if self._select_mode:
-                self.toggle(view.session_ids)
-                return True
-            entry = self._entry(view.key)
-            if isinstance(entry, SessionSet):
-                self.on_open_set(entry.id)
-            else:
-                self.on_open(view.key)
-            return True
-        return False
+        view = next((view for view in self._views() if view.collide_point(*touch.pos)), None)
+        if view is None or (view.key == self.swiped and view.under.collide_point(*touch.pos)):
+            return False  # its Delete takes its own press
+        entry = self._entry(view.key)
+        if view.key == self.swiped:
+            self.close_swiped()
+        elif self._select_mode:
+            self.toggle(view.session_ids)
+        elif isinstance(entry, SessionSet):
+            self.on_open_set(entry.id)
+        else:
+            self.on_open(view.key)
+        return True
 
 
 def _key(entry: dict | SessionSet):

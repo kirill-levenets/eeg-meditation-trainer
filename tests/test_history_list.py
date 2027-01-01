@@ -79,7 +79,7 @@ def _offset_from_top(h: HistoryScreen) -> float:
 
 
 def _rest_then_put(resting_on, then_on, first_up: int = 0) -> None:
-    """A finger rests on a row past the list's wait, which counts frames too, then a second lands; both lift."""
+    """A finger rests on a row, longer than Kivy's own list would wait to press it, then a second lands; both lift."""
     resting, second = (Finger(x + dx, y) for (x, y), dx in ((view.to_window(*view.center), dx)
                                                             for view, dx in ((resting_on, -5), (then_on, 5))))
     resting.touch_down()
@@ -97,7 +97,7 @@ def _rest_then_put(resting_on, then_on, first_up: int = 0) -> None:
 
 @pytest.mark.parametrize("first_up", [0, 1])
 def test_a_finger_put_beside_one_resting_on_a_row_is_part_of_its_press(history, first_up):
-    """The list hands the second over only as it lifts, after the first one's press has acted."""
+    """Of the fingers on the list the last to land acts, as it lifts."""
     acted: list = []
     history.load_sessions(_sessions(3))
     history.set_select_mode(True)
@@ -109,13 +109,13 @@ def test_a_finger_put_beside_one_resting_on_a_row_is_part_of_its_press(history, 
         assert len(acted) == press
 
 
-def test_a_finger_put_on_another_row_is_a_press_of_its_own(history):
+def test_of_two_fingers_on_different_rows_the_last_to_land_acts(history):
     history.load_sessions(_sessions(3))
     history.set_select_mode(True)
     _frames()
     views = _views(history)
     _rest_then_put(views[1], views[0])
-    assert history.session_list.selected_ids == {0, 1}
+    assert history.session_list.selected_ids == {0}
 
 
 # ---- only the rows on screen exist ----

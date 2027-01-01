@@ -138,6 +138,7 @@ def _nothing_of_earlier_tests():
     views = sys.modules.get("kivy.uix.recycleview.views")
     if views is not None:
         views._cached_views.clear()
+        views._cache_count = 0  # kept beside it: past its limit Kivy thins a cache it takes for full
     yield
     helpers = sys.modules.get("tests._app")
     if helpers is not None:

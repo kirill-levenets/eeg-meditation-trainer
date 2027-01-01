@@ -175,8 +175,8 @@ With no active user the first-run popup (the user gate) is shown.
   in a group it is a radio button (a ring, filled with a dot when picked), so the shape tells the state and the colour only repeats it.
   `settings_sections.common.checkbox_row(text)` is the row of one with its label; Kivy's checkbox images were near invisible on the light themes' cards.
 - **One press is one action, however many fingers it took** (`PressBehavior`, #195): the last finger to land acts as it lifts, the others do nothing.
-  Four controls handle their own touches and keep the rule themselves (#198): Create in `UserPickerForm` and a day in History's charts act on the last finger too;
-  a `ThemedCheckBox` and a row of History change on the press, so they ignore a finger that lands while another is on them.
+  Four controls handle their own touches and keep the rule themselves (#198): Create in `UserPickerForm`, a day in History's charts and a row of its list ([history](history.md#swiping-a-row)) act on the last finger too;
+  a `ThemedCheckBox` changes on the press, so it ignores a finger that lands while another is on it.
   A ScrollView hands a finger to its controls only as it lifts when another rests on the page, after that one's press has acted, and may hand over one lift twice:
   `touch_utils.down_together` compares when they landed and lifted, and `part_of_press` is it for a control that acts on the press.
   Those times are the wall clock's: a lift still ahead of now is from before the clock was set back, and holds no later press off.

@@ -19,7 +19,7 @@ Add a new shared function or widget here in the change that adds it.
 - an action that needs a profile, tapped with none `profiles.ask_for_profile(action)`
 - list popup `make_scroll_popup`, one to pick from `pick_one_popup`, a number to set `value_popup`, a file chooser's `file_dialog`, any popup's buttons `button_row`, a phone's dialog kept above the keyboard `above_keyboard`, a popup's and an in-screen card's
 - a sound's picker `open_sound_picker`, its file `open_audio_file_chooser`
-- Cancel/Close `cancel_button()`, an action beside the prominent one `neutral_button()`, a minor one `text_button()`, a destructive one `danger_button()`, a row's delete `delete_button()`, a rename's pencil `rename_button()`
+- Cancel/Close `cancel_button()`, an action beside the prominent one `neutral_button()`, a minor one `text_button()`, a destructive one `danger_button()`, a row's delete `delete_button()` (but History's, under a swiped row), a rename's pencil `rename_button()`
 - a table's cell `table.table_cell`
 - toast `_toast` (`ctx.toast`), with Undo for what a delete took `ctx.toast(message, undo=...)`
 - modal surface `paint_panel`, outline `theme.outline`
@@ -38,6 +38,7 @@ Add a new shared function or widget here in the change that adds it.
 - inline rename `rows.RenameRow`, a whole number with − and + `rows.NumberRow`
 - a row or card tapped as a whole, holding several texts or a drawing `styled_button.RowButton`; any other widget made tappable `styled_button.PressBehavior`, never Kivy's `ButtonBehavior`, which acts once per finger; the option in use among several side by side `StyledButton.chosen`
 - one action for several fingers, in a widget that handles its own touches `touch_utils.down_together`, one that acts on the press `touch_utils.part_of_press` ([ui-theme](ui-theme.md#widgets))
+- a list whose rows a finger slides aside off a button `history_sections/swipe_rows.py` `SwipeListView`, `SwipeRow` ([history](history.md#swiping-a-row))
 - a session's stats rows `rows.StatRows`
 - debounced change `UserSettings.after_settle`
 - session titles and stats lines `app/ui/session_labels.py`
