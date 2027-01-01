@@ -45,6 +45,13 @@ def fit_system_bars() -> None:
     autoclass("org.eeg.eegmeditation.SystemBars").fit(activity())
 
 
+def show_keyboard(left: int, top: int, width: int, height: int) -> None:
+    """The on-screen keyboard for the field at this place of the window, measured from its top left corner. One that is
+    already open stays."""
+    from jnius import autoclass  # noqa: PLC0415 - Android only (pyjnius)
+    autoclass("org.libsdl.app.SDLActivity").showTextInput(left, top, width, height)
+
+
 def content_resolver():
     return activity().getContentResolver()
 

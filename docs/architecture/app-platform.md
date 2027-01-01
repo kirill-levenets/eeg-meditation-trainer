@@ -75,11 +75,21 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - The place is right only in an unrotated window: `show_keyboard` takes the field's place from the rotated window but subtracts it from the unrotated screen's height.
   So Rotate screen is a desktop's control: a phone turns its screen itself, and its app registers no `rotation` setting, so one stored in a restored desktop database turns nothing.
 - The place is sent each time a field takes the keyboard: a focus change releases the keyboard first, so the next field's place goes out (read in Kivy's code, not checked on a phone).
-  It is not sent again while a field keeps the keyboard, so a field that moves while the user types, such as one in a list that filters as they type, can slide under the keyboard.
+  While a field keeps the keyboard it is sent again only at a tap on the field (SDL, on a return to the app, repeats the one Kivy gave), so one that moves while the user types, such as one in a list that filters as they type, can slide under the keyboard.
+- **A tap on the field being typed in asks Android for the keyboard** (`ThemedTextInput.on_touch_down`, `android_jni.show_keyboard`), as Android's own fields do at every tap; one already open stays.
+  Kivy asks only when a field gets the focus, and it isn't told when Android closes the keyboard (Back, another app in front; seen on Android 17): the field keeps its focus, and without this a tap on it did nothing.
 - Only the field itself is kept in sight: the keyboard covers what is below it, such as a dialog's buttons.
-  Share's dialog on a phone sets `ThemedPopup.above_keyboard`, which opens it in the middle of the space above a keyboard of 40% of the window (39% measured on a 1080x2344 phone), the title never above the window's top.
-  It clears the keyboard while it is no taller than the other 60%: not on a phone held sideways, where Enter closes the keyboard and the buttons are back.
-- `tests/test_soft_keyboard.py` checks the mode on the built app and where such a dialog stands; the pan itself shows only on a phone.
+  In a one-line field Enter closes the keyboard and the buttons are back; in the end card's notes it adds a line.
+  So on a phone two dialogs stand in the middle of the space above a keyboard of 40% of the window (39% measured on a 1080x2344 phone), their top never above the window's: Share's (#201) and the end card (#207).
+  `above_keyboard` asks for it, on a `ThemedPopup` and on a `ModalScrim`.
+  They stand there from the moment they open: a field that moved once Android has its place would slide under the keyboard.
+- Such a dialog clears the keyboard while it is no taller than the other 60%: not on a phone held sideways, nor the end card on a small phone at a larger text size.
+  Its buttons are clear at every size in a window 704 dp tall (a 1080x2344 phone's), but in one of about 590 dp (a 360 x 640 dp phone's, between its system bars) at Normal only: about half covered at Large, hidden at Larger.
+  A card that scrolls within the space would show them, but with OK out of sight until it is scrolled, also for a user who types nothing.
+  A tap beside the field closes the keyboard, as Android's Back does.
+- Tried for #207 and dropped: sending Android a rectangle from the field down to the buttons (SDL's `showTextInput`), so that it slides further.
+  A field focused by code gives its place before the layout is done, SDL puts its own rectangle back when the app returns to the screen, and a keyboard taller than assumed would leave the field itself covered.
+- `tests/test_soft_keyboard.py` checks the mode on the built app and where the two stand; the pan itself shows only on a phone.
 
 ## Android access
 

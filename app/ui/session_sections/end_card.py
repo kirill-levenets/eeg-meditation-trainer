@@ -4,6 +4,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
 
+from app import android_jni
 from app.ui.formatting import format_duration
 from app.ui.session_labels import session_score_rows
 from app.ui.theme import (
@@ -90,6 +91,7 @@ class EndCard(ModalScrim):
             ("Longest streak", format_duration(int(stats.get("longest_streak", 0) or 0))),
         ])
         self._notes.text = ""
+        self.above_keyboard = android_jni.on_android()  # Enter adds a line to the notes, so it can't close the keyboard
         self._scroll.scroll_y = 1  # each card opens at its title, wherever the last one was scrolled to
         if self.parent is None:
             self._host.add_widget(self)

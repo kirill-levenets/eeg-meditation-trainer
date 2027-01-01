@@ -17,7 +17,7 @@ Add a new shared function or widget here in the change that adds it.
 - a saved formula into a slot `FormulaSettings.assign_saved`
 - message `popups.info_popup` (`ctx.info`), one with rows of its own `make_message_popup`, the one after a Restore `backup_flow.restored_popup`
 - an action that needs a profile, tapped with none `profiles.ask_for_profile(action)`
-- list popup `make_scroll_popup`, one to pick from `pick_one_popup`, a number to set `value_popup`, a file chooser's `file_dialog`, any popup's buttons `button_row`, a phone's dialog kept above the keyboard `ThemedPopup.above_keyboard`
+- list popup `make_scroll_popup`, one to pick from `pick_one_popup`, a number to set `value_popup`, a file chooser's `file_dialog`, any popup's buttons `button_row`, a phone's dialog kept above the keyboard `above_keyboard`, a popup's and an in-screen card's
 - a sound's picker `open_sound_picker`, its file `open_audio_file_chooser`
 - Cancel/Close `cancel_button()`, an action beside the prominent one `neutral_button()`, a minor one `text_button()`, a destructive one `danger_button()`, a row's delete `delete_button()`, a rename's pencil `rename_button()`
 - a table's cell `table.table_cell`

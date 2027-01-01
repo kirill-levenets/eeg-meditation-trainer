@@ -19,6 +19,7 @@ from kivy.uix.slider import Slider
 from kivy.uix.textinput import TextInput
 from kivy.uix.widget import Widget
 
+from app import android_jni
 from app.logger import logger
 from app.ui.kivy_providers import clipboard_without_commands
 
@@ -768,6 +769,25 @@ class ThemedTextInput(TouchTarget, ThemedMixin, TextInput):
         self._edge.clear()
         self._edge.add(ThemedColor(C.SELECTED if self.focus else C.TEXT_MUTED))
         self._edge.add(outline(painted, S.RADIUS, dp(2 if self.focus else 1)))
+
+    def on_touch_down(self, touch):
+        typed_in = self.focus
+        taken = super().on_touch_down(touch)
+        if typed_in and self.collide_point(*touch.pos):
+            self._ask_for_keyboard()
+        return taken
+
+    def _ask_for_keyboard(self) -> None:
+        """Opens a phone's keyboard that Android has closed (Back, another app in front): Kivy isn't told, so the field
+        keeps its focus, and Kivy asks for the keyboard only when a field gets that."""
+        if not android_jni.on_android():
+            return
+        left, top = self.to_window(self.x, self.top)
+        place = left, max(0, self.get_root_window().height - top), self.width, self.height
+        try:
+            android_jni.show_keyboard(*(int(side) for side in place))
+        except Exception:
+            logger.exception("Couldn't ask Android for its keyboard")
 
     def lines_tall(self, lines: int) -> float:
         """The height that shows `lines` of its text whole, its padding included: Kivy's minimum_height for them."""
