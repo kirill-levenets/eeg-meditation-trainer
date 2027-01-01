@@ -57,7 +57,7 @@ from app.ui.widgets.popups import ThemedPopup
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
 from app.ui.widgets.what_if import LOAD_FAILED
-from tests._app import settle
+from tests._app import on_window, settle
 from tests._design_inventory import CUT_AT_LARGEST, OUTGROWN_AT_LARGEST
 from tests._views import ALERTS, LONG_NAME, PICK, WIDE_SCORE, check_views
 
@@ -758,6 +758,16 @@ def test_a_screen_switched_to_a_size_is_laid_out_as_one_built_at_it(switch):
     built_at = _walked(LARGEST)[_layout]
     F.set_scale(1.0)
     assert check_views(_layout, switch=switch, to=LARGEST)[_layout] == built_at
+
+
+def test_an_icon_keeps_its_distance_from_the_text_beside_it_at_any_size():
+    """Settings' Help row at Larger: its circle ran into the H."""
+    button = StyledButton(text="Help", icon=Icons.HELP_CIRCLE_OUTLINE, font_size=F.H3, halign="left")
+    with on_window(button):  # off it a size change waits
+        for scale in (1.0, LARGEST, 1.0):
+            F.set_scale(scale)
+            button._icon_label.texture_update()
+            assert button._icon_label.width - button._icon_label.texture_size[0] >= dp(5)
 
 
 PHONE_DENSITY = "2.75"  # px per dp on the test phone

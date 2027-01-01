@@ -37,7 +37,7 @@ The app's screens are in English in both videos, so one set of screenshots serve
 
 - `run_scene.sh SCRIPT OUT [DB]` starts a virtual screen (Xvfb) of 1080×2344 at the phone's 2.75 px per dp and runs the script with a scratch home, Kivy home and data folder under `OUT/run`, never the user's own (`guard.py` refuses anything else).
   It records the screen (ffmpeg at 30 fps), the app's sound (SDL's disk audio driver: the host's audio server is never touched) and the scene's timeline (`events.jsonl`); `NO_RECORD=1` records nothing.
-- `scene.py` is what every scene shares: the drawn cursor that glides to each control, real touch events at its point, the bubbles anchored to a widget, and the timeline the assembly cuts by.
+- `scene.py` is what every scene shares: the drawn cursor that glides to each control, real touch events at its point, the app's own tip bubbles anchored to a widget, and the timeline the assembly cuts by.
 - `demo_link.py` replaces only the Bluetooth link with a simulated MindWave: Start's scan, the connection and everything above them are the app's own code.
 - `texts.py` holds every bubble's and card's text in English and Ukrainian (`EEG_VIDEO_LANG`); a text missing in the language rendered fails the scene.
 - `demo_db.py` is seeded: one seed gives the same sessions (`tests/test_demo_db.py`); the dates count back from the day it runs.
@@ -60,10 +60,10 @@ The shots are `ROOT/shots/PART_NN_stop__theme__size.png`, a part's stops numbere
 
 | Part | Its stops |
 |------|-----------|
-| `1_session` | Idle, the picker beside Start on both its sides, the target picker, the connecting card, a running session, the stats' Avg side, Raw EEG, an alert, paused, the Stop confirmation, the end card |
+| `1_session` | Idle, a tip, the picker beside Start on both its sides, the target picker, the connecting card, a running session, the stats' Avg side, the EEG signal, an alert, paused, the Stop confirmation, the end card |
 | `2_history` | The calendar, the 14-day bars, a day picked, Select mode, the label picker, a set and labelled rows, the label filter, a set's detail and its delete's choice (Ungroup or Delete) |
 | `3_detail` | A session's detail, the whole page; its name being edited, its delete's confirmation, the Share dialog, the toast after it |
-| `4_settings` | Each section open, from its header; the profile's toast, a program's page, its segment's dialog and the toast its delete leaves, the diagnostic report, the restore file chooser, the sound picker |
+| `4_settings` | Each section open, from its header; the profile's toast, a program's page, its segment's dialog and the toast its delete leaves, the diagnostic report, the restore file chooser, the sound picker; the help's list and one topic |
 
 `EEG_REVIEW_PARTS=history,detail` takes only those parts, after a change to their screens; a stop's name doesn't depend on which parts ran.
 `EEG_REVIEW_QUICK=1` takes one shot a stop, at the Normal size in the theme the app starts in: a fast check of the walk itself after a UI change moved a control.
@@ -72,7 +72,7 @@ The alert is staged, shown by the screen's own call, since the simulated headset
 The app runs as on the desktop, so a dialog that differs on Android (Share's folder chooser, Android's own file picker for Restore) shows its desktop form.
 A stop is opened once and its eight shots retheme it in place, so a part drawn by Kivy's own widgets keeps the theme and size it was opened in:
 the desktop file chooser's names stay white in the light themes, while a chooser opened in one draws them in its text colour (`tests/test_modal_style.py`).
-A page taller than the screen is shot a screen at a time, the later shots named `..._p2`, `_p3` (a larger text makes more of them); a Settings section stops at three, which cuts only the help's text.
+A page taller than the screen is shot a screen at a time, the later shots named `..._p2`, `_p3` (a larger text makes more of them); a Settings section and the help stop at three.
 The shots are not committed.
 
 ## Publish

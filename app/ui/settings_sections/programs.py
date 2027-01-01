@@ -7,35 +7,18 @@ from app.session.session_program import SessionProgram
 from app.ui.formatting import format_count, format_length
 from app.ui.hooks import Hook
 from app.ui.theme import (
-    ICONS_AVAILABLE,
     C,
     F,
-    Icons,
     S,
-    ThemedLabel,
     fit_height_to_children,
-    fit_height_to_text,
-    fit_width_to_text,
+    wrapped_label,
 )
 from app.ui.widgets.program_graphic import ProgramGraphic, highest_target
+from app.ui.widgets.rows import row_chevron
 from app.ui.widgets.styled_button import RowButton, neutral_button
 
 WHAT_IT_IS = "A program splits a session into parts, for example 5 minutes easy, then 15 minutes harder."
 STARTS_THIS = "Start runs this program"
-
-
-def row_chevron() -> ThemedLabel:
-    """At the right end of a row that opens a page or a dialog."""
-    glyph = ThemedLabel(text=Icons.CHEVRON_RIGHT if ICONS_AVAILABLE else ">", size_hint_x=None, font_size=F.H2,
-                        font_name="Icons" if ICONS_AVAILABLE else "Roboto", color=C.TEXT_SECONDARY)
-    fit_width_to_text(glyph)
-    return glyph
-
-
-def _wrapped(**style) -> ThemedLabel:
-    label = ThemedLabel(size_hint_y=None, halign="left", **style)
-    fit_height_to_text(label)
-    return label
 
 
 class ProgramCard(RowButton):
@@ -46,10 +29,10 @@ class ProgramCard(RowButton):
         session_program = SessionProgram(program["segments"])
         texts = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP_SM, pos_hint={"center_y": 0.5})
         fit_height_to_children(texts)
-        texts.add_widget(_wrapped(text=program["name"], font_size=F.BODY, bold=True, color=C.TEXT))
-        texts.add_widget(_wrapped(text=program_facts(session_program), font_size=F.SMALL, color=C.TEXT_SECONDARY))
+        texts.add_widget(wrapped_label(text=program["name"], font_size=F.BODY, bold=True, color=C.TEXT))
+        texts.add_widget(wrapped_label(text=program_facts(session_program), font_size=F.SMALL, color=C.TEXT_SECONDARY))
         if runs:
-            texts.add_widget(_wrapped(text=STARTS_THIS, font_size=F.SMALL, bold=True, color=C.SELECTED))
+            texts.add_widget(wrapped_label(text=STARTS_THIS, font_size=F.SMALL, bold=True, color=C.SELECTED))
         graphic = ProgramGraphic()
         graphic.show(session_program, highest)
         texts.add_widget(graphic)
@@ -70,7 +53,7 @@ class ProgramsSection:
 
     def __init__(self, section) -> None:
         self._section = section
-        section.add_widget(_wrapped(text=f"{WHAT_IT_IS} Choose the one to run on the Session screen, beside Start.",
+        section.add_widget(wrapped_label(text=f"{WHAT_IT_IS} Choose the one to run on the Session screen, beside Start.",
                                     font_size=F.SMALL, color=C.TEXT_SECONDARY))
         self.rows = BoxLayout(orientation="vertical", size_hint_y=None, spacing=S.GAP)
         fit_height_to_children(self.rows)

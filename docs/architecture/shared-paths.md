@@ -24,12 +24,12 @@ Add a new shared function or widget here in the change that adds it.
 - toast `_toast` (`ctx.toast`), with Undo for what a delete took `ctx.toast(message, undo=...)`
 - modal surface `paint_panel`, outline `theme.outline`
 - screen background `fill_background`
-- fold button `folds.FoldChevron`
+- fold button `folds.FoldChevron`, the chevron of a row that opens a page `rows.row_chevron`, such a row among Settings' folds `ThemedAccordion.add_link`
 - a switch between views `widgets.choice_toggle.ChoiceToggle`, an option's switch or a radio `checkbox_row`
 - a long list's jump to its top or end `widgets.scroll_jump.ScrollJump`
 - a scrolled page whose content changes `widgets.scroll_jump.StableScrollView`
 - a screen's top row with the profile's badge `profile_badge.top_row` / `title_row`
-- label height `fit_height_to_text`, a layout's `fit_height_to_children`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
+- text of any length `theme.wrapped_label`; label height `fit_height_to_text`, a layout's `fit_height_to_children`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
 - label width `fit_width_to_text`, text cut to a width `theme.fit_to_width`, one line of a row `theme.one_line_label`
 - row height `fit_row_to_text`
 - text width `theme.text_width`, height `text_height`
@@ -49,6 +49,8 @@ Add a new shared function or widget here in the change that adds it.
 - a profile's headset `Headset.load` / `Headset.scan`, the paired devices `Headset.find_paired`
 - the Android check `android_jni.on_android()`, the app's Activity `android_jni.activity()`
 - legends `LegendBar`
+- a graph's y axis `graph_scale` (`LinearAxis`, `CentredAxis`, `LogAxis`), a number too long for an axis `formatting.format_compact`
+- a tip on a Session screen's control: a `Tip` in `tips.py`, its bubble `widgets.tip.TipBubble`; a topic of the help `HelpScreen.open(opened_from, topic)`
 - an exported file's name `AppContext.file_name(what, when, ext)` (`storage.file_names`), a name not yet taken `free_name` / `free_path`
 - file copy `copy_file_atomic`, a file the app writes `write_file_atomic`, a file exported to Documents `android_share.move_to_documents`, one sent to another app `android_share.send_to_app`, a file name the user typed `file_names.typed_name`
 - sessions out of the app `ShareFlow`, a session as a file `session_file.session_file`

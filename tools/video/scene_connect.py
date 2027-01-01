@@ -26,6 +26,7 @@ def steps(d, app):
     yield from d.type_into(form._name_input, t("profile.name"))
     yield 0.4
     yield from d.tap(d.need(text="Create"))
+    d.close_tips(app)  # Start's says what the bubble below does
     yield 1.5
     start = d.need(text="Start", cls=StyledButton)
     yield from d.say(t("connect.pair"), start)

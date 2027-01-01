@@ -61,6 +61,7 @@ class Icons:
     CLOSE_CIRCLE = "\U000F0159"
     CLOSE_CIRCLE_OUTLINE = "\U000F015A"
     CHEVRON_LEFT = "\U000F0141"
+    HELP_CIRCLE_OUTLINE = "\U000F0625"
     CHEVRON_DOWN = "\U000F0140"
     CHEVRON_RIGHT = "\U000F0142"
     CHEVRON_UP = "\U000F0143"
@@ -132,7 +133,7 @@ def with_contrast(rgb, bg, floor: float = 3.0) -> tuple[float, float, float]:
 #   LABEL         a session's labels
 #   WARNING       something is wrong, or needs the user
 #   STATE_*, SHAMATHA, CONNECTED, CONNECTING, RECORDING   the state the session or the headset is in
-#   THRESHOLD_LINE, and the metrics' own   a graph's lines
+#   THRESHOLD_LINE, BAND_*, and the metrics' own   a graph's lines
 
 # The lines and the states, the same in every theme
 _METRICS = {
@@ -151,6 +152,18 @@ _METRICS = {
     "PROGRAM": (0.80, 0.0, 0.32, 1.0),
     "PROGRAM2": (0.46, 0.24, 0.14, 1.0),
     "PROGRAM3": (0.32, 0.60, 0.0, 1.0),
+    # The band graph's: the five groups', then the headset's own bands', picked to stay apart as those are.
+    "BAND_DELTA": (0.40, 0.20, 0.80, 1.0),
+    "BAND_THETA": (0.20, 0.50, 0.90, 1.0),
+    "BAND_ALPHA": (0.10, 0.80, 0.40, 1.0),
+    "BAND_BETA": (0.90, 0.70, 0.10, 1.0),
+    "BAND_GAMMA": (1.0, 0.30, 0.30, 1.0),
+    "BAND_ALPHA1": (0.30, 0.82, 1.0, 1.0),
+    "BAND_ALPHA2": (0.10, 0.20, 0.14, 1.0),
+    "BAND_BETA1": (0.83, 0.90, 0.0, 1.0),
+    "BAND_BETA2": (0.40, 0.22, 0.10, 1.0),
+    "BAND_GAMMA1": (0.27, 0.0, 0.30, 1.0),
+    "BAND_GAMMA2": (0.94, 0.76, 0.82, 1.0),
     "THRESHOLD_LINE": (0.90, 0.30, 0.90, 1.0),
     "STATE_FOCUS": (0.30, 0.85, 0.50, 1.0),
     "STATE_SUBTLE": (0.85, 0.85, 0.30, 1.0),
@@ -667,6 +680,13 @@ class ThemedLabel(ThemedMixin, Label):
     def __init__(self, **kwargs):
         kwargs.setdefault("font_size", F.px(15))  # Kivy's own default size, at the text size in use
         super().__init__(**kwargs)
+
+
+def wrapped_label(**kwargs) -> ThemedLabel:
+    """Text of any length: it wraps at its width and is as tall as its lines."""
+    label = ThemedLabel(size_hint_y=None, halign="left", **kwargs)
+    fit_height_to_text(label)
+    return label
 
 
 def message_label(padding_y: float, **kwargs) -> ThemedLabel:

@@ -7,14 +7,15 @@ from app.ui.raw_eeg_screen import ScrollableGraphWidget
 
 
 class GraphSet:
-    """Two zoom groups: a detail zoomed out over a long session must not reach the live graphs' saved zoom."""
+    """Two zoom groups, the scores with the band power: a detail zoomed out over a long session must not reach the live
+    graphs' saved zoom, and the EEG signal keeps a window of its own, seconds where theirs are minutes."""
 
     def __init__(self, live_screen, diary_screen, display_section) -> None:
         self.live = live_screen.graphs.metrics, live_screen.graphs.raw, live_screen.graphs.band
         self.detail = diary_screen.graphs.all
         self._display = display_section  # its slider shows the line width
-        ScrollableGraphWidget.link_zoom(*self.live)
-        ScrollableGraphWidget.link_zoom(*self.detail)
+        for metrics, _signal, band in (self.live, self.detail):
+            ScrollableGraphWidget.link_zoom(metrics, band)
 
     def all(self) -> tuple:
         """Every mounted graph, for the affordances they share (expand, series picker, fit, restore)."""

@@ -5,6 +5,7 @@ import math
 from kivy.metrics import dp
 
 import app.ui.raw_eeg_screen as rg
+from app.ui import graph_scale
 from app.ui.graph_kinds import METRICS_COLORS, METRICS_SCALES, GraphKind
 from app.ui.raw_eeg_screen import ScrollableGraphWidget, _x_grid_step
 
@@ -82,7 +83,7 @@ def test_a_fixed_grid_step_far_below_the_scale_draws_a_bounded_grid():
     real = ScrollableGraphWidget._make_text_texture
     g._make_text_texture = lambda text, **kw: labels.append(text) or real(g, text, **kw)
     g._draw()
-    assert len([t for t in labels if t.isdigit()]) <= rg._MAX_Y_GRID_LINES + 1
+    assert len([t for t in labels if t.isdigit()]) <= graph_scale._MAX_LINES + 1
     metrics = _live_graph(60, 120)  # a 0-200 axis at its 20-unit step keeps it
     labels.clear()
     metrics._make_text_texture = lambda text, **kw: labels.append(text) or real(metrics, text, **kw)

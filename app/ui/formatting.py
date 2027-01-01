@@ -22,6 +22,15 @@ def format_length(minutes: int | None) -> str:
     return " ".join(part for part in (f"{hours} h" if hours else "", f"{rest} min" if rest or not hours else "") if part)
 
 
+def format_compact(value: float) -> str:
+    """A large number in three figures at most: '950', '4.7k', '27k', '1.4M'."""
+    for size, unit in ((1e6, "M"), (1e3, "k")):
+        if value >= 0.9995 * size:  # what would round to 1000 of the smaller unit
+            scaled = value / size
+            return f"{scaled:.1f}".removesuffix(".0") + unit if scaled < 9.95 else f"{scaled:.0f}{unit}"
+    return f"{value:.0f}"
+
+
 def format_count(n: int, noun: str) -> str:
     """'1 session', '3 sessions': a count with its noun (a regular one, plural + s), singular for one."""
     return f"{n} {noun}" if n == 1 else f"{n} {noun}s"

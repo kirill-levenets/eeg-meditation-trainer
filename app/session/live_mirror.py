@@ -5,9 +5,14 @@ from collections import deque
 from typing import NamedTuple
 
 from app.config import APP
-from app.eeg.band_spec import group_powers
+from app.eeg.band_spec import band_and_group_powers
 from app.metrics.mind_state import MindState
 from app.session.recorder import RecordedTick
+
+
+def tick_signal(raw_sample: dict) -> list[float]:
+    """A tick's raw signal for the graph, whose seconds are counted in samples: a flat half second when nothing came."""
+    return raw_sample.get("raw_eeg_waveform") or [0.0] * APP.RAW_PER_TICK
 
 
 class MirrorView(NamedTuple):
@@ -42,18 +47,15 @@ class LiveMirror:
         """Tick thread: one tick's metrics with what it was scored on (score_key, score_target), its bands and waveform,
         and its marker."""
         score, raw_sample = tick.score, tick.raw_sample
-        bands = group_powers(lambda k: raw_sample.get(k, 0.0))
-        waveform = raw_sample.get("raw_eeg_waveform")
+        bands = band_and_group_powers(lambda k: raw_sample.get(k, 0.0))
+        signal = tick_signal(raw_sample)
         with self._lock:
             self.metrics.append({**tick.metrics, "score_target": score["score_target"],
                                  "score_key": score["score_key"]})
             self.bands.append(bands)
-            if waveform:
-                self.waveform.extend(waveform)
-            else:
-                self.waveform.append(sum(bands.values()))
+            self.waveform.extend(signal)
             self._ticks += 1
-            self._samples += len(waveform) if waveform else 1
+            self._samples += len(signal)
             if tick.marked:  # where the live graphs put it: on this tick, and on its last raw sample
                 self.marks.append((self._ticks - 1, self._samples - 1))
         self.last_metrics = tick.metrics

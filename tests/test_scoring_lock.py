@@ -24,6 +24,7 @@ def idle(fresh_app, monkeypatch):
 def app(idle):
     """The same, in a session."""
     idle._controls.start()
+    idle.writes.clear()  # a first session's own: its tip is done
     return idle
 
 

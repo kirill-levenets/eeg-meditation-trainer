@@ -6,19 +6,20 @@ from kivy.uix.screenmanager import Screen
 from kivy.uix.scrollview import ScrollView
 
 from app import android_jni
+from app.ui.help_screen import TITLE as HELP_TITLE
+from app.ui.hooks import Hook
 from app.ui.settings_sections.audio import AudioSection
 from app.ui.settings_sections.backup import BackupSection
 from app.ui.settings_sections.developer import DeveloperSection
 from app.ui.settings_sections.device import DeviceSection
 from app.ui.settings_sections.display import DisplaySection
 from app.ui.settings_sections.formulas import FormulaSection
-from app.ui.settings_sections.help import HelpSection
 from app.ui.settings_sections.profile import ProfileSection
 from app.ui.settings_sections.programs import ProgramsSection
 from app.ui.settings_sections.theme_choice import ThemeSection
 from app.ui.settings_sections.threshold import MetricPicker, ThresholdSlider
 from app.ui.settings_sections.timer_sound import TimerSound
-from app.ui.theme import C, S, fill_background
+from app.ui.theme import C, Icons, S, fill_background
 from app.ui.widgets.accordion import ThemedAccordion
 from app.ui.widgets.profile_badge import ProfileBadge, title_row
 from app.ui.widgets.scroll_jump import ScrollJump
@@ -26,7 +27,9 @@ from app.ui.widgets.scroll_jump import ScrollJump
 
 class SettingsScreen(Screen):
     """The folds, each its section; Threshold and Audio hold two each: the slider and the sound's metric, a session's
-    sounds and the one it ends with."""
+    sounds and the one it ends with. The help, a screen of its own, is the last row."""
+
+    on_help = Hook()
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -53,7 +56,7 @@ class SettingsScreen(Screen):
         self.theme = ThemeSection(fold("Theme"))
         if android_jni.debug_build():
             DeveloperSection(fold("Developer tools"))
-        HelpSection(fold("Help & troubleshooting"))
+        self._accordion.add_link(HELP_TITLE, Icons.HELP_CIRCLE_OUTLINE).bind(on_release=lambda *_a: self.on_help())
         self._settings_scroll.add_widget(self._accordion)
         root.add_widget(ScrollJump(self._settings_scroll))
         self.add_widget(root)

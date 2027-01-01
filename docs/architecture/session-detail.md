@@ -5,7 +5,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 
 ## Detail screen
 
-- **Diary detail** (`diary_screen.py`): session stats, notes, labels and mood, graph tabs (metrics/raw/freq).
+- **Diary detail** (`diary_screen.py`): session stats, notes, labels and mood, graph tabs (Metrics, EEG signal, Band power).
   Its parts are sections in `app/ui/detail_sections/`, each built into the detail's page by the screen and reached as its attribute:
   `.stats` (the stats grid's `rows.StatRows`), `.bands` `BandSection`, `.notes` `SessionNotes`, `.graphs` `DetailGraphs` (with `detail_graph_data`); the what-if panel is `.what_if`.
   Each part keeps its own loading state;
@@ -148,7 +148,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   A failed load reports `session_detail_load_failed` and the parts still waiting say "Couldn't load this session's data." (`DiaryScreen.show_load_failed`): band totals that already arrived stay; the stats and notes keep working.
   The metric-row read (`SELECT *` into dicts) is nearly all of the graphs' wait.
   DB reads off-thread are safe (`check_same_thread=False` + WAL).
-- Diary raw-EEG `_synthesize_waveform` synthesizes only the **tail** the graph retains (`_RAW_MAX_SAMPLES = sample_rate*60`), starting the global sample index at the first kept tick so the tail is phase-identical to a full synthesis;
+- Diary raw-EEG `_synthesize_waveform` synthesizes only the **tail** the graph retains (`APP.RAW_WAVEFORM_MAX`, a minute), starting the global sample index at the first kept tick so the tail is phase-identical to a full synthesis;
   it returns `(waveform, start_tick)` so raw markers map tail-relative.
   On a long session a full synthesis would compute ~99 % of its samples only to discard them.
 

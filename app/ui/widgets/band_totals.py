@@ -3,35 +3,21 @@
 A sortable table with a Detailed (8 sub-bands) / Grouped (5 bands) toggle.
 Grouping and sorting are pure view transforms over the DB band totals.
 """
-from kivy.graphics import Color, RoundedRectangle
+from kivy.graphics import RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
 
 from app.eeg import band_spec
 from app.eeg.band_spec import range_text
-from app.ui.theme import ICONS_AVAILABLE, C, Divider, F, Icons, S, ThemedLabel, TouchTarget, text_fills_box
+from app.ui.graph_kinds import BAND_COLORS
+from app.ui.theme import ICONS_AVAILABLE, C, Divider, F, Icons, S, ThemedColor, ThemedLabel, TouchTarget, text_fills_box
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.styled_button import PressBehavior
 from app.ui.widgets.table import CELL_GAP, W_SHARE, table_cell
 
 BANDS = list(band_spec.BAND_KEYS)
 GROUPS = list(band_spec.GROUP_KEYS)
-# The grouped bands' colours and graph scales: every band graph's, and the colours of this table's bars.
-BAND_SCALES = {
-    "alpha": 200000.0,
-    "beta": 100000.0,
-    "gamma": 50000.0,
-    "theta": 200000.0,
-    "delta": 1500000.0,
-}
-BAND_COLORS = {
-    "alpha": (0.1, 0.8, 0.4, 1.0),
-    "beta": (0.9, 0.7, 0.1, 1.0),
-    "gamma": (1.0, 0.3, 0.3, 1.0),
-    "theta": (0.2, 0.5, 0.9, 1.0),
-    "delta": (0.4, 0.2, 0.8, 1.0),
-}
 # Sizes that hold text, in dp at the normal text size; the view takes them through F.box as it renders and again at
 # each text size change.
 _BAND_ROW_H = 32  # the name, and its range in a smaller line under it
@@ -83,7 +69,7 @@ class Bar(Widget):
     def __init__(self, color, **kwargs):
         super().__init__(**kwargs)
         with self.canvas:
-            Color(*color)
+            ThemedColor(color)
             self._rect = RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(3)])
         self.bind(pos=self._sync, size=self._sync)
 

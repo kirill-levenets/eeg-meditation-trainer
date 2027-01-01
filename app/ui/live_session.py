@@ -74,12 +74,18 @@ class LiveSessionScreen(Screen):
         self.end_card = EndCard(float_root)
         self.connect_overlay = ConnectOverlay()
         float_root.add_widget(self.connect_overlay)
+        self.overlays, self.page = float_root, self._scroll  # what a tip is laid over, and the page it points into
         self.add_widget(float_root)
         self._scroll.bind(height=self._reflow)
 
     def on_enter(self, *args) -> None:
         Window.bind(on_resize=self._reflow, on_rotate=self._reflow)
         self._reflow()
+
+    def uncovered(self) -> bool:
+        """The screen is on show with nothing laid over its page: no card, no connecting, no warning."""
+        return (self.manager is not None and self.manager.current == self.name and self.end_card.parent is None
+                and self._alert_label.parent is None and not self.connect_overlay.is_visible)
 
     def _reflow(self, *args) -> None:
         """The graph's height for the page's viewport."""

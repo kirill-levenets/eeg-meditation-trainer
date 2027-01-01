@@ -1,5 +1,5 @@
 """A graph's tools, in a strip over its plot: the series picker at the left, the fit and the fullscreen toggle (or
-close) at the right. The same rect places each one's icon and its tap target."""
+close) at the right, and between them what the graph shows. The same rect places each tool's icon and its tap target."""
 from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.metrics import dp
 
@@ -8,6 +8,7 @@ from app.ui.theme import C as TC
 from app.ui.touch_utils import touch_in_window_rect
 
 _ICON = 24  # dp, at any text size
+_TITLE_SIZES = (12, 11, 10, 9, 8)  # dp at the normal text size: the largest that fits the strip
 _LEAST_PLOT = dp(60)  # a graph that would be left with less, across or up, shows no tools
 
 
@@ -91,6 +92,22 @@ class GraphGlyphs:
         self._draw_glyph(self._fit_icon_rect(), *fit)  # what a tap does: the whole session, or back to the window
         self._draw_glyph(self._expand_icon_rect(), *((Icons.CLOSE, "Close") if self._expand_closes
                                                      else (Icons.FULLSCREEN, "Full")))
+
+    def _draw_title(self) -> None:
+        """The title between the tools: in the largest size that fits the strip; none where the smallest doesn't."""
+        if not self.title or not self._tools_height():
+            return
+        first, after = self._series_icon_rect(), self._fit_icon_rect() or self._expand_icon_rect()
+        left = first[0] + first[2] if first else self._plot_rect()[0]
+        room = int((after[0] if after else self.right) - left - S.GAP_SM)
+        for size in _TITLE_SIZES:
+            texture = self._make_text_texture(self.title, size=size, wrap_at=room)
+            if texture.height <= S.TOUCH:
+                break
+        else:
+            return
+        self._paint_text(TC.TEXT_SECONDARY)
+        self._gfx.add(Rectangle(texture=texture, size=texture.size, pos=(left, self.top - (S.TOUCH + texture.height) / 2)))
 
     def _draw_glyph(self, rect, icon: str, word: str) -> None:
         """The icon in the middle of its rect, or the word that says it where the icon font is missing."""

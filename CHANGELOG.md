@@ -11,6 +11,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **A landing page** (#181), [kirill-levenets.github.io/eeg-meditation-trainer](https://kirill-levenets.github.io/eeg-meditation-trainer/), in English and Ukrainian: what the app does, how it works, a six-minute video tour recorded from the app itself, what you need, the downloads and a privacy policy.
 - **Share a session** (#201): on Android, Send… gives it to Telegram, Viber, email or any other app through the phone's share menu, and Save keeps it in Documents, as Export CSV did.
   Share is where Export CSV was, on a session's and a set's page, and Export N in Select mode; a switch leaves the notes, mood and labels out.
+- **Tips for a new profile** (#190): a bubble beside Start, then beside your target on the live graph, the Target you can change and what Start runs, one at a time over the first sessions.
+  Got it, or using the control, closes a tip for good; More opens the help on it.
+  A profile that already has sessions gets only the last two.
+- **Graphs say what they show** (#190): each has a title, "Scores", "EEG signal" or "Band power".
+- **All 8 of the headset's bands on the band power graph** (#190), in its line list: Detailed shows the 8, Grouped the 5, and any can be ticked alone.
+- **A key, an axis and a title on History's charts** (#190): the calendar's colours from 0 to 100, the Days chart's axis, which goes to 200 when a day is over 100, and what both show, "Average Shamatha".
+  Before, such a bar grew out of the chart's top.
 
 ### Changed
 
@@ -37,6 +44,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Your programs are all there after the update; one you had changed without saving is kept beside the saved one, as "(edited)", and Start runs what it ran before.
 - The timer's end sound moved to Settings › Audio, as the session end sound: a program ends with it too (#195).
 - Free is now called No limit (#195).
+- **Help is a screen of its own** (#190), from Settings' last row: a list of topics, each on its own page, in place of one long text in a fold.
+  Its text wraps at the screen's width at every text size, the Quick start is five steps, and the target and the graphs have topics of their own.
+- **Raw EEG is now EEG signal, for checking the headset** (#190): it opens on the last 2 seconds, where single waves show, in place of 10 seconds that filled the graph solid, and its zoom no longer moves the other graphs.
+  - The band power under it is on a logarithmic axis, so the weak fast bands show beside the strong slow ones, and its colours read on the light themes.
+  - A session's page has the same names: EEG signal (rebuilt from its bands, as its title says) and Band power, which was Frequencies.
 - **A colour means one thing** (#188): Start, Stop, OK and Save take the theme's own colour, blue in Dark blue and Light cream, so green there says on target or connected; red text is for what deletes or replaces something saved, and amber is for what is wrong or needs you.
   - Cancel on the connecting card and Close the app after a crash are plain buttons, no longer red like a delete;
   - in Select mode Share, Label and Make a set are alike and Delete is the one in red, in place of four strong fills; Share and Ungroup the set on a session's page are quiet too;
@@ -106,6 +118,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - a deleted program no longer runs: Start went on with the copy it had loaded;
   - segments can be moved to another place in the program;
   - the last segment no longer offers an end cue, which never played: the session's end sound plays there.
+- **The demo's EEG signal runs at the headset's speed** (#190): it had 128 readings a second and not 512, so the graph drew its waves four times too narrow.
+- **The EEG signal lies flat while the headset sends nothing** (#190): each half second without data drew one point at the top of the graph and took no time on it.
 - **A finished session keeps its own graph** (#198): picking another program or a timer beside Start put the next session's lines on it, one never recorded lying flat at 0; they show once you start, or once the session leaves the screen.
   A formula you apply, change or clear after a session waits for your next timer session too: it drew a flat line, put the new name on the old values, or took the recorded line off.
 - **A formula you apply shows in the next session** (#198): its line was hidden again as you went back to the Session screen.

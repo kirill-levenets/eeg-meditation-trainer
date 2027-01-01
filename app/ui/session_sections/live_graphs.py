@@ -1,13 +1,13 @@
-"""The Session screen's graphs: Metrics (the metrics graph and its legend) or Raw EEG (the waveform, the band power and
+"""The Session screen's graphs: Metrics (the metrics graph and its legend) or EEG signal (the waveform, the band power and
 its legend), one view shown at a time behind its switch."""
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.config import APP
-from app.eeg.band_spec import BAND_KEYS, GROUP_KEYS, group_powers
-from app.session.live_mirror import MirrorView
+from app.eeg.band_spec import band_and_group_powers
+from app.session.live_mirror import MirrorView, tick_signal
 from app.session.scoring import scored_steps, target_steps
-from app.ui.graph_kinds import BAND_POWER, METRICS, METRICS_COLORS, RAW_EEG
+from app.ui.graph_kinds import BAND_POWER, EEG_SIGNAL, METRICS, METRICS_COLORS
 from app.ui.hooks import Hook, wire
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
 from app.ui.theme import F, S
@@ -22,7 +22,7 @@ class LiveGraphs:
     on_lines_shown = Hook()  # the metrics graph's shown lines changed: their keys
 
     def __init__(self) -> None:
-        self.toggle = ChoiceToggle([("metrics", "Metrics"), ("raw", "Raw EEG")], "metrics", self.show_view,
+        self.toggle = ChoiceToggle([("metrics", "Metrics"), ("raw", "EEG signal")], "metrics", self.show_view,
                                    button={"font_size": F.SMALL}, size_hint_y=None, height=S.TOUCH)
         self._training_key: str | None = None  # the series a program segment trains: bold, with », in the legend
         self._metrics_view = BoxLayout(orientation="vertical", spacing=S.GAP_SM)
@@ -35,7 +35,7 @@ class LiveGraphs:
         self._metrics_view.add_widget(self._legend)
         self._show_metric_legend(self.metrics.visible_keys())  # set_visible rebuilds it only on a change
         self._raw_view = BoxLayout(orientation="vertical", spacing=S.GAP_SM)
-        self.raw = ScrollableGraphWidget(RAW_EEG, graph_id="live_raw", max_points=APP.RAW_WAVEFORM_MAX,
+        self.raw = ScrollableGraphWidget(EEG_SIGNAL, graph_id="live_raw", max_points=APP.RAW_WAVEFORM_MAX,
                                          size_hint_y=0.5)
         self._raw_view.add_widget(self.raw)
         self.band = ScrollableGraphWidget(BAND_POWER, graph_id="live_band", size_hint_y=0.5)
@@ -90,13 +90,9 @@ class LiveGraphs:
         self._show_metric_legend(self.metrics.visible_keys())
 
     def add_raw_sample(self, sample: dict[str, float]) -> None:
-        """A tick's raw sample: its waveform (or the bands' sum, without one) and its band powers."""
-        waveform = sample.get("raw_eeg_waveform", [])
-        if waveform:
-            self.raw.add_points_batch("eeg", waveform)
-        else:
-            self.raw.add_point({"eeg": sum(sample.get(k, 0.0) for k in BAND_KEYS)})
-        self.band.add_point(group_powers(lambda k: sample.get(k, 0.0)))
+        """A tick's raw sample: its signal and its band powers."""
+        self.raw.add_points_batch("eeg", tick_signal(sample))
+        self.band.add_point(band_and_group_powers(lambda k: sample.get(k, 0.0)))
 
     def load_mirror(self, view: MirrorView) -> None:
         """Reload the three graphs from a session's mirror, one load per graph, with their markers and the threshold
@@ -107,7 +103,7 @@ class LiveGraphs:
             self.metrics.set_threshold_steps(target_steps(d.get("score_target") for d in view.metrics))
             self.metrics.set_gradient_steps(scored_steps(d.get("score_key") for d in view.metrics))
         if view.bands:
-            self.band.load_static_data({key: [d.get(key, 0.0) for d in view.bands] for key in GROUP_KEYS},
+            self.band.load_static_data({key: [d.get(key, 0.0) for d in view.bands] for key in self.band.series_keys()},
                                        new_session=False, markers=view.tick_marks)
         if view.waveform:
             self.raw.load_static_data({"eeg": view.waveform}, new_session=False, markers=view.sample_marks)

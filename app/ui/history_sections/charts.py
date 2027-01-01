@@ -6,6 +6,7 @@ from kivy.graphics import Color, Line, Rectangle, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.widget import Widget
 
+from app.ui.graph_scale import LinearAxis
 from app.ui.history_sections import common
 from app.ui.history_sections.common import score_colour
 from app.ui.hooks import Hook
@@ -13,6 +14,7 @@ from app.ui.theme import C, F, ThemedLabel
 from app.ui.touch_utils import down_together, point_in_rect
 
 _SWIPE = dp(40)  # a sideways move this long pages the chart
+_TOP = 100.0  # the bars' axis
 _TAP_SLOP = dp(20)  # a fingertip's drift: a press that moves less is still a tap
 
 
@@ -227,7 +229,7 @@ class Last14DaysBars(DayChart):
     """14-day bar chart of avg shamatha — alternative to the calendar heatmap.
 
     Public API mirrors CalendarHeatmap so HistoryScreen can swap them.
-    Renders a y-axis with gridlines/labels at 0/25/50/75/100, per-bar score
+    Renders a y-axis with the live graphs' gridlines and labels, per-bar score
     labels above non-empty bars, and a polyline trend through bar tops.
     """
 
@@ -235,7 +237,6 @@ class Last14DaysBars(DayChart):
     HEIGHT = dp(132)
     MIN_BAR_HEIGHT = dp(2)
     PAD_RIGHT = dp(4)
-    GRID_VALUES = (0, 25, 50, 75, 100)
 
     # Room for its labels, at the text size in use (F.box).
     @staticmethod
@@ -280,24 +281,21 @@ class Last14DaysBars(DayChart):
         graph_x_left = self.x + self._pad_left()
         graph_x_right = self.x + self.width - self.PAD_RIGHT
 
+        axis = self._axis()
         # Track bar-top centers so we can stitch a trend polyline below
         trend_points: list[float] = []
 
         with self.canvas.before:
-            # Horizontal gridlines at 0/25/50/75/100
-            for v in self.GRID_VALUES:
-                gy = graph_y + (v / 100.0) * graph_h
-                Color(*C.TEXT_MUTED)
-                Line(
-                    points=[graph_x_left, gy, graph_x_right, gy],
-                    width=1, dash_offset=2, dash_length=4,
-                )
+            Color(*C.GRAPH_GRID)
+            for v in axis.grid():
+                gy = graph_y + axis.height(v) * graph_h
+                Line(points=[graph_x_left, gy, graph_x_right, gy], width=0.5)
 
             for idx, day in enumerate(days):
                 cx = graph_x_left + idx * slot_w + (slot_w - bar_w) / 2
                 date_str = day.isoformat()
                 score = self._day_values.get(date_str, 0)
-                bar_h = max(score / 100.0 * graph_h, self.MIN_BAR_HEIGHT) if score > 0 else self.MIN_BAR_HEIGHT
+                bar_h = max(axis.height(score) * graph_h, self.MIN_BAR_HEIGHT)
                 self._draw_cell(date_str, (cx, graph_y, bar_w, bar_h), score_colour(score))
                 if score > 0:
                     trend_points.extend([cx + bar_w / 2, graph_y + bar_h])
@@ -307,13 +305,20 @@ class Last14DaysBars(DayChart):
                 Color(*C.TEXT)
                 Line(points=trend_points, width=1.4)
 
-        self._render_labels(graph_y, graph_h)
+        self._render_labels(graph_y, graph_h, axis)
 
-    def _render_labels(self, graph_y: float, graph_h: float) -> None:
-        """Y-axis labels (0/25/50/75/100), day labels under the bars and each bar's score over it, at its drawn rect."""
-        for v in self.GRID_VALUES:
-            gy = graph_y + (v / 100.0) * graph_h
-            self._add_label(str(v), C.TEXT_MUTED, (self.x, gy - F.box(7), self._pad_left() - dp(2), F.box(14)), "right")
+    def _axis(self) -> LinearAxis:
+        """0 to 100 in the live graphs' steps, or to 200 with a day over 100 in view (a trained score goes past it)."""
+        first, last = (day.isoformat() for day in self._shown_window())
+        highest = max((score for day, score in self._day_values.items() if first <= day <= last), default=0)
+        top = _TOP if highest <= _TOP else 2 * _TOP
+        return LinearAxis(top, step=top / 5)
+
+    def _render_labels(self, graph_y: float, graph_h: float, axis: LinearAxis) -> None:
+        """Y-axis labels, day labels under the bars and each bar's score over it, at its drawn rect."""
+        for v in axis.grid():
+            gy = graph_y + axis.height(v) * graph_h
+            self._add_label(axis.text(v), C.TEXT_MUTED, (self.x, gy - F.box(7), self._pad_left() - dp(2), F.box(14)), "right")
         # A day's initial under its bar, its date on the first slot and on a month's first day
         dow_initials = ["M", "T", "W", "T", "F", "S", "S"]
         for idx, (date_str, (cx, _y, bar_w, bar_h)) in enumerate(self._cell_positions.items()):

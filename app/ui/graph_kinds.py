@@ -1,26 +1,32 @@
-"""What a graph plots (`GraphKind`), and the app's three kinds, which the Session screen and the session detail both
-draw: the metrics, the raw EEG waveform and the band power."""
+"""What a graph plots (`GraphKind`), and the app's kinds, which the Session screen and the session detail both draw: the
+metrics, the EEG signal (a session's is rebuilt from its bands) and the band power."""
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
-from app.eeg.band_spec import GROUP_NAMES
+from app.config import APP
+from app.eeg.band_spec import BAND_KEYS, BANDS, GROUP_KEYS, GROUP_NAMES
 from app.metrics.series_names import SERIES_NAMES
 from app.ui.theme import C
-from app.ui.widgets.band_totals import BAND_COLORS, BAND_SCALES
 
 
 @dataclass(frozen=True)
 class GraphKind:
-    """What a graph plots and over what: its lines (colour role, scale, name), the seconds it shows at first, its
-    sample rate (0: one point per tick), and whether it is centred on zero or scaled to its data."""
+    """What a graph plots and over what: its lines (colour role, scale, name), what it `shows`, in its title's
+    words, the seconds it shows at first, its sample rate (0: one point per tick), whether it is centred on zero or
+    logarithmic, and whether it says when: a window of seconds has no `clock`. `shown` are the lines it starts with (none:
+    all), `line_sets` the sets its picker offers at a tap."""
 
     colors: Mapping[str, tuple]
-    scales: Mapping[str, float]
+    scales: Mapping[str, float] = field(default_factory=dict)
     names: Mapping[str, str] = field(default_factory=dict)
+    shows: str = ""
     viewport_seconds: int = 60
     sample_rate: float = 0.0
     bipolar: bool = False
-    auto_scale: bool = False
+    log: bool = False
+    clock: bool = True
+    shown: tuple[str, ...] = ()
+    line_sets: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 METRICS_COLORS = {
@@ -57,6 +63,26 @@ METRICS_SCALES = {
     "program_formula_3": 200.0,
 }
 
-METRICS = GraphKind(METRICS_COLORS, METRICS_SCALES, SERIES_NAMES)
-RAW_EEG = GraphKind({"eeg": C.MEDITATION}, {"eeg": 500.0}, viewport_seconds=10, sample_rate=512.0, bipolar=True)
-BAND_POWER = GraphKind(BAND_COLORS, BAND_SCALES, GROUP_NAMES, auto_scale=True)
+BAND_COLORS = {
+    "delta": C.BAND_DELTA,
+    "theta": C.BAND_THETA,
+    "alpha": C.BAND_ALPHA,
+    "beta": C.BAND_BETA,
+    "gamma": C.BAND_GAMMA,
+    # The headset's own bands inside the groups.
+    "alpha1": C.BAND_ALPHA1,
+    "alpha2": C.BAND_ALPHA2,
+    "beta1": C.BAND_BETA1,
+    "beta2": C.BAND_BETA2,
+    "gamma1": C.BAND_GAMMA1,
+    "gamma2": C.BAND_GAMMA2,
+}
+
+METRICS = GraphKind(METRICS_COLORS, METRICS_SCALES, SERIES_NAMES, shows="Scores")
+# To check the headset's signal: two seconds, about a sample per pixel of a phone, so single waves and blinks show.
+EEG_SIGNAL = GraphKind({"eeg": C.MEDITATION}, {"eeg": 500.0}, {"eeg": "EEG"}, shows="EEG signal", viewport_seconds=2,
+                       sample_rate=APP.RAW_RATE_HZ, bipolar=True, clock=False)
+REBUILT_SIGNAL = replace(EEG_SIGNAL, shows="Signal rebuilt from bands")  # a session keeps no signal, only its bands' powers
+BAND_POWER = GraphKind(BAND_COLORS, names={**GROUP_NAMES, **{band.key: band.name for band in BANDS}},
+                       shows="Band power", log=True, shown=GROUP_KEYS,
+                       line_sets=(("Detailed", BAND_KEYS), ("Grouped", GROUP_KEYS)))

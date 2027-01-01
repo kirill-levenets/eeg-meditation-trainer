@@ -216,8 +216,10 @@ class HistoryScreen(Screen):
     # ── Select mode and its actions (issue #7) ──
 
     def set_select_mode(self, on: bool) -> None:
-        """Enter or leave select mode: the list's checkboxes, the action bar, and Select gone while it is on."""
+        """Enter or leave select mode: the list's checkboxes, the action bar, and Select and the chart's key gone while
+        it is on, as the bar already takes from the rows' room."""
         self.session_list.set_select_mode(on)
+        self.chart_area.show_caption(not on)
         self._sync_date_row()
         self._select_bar.reveal(on)
         self._lay_out_select_bar()  # a text size changed while the bar was away reaches its buttons as they are attached

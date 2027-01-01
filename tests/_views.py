@@ -24,6 +24,8 @@ from app.session.session_watch import LIMIT_ALERT, LOW_BATTERY_ALERT, NOISE_ALER
 from app.ui.device_labels import device_row_text
 from app.ui.diary_screen import DiaryScreen
 from app.ui.headset import NO_MINDWAVE, PICK_PROMPT
+from app.ui.help_screen import HelpScreen
+from app.ui.help_texts import load_help_topics
 from app.ui.history_screen import HistoryScreen
 from app.ui.history_sections import common
 from app.ui.history_sections.session_list import _checkbox_glyph
@@ -37,6 +39,7 @@ from app.ui.settings_screen import SettingsScreen
 from app.ui.theme import F, Icons
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
+from app.ui.widgets.tip import TipBubble, TipLayer
 from tests._app import settle
 from tests._context import stub_context
 from tests._popups import POPUPS, SAVED_FORMULAS, opened
@@ -77,6 +80,10 @@ def _session_states(screen):
     yield " a filled stats bar", lambda: (screen.graphs.metrics.set_series_name("custom_formula", "Alpha calm, evening"),
                                           screen.set_training_series("custom_formula"), screen.stats.update(WIDE_SCORE))
     yield " its Avg side", lambda: screen.stats.set_mode("aggregate")
+    tips = TipLayer(screen.overlays, screen.page)
+    bubble = TipBubble("Too easy or too hard? Tap Target to change the score to hold.", More=lambda: None, Got_it=lambda: None)
+    yield " a tip", lambda: tips.put(bubble, screen.stats.target_slot)
+    yield " a tip closed", lambda: tips.put(None)
     for k, alert in enumerate(ALERTS):
         yield f" alert {k}", lambda alert=alert: screen.show_alert(alert)
     yield " saved card", lambda: screen.end_card.show(
@@ -201,6 +208,12 @@ def _program_states(screen):
     yield " while a session runs", lambda: screen.show(PROGRAMS[0], runs=False, live=True)
 
 
+def _help_states(screen):
+    yield "", lambda: screen.open("Settings")
+    for topic in load_help_topics():
+        yield f" {topic.key}", lambda key=topic.key: screen.show_topic(key)
+
+
 def _segment_dialog():
     """A program segment's dialog: a saved formula's name, a place to move it to."""
     dialog = SegmentDialog(PROGRAM[1], 1, 3, saved_formulas=lambda: [], on_done=lambda *_a: None, on_delete=lambda: None)
@@ -276,6 +289,9 @@ SHOWS = {
     "label list a label renamed": ("Save",),
     "session detail": ("Average", "Mood: 4"),
     "session detail renamed": ("Save",),
+    "help": ("Help & troubleshooting", "Quick start"),
+    "session a tip": ("Got it", "More"),
+    "help connect": ("Connection troubleshooting", "1."),
     "session detail not rated": ("Mood: Not rated",),
     "session detail a set": ("Band power (whole set)",),
     **{f"popup {k} {title}": (title,) for k, (title, _opens) in enumerate(POPUPS)},
@@ -292,6 +308,7 @@ VIEWS = [
     ("crash dialog", lambda: _crash_dialog(True), _only_state),
     ("label list", _label_list, _label_list_states),
     ("program page", ProgramScreen, _program_states),
+    ("help", HelpScreen, _help_states),
     ("segment dialog", _segment_dialog, _segment_dialog_states),
     ("start dialog", lambda: _start_dialog(StartChoice(20, 20, programs=PROGRAMS)), _start_dialog_states),
     ("start dialog, a program on", lambda: _start_dialog(StartChoice(program=PROGRAMS[1], programs=PROGRAMS)), _only_state),

@@ -17,6 +17,7 @@ import math
 import random
 import time
 
+from app.config import APP
 from app.logger import logger
 
 # Frequency ranges (Hz) for each EEG band
@@ -254,12 +255,10 @@ class MockEEGStream:
         return powers
 
     def _waveform(self, t: float, powers: dict[str, float]) -> list[float]:
-        """The raw EEG over the tick ending at `t`: 64 points at 128 Hz, each band a sinusoid as strong as its power."""
-        waveform_len = 64
-        dt_sub = 0.5 / waveform_len
+        """The raw EEG over the tick ending at `t`, at the headset's rate: each band a sinusoid as strong as its power."""
         waveform: list[float] = []
-        for si in range(waveform_len):
-            t_sub = t - 0.5 + si * dt_sub
+        for si in range(APP.RAW_PER_TICK):
+            t_sub = t - APP.UPDATE_FREQUENCY + si / APP.RAW_RATE_HZ
             val = 0.0
             for band in BASE_POWER:
                 amp = math.sqrt(max(powers.get(band, 0.0), 0.0))

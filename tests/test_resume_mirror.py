@@ -14,8 +14,11 @@ The Android screen-lock fix splits live-graph updates into two paths:
 These tests run the built app's own session: the ticks are the test's, on the headset sample and the engine result
 it gives (``tests/_app.FedSession``), and the lock and unlock are the app's ``on_pause`` and ``on_resume``.
 """
+
 import pytest
 
+from app.config import APP
+from app.eeg.band_spec import BAND_KEYS, GROUP_KEYS
 from app.eeg.neurosky_stream import NeuroSkyStream
 from app.metrics.engine import MetricsEngine
 from app.session.live_mirror import LiveMirror
@@ -33,8 +36,6 @@ from tests._app import (
     start_connecting,
     tick_metrics,
 )
-
-BAND_KEYS = ("alpha", "beta", "gamma", "theta", "delta")
 
 
 @pytest.fixture
@@ -71,7 +72,8 @@ def test_tick_band_record_aggregates_paired_bands(fed):
     assert band["gamma"] == raw["gamma1"] + raw["gamma2"]
     assert band["theta"] == raw["theta"]
     assert band["delta"] == raw["delta"]
-    assert set(band) == set(BAND_KEYS)
+    assert set(band) == {*BAND_KEYS, *GROUP_KEYS}
+    assert all(band[key] == raw[key] for key in BAND_KEYS)
 
 
 def test_tick_writes_three_distinct_custom_formula_series(fed):
@@ -94,12 +96,19 @@ def test_tick_writes_no_formula_series_when_no_slot_is_valid(fed):
     assert not any(k.startswith("custom_formula") for k in metrics)
 
 
-def test_tick_waveform_fallback_appends_band_sum(fed):
-    fed.tick(raw_sample(seed=2.0, with_waveform=False))
-    # No raw waveform → one synthetic point equal to the band-record sum.
-    mirror = _mirror(fed)
-    assert len(mirror.waveform) == 1
-    assert mirror.waveform[-1] == sum(mirror.bands[-1].values())
+@pytest.mark.parametrize("locked", [False, True])
+def test_a_headset_that_sends_nothing_draws_a_flat_line_in_real_time(fed, locked):
+    for _ in range(2):
+        fed.tick({**raw_sample(), "raw_eeg_waveform": [100.0] * APP.RAW_PER_TICK})
+    if locked:
+        fed.app.on_pause()
+    for _ in range(4):
+        fed.tick(raw_sample(with_waveform=False))
+    if locked:
+        fed.app.on_resume()
+        frames()
+    graph = fed.app._live_screen.graphs.raw
+    assert list(graph._data["eeg"]) == list(_mirror(fed).waveform) == [100.0] * 512 + [0.0] * 1024
 
 
 def test_tick_stores_metrics_copy_not_reference(fed):
@@ -165,7 +174,7 @@ def test_resume_reload_series_shapes_match_buffers(fed, monkeypatch):
     assert set(metric_series) == set(METRICS_COLORS)
     assert all(len(v) == 5 for v in metric_series.values())
     band_series = loads["bands"][0][0]
-    assert set(band_series) == set(BAND_KEYS)
+    assert set(band_series) == {*BAND_KEYS, *GROUP_KEYS}
     assert all(len(v) == 5 for v in band_series.values())
     raw_series = loads["raw"][0][0]
     assert set(raw_series) == {"eeg"}

@@ -62,11 +62,23 @@ The **connection overlay** shows the progress:
 **Cancel** stops a connection attempt.
 If it fails, the overlay says why, with **Retry** and **Close**.
 
+### Tips
+
+A new profile gets tips on the Session screen: a bubble that points at a control and says in a sentence or two what it is for.
+They come one at a time, before, during and after your first sessions: **Start**, your target on the graph, the **Target** you can change, and what Start runs.
+**Got it** closes a tip for good, and so does using its control; **More** opens the help on it, and Back returns to the session.
+
 ### During the Session
 
-**Metrics / Raw EEG** switches between two views without leaving the session:
+**Metrics / EEG signal** switches between two views without leaving the session:
 - **Metrics**: the scores over time (Shamatha, Distraction, Sinking, etc.)
-- **Raw EEG**: the raw waveform (512 Hz) and the frequency bands
+- **EEG signal**: the headset's own signal, 512 readings a second, and the power of the frequency bands under it, to check that the headset reads well
+
+Each graph's title says what it shows: "Scores", "EEG signal", "Band power".
+
+The **EEG signal** opens on the last 2 seconds, so single waves show, and a blink as one tall wave; a wild line means poor contact, a flat one poor contact or no data coming from the headset.
+The **band power** graph draws Delta, Theta, Alpha, Beta and Gamma; its line list also has the headset's 8 bands (**Detailed**, or tick single ones).
+Its axis is logarithmic, each 10 times one step up, as slow bands are often a hundred times stronger than fast ones.
 
 The header shows the headset, the start and elapsed time, and the current state, colour-coded: green = Stable focus, yellow = Subtle distraction, red = Distraction, orange = Sinking, grey = Neutral.
 - **Stable focus**: the Shamatha score is at or above your threshold and steady, and none of the states below fits.
@@ -89,7 +101,7 @@ It reverts when you drop below (after a short delay, so it doesn't flicker) and 
 Pinch (Android) or the mouse wheel (desktop) zooms the time axis.
 A graph's buttons sit over it: the list at the left picks which lines it shows; at the right are fit (a two-way arrow) and full screen (in full screen, the ✕ that closes it).
 A drag that starts on a button still scrolls the graph.
-**Fit** shows the whole session so far on all three Session graphs and keeps up as it grows; its arrows then point inwards, and a tap goes back.
+**Fit** shows the whole session so far on the scores and the band power together and keeps up as it grows (the EEG signal has a window of its own and keeps only its last minute); its arrows then point inwards, and a tap goes back.
 The threshold is a solid line in a colour of its own, with its value at its end.
 The zoom remembered for your next session is the one you had before fitting.
 
@@ -164,8 +176,8 @@ On Linux the copy lasts only while the app is open, unless your desktop keeps cl
 
 The **Weeks** and **Days** switch at the end of the date row above the chart changes its view:
 
-- **Weeks**: a GitHub-style calendar, each day coloured by its average Shamatha; brighter green = better days.
-- **Days**: 14 bars, one per day, as tall as that day's average Shamatha; a day without sessions is a thin stub, so streaks and gaps show.
+- **Weeks**: a GitHub-style calendar, each day coloured by its average Shamatha, from dim blue at 0 to bright green at 100 and over; the key over it shows the scale.
+- **Days**: 14 bars, one per day, as tall as that day's average Shamatha on an axis of 0 to 100, or to 200 when a day shown is over 100; a day without sessions is a thin stub, so streaks and gaps show.
 
 Each profile remembers the view.
 
@@ -247,10 +259,10 @@ Sessions recorded before the app saved their scored metric show **Average Shamat
 The **pencil** beside the title renames the session: you edit the name, the date and time stay.
 Under the stats come three graph tabs (the Metrics legend marks the scored series with **»**), then **Try another threshold**, **Time at levels**, **Band power (whole session)**, and the notes, labels and mood:
 - **Metrics**: all computed metrics; the threshold line steps, with each level's value on it, where the threshold changed (a moved slider, a program's segments)
-- **Raw EEG**: a waveform synthesized from the stored band powers
-- **Frequencies**: the band powers over time
+- **EEG signal**: a waveform rebuilt from the stored band powers, as a session keeps no signal of its own; its title says so
+- **Band power**: the band powers over time
 
-The fit button over a graph (a two-way arrow) shows the whole session on all three of its graphs (Raw EEG keeps only the session's last minute, so it shows that; a session over 3 hours shows its last 3);
+The fit button over a graph (a two-way arrow) shows the whole session on its scores and its band power together (the EEG signal holds only the session's last minute, and fits to it alone);
 tap it again to go back to the window you had.
 It stays on as you open other sessions, and pinching or the mouse wheel zooms on from there.
 Zooming a session's graphs doesn't change the Session screen's, and the reverse.
@@ -276,7 +288,9 @@ The notes and the mood are saved as you leave the session (**Back**, another tab
 **Detailed / Grouped** switches between the 8 bands and 5 grouped ones (Alpha = Alpha 1 + Alpha 2, Beta = Beta 1 + Beta 2, Gamma = Gamma 1 + Gamma 2).
 Each band's frequency range, as the headset measures it, is in a small line under its name:
 Delta 0.5–2.75 Hz, Theta 3.5–6.75, Alpha 1 7.5–9.25, Alpha 2 10–11.75, Beta 1 13–16.75, Beta 2 18–29.75, Gamma 1 31–39.75, Gamma 2 41–49.75 Hz.
-A grouped band shows the span of its two (Alpha 7.5–11.75, Beta 13–29.75, Gamma 31–49.75 Hz), though the headset leaves small gaps between them (9.25–10, 16.75–18 and 39.75–41 Hz).
+A grouped band shows the span of its two (Alpha 7.5–11.75, Beta 13–29.75, Gamma 31–49.75 Hz).
+These are the ranges [the headset's maker documents](http://developer.neurosky.com/docs/doku.php?id=thinkgear_communications_protocol), and they leave seven small gaps:
+four between the groups (2.75–3.5, 6.75–7.5, 11.75–13 and 29.75–31 Hz) and three inside them (9.25–10, 16.75–18 and 39.75–41 Hz).
 Tap a column header to sort by it (tap again to reverse).
 Each profile remembers the view and the sort.
 It starts folded: the chevron right after the **Band power** title opens the table and folds it away again, and each profile remembers which.
@@ -529,7 +543,8 @@ A change applies at once.
 
 ### Help & troubleshooting
 
-The in-app help: quick start, connection troubleshooting, supported devices, sensor tips and more.
+The last row of Settings opens the in-app help: a list of topics, from a quick start to connection troubleshooting, each on a page of its own.
+Back returns to the list, and from the list to Settings.
 On Android it shows in the phone's language: Ukrainian on a phone set to Ukrainian, English otherwise.
 On a computer it follows the `LANGUAGE` or `LANG` setting (Linux); the Windows and macOS builds show English.
 

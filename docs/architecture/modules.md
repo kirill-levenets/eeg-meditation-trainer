@@ -36,11 +36,13 @@ Add a new module here in the change that adds it.
   `app/ui/navigation.py` `Navigation` — which screen shows (a tab, `ctx.switch_screen`) and the back key's way back. → [app-platform](app-platform.md#android-back-button)
   `app/ui/audio_metric.py` `AudioMetric` — the profile's choice of the metric that drives the sound, its Settings controls, their lock while a session is scored on it. → [metrics-scoring](metrics-scoring.md#scoring)
 - `app/ui/theme.py` — palette `C`/`F`/`S`, the themed label and text input, text fitting, contrast;
-  `app/ui/widgets/` — its widgets: `styled_button.py`, `popups.py` (popups, file chooser, modal card), `folds.py`, `accordion.py`, `label_picker.py`, `scroll_jump.py`, `bottom_nav.py`, `rows.py`, `profile_badge.py`, `check_box.py`, `choice_toggle.py`, `table.py`, legends, overlays;
+  `app/ui/widgets/` — its widgets: `styled_button.py`, `popups.py` (popups, file chooser, modal card), `folds.py`, `accordion.py`, `label_picker.py`, `scroll_jump.py`, `bottom_nav.py`, `rows.py`, `profile_badge.py`,
+  `check_box.py`, `choice_toggle.py`, `table.py`, `tip.py` (a tip's bubble and its layer), legends, overlays;
   `band_totals.py` (a session's band power table), `program_graphic.py` (a program's bars), `user_picker.py` (the profile picker's form);
   `app/ui/formatting.py` — durations and counts as text.
   `app/ui/hooks.py` — `Hook`/`wire()`: the handlers the app plugs into a widget. → [ui-theme](ui-theme.md)
-- `app/ui/raw_eeg_screen.py` — `ScrollableGraphWidget`, the one time-series graph class, built from a `GraphKind` (`graph_kinds.py`: the app's three); `graph_set.py` `GraphSet` (the app's six graphs: zoom groups, line width, buttons);
+- `app/ui/raw_eeg_screen.py` — `ScrollableGraphWidget`, the one time-series graph class, built from a `GraphKind` (`graph_kinds.py`: the app's own);
+  `graph_scale.py` (its y axes, Kivy-free); `graph_set.py` `GraphSet` (the app's six graphs: zoom groups, line width, buttons);
   `graph_series.py` `GraphSeries` (the series picker, each graph's saved selection), `line_colours.py` (the scored line's gradient), `graph_runs.py` (the run fold, Kivy-free);
   `graph_gestures.py` (its touch), `graph_glyphs.py` (its buttons), `graph_scroll.py` `GraphAwareScrollView` (a page of graphs), `graph_fullscreen.py` `GraphFullscreen` (one graph on the whole screen), `touch_utils.py`, `render_stats.py`. → [graphs](graphs.md)
 - `app/session/bt_wait.py` `BtWait` (the BT wait at a session's start: connect, first data, give up),
@@ -49,9 +51,9 @@ Add a new module here in the change that adds it.
   · `app/ui/power_exemption.py` `PowerExemption` (what may close a locked session: battery optimisation, the maker's power manager;
   the first Start's alert and Settings → Device's row → [app-platform](app-platform.md#background-running-android))
   · `app/ui/live_session.py` (its parts in `session_sections/`: header, live graphs, stats strip, control bar with the picker beside Start, end card, connection overlay),
-  `shown_session.py` `ShownSession` (the session the screen shows, the screen's part of every session event),
+  `shown_session.py` `ShownSession` (the session the screen shows, the screen's part of every session event), `tips.py` `Tips` (which tip shows when),
   `program_screen.py` (a program's page; its segment dialog in `program_sections/`) → [programs](programs.md);
-  `settings_screen.py` (its folds, each a section in `settings_sections/`), `device_labels.py` → [live-session-and-settings](live-session-and-settings.md);
+  `settings_screen.py` (its folds, each a section in `settings_sections/`), `help_screen.py` `HelpScreen` (the topics' list and pages; `help_texts.py` reads them), `device_labels.py` → [live-session-and-settings](live-session-and-settings.md);
   `history_screen.py` (its parts in `history_sections/`), `period_totals.py`, `history_flow.py` `HistoryFlow` (what is done with its rows), `row_curves.py` `RowCurves` (reads the rows' curves), `labels_flow.py` `LabelsFlow` (label filter, list), `sets_flow.py` `SetsFlow` (sets) → [history](history.md);
   `diary_screen.py` (session detail; its parts in `detail_sections/`), `session_detail_flow.py` `SessionDetailFlow` (opens and loads it),
   `share_flow.py` `ShareFlow` (sessions out of the app as files), `share_dialog.py`, `session_file.py` (what such a file holds) → [session-detail](session-detail.md);

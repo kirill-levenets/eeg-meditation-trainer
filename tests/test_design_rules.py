@@ -40,6 +40,7 @@ from kivy.uix.widget import Widget
 from app.ui import raw_eeg_screen
 from app.ui import theme as theme_module
 from app.ui.graph_kinds import BAND_POWER, METRICS
+from app.ui.help_texts import load_help_topics
 from app.ui.raw_eeg_screen import ScrollableGraphWidget
 from app.ui.theme import (
     TEXT_FLOOR,
@@ -54,7 +55,7 @@ from app.ui.theme import (
     fill_background,
     with_contrast,
 )
-from app.ui.widgets.accordion import _AccordionSection
+from app.ui.widgets.accordion import ThemedAccordion, _AccordionSection
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.check_box import ThemedCheckBox
 from app.ui.widgets.choice_toggle import ChoiceToggle
@@ -565,16 +566,15 @@ def _apart(a, b) -> float:
 
 
 def _one_choice(a, b) -> bool:
-    """Two options of one choice (a toggle's segments, a row of presets, the nav's tabs, the accordion's sections, one of
-    which is open, a radio group's buttons): they may touch, as Material's segmented buttons, navigation bar and lists
-    do, a wrong one undone by the next tap."""
+    """Two options of one choice (a toggle's segments, a row of presets, the nav's tabs, the accordion's rows: its
+    sections, one of which is open, and its links, a radio group's buttons): they may touch, as Material's segmented
+    buttons, navigation bar and lists do, a wrong one undone by the next tap."""
     if a.parent is b.parent and isinstance(a.parent, (ChoiceToggle, PresetRow, BottomNav)):
         return True
     if isinstance(a, ThemedCheckBox) and isinstance(b, ThemedCheckBox) and a.group and a.group == b.group:
         return True
-    sections = a.parent, b.parent
-    return (all(isinstance(at, _AccordionSection) for at in sections) and a is a.parent._header
-            and b is b.parent._header and a.parent.parent is b.parent.parent)
+    rows = [w.parent if isinstance(w.parent, _AccordionSection) and w is w.parent._header else w for w in (a, b)]
+    return rows[0].parent is rows[1].parent and isinstance(rows[0].parent, ThemedAccordion)
 
 
 def _reachable_controls(root) -> list[tuple]:
@@ -668,6 +668,10 @@ def capitalised_inside(text: str) -> list[str]:
     return found
 
 
+# A help topic's paragraphs and list items, which name the controls they tell of as prose does.
+_HELP_TEXTS = {re.sub(r"^(-|\d+\.) ", "", line) for topic in load_help_topics() for line in topic.lines}
+
+
 def _title_case(root, _where: str) -> set[str]:
     """Each one-line text `root` shows that isn't in sentence case: a label's, a button's, a field's hint."""
     texts = set()
@@ -678,7 +682,7 @@ def _title_case(root, _where: str) -> set[str]:
             texts.add(_plain(w))
         elif isinstance(w, TextInput):
             texts.add(w.hint_text)
-    return {text for text in texts if not is_prose(text) and capitalised_inside(text)}
+    return {text for text in texts - _HELP_TEXTS if not is_prose(text) and capitalised_inside(text)}
 
 
 def test_every_one_line_text_is_in_sentence_case_but_for_the_known_ones():

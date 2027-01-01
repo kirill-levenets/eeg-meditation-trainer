@@ -39,7 +39,7 @@ from app.settings.registry import (
 )
 from app.storage.damaged import ASIDE
 from app.storage.database import DatabaseManager
-from app.ui import render_stats
+from app.ui import render_stats, tips
 from app.ui.app_context import AppContext, SessionAccess
 from app.ui.audio_metric import AudioMetric
 from app.ui.backup_flow import BackupFlow, restored_popup
@@ -49,6 +49,7 @@ from app.ui.graph_fullscreen import GraphFullscreen
 from app.ui.graph_series import FIRST_RUN_LIVE_SERIES, GraphSeries
 from app.ui.graph_set import GraphSet
 from app.ui.headset import Headset
+from app.ui.help_screen import HelpScreen
 from app.ui.history_flow import HistoryFlow
 from app.ui.history_screen import HistoryScreen
 from app.ui.hooks import wire
@@ -81,6 +82,7 @@ from app.ui.startup import (
     theme_setting,
 )
 from app.ui.theme import C, F, S, fill_background
+from app.ui.tips import Tips
 from app.ui.toast import android_toast, drop_undo_toast, show_toast, show_undo_toast
 from app.ui.user_settings import UserSettings
 from app.ui.widgets.bottom_nav import BottomNav
@@ -153,12 +155,13 @@ class EEGMeditationApp(App):
         self._history_screen = HistoryScreen()
         self._diary_screen = DiaryScreen()
         self._program_screen = ProgramScreen()
+        self._help_screen = HelpScreen()
         for screen in (self._live_screen, self._history_screen, self._settings_screen, self._diary_screen,
-                       self._program_screen):
+                       self._program_screen, self._help_screen):
             self._sm.add_widget(screen)
         self._profile_badges = (self._live_screen.header.profile_badge, self._history_screen.profile_badge,
                                 self._settings_screen.profile_badge, self._diary_screen.profile_badge,
-                                self._program_screen.profile_badge)
+                                self._program_screen.profile_badge, self._help_screen.profile_badge)
         root.add_widget(self._sm)
         self._bottom_nav = BottomNav(tabs=[(label, key) for label, key, _screen in Navigation.TABS],
                                      callback=lambda key: self._nav.on_tab(key))
@@ -176,7 +179,7 @@ class EEGMeditationApp(App):
         self._headset = Headset(self._ctx, self._real_stream, self._settings_screen.device, self._live_screen.header,
                                 serial_override=lambda: self.serial_device_override)
         self._headset.load_aliases()
-        self._session = RunningSession(self._ctx, self._audio, self._headset, on_event=lambda event: self._controls.on_event(event))
+        self._session = RunningSession(self._ctx, self._audio, self._headset, on_event=self._on_session_event)
         self._sounds = SoundSources(self._ctx, self._audio, self._settings_screen.audio,
                                     self._settings_screen.timer_sound)
         self._audio_metric = AudioMetric(self._ctx, self._session.program_run, self._settings_screen.metric)
@@ -203,6 +206,7 @@ class EEGMeditationApp(App):
                                    on_cleared=self._program_settings.refresh_live_series)
         self._controls = SessionControls(self._ctx, self._session, self._shown, self._session_settings, self._headset,
                                          self._sounds)
+        self._tips = Tips(self._ctx, self._session, self._live_screen)
         self._labels = LabelsFlow(self._ctx, self._history_screen, self._diary_screen)
         self._detail = SessionDetailFlow(self._ctx, self._diary_screen, self._history_screen, self._sm,
                                          self._graph_series)
@@ -222,7 +226,8 @@ class EEGMeditationApp(App):
                                                                 resumed=self._history_screen.on_pre_enter),
                                         "live_session": ScreenHooks(entering=self._program_settings.sync_picker),
                                         "diary": ScreenHooks(back=self._detail.on_diary_back),
-                                        "program": ScreenHooks(back=self._leave_program)})
+                                        "program": ScreenHooks(back=self._leave_program),
+                                        "help": ScreenHooks(back=self._help_screen.back)})
 
     def _make_context(self) -> AppContext:
         """What every flow reaches the app through; the callables read the app when called, so they see the profile and
@@ -261,6 +266,7 @@ class EEGMeditationApp(App):
             on_timer=self._program_settings.on_timer,
             on_program=self._program_settings.on_program,
             on_manage=self._show_programs,
+            on_open=lambda: self._tips.done(tips.LENGTH),
         )
         self._live_screen.connect_overlay.cancel_btn.bind(on_release=lambda _b: self._controls.cancel())
         self._live_screen.connect_overlay.retry_btn.bind(on_release=lambda _b: self._controls.retry())
@@ -272,7 +278,8 @@ class EEGMeditationApp(App):
             wire(self._live_screen.graphs.metrics, on_tap=lambda *_a: self._controls.mark())
         wire(self._live_screen.graphs, on_lines_shown=self._session.set_shown)
         wire(self._live_screen.stats, on_mode=lambda _mode: self._user_settings.changed("stats_view_mode"),
-             on_target=self._controls.pick_target)
+             on_target=lambda: (self._tips.done(tips.TARGET), self._controls.pick_target()))
+        wire(self._tips, on_more=self._open_help)
 
         # Shared fullscreen-expand + series-picker glyphs on every graph
         self._graphs.wire_glyphs(self._fullscreen.present, self._graph_series.present_picker)
@@ -315,6 +322,7 @@ class EEGMeditationApp(App):
              on_delete_formula=self._formula_settings.on_delete, on_export_formulas=self._formula_settings.on_export)
         editing = self._program_editing
         wire(ss.programs, on_open=editing.open, on_new=editing.new)
+        wire(ss, on_help=self._open_help)
         wire(self._program_screen, on_back=self._leave_program, on_left=editing.left, on_name_typed=editing.rename,
              on_segment=editing.put_segment, on_delete_segment=editing.delete_segment, on_duplicate=editing.duplicate,
              on_delete=editing.delete, saved_formulas=lambda: ss.formulas.saved)
@@ -325,6 +333,17 @@ class EEGMeditationApp(App):
         """From the picker beside Start."""
         self._nav.switch("settings")
         self._settings_screen.show_programs()
+
+    def _on_session_event(self, event) -> None:
+        self._controls.on_event(event)
+        self._tips.on_session(event)
+
+    def _open_help(self, topic: str | None = None) -> None:
+        """The help's topics, or one of them, over the tab shown: Back returns to it."""
+        label, screen = next((label, screen) for label, _key, screen in Navigation.TABS if screen == self._sm.current)
+        self._help_screen.open(label, topic)
+        wire(self._help_screen, on_back=lambda: self._nav.switch(screen))
+        self._nav.switch("help")
 
     def _leave_program(self) -> None:
         """Back to the list of programs as it was left, open and scrolled to the one tapped."""
@@ -490,7 +509,7 @@ class EEGMeditationApp(App):
             *self._program_settings.settings(), *self._alert_settings(), *self._fold_settings(),
             kept("threshold", INT, lambda: ss.threshold.value, set_threshold, settle=True),
             *self._headset.settings(), *self._audio_metric.settings(), *self._sounds.settings(),
-            *self._history.settings(), *self._graphs.settings(), *self._display_settings()])
+            *self._history.settings(), *self._graphs.settings(), *self._display_settings(), self._tips.setting()])
 
     def _alert_settings(self) -> list[Setting]:
         """Settings › Audio's alert toggles, each held by the profile's settings: its apply turns the engine's alert

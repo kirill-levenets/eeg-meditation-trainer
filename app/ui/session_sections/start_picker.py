@@ -71,6 +71,7 @@ class StartPicker:
     on_timer = Hook()  # a length picked: minutes, or None for no limit
     on_program = Hook()  # a program picked: its id
     on_manage = Hook()  # the way to Settings › Programs
+    on_open = Hook()  # the button tapped
 
     def __init__(self) -> None:
         self._choice = StartChoice()
@@ -89,7 +90,7 @@ class StartPicker:
         self.button.add_widget(lines)
         self.button.add_widget(opens)
         self.button.tint(self.kind, self.what, opens)
-        self.button.bind(on_release=lambda *_a: self.open())
+        self.button.bind(on_release=lambda *_a: (self.on_open(), self.open()))
         self.popup = None
         self.show(self._choice)
 
@@ -99,6 +100,11 @@ class StartPicker:
             self.kind.text, self.what.text = f"Program, {choice.program_length()}", choice.program["name"]
         else:
             self.kind.text, self.what.text = "Timer", format_length(choice.minutes)
+
+    @property
+    def runs_program(self) -> bool:
+        """What Start runs is a program, as the button says."""
+        return self._choice.program is not None
 
     def open(self) -> None:
         """On the side that is on. The popup is as tall as its timer side whichever is shown, so the toggle stays under

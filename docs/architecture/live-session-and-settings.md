@@ -9,7 +9,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a low headset battery, mains noise, or why a check ended the session (`show_alert`) lies on a panel over the top of the graph, a finger's room under the view switch, and moves nothing: a line in the page's flow pushed the graph down mid-session;
   a tap puts it away (it covers the graph's buttons), and the next warning or the next start decides again;
   `header` (`SessionHeader`: the headset, the clock, the state or the Shamatha pill, and the profile's badge; as tall as the badge, the headset's name or the tallest state name at the state's width (`_fit_height`), so a state change mid-session never moves the page),
-  `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or Raw EEG, the waveform, the band power and its legend, behind their switch, inline, no separate screen; the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
+  `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or EEG signal, the waveform, the band power and its legend, behind their switch, inline, no separate screen;
+  the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
   `stats` (`StatsStrip`), `controls` (`ControlBar`, a hook per tap; `picker`, its `StartPicker`, [programs](programs.md#the-picker-beside-start)),
   `end_card` (`EndCard`, the session-end card with quick notes) and `connect_overlay` (`ConnectOverlay`: the `LoadingOverlay` with Cancel, and Retry once the connection failed).
   The screen keeps what spans them: the training mark (`set_training_series`: legend and stats strip), the start time (header and graph) and `clear_readout`.
@@ -70,14 +71,39 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Reset at session start/stop and re-synced on Android resume.
   The pill's `Color` is a plain instruction, painted only by `_paint_shamatha` (a `C.add_listener`), its alpha the on/off toggle: a light theme draws `C.SHAMATHA` darker, with light text on it, so a switch while it is lit repaints both.
 
+## Tips
+
+- **Tips** (`app/ui/tips.py` `Tips`, the app's `_tips`) teach on the control at the moment it is used, in place of a wizard to read first.
+  In order: Start, before the first session; the target's line on the live graph, in it; the strip's Target and the picker beside Start, between sessions.
+  One shows at a time, the first left whose time it is, so one that was let be holds back none after it.
+  One that follows a closed one waits for a session's start or its end, so they never come in a row.
+  Both come from the session's events (`Tips.on_session`), which arrive after a screen lock too: a session that ran under one is over by the next frame.
+  A tip is done when it is closed (Got it) or its control was used, even before the tip came; then never again: the profile keeps the done ones' keys (`tips_done`).
+  More opens the help's topic on it, and Back returns; the graph's tip has none, as it shows mid-session.
+  The Target's and the picker's come only once the profile has a session behind it, and one that has needs no Start tip.
+  A profile that has sessions and nothing stored (it is older than the tips) starts with the first session's two done.
+- What a tip waits for is asked every frame while the profile has any left (`_follow`), as its target moves with the page, the threshold and the layout; with none left nothing runs.
+  Nothing laid over the page shares the screen with a tip (`LiveSessionScreen.uncovered`: the end card, the connecting card, a warning).
+- `TipBubble` (`app/ui/widgets/tip.py`) is the bubble: the theme's text colour for its fill, so it reads as laid over the screen, its tail on the target, over it where there is room and under it else (`bubble_place`).
+  `TipLayer` keeps it at its target right over the page, and takes it off the screen while the target is scrolled out of view or off the page (another view, a fullscreen graph).
+  The demo video's bubbles are the same widget ([VIDEO](../../tools/VIDEO.md)).
+
+## Help
+
+- **The help** (`app/ui/help_screen.py` `HelpScreen`) is a list of topics, each opening its own page; only the page shown is built, the list's rows once.
+  Back goes from a topic to the list, where it was scrolled to, and from the list to the screen the help was opened from; a topic a tip opened goes straight back to the session.
+- Its texts are `app/assets/help/help_<lang>.txt`, read by `help_texts.load_help_topics`: `## [key] Title`, then one line per paragraph or list item, never broken by hand, since it wraps at the screen's width at any text size.
+  The key is what a tip opens a topic by, the same in both files (`tests/test_help.py`).
+  A list item (`- `, `1. `) hangs its text beside its mark (`text_block`).
+- It is in the user's language (`help_language()`: Android's locale, or on desktop `LANGUAGE`'s list and then `LC_ALL`/`LC_MESSAGES`/`LANG`; the first language with a help file, else English; Windows and macOS builds usually set none of these).
+
 ## Settings screen
 
 - **Settings screen** (`settings_screen.py`): its title and the profile's badge (`profile_badge.title_row`, pinned above the folds), then `ThemedAccordion` sections:
-  User profile, **Programs**, Device, Data backup, Threshold (max 180), Audio, Display, Custom formulas, Theme, Developer tools, Help & troubleshooting.
+  User profile, **Programs**, Device, Data backup, Threshold (max 180), Audio, Display, Custom formulas, Theme, Developer tools; the last row, Help & troubleshooting, opens a screen of its own (`ThemedAccordion.add_link`, [below](#help)).
   Developer tools (crash triggers) is there only in a debug build (`android_jni.debug_build`): an APK a developer can attach to, or a desktop run from the source.
-  Help is in the user's language (`help_language()`: Android's locale, or on desktop `LANGUAGE`'s list and then `LC_ALL`/`LC_MESSAGES`/`LANG`; the first language with a help file, else English; Windows and macOS builds usually set none of these).
   Every fold is its own class in `settings_sections/`, built into its accordion section, reporting the user's actions through its hooks and reached as an attribute of the screen:
-  `.profile` `ProfileSection`, `.device` `DeviceSection`, `.backup` `BackupSection`, `.audio` `AudioSection`, `.display` `DisplaySection`, `.formulas` `FormulaSection`, `.theme` `ThemeSection`, and the Developer tools and Help sections;
+  `.profile` `ProfileSection`, `.device` `DeviceSection`, `.backup` `BackupSection`, `.audio` `AudioSection`, `.display` `DisplaySection`, `.formulas` `FormulaSection`, `.theme` `ThemeSection`, and the Developer tools section;
   the Threshold fold holds two, `.threshold` `ThresholdSlider` (the slider, its steps and presets, its lock while a program runs) and `.metric` `MetricPicker` (the sound's metric), because two owners use them: the threshold the session's controls and Start, the metric `AudioMetric`;
   so does the Audio fold, `.audio` and `.timer_sound` `TimerSound` (the session end sound and its Test); `.programs` is `ProgramsSection`.
   The screen keeps only the fold order and its on-enter refresh; each part of the app is given the section it owns (`Profiles` the profile section, `BackupFlow` the backup one, `AudioMetric` the picker), as `Headset` is given the device one.

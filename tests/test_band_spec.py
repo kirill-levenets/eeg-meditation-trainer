@@ -112,21 +112,20 @@ SAMPLE = {"delta": 1.0, "theta": 2.0, "alpha1": 3.0, "alpha2": 4.0, "beta1": 5.0
           "gamma2": 8.0}
 
 
-def test_the_live_band_graph_plots_the_grouped_powers():
+def test_the_live_band_graph_plots_the_bands_and_their_groups():
     screen = LiveSessionScreen()
     screen.graphs.add_raw_sample(dict(SAMPLE))
     plotted = {key: points[-1] for key, points in screen.graphs.band._data.items()}
-    assert plotted == group_powers(SAMPLE.__getitem__)
-    assert screen.graphs.raw._data["eeg"][-1] == sum(SAMPLE.values())
+    assert plotted == {**SAMPLE, **group_powers(SAMPLE.__getitem__)}
 
 
-def test_the_detail_band_graph_plots_the_grouped_powers():
+def test_the_detail_band_graph_plots_the_bands_and_their_groups():
     row = {f"{key}_raw": value for key, value in SAMPLE.items()}
     series, _markers, _joins = detail_graph_data([row], {})["freq"]
-    assert {key: values[-1] for key, values in series.items()} == group_powers(SAMPLE.__getitem__)
+    assert {key: values[-1] for key, values in series.items()} == {**SAMPLE, **group_powers(SAMPLE.__getitem__)}
 
 
 def test_the_band_graphs_name_their_bands_from_the_table():
-    names = {g.key: g.name for g in GROUPS}
+    names = {band.key: band.name for band in (*GROUPS, *BANDS)}
     assert LiveSessionScreen().graphs.band._names == names
     assert DiaryScreen().graphs.freq._names == names

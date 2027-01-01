@@ -31,6 +31,8 @@ from app.ui.theme import (
 from app.ui.touch_utils import down_together
 
 _SPARE = dp(1)  # each side's spare beyond the text: a text that just fits wraps on some screens
+_ICON_W = dp(26)  # an icon's box beside a text, at the least
+_ICON_ROOM = dp(6)  # what the box has over the glyph
 BARE = [0, 0, 0, 0]  # a fill that paints nothing: the surface shows through (a text button, a switch's unchosen side)
 _SHADOW = ((dp(4), 0.05), (dp(2.5), 0.07), (dp(1), 0.10))  # a floating circle's: each ring's reach and opacity
 _TICK_W, _TICK_H, _TICK_IN = dp(10), dp(7), dp(4)  # a chosen option's tick, in its top right corner, clear of its text
@@ -139,8 +141,9 @@ class StyledButton(TouchTarget, ThemedMixin, PressBehavior, BoxLayout):
             if not self.text:
                 self._icon_extra, layout = dp(6), {"centred": True}
             else:
-                self._icon_extra, layout = dp(4), {"centred": False, "size_hint_x": None, "width": dp(26)}
+                self._icon_extra, layout = dp(4), {"centred": False, "size_hint_x": None}
             self._icon_label = self._make_icon_label(**layout)
+            self._fit_icon()
             self.add_widget(self._icon_label)
         if self._icon_label is None or self.text:  # an icon-only button shows no text label
             self.add_widget(self._label)
@@ -159,11 +162,17 @@ class StyledButton(TouchTarget, ThemedMixin, PressBehavior, BoxLayout):
 
     def _follow_font_size(self, *_args) -> None:
         """The text and icon take the button's font, as a text size change re-applies it."""
-        self._label.font_size = self.font_size
-        if self._icon_label is not None:
+        if self._icon_label is not None:  # before the text, whose change measures the width of both
             self._icon_label.font_size = self.font_size + self._icon_extra
+            self._fit_icon()
+        self._label.font_size = self.font_size
         if self._fits_padding:
             self._fit_padding()
+
+    def _fit_icon(self) -> None:
+        """The icon keeps its distance from the text beside it at a larger text size, where its glyph filled a fixed box."""
+        if self._icon_label.size_hint_x is None:
+            self._icon_label.width = max(_ICON_W, self._icon_label.font_size + _ICON_ROOM)
 
     def _measures_text(self) -> bool:
         """Whether a text is shown whose width can be read (a markup's tags would count as letters)."""

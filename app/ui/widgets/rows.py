@@ -1,5 +1,5 @@
-"""Rows: quick-pick presets for a value, a number and a slider with their −/+ steps, the inline name editor under a list's row, and a
-session's stats rows."""
+"""Rows: quick-pick presets for a value, a number and a slider with their −/+ steps, the inline name editor under a list's
+row, the chevron of a row that opens a page, and a session's stats rows."""
 
 from collections.abc import Callable, Sequence
 
@@ -8,7 +8,17 @@ from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
 
-from app.ui.theme import C, CenteredTextInput, F, Icons, S, ThemedLabel, TouchSlider
+from app.ui.theme import (
+    ICONS_AVAILABLE,
+    C,
+    CenteredTextInput,
+    F,
+    Icons,
+    S,
+    ThemedLabel,
+    TouchSlider,
+    fit_width_to_text,
+)
 from app.ui.widgets.styled_button import StyledButton
 
 
@@ -47,6 +57,14 @@ class RenameRow(BoxLayout):
         self.input.focus = False
         if self.parent is not None:
             self.parent.remove_widget(self)
+
+
+def row_chevron() -> ThemedLabel:
+    """At the right end of a row that opens a page or a dialog."""
+    glyph = ThemedLabel(text=Icons.CHEVRON_RIGHT if ICONS_AVAILABLE else ">", size_hint_x=None, font_size=F.H2,
+                        font_name="Icons" if ICONS_AVAILABLE else "Roboto", color=C.TEXT_SECONDARY)
+    fit_width_to_text(glyph)
+    return glyph
 
 
 class PresetRow(BoxLayout):
