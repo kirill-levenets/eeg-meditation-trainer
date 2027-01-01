@@ -75,7 +75,9 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - The place is right only in an unrotated window: `show_keyboard` takes the field's place from the rotated window but subtracts it from the unrotated screen's height.
   So Rotate screen is a desktop's control: a phone turns its screen itself, and its app registers no `rotation` setting, so one stored in a restored desktop database turns nothing.
 - The place is sent each time a field takes the keyboard: a focus change releases the keyboard first, so the next field's place goes out (read in Kivy's code, not checked on a phone).
-  It is not sent again while a field keeps the keyboard, so a field that moves while the user types, such as one in a list that filters as they type, can slide under the keyboard.
+  While a field keeps the keyboard it is sent again only at a tap on the field (SDL, on a return to the app, repeats the one Kivy gave), so one that moves while the user types, such as one in a list that filters as they type, can slide under the keyboard.
+- **A tap on the field being typed in asks Android for the keyboard** (`ThemedTextInput.on_touch_down`, `android_jni.show_keyboard`), as Android's own fields do at every tap; one already open stays.
+  Kivy asks only when a field gets the focus, and it isn't told when Android closes the keyboard (Back, another app in front; seen on Android 17): the field keeps its focus, and without this a tap on it did nothing.
 - Only the field itself is kept in sight: the keyboard covers what is below it, such as a dialog's buttons.
   In a one-line field Enter closes the keyboard and the buttons are back; in the end card's notes it adds a line.
   So on a phone two dialogs stand in the middle of the space above a keyboard of 40% of the window (39% measured on a 1080x2344 phone), their top never above the window's: Share's (#201) and the end card (#207).
