@@ -70,7 +70,8 @@ class RunningSession:
         self.formulas = FormulaSlots()  # its own lines, built from the config: their avg() windows are the session's
         self.shown: frozenset[str] = frozenset()  # the live graph's shown lines, from the config and set_shown
         self.mock_stream = MockEEGStream()
-        self.stream = self.mock_stream  # the one this Start reads: the mock, or the headset's (the link outlives runs)
+        self._headset_stream = headset.stream  # its link outlives runs
+        self.stream = self._headset_stream  # the one this Start reads: the headset's, or a demo's
         self.mirror = LiveMirror()  # the live graphs' data, kept by the runner through a screen lock
         self.ui_paused = False  # the screen is locked: a tick queues no per-tick drawing (it would flood the unlock)
         self.engine = MetricsEngine()
@@ -100,6 +101,7 @@ class RunningSession:
         record and program new, and the phone kept awake; `connect` starts it."""
         run = self.run
         self.config = config
+        self.stream = self.mock_stream if config.demo else self._headset_stream
         self.formulas = FormulaSlots()
         self.formulas.load(list(config.formulas))
         self.shown = config.shown
@@ -107,25 +109,25 @@ class RunningSession:
         self.timer.set_duration(config.timer_minutes or 1)
         self.engine.reset()
         self.recorder.begin()
-        run.noise_detector = None if config.mock else PowerLineDetector()
+        run.noise_detector = None if config.demo else PowerLineDetector()
         run.connect_start = time.time()
         self.program_run.begin(run, config.program, feedback_ids, config.program_name)
         self.keep_awake.hold()
 
     def connect(self) -> None:
-        """Main thread, after `prepare`: the session starts at once on the mock data or a link kept from the last
+        """Main thread, after `prepare`: the session starts at once, a demo or on a link kept from the last
         session, else enters the BT wait; its runner starts unless the reader refused (StartFailed, raised at once)."""
         if self._connect(self.run):
             self.start_running()  # from here its runner alone writes the session's state
             logger.info("Session started via UI")
 
     def _connect(self, run: SessionRun) -> bool:
-        """Start the session on the mock data or a link kept from the last session, or enter the BT wait; False if the
+        """Start the session, a demo or on a link kept from the last session, or enter the BT wait; False if the
         reader refused to start."""
-        if self.config.mock:
+        if self.config.demo:
             self.stream.start()
             self._started(run)
-            self._deliver(Connected(on_mock=True))
+            self._deliver(Connected(demo=True))
             return True
         if self.stream.is_connected:
             self.stream.reset_sample_state()
@@ -179,7 +181,7 @@ class RunningSession:
 
     def row_fields(self) -> dict:
         """The running session's row, apart from its stats and ticks, as a checkpoint writes it."""
-        return {"user_id": self._ctx.user_id(), "session_name": self.session_name(),
+        return {"user_id": self._ctx.user_id(), "session_name": self.session_name(), "is_demo": int(self.config.demo),
                 "custom_formulas": self.custom_formulas_json(),
                 "session_program": self.program_run.segments_json(), "engine_version": MetricsEngine.ENGINE_VERSION,
                 "started_at": self.manager.started_at or None}
@@ -199,6 +201,10 @@ class RunningSession:
         """It runs or is paused, or its start waits for the headset: the window in which a restore or its profile's
         delete would drop or orphan it (the state alone misses the wait)."""
         return self.manager.state in (SessionState.RUNNING, SessionState.PAUSED) or self.connecting()
+
+    def on_demo(self) -> bool:
+        """A demo session runs or is paused: no headset is in it."""
+        return self.live() and self.config.demo
 
     def connecting(self) -> bool:
         """The BT wait: the reader is up and the first data will start the session."""
@@ -374,9 +380,9 @@ class RunningSession:
 
     def _sound(self, event: object) -> None:
         match event:
-            case Connected(on_mock=on_mock):
+            case Connected(demo=demo):
                 self._audio.start()  # with the overlay's hide: the noise never plays under the connecting loader
-                if not on_mock:
+                if not demo:
                     self._audio.play_connect_sound()
             case Paused():
                 self._audio.pause()  # not stop(): that tears down the session's players, which only a Start rebuilds
@@ -397,7 +403,7 @@ class RunningSession:
             return
         if self.manager.state != SessionState.RUNNING:
             return
-        ending = self.watch.check(run, self.manager.elapsed_seconds, on_headset=not self.config.mock)
+        ending = self.watch.check(run, self.manager.elapsed_seconds, on_headset=not self.config.demo)
         if ending:
             self._finish(run, *ending)
             return
@@ -525,7 +531,7 @@ class RunningSession:
     def persist(self, reason: str) -> dict:
         """Stop the session and write its final stats and ticks; no Kivy, so any thread may run it."""
         stats = self.with_score(self.manager.stop(reason=reason))
-        if self.config.mock:  # the headset's link stays up between sessions: a reconnect can wait on it (EBUSY)
+        if self.config.demo:  # the headset's link stays up between sessions: a reconnect can wait on it (EBUSY)
             self.stream.stop()
         if stats:
             self.recorder.checkpoint(stats)
@@ -536,7 +542,7 @@ class RunningSession:
         if run is None or run is not self.run or not run.mark_ended():
             return
         self.manager.stop(reason="user")
-        if self.config.mock:
+        if self.config.demo:
             self.stream.stop()
         self.recorder.discard()  # the caller tears the screen down: it waited for this
 

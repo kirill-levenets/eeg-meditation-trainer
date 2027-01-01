@@ -75,6 +75,7 @@ The subsystem's file explains each rule.
 - While a session runs or connects, what would break it is refused through `SessionControls.refused(doing)`. → [metrics-scoring](docs/architecture/metrics-scoring.md#scoring)
 - A session runs on the `SessionConfig` taken at Start and reads no setting; a change allowed mid-session reaches it as an explicit call.
 - It is scored on the metric that drives the sound (`RunningSession.drive_key()`).
+- A demo is one run's choice (`SessionConfig.demo`), never a setting, and its row's `is_demo` keeps it out of History's charts and totals. → [eeg-bluetooth](docs/architecture/eeg-bluetooth.md#connection)
 - The threshold in force has one owner, `SessionManager`: the sound, the engine and the Shamatha pill read it there on every tick.
 - The Settings threshold takes effect only through `SessionControls.put_threshold_in_force`; a program's segments set their own targets. → [metrics-scoring](docs/architecture/metrics-scoring.md#scoring)
 - The Session screen shows one profile's session: `ShownSession.drop` drops it, `ShownSession.close` closes its end card.

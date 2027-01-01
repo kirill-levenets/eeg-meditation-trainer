@@ -224,11 +224,11 @@ def popup_message(popup: Popup) -> str:
 
 
 def last_used(name: str = "me", **settings):
-    """A seed: one profile, the one the app starts on, on the mock headset; `settings` are its stored settings."""
+    """A seed: one profile, the one the app starts on, with no headset yet; `settings` are its stored settings."""
     def seed(db):
         uid = db.create_user(name)
         db.set_setting("last_user_id", str(uid))
-        for key, value in {"use_mock": "True", **settings}.items():
+        for key, value in settings.items():
             db.set_user_setting(uid, key, value)
     return seed
 
@@ -257,11 +257,11 @@ def tick(app) -> None:
 
 
 def start_ticked_by_hand(app, ticks: int = 0) -> None:
-    """A mock session whose ticks the test runs: Start without its runner, so the test writes it (commands run where
+    """A demo session whose ticks the test runs: started without its runner, so the test writes it (commands run where
     they are sent), then `ticks` of them."""
     app._session.start_running = lambda: None  # over the method, for this Start only
     try:
-        app._controls.start()
+        app._controls.start_demo()
     finally:
         del app._session.start_running
     for _ in range(ticks):
@@ -321,7 +321,7 @@ def tick_metrics(seed: float = 1.0) -> dict:
 
 
 class FedSession:
-    """A mock session whose ticks the test runs on the data it gives: `tick(raw, metrics)` runs one tick with the
+    """A demo session whose ticks the test runs on the data it gives: `tick(raw, metrics)` runs one tick with the
     headset's sample `raw` and the engine's result for it `metrics` (the last given when left out; the tick works on
     that very dict). `thresholds` is the base threshold each tick gave the engine."""
 
@@ -409,16 +409,13 @@ def start_connecting(app, monkeypatch, *, runner: bool = False) -> None:
     monkeypatch.setattr(app._real_stream, "start", reader_started)
     if not runner:
         monkeypatch.setattr(app._session, "start_running", lambda: None)
-    app._user_settings.change("use_mock", False)
     app._real_stream.set_device(*HEADSET)
     app._controls.start()
 
 
 def _environment(monkeypatch, db_path) -> list:
-    """What every built app runs in: a temp DB, the mock headset (so no profile load scans), English help, and no
-    process-wide crash hooks. Returns the list the app's crash-handler install is recorded in."""
+    """What every built app runs in: a temp DB, a phone with nothing paired, English help, and no process-wide crash hooks. Returns the list the app's crash-handler install is recorded in."""
     monkeypatch.setattr(APP, "DB_PATH", str(db_path))
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", True)
     monkeypatch.setenv("LANGUAGE", "en")
     monkeypatch.setattr(bt_links, "scan_paired", lambda: [])
     installed: list = []
@@ -501,8 +498,7 @@ def drop_settle_triggers(app) -> None:
 class SharedApp:
     """One built app for the whole test run. Each test takes it on a new default profile, after the app's own paths
     have ended what the last test left: a session discarded, popups closed, the last profile deleted. A test that
-    seeds its own database, needs the gate, or restores or stops the app builds its own (`build_app`). The app owns
-    the process-wide device mode (APP.USE_MOCK_DEVICE) while it lives: a test beside it that needs a mode sets it."""
+    seeds its own database, needs the gate, or restores or stops the app builds its own (`build_app`)."""
 
     def __init__(self, app) -> None:
         self.app = app
@@ -531,7 +527,6 @@ class SharedApp:
         App._running_app = app  # whatever app a test before this one constructed
         self._profiles += 1
         uid = app._db.create_user(f"me{self._profiles}")
-        app._db.set_user_setting(uid, "use_mock", "True")
         if app._gate.active():  # the last test deleted its profile: out through the gate's own pick
             app._gate.pick_existing(uid)
         else:

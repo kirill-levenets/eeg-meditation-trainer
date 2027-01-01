@@ -19,8 +19,8 @@ class SessionSettings:
         self._program_settings = program_settings
         self._formulas = formulas
 
-    def read(self, *, mock: bool, device: str, lines: Callable[[], frozenset[str]]) -> SessionConfig:
-        """The Start's config; `mock` and `device` are its choice of stream. The program's idle series is derived first,
+    def read(self, *, demo: bool, device: str, lines: Callable[[], frozenset[str]]) -> SessionConfig:
+        """The Start's config; `demo` and `device` are its choice of stream. The program's idle series is derived first,
         and only then the live graph's shown lines read (`lines`: the session saves its formula lines' as shown or hidden).
         A program's total drives the timer, so its end reuses the timer-expiry path."""
         self._program_settings.refresh_live_series()
@@ -33,7 +33,7 @@ class SessionSettings:
             minutes = self._ctx.setting("timer_minutes") if self._ctx.setting("timer_enabled") else None
         return SessionConfig(metric=self._ctx.setting("audio_metric"), formulas=tuple(self._formulas.active()),
                              timer_minutes=minutes, gong=self._ctx.setting("timer_sound") if minutes else "",
-                             mock=mock, device=device, shown=lines(),
+                             demo=demo, device=device, shown=lines(),
                              threshold=self.next_threshold(), program=program, program_name=self._program_settings.name)
 
     def next_threshold(self) -> int:

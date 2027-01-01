@@ -218,7 +218,6 @@ def test_a_wait_exit_queued_before_a_cancel_leaves_the_next_start_alone(waiting,
     waiting.ends(exit_case)
     waiting.first_data()  # the wait ended on the tick thread; its retry screen is queued
     app._controls.cancel()
-    app._user_settings.change("use_mock", True)
     start_ticked_by_hand(app)  # the next Start, handled before the queued retry screen
     frames()
     assert app._session.manager.state == SessionState.RUNNING and not _retry_shown(app)
@@ -236,15 +235,16 @@ def test_deleting_the_profile_in_the_frame_the_session_starts_leaves_no_audio_pl
 
 @pytest.fixture
 def scanning(fresh_app, monkeypatch):
-    """(app, paired): the app in real mode with no headset chosen and one MindWave paired; a Start lists the paired
+    """(app, paired): the app with no headset chosen and one MindWave paired; a Start lists the paired
     devices (`paired.arrive()` lets the result in) and its reader starts without Bluetooth."""
     app = fresh_app
     paired = fake_paired(monkeypatch)
     paired.devices.append({"name": "MindWave Mobile", "address": HEADSET[0]})
     monkeypatch.setattr(app._real_stream, "start", lambda: setattr(app._real_stream, "_running", True) or True)
-    app._user_settings.change("use_mock", False)
-    paired.queued.clear()  # a scan the mode change began is not this test's
     return app, paired
+
+
+OTHERS = "00:11:22:33:44:77"  # another profile's headset
 
 
 def _connecting(app) -> bool:
@@ -282,12 +282,12 @@ def test_a_scan_result_for_a_profile_picked_away_ends_the_start(scanning):
     its session (#99)."""
     app, paired = scanning
     other = app._db.create_user("other")
-    app._db.set_user_setting(other, "use_mock", "True")
+    app._db.set_user_setting(other, "bt_device_address", OTHERS)
     app._controls.start()
     app._profiles.on_switch(other)  # picked in Settings while the scan ran
     paired.arrive()
-    assert app._session.run is None and app._real_stream._device_address is None
-    assert app._db.get_user_setting(other, "bt_device_address") is None
+    assert app._session.run is None and app._real_stream._device_address == OTHERS
+    assert app._db.get_user_setting(other, "bt_device_address") == OTHERS
     assert app._live_screen.connect_overlay.opacity == 0 and session_buttons(app) == IDLE
 
 
@@ -398,7 +398,6 @@ def test_a_link_kept_from_the_last_session_starts_the_session_at_once(fresh_app,
     reader_starts = calls_of(monkeypatch, app._real_stream, "start")
     resets = calls_of(monkeypatch, app._real_stream, "reset_sample_state")
     connect_sounds = calls_of(monkeypatch, app._audio, "play_connect_sound")
-    app._user_settings.change("use_mock", False)
     app._real_stream.set_device(*HEADSET)
     app._session.start_running = lambda: None  # no runner: nothing is read from the stand-in link
     try:

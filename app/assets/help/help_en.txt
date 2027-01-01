@@ -1,6 +1,6 @@
 ## [start] Quick start
 
-1. Turn on your MindWave headset and pair it in the phone's Bluetooth settings. No headset at hand? Settings › Device › Demo mode makes the signal up
+1. Turn on your MindWave headset and pair it in the phone's Bluetooth settings. No headset at hand? Settings › Device › Try a demo session shows the app on a made-up signal
 2. Put it on: the sensor on clean forehead skin, the clip on the earlobe
 3. On the Session tab, tap Start: the app finds the headset and connects by itself
 4. Meditate. The sound is your guide: the closer your score is to the target, the quieter it gets
@@ -111,11 +111,13 @@ On the Session screen a marker before the headset's name shows its connection:
 - green dot: connected (between sessions and while paused too)
 - red dot: a session is recording
 
-In demo mode (Settings › Device › Demo mode) the app makes the signal up, to try it without a headset. The dot is green then, and the name is Demo.
+With no headset selected the name is No headset.
+
+Try a demo session (in Settings › Device, and on the card Start shows when it finds no headset) runs one session on a signal the app makes up. The name is Demo then, and DEMO stands across the graphs. History keeps the session and its row says Demo, but the charts, averages and totals leave it out. The next Start looks for your headset again.
 
 ## [headsets] Several headsets
 
-Every MindWave has the same Bluetooth name. In Settings › Device › Scan, each row shows the headset's address too: the one in use is filled and the connected one shows a Bluetooth sign. Tap the pencil on a row to name the headset; the Session screen and new sessions use the name. Switching headsets or demo mode waits until the session stops. Each profile keeps its own headset; with several MindWaves paired and none picked, Start opens Settings › Device to pick one.
+Every MindWave has the same Bluetooth name. In Settings › Device › Scan, each row shows the headset's address too: the one in use is filled and the connected one shows a Bluetooth sign. Tap the pencil on a row to name the headset; the Session screen and new sessions use the name. Switching headsets waits until the session stops. Each profile keeps its own headset; with several MindWaves paired and none picked, Start opens Settings › Device to pick one.
 
 ## [devices] Supported devices
 
@@ -145,6 +147,8 @@ The table under the chart sums the day, its week (Monday to Sunday) and its mont
 - Total: how long you meditated
 - On target: time at or above the threshold, each session against its own target
 - Best streak: the longest run above it
+
+Demo sessions are listed, but neither the charts nor the table count them.
 
 The chevron next to the History title folds the chart and the table away, so the list gets the whole screen; tap it again to unfold.
 

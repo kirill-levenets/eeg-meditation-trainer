@@ -128,7 +128,6 @@ def app(fresh_app):
     """The app on its profile (`app.mine`), with a profile Boris (`app.other`) to switch to."""
     app = fresh_app
     app.mine, app.other = app._current_user_id, app._db.create_user("Boris")
-    app._db.set_user_setting(app.other, "use_mock", "True")
     app._profiles.refresh()
     return app
 

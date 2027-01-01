@@ -101,7 +101,7 @@ def test_the_start_popup_waits_for_the_next_frame(fresh_app, monkeypatch):
     app = fresh_app
     program_mode(app, [{"minutes": 1, "target": 50, "formula": {"name": "Broken", "formula": "*"}}])
     monkeypatch.setattr(app._session, "start_running", lambda: None)  # the test's frames run the session's events
-    app._controls.start()
+    app._controls.start_demo()
     assert "Formula error in this program" not in popup_titles()
     frames()
     assert popup_titles() == ["Formula error in this program"]
@@ -191,7 +191,6 @@ def test_idle_program_preview_shows_program_set(fresh_app, monkeypatch):
 
     for begun in (False, True):  # a start cancelled while it connects, then a program session that ran
         if begun:
-            app._user_settings.change("use_mock", True)
             start_ticked_by_hand(app, ticks=1)
             app._controls.stop_and_save()
             frames()

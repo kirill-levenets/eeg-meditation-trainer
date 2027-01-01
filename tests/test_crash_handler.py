@@ -2,9 +2,8 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import app.crash_handler as crash_handler
-from app.config import APP
 from app.crash_handler import _device_name, _session_state
-from tests._app import HEADSET
+from tests._app import HEADSET, start_ticked_by_hand
 
 
 class _FakeRealStream:
@@ -23,15 +22,14 @@ class _FakeSessionManager:
 class _FakeApp:
     """Minimal app stub matching EEGMeditationApp's attribute surface."""
     def __init__(self, session_state: str = "RUNNING", device_name: str = "MindWave Mobile 2") -> None:
-        self._session = SimpleNamespace(manager=_FakeSessionManager(session_state))
+        self._session = SimpleNamespace(manager=_FakeSessionManager(session_state), on_demo=lambda: False)
         self._real_stream = _FakeRealStream(device_name)
 
 
 def test_format_report_contains_required_sections():
-    from app.config import APP, APP_VERSION
+    from app.config import APP_VERSION
     from app.crash_handler import _format_report
 
-    APP.USE_MOCK_DEVICE = False  # force real path
     app = _FakeApp(session_state="RUNNING", device_name="MindWave Mobile 2")
 
     try:
@@ -56,28 +54,6 @@ def test_format_report_contains_required_sections():
     assert "main" in report
     assert "synthetic-boom" in report
     assert "Traceback" in report
-
-
-def test_format_report_mock_mode_shows_the_demo_headset():
-    from app.config import APP
-    from app.crash_handler import _format_report
-
-    original = APP.USE_MOCK_DEVICE
-    APP.USE_MOCK_DEVICE = True
-    try:
-        app = _FakeApp(session_state="IDLE")
-
-        try:
-            raise RuntimeError("boom")
-        except RuntimeError:
-            import sys
-            exc_type, exc_value, tb = sys.exc_info()
-
-        report = _format_report(exc_type, exc_value, tb, source="main", app=app).markdown()
-        assert "- **Device:** Demo" in report
-        assert "IDLE" in report
-    finally:
-        APP.USE_MOCK_DEVICE = original
 
 
 def test_format_report_handles_missing_session_manager():
@@ -271,12 +247,17 @@ def test_flush_pre_app_errors_when_empty_is_noop(monkeypatch):
     assert captured == []
 
 
-def test_a_report_reads_the_session_state_and_the_headset_off_the_real_app(fresh_app, monkeypatch):
+def test_a_report_reads_the_session_state_and_the_headset_off_the_real_app(fresh_app):
     # The report looks both up by name: a stub app keeps answering after the app's attributes moved.
     assert _session_state(fresh_app) == "IDLE"
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", False)
     fresh_app._real_stream.set_device(*HEADSET)
     assert _device_name(fresh_app) == HEADSET[1]
+    start_ticked_by_hand(fresh_app)
+    assert (_session_state(fresh_app), _device_name(fresh_app)) == ("RUNNING", "Demo")
+
+
+def test_the_report_names_no_headset_as_the_session_screen_does(fresh_app):
+    assert _device_name(fresh_app) == "No headset" == fresh_app._live_screen.header._device_label.text
 
 
 class _GoneStream:
@@ -286,7 +267,6 @@ class _GoneStream:
 
 
 def test_a_device_name_that_cannot_be_read_reports_unknown_and_logs_why(monkeypatch):
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", False)
     logged = []
     monkeypatch.setattr(crash_handler.logger, "debug", lambda message, *_a, **_k: logged.append(message))
     assert _device_name(_GoneStream()) == "unknown"  # the report still goes out

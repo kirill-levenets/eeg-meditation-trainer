@@ -24,6 +24,11 @@ class SessionSet:
         """Its first member's start: where History lists it."""
         return self.members[0].get("date_time", "") if self.members else ""
 
+    @property
+    def demo(self) -> bool:
+        """A demo session is in it: its numbers and lines aren't a headset's alone."""
+        return any(m.get("is_demo") for m in self.members)
+
     def total(self, key: str) -> float:
         return sum(float(m.get(key) or 0) for m in self.members)
 

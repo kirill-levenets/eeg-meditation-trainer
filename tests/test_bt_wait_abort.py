@@ -100,7 +100,6 @@ def test_refused_start_undoes_setup_without_entering_the_wait(fresh_app, monkeyp
     monkeypatch.setattr(app._session.keep_awake, "release", lambda: releases.append(True))
     monkeypatch.setattr(app._real_stream, "start", lambda: False)  # the reader refuses: its last one is still alive
     app._real_stream._last_connect_error = "Previous connection is still closing."
-    app._user_settings.change("use_mock", False)
     app._real_stream.set_device(*HEADSET)
     runners = calls_of(monkeypatch, app._session, "start_running")
 
@@ -110,6 +109,7 @@ def test_refused_start_undoes_setup_without_entering_the_wait(fresh_app, monkeyp
     assert releases == [True]
     assert "still closing" in app._live_screen.connect_overlay._status.text
     assert app._live_screen.connect_overlay.retry_btn.parent is not None
+    assert app._live_screen.connect_overlay.demo_btn.parent is None  # a headset that failed is no wish for a demo
     assert app._shown.owner is None  # no session came of the start: the emptied display shows none
     rs.report_soft_error.assert_not_called()  # its 60 s cooldown would hide the next real failure
 

@@ -41,7 +41,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   its "Use existing" button goes through `ProfileGate.pick_existing(user_id)` at the gate, and in Settings switches profile through `Profiles.on_switch`.
   The gate's create and pick both close it through `ProfileGate._leave`, which opens it again when no profile ended up active (a name it doesn't take, a profile whose row went).
   A profile's delete (`Profiles.on_delete`) leaves its session to the app (`_on_profile_deleted`) and, with no active profile left, clears it (`_deactivate_user`) and opens the gate.
-  The picked profile is activated by id as it is (`_activate_user`: its own headset and mock/real mode); typing an existing name at the gate picks it the same way, so first run never overwrites a profile's settings.
+  The picked profile is activated by id as it is (`_activate_user`: its own headset); typing an existing name at the gate picks it the same way, so first run never overwrites a profile's settings.
   Each row reads its profile's session count as it is drawn (`session_counter`: `Profiles.count_sessions` → `count_sessions`, one `COUNT(*)` leaving out `RunningSession.running_id()`, so the sessions History lists);
   a failed read logs and shows the row without its count.
   Settings draws the rows again each time it is entered, and at a session's end when it is the screen shown (a timer can end a session there).
@@ -148,14 +148,14 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - One shared app, because a built app that is dropped is never fully freed:
   Kivy 2.3.0's Python 3.12 wheel keeps a traceback for each `ReferenceError` its widgets' teardown catches, about 30,000 objects (3.5 MB) per app, and every later collection walks them.
   A build per test took the suite from under 3 minutes to over 6; so the tests that use either fixture also run after all the others (`pytest_collection_modifyitems`),
-  where the app's process-wide state (the device mode in `APP.USE_MOCK_DEVICE`) and what the private builds leave behind reach no other test.
+  where the app's process-wide state and what the private builds leave behind reach no other test.
 - A session in those tests is the app's own, with the test in place of its runner and the headset (`tests/_app.py`):
-  `start_ticked_by_hand` starts a mock session without its runner (its commands run where they are sent) and runs the ticks it is asked for;
+  `start_ticked_by_hand` starts a demo session without its runner (its commands run where they are sent) and runs the ticks it is asked for;
   `FedSession` feeds each tick the headset's sample and the engine's result; `start_connecting` leaves a Start in its BT wait on a reader that starts without Bluetooth;
-  `HeadsetSession` is a real-mode session whose link (connected, seconds since the last packet) the test sets.
+  `HeadsetSession` is a headset's session whose link (connected, seconds since the last packet) the test sets.
   `tests/test_real_constructors.py` fails on any `__new__(` call in a test.
   A tick run with the main thread held shows what a locked phone does; `frames()` is the unlock.
-  `tests/test_app_build.py` and `tests/test_session_runner.py` run mock sessions on their real runner, at ten times its rate (the `fast_ticks` fixture).
+  `tests/test_app_build.py` and `tests/test_session_runner.py` run demo sessions on their real runner, at ten times its rate (the `fast_ticks` fixture).
 - A test moves Kivy's time past a timer (a settle window, a delayed reveal, a scroll view's timeout) or a glide instead of waiting for it:
   `KIVY_CLOCK` (`tests/_app.py`) is the time the Clock reads, and so are the touches' times, a double or triple tap's, a flick's speed and a pressed button's minimum show, which Kivy reads from Python's clock.
   `KIVY_CLOCK.advance(seconds)` runs what is due by then in one frame;

@@ -15,9 +15,17 @@ class SetsFlow:
         self._detail = detail  # the SessionDetailFlow: a set it shows follows a change
 
     def combine(self, session_ids: list[int]) -> None:
-        """Select mode's Make a set: the sessions, and any set's they are in, as one set."""
+        """Select mode's Make a set: the sessions, and any set's they are in, as one set; demo sessions only with their
+        own kind."""
         uid = self._ctx.require_user("make a set")
-        if uid is None or self._ctx.db.sets.combine(uid, session_ids) is None:
+        if uid is None:
+            return
+        demo = {bool((self._history.session(sid) or {}).get("is_demo")) for sid in session_ids}
+        if len(demo) > 1:  # its numbers would mix a simulated signal with a headset's
+            self._ctx.info("Demo and headset sessions", "A set adds its sessions up, and a demo session counts in no "
+                                                        "totals. Select only demo sessions or none of them.")
+            return
+        if self._ctx.db.sets.combine(uid, session_ids) is None:
             return
         self._history.set_select_mode(False)
         self._changed()

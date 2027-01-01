@@ -320,7 +320,7 @@ def test_share_on_a_sessions_page_and_in_select_mode_shares_what_is_shown(three,
     frames_until(lambda: len(list(tmp_path.glob("*.csv"))) == 1 and said[-1].startswith("Saved to "))
     (path,) = tmp_path.glob("*.csv")
     info = path.read_text(encoding="utf-8-sig").splitlines()
-    assert asked[1:] == ["Share session"] and info[2] == "Name,second" and info[8] == "Notes,Typed just now"
+    assert asked[1:] == ["Share session"] and info[2] == "Name,second" and info[9] == "Notes,Typed just now"
 
 
 def test_sharing_a_set_gives_a_file_per_session(three, monkeypatch, tmp_path):
@@ -338,5 +338,5 @@ def test_sharing_a_set_gives_a_file_per_session(three, monkeypatch, tmp_path):
     assert said == [f"Saved to {format_path(str(path))}"]
     with zipfile.ZipFile(path) as z:
         files = [z.read(name).decode("utf-8-sig").splitlines() for name in z.namelist()]
-    assert [len(lines) for lines in files] == [9 + 1 + 1 + 4] * 2  # the info, an empty line, the header, the ticks
+    assert [len(lines) for lines in files] == [10 + 1 + 1 + 4] * 2  # the info, an empty line, the header, the ticks
     assert {lines[0] for lines in files} == {f"Profile,{owner}"}

@@ -199,7 +199,7 @@ With no active user the first-run popup (the user gate) is shown.
   `LoadingOverlay` (`widgets/loading_overlay.py`) is the app-global modal spinner (status + animated dots on the theme's `ModalPanel` over a dim);
   `_build_screens` mounts it above the app root (a `FloatLayout`) and hands it to the flow that shows it (`HistoryFlow`'s `loading`), which calls `show(text, delay=0.0)`/`hide()`.
   With a `delay` it takes taps at once and paints only once the delay has passed, so a job that ends sooner never flashes it.
-  The Session screen's connection overlay is one with Cancel under the dots, and Retry once the connection failed (`ConnectOverlay`, `session_sections/connect_overlay.py`): its buttons take their taps, the rest of the screen none.
+  The Session screen's connection overlay is one with Cancel under the dots, and once the connection failed Retry, with Try a demo session when no headset was found (`ConnectOverlay`, `session_sections/connect_overlay.py`): its buttons take their taps, the rest of the screen none.
   It animates via `Clock`, so the caller must move the long work off the main thread or the overlay can't paint.
 - All legends are one wrapping `LegendBar` (`app/ui/widgets/legend.py`, a `StackLayout` flow):
   `set_items([(text, rgba)])` sizes each label to its text and wraps to extra rows, so many series (7 metrics, 3 custom formulas, 3 program lines) stay readable instead of overlapping in one row.
@@ -249,7 +249,7 @@ With no active user the first-run popup (the user gate) is shown.
   the `C.BG_OVERLAY` dim, which like a popup's overlay keeps taps from reaching the screen behind (Start/Stop/Mark under the end card or the connection card).
   The end card is as tall as its content when that fits and otherwise the space there is, scrolling the rest (centred, a taller card would push OK off screen);
   in two columns, 260 dp with its margin, it fits the ~314 dp a 360 dp landscape phone has above the bottom nav (`test_the_session_end_card_fits_a_landscape_phone_above_the_bottom_bar`).
-  The connection card attaches Retry only on failure (a hidden one leaves a blank slot).
+  The connection card attaches Retry and Try a demo session only on failure (a hidden one leaves a blank slot).
   A toast is `C.TEXT` on `paint_panel`, centred; one wider than the window less its `S.PAGE_PAD` margins wraps within them.
   Text wraps at spaces, so a path would break anywhere: a message puts the file's name on a line of its own (`formatting.format_path`),
   and a toast whose longest word is wider than the window at the text size in use is drawn smaller, down to the Normal size, if that keeps the word whole.

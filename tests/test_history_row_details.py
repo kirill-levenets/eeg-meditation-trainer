@@ -252,7 +252,7 @@ def test_the_session_detail_is_titled_with_the_date_the_time_and_the_name():
 
 
 def _ended_session(app) -> tuple[dict, float]:
-    """A mock session of two ticks, ended and saved: (its row, when it started)."""
+    """A demo session of two ticks, ended and saved: (its row, when it started)."""
     start_ticked_by_hand(app, ticks=2)
     started = app._session.manager.started_at
     app._controls.stop_and_save()

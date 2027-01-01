@@ -256,7 +256,6 @@ def test_the_band_tables_view_is_kept_per_profile_for_the_next_detail(app):
     _select(a, a.sessions["B"])
     assert (table._mode, table._sort_by, table._descending) == ("grouped", "percent", True)
     other = a._db.create_user("other")
-    a._db.set_user_setting(other, "use_mock", "True")
     theirs = _session(a._db, other, 10, "Their sit", 50.0)
     a._profiles.on_switch(other)
     a._nav.switch("history")

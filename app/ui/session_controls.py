@@ -1,7 +1,7 @@
 """The Session screen's controls and the session they start and end: Start (with its scan when no headset is picked or
 Bluetooth isn't allowed), the BT wait's Cancel and Retry, Pause, Stop and its confirm, the marker, a profile's discard,
 the threshold in force, and the order the app's part of each session event runs in."""
-from app.config import APP, METRICS
+from app.config import METRICS
 from app.logger import logger
 from app.session.manager import SessionState
 from app.session.session_events import (
@@ -14,7 +14,7 @@ from app.session.session_events import (
 )
 from app.session.session_run import Phase, SessionRun
 from app.ui.app_context import AppContext
-from app.ui.device_labels import MOCK_LABEL
+from app.ui.device_labels import DEMO_LABEL
 from app.ui.headset import NOTHING_LISTED
 from app.ui.session_sections.header import IDLE
 from app.ui.widgets.popups import value_popup
@@ -39,24 +39,40 @@ class SessionControls:
     # ---- Start ----
 
     def start(self) -> None:
-        """The Start button: the session starts on the mock data or the profile's headset, else (none yet, or Android
-        doesn't allow Bluetooth) the paired devices are scanned first."""
+        """The Start button: the session starts on the profile's headset; with none yet, or Android not allowing Bluetooth,
+        the paired devices are scanned first."""
         if self._session.live():
             logger.info("Start ignored: a session runs or connects")  # a second finger's on Start, as it lifts
             return
-        uid = self._ctx.user_id()
-        if not uid:
-            self._shown.update_state("Pick a profile first")
-            logger.warning("Session start blocked: no user selected")
+        run = self._open()
+        if run is None:
             return
-        run = self._session.open(uid)
-        if APP.USE_MOCK_DEVICE or self._headset.ready():
-            self._session.stream = self._session.mock_stream if APP.USE_MOCK_DEVICE else self._headset.stream
+        if self._headset.ready():
             self._start()
             return
         self._shown.scanning()
         logger.info("Auto-scanning for BT device before session start")
         self._headset.find_paired(lambda devices: self._after_scan(run, devices))
+
+    def start_demo(self) -> None:
+        """Settings' and the retry screen's Try a demo session: one session on the simulated signal, in place of what the
+        Session screen shows; the next Start is the headset's again."""
+        if self._ending() or self.refused("starting a demo session"):
+            return
+        self._shown.drop(keep_notes=True)
+        if self._open() is None:
+            return
+        self._ctx.switch_screen("live_session")
+        self._start(demo=True)
+
+    def _open(self) -> SessionRun | None:
+        """A Start's run for the active profile; None, after saying so, without one."""
+        uid = self._ctx.user_id()
+        if not uid:
+            self._shown.update_state("Pick a profile first")
+            logger.warning("Session start blocked: no user selected")
+            return None
+        return self._session.open(uid)
 
     def _after_scan(self, run: SessionRun, devices: list[dict]) -> None:
         """Main thread: the Start's scan of the paired devices ended; start on the profile's headset, or the one the scan
@@ -68,28 +84,26 @@ class SessionControls:
             return
         mindwaves = self._headset.adopt(devices)
         if self._headset.ready():
-            self._session.stream = self._headset.stream
             self._shown.found(self._headset.name())
             self._start()
             return
         if mindwaves:
             self._shown.hide_overlay()
             self._headset.ask_to_pick(mindwaves)
-        elif devices:
-            self._shown.scan_failed("No MindWave among the paired devices.\nPair it in the system's Bluetooth settings and "
-                                    "retry, or pick another device in Settings › Device.")
-        else:
-            self._shown.scan_failed(NOTHING_LISTED)
+            return
+        selected, _connected = self._headset.state()
+        self._shown.scan_failed("No MindWave among the paired devices.\nPair it in the system's Bluetooth settings and retry, "
+                                "or pick another device in Settings › Device." if devices else NOTHING_LISTED,
+                                demo=selected is None)  # with a headset of its own the profile isn't there to try the app
 
-    def _start(self) -> None:
+    def _start(self, demo: bool = False) -> None:
         """The device is resolved: Settings read into the session's config, the screen made ready, then the session's own
         start."""
         self._shown.take(self._ctx.user_id())
-        mock = self._session.stream is self._session.mock_stream  # the stream this Start chose
-        config = self._settings.read(mock=mock, device=MOCK_LABEL if mock else self._headset.name(), lines=self._shown.lines)
+        config = self._settings.read(demo=demo, device=DEMO_LABEL if demo else self._headset.name(), lines=self._shown.lines)
         self.put_threshold_in_force(config.threshold)  # this session's, whatever the last one left running
         self._session.prepare(config, self._sounds.prepare_session(config.program, config.gong))
-        self._shown.starting()
+        self._shown.starting(demo)
         self._settings.started(config, self.refuse_program_threshold)
         self._session.connect()  # a refused reader undoes all of the above at once (StartFailed)
 
@@ -119,6 +133,13 @@ class SessionControls:
 
     # ---- while it runs, and its ending ----
 
+    def _ending(self) -> bool:
+        """The session has ended and its screen's teardown is queued: a button tapped meanwhile does nothing."""
+        ending = self._session.manager.state == SessionState.FINISHED
+        if ending:
+            logger.info("A tap ignored: the session has already ended and its teardown is queued")
+        return ending
+
     def toggle_pause(self) -> None:
         """The Pause / Resume button: the session's runner pauses or resumes it, and its event updates the screen."""
         self._session.toggle_pause()
@@ -131,8 +152,7 @@ class SessionControls:
         """The Stop button: a start not yet a session is cancelled; a session asks first, and goes on recording while
         the question is open (Cancel loses nothing, Stop saves up to then)."""
         # Decided by the session, not the run's phase: a wait that has just ended is over before its idle UI shows.
-        if self._session.manager.state == SessionState.FINISHED:
-            logger.info("Stop ignored: the session has already ended and its teardown is queued")
+        if self._ending():
             return
         if self._session.manager.state not in (SessionState.RUNNING, SessionState.PAUSED):
             self.cancel("Cancelled")
@@ -168,7 +188,7 @@ class SessionControls:
         raise here; the screen's part of each goes to `ShownSession.show`."""
         match event:
             case Connected():
-                self._headset.show_selected()  # the headset's label, the mock's included
+                self._headset.show_selected()  # its name and link, or that this is a demo
                 self._shown.show(event)
             case StartFailed(message=message):
                 self._shown.release()

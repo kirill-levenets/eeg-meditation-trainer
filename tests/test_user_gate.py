@@ -131,7 +131,7 @@ def _session_rows(app) -> int:
 
 
 def _checkpointed_session(app) -> None:
-    """A mock session with two ticks, already written by a checkpoint (the 60 s flush, a pause)."""
+    """A demo session with two ticks, already written by a checkpoint (the 60 s flush, a pause)."""
     start_ticked_by_hand(app, ticks=2)
     app._session.checkpoint_or_report()
     assert _session_rows(app) == 1
@@ -220,7 +220,7 @@ def test_restore_refused_while_session_running(fresh_app):
     # #3: a restore closes the DB and relaunches — a running session would be
     # silently dropped. The entry point must refuse with an explanation.
     app = fresh_app
-    app._controls.start()
+    app._controls.start_demo()
     app._backup_flow.on_restore_pressed()
     assert popup_titles() == ["Session in progress"]  # explained, not silent; the restore flow never started
 

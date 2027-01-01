@@ -74,7 +74,7 @@ def sharing(tmp_path, monkeypatch):
 
 def _parts(data: bytes) -> tuple[dict, list[dict]]:
     lines = data.decode("utf-8-sig").split("\r\n")
-    return dict(csv.reader(lines[:9])), list(csv.DictReader(io.StringIO("\r\n".join(lines[10:]))))
+    return dict(csv.reader(lines[:10])), list(csv.DictReader(io.StringIO("\r\n".join(lines[11:]))))
 
 
 def _read(path: str) -> tuple[dict, list[dict]]:

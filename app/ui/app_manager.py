@@ -129,7 +129,6 @@ class EEGMeditationApp(App):
         if self.serial_device_override:
             path = self.serial_device_override
             self._real_stream.set_device(path, f"Splitter ({path})")
-            APP.USE_MOCK_DEVICE = False
             logger.info(f"Serial device override: {path}")
 
         float_root = self._build_screens()
@@ -213,7 +212,7 @@ class EEGMeditationApp(App):
         self._sets = SetsFlow(self._ctx, self._history_screen, self._detail)
         self._gate = ProfileGate(
             self._ctx, self._bottom_nav, refresh_profiles=lambda: self._profiles.refresh(),
-            scan_for_new_profile=self._headset.scan_for_new_profile)
+            explain_bluetooth=self._headset.explain_bluetooth)
         self._profiles = Profiles(self._ctx, self._settings_screen.profile, self._gate, deactivate=self._deactivate_user,
                                   on_deleted=self._on_profile_deleted)
         self._backup_flow = BackupFlow(self._ctx, self._settings_screen.backup,
@@ -232,7 +231,7 @@ class EEGMeditationApp(App):
     def _make_context(self) -> AppContext:
         """What every flow reaches the app through; the callables read the app when called, so they see the profile and
         the session as they are then."""
-        session = SessionAccess(live=lambda: self._session.live(),
+        session = SessionAccess(live=lambda: self._session.live(), on_demo=lambda: self._session.on_demo(),
                                 on_graph=lambda: self._session.live() or self._shown.ended_on_graph(),
                                 recorded=lambda key: self._shown.recorded(key),
                                 running_id=lambda: self._session.running_id(),
@@ -270,6 +269,7 @@ class EEGMeditationApp(App):
         )
         self._live_screen.connect_overlay.cancel_btn.bind(on_release=lambda _b: self._controls.cancel())
         self._live_screen.connect_overlay.retry_btn.bind(on_release=lambda _b: self._controls.retry())
+        self._live_screen.connect_overlay.demo_btn.bind(on_release=lambda _b: self._controls.start_demo())
         self._live_screen.end_card.ok_btn.bind(on_release=self._shown.on_ok)
         self._live_screen.end_card.delete_btn.bind(on_release=self._shown.on_delete)
 
@@ -309,7 +309,7 @@ class EEGMeditationApp(App):
              on_alert_toggle=lambda key, on: self._user_settings.change(key, on),
              on_feedback_source_change=self._sounds.on_feedback_source_change,
              on_reward_source_change=self._sounds.on_reward_source_change)
-        wire(ss.device, on_device_mode_toggle=self._headset.on_mode_toggle, on_scan_devices=self._headset.on_scan,
+        wire(ss.device, on_demo_session=lambda: self._controls.start_demo(), on_scan_devices=self._headset.on_scan,
              on_device_select=self._headset.on_select, device_state=self._headset.state,
              on_device_rename=self._headset.on_rename, on_show_diagnostics=self._headset.on_show_diagnostics,
              on_battery_settings=self._power.on_battery_settings, on_maker_settings=self._power.on_maker_settings)
@@ -508,7 +508,7 @@ class EEGMeditationApp(App):
         self._user_settings.register([
             *self._program_settings.settings(), *self._alert_settings(), *self._fold_settings(),
             kept("threshold", INT, lambda: ss.threshold.value, set_threshold, settle=True),
-            *self._headset.settings(), *self._audio_metric.settings(), *self._sounds.settings(),
+            *self._audio_metric.settings(), *self._sounds.settings(),
             *self._history.settings(), *self._graphs.settings(), *self._display_settings(), self._tips.setting()])
 
     def _alert_settings(self) -> list[Setting]:
@@ -593,7 +593,7 @@ class EEGMeditationApp(App):
 
         self._graph_series.restore(user_id)
 
-        self._headset.load(user_id)  # after store.load, which applies use_mock
+        self._headset.load(user_id)
 
         self._formula_settings.refresh_saved()
         self._program_settings.refresh()

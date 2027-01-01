@@ -8,6 +8,12 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Storage** (`app/storage/database.py`): SQLite with automatic schema migration.
   Each table's columns are listed once (`_SESSION_COLUMNS`: column and SQL type; `_METRIC_COLUMNS` also the tick key it is written from and its default), and the table's CREATE, the migration that adds a column an older database lacks and the inserts are built from that list;
   the indexes are made after the migration, since an index on a column the migration adds can't come before it.
+  A demo session's row has `is_demo` (#209), written at its first checkpoint like its name and never changed after it.
+  The migration that adds the column marks the demo sessions recorded before it (`_mark_old_demos`) by the name the app gave them, their own start and "Demo" (or "Mock", before #189), once, so a name typed later marks nothing;
+  a name its user gave a headset is left out, since that headset's sessions have it too.
+  One renamed before the update, or from before sessions had names, can't be told from a headset's session and stays one.
+  The marked ones leave the sets they share with a headset's sessions (`SetStore.part_demos`).
+  The column and its marks are one transaction: a launch cut short between them would leave a column no later launch fills.
   A session row and its ticks are written by `checkpoint_session` alone: its insert writes every column, its update the stats and the fields the row carries, never the profile, name or start.
   Stores sessions, per-tick metrics timeseries, user profiles and per-user settings.
   A session row carries `session_name`, `time_shamatha_90`, the metric it was scored on (`score_metric_key`/`score_metric_name`/`avg_score`, #51) and the targets in force, in order, as JSON (`score_targets`, #83);
@@ -34,6 +40,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Session sets** (#162, `app/storage/session_sets.py`, the database's `sets`, a `SetStore`): `session_sets(id, user_id, name)` and `set_members(session_id PRIMARY KEY, set_id)`, so a session is in at most one set;
   created with the other tables at every open, as labels are, so an older database or a restored backup gets them.
   `combine(user_id, ids)` makes one set of the sessions and of every session of the sets they are in: the oldest of those sets, its name kept, else a new one.
+  `SetsFlow.combine` refuses demo sessions together with a headset's: a set's totals add its sessions up.
   `rename` stores the name stripped (empty: its page is titled with the derived `<start> - N sessions`); `ungroup` drops the set and keeps its sessions.
   A set never keeps fewer than two sessions: `remove`, `delete_sessions` and `delete_user` go through `forget_sessions` / `forget_user` in their own transaction, which ungroup a set left with one.
   `HistoryFlow.sessions_for_view` puts each session's `set_id` on its row, and History builds the sets from those rows ([history](history.md)).
@@ -54,11 +61,11 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Per-user settings registry** (`app/settings/registry.py`):
   each scalar per-user setting is declared once as a `Setting(key, default, parse, serialize, get, set, settle=False)` descriptor, made with `kept` (another object holds the value) or `held` (the store holds it).
   **Each is defined by what holds or changes it**, in its `settings()`:
-  `SoundSources` (the feedback and reward sources and their paths, the timer sound), `Headset` (the device mode), `ProgramSettings` (the timer's enable and minutes), `AudioMetric` (the audio metric and its formula slot), `HistoryFlow` (the History view, calendar or bars), `GraphSet` (the line width, the saved graph zoom);
+  `SoundSources` (the feedback and reward sources and their paths, the timer sound), `ProgramSettings` (the timer's enable and minutes), `AudioMetric` (the audio metric and its formula slot), `HistoryFlow` (the History view, calendar or bars), `GraphSet` (the line width, the saved graph zoom);
   the settings no other owner reads or changes are the app's: the threshold, declared in `_register_settings` itself, and the alert toggles, fold states and display settings: rotation, marker hotkey, stats view, theme, text size, line colours (`_alert_settings`, `_fold_settings`, `_display_settings`).
   `EEGMeditationApp._register_settings()` hands them all to `UserSettings.register` (`app/ui/user_settings.py`) once, in `build()`, after the screens exist and BEFORE any user load, so each kept default is snapshotted from the app's constructed initial state;
   a load applies them in that order, which matters only within a pair that reads each other (a sound source and its path, the formula slot and the audio metric).
-  They are the threshold, audio metric/index, feedback+reward source/path, alert toggles, timer enable/minutes/sound, the program Start runs, line width and colours, graph zoom, stats mode, on a desktop the rotation and the marker hotkey, device mock, the History view, the fold states (History chart, What-if, band power, time at levels), **theme** and text size.
+  They are the threshold, audio metric/index, feedback+reward source/path, alert toggles, timer enable/minutes/sound, the program Start runs, line width and colours, graph zoom, stats mode, on a desktop the rotation and the marker hotkey, the History view, the fold states (History chart, What-if, band power, time at levels), **theme** and text size.
   `SettingsStore.load(uid)` applies each setting as its parsed stored value **or its default when absent/invalid**
   — it ALWAYS applies a value, so a fresh/partial user can never inherit the previously-active user's in-memory value.
   `save(uid)` serializes all in **one transaction** (`DatabaseManager.set_user_settings`, one `executemany` + commit, not one commit per key); `persist(uid, key)` writes one key immediately (change-callback path), suppressed while loading.
@@ -79,9 +86,6 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   The audio metric and its formula slot are held too (`AudioMetric.settings`: a stored program slot heals to the baseline at load, an out-of-range slot clamps);
   behind controllers that can refuse a change while a session runs and show the one in force again (`AudioMetric.show`).
   The threshold keeps its slider as the one holder of the stored value (the value in force is `SessionControls.put_threshold_in_force`'s).
-  The device mode is held: its apply writes `APP.USE_MOCK_DEVICE` and the switch, and the switch's hook (`Headset.on_mode_toggle`) changes it through `change_setting`; a headset pick flips the switch.
-  A write to the switch that applies the mode in force (a profile load's, a refusal's put-back) fires the hook with the value the store already holds (`ctx.setting("use_mock")`), and the hook does nothing.
-  The hook refuses a change while a session runs (`ctx.session.refused`), as the scored metric is: the session is saved under its device and its stream stopped by it.
   `UserSettings` writes one key (the store reads the live value), logs it, and turns a `sqlite3.Error` into a soft error (the value stays applied; the next batch save retries it);
   a setting with `settle=True` waits on `UserSettings.after_settle(key, …)`:
   a per-name Kivy `Clock` trigger restarted on every change (`UserSettings.SETTLE_S` = 0.5 s), so a drag is one write, not one fsync per step on the UI thread.

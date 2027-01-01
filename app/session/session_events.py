@@ -8,10 +8,10 @@ from app.session.session_program import RunnablePlan
 
 @dataclass(frozen=True)
 class Connected:
-    """The session started: on the headset's first data, a link kept from the last session, or (`on_mock`) at once on
-    the mock data."""
+    """The session started: on the headset's first data, a link kept from the last session, or (`demo`) at once on the
+    simulated signal."""
 
-    on_mock: bool = False
+    demo: bool = False
 
 
 @dataclass(frozen=True)

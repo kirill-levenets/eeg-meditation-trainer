@@ -1,27 +1,25 @@
 """A profile's headset is its own (#99): a profile load selects the one it saved, or none, closing a link to another
-profile's, and a real-mode profile without one scans for it. One scan path serves a profile load, a new profile and
-Start; a result that arrives after the profile, its headset or its mode changed, or after a session started, does
-nothing. Only Start opens Settings → Device to pick among several."""
+profile's, and a profile without one scans for it. One scan path serves a profile load and Start; a result that
+arrives after the profile or its headset changed, or after a session started, does nothing. Only Start opens Settings → Device to pick among several."""
 
 from unittest.mock import MagicMock
 
 import pytest
 
 import app.ui.headset as headset_module
-from app.config import APP
 from app.eeg import bt_links
 from app.session.session_run import Phase
-from app.ui.headset import NOTHING_LISTED, Headset
+from app.ui.headset import NOTHING_LISTED
 from app.ui.theme import ThemedLabel
 from app.ui.widgets.styled_button import StyledButton
 from tests._android import fake_permissions
 from tests._app import (
     IDLE,
+    frames,
     frames_until,
     popups,
     session_buttons,
 )
-from tests._context import stub_context
 from tests._headset import fake_paired
 
 BLUE = "00:11:22:33:44:01"
@@ -54,56 +52,6 @@ def app(fresh_app, paired, monkeypatch):
     a._headset.load_aliases()
 
 
-def _headset_alone(**ctx_fields) -> tuple[Headset, object]:
-    """A Headset on a stub context, with its Settings device section a mock; (headset, device section)."""
-    device = MagicMock()
-    ctx = stub_context(user_id=lambda: 1, **ctx_fields)
-    return Headset(ctx, MagicMock(_device_address=None), device, MagicMock(), serial_override=lambda: None), device
-
-
-def test_the_mode_checkbox_changes_the_held_setting_and_writes_nothing_itself(monkeypatch):
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", True)
-    changed, ctx_db = MagicMock(), MagicMock()
-    hs, _device = _headset_alone(change_setting=changed, db=ctx_db, setting=lambda key: True)
-    hs.on_mode_toggle(False)
-    changed.assert_called_once_with("use_mock", False)
-    ctx_db.set_user_setting.assert_not_called()
-
-
-def test_a_mode_change_while_a_session_runs_is_refused_and_the_checkbox_put_back(monkeypatch):
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", True)
-    changed = MagicMock()
-    refused = MagicMock(side_effect=[True, False])  # a second ask would be let through: the put-back must not ask
-    hs, device = _headset_alone(change_setting=changed, refused=refused, setting=lambda key: True)
-    hs.on_mode_toggle(False)
-    changed.assert_not_called()
-    assert device._device_mode_cb.active is True
-    hs.on_mode_toggle(True)  # the checkbox put back fires the hook with the mode in force: nothing happens
-    changed.assert_not_called()
-    device.update_device_status.assert_not_called()
-    assert refused.call_count == 1
-
-
-def test_the_hook_compares_with_the_held_mode_not_the_applied_flag(monkeypatch):
-    # The store holds the value before its apply writes the flag and the checkbox: the hook must read the store.
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", False)
-    changed = MagicMock()
-    hs, _device = _headset_alone(change_setting=changed, setting=lambda key: True)
-    hs.on_mode_toggle(True)
-    changed.assert_not_called()
-
-
-def test_picking_the_saved_headset_during_a_mock_session_is_refused_as_a_whole(monkeypatch):
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", True)
-    refused = MagicMock(return_value=True)
-    hs, device = _headset_alone(refused=refused)
-    hs.stream._device_address = "00:11"
-    hs.on_select("00:11", "MindWave Mobile")  # the same address: a pick that only changes the mode
-    refused.assert_called_once_with("switching headsets")
-    hs.stream.set_device.assert_not_called()
-    device.clear_picker_banner.assert_not_called()
-
-
 def _profile(app, name: str, saved: str | None = None) -> int:
     uid = app._db.create_user(name)
     if saved:
@@ -112,9 +60,7 @@ def _profile(app, name: str, saved: str | None = None) -> int:
     return uid
 
 
-def _load(app, uid: int, *, mock: bool = False) -> None:
-    """The profile picked, in the mode it stored: the settings load applies the mode, then Headset.load runs."""
-    app._db.set_user_setting(uid, "use_mock", str(mock))
+def _load(app, uid: int) -> None:
     app._activate_user(uid)
 
 
@@ -148,8 +94,8 @@ def test_a_profile_without_a_headset_never_shows_another_profiles(app, paired):
     paired.arrive()  # nothing paired
     assert app._real_stream._device_address is None
     assert app._headset.state() == (None, None)
-    assert app._headset.name() == "Real EEG" and _shown(app) == "Real EEG"
-    assert app._settings_screen.device._device_meta_label.text == "Sessions use the headset"
+    assert app._headset.name() == _shown(app) == "No headset"
+    assert app._settings_screen.device._device_meta_label.text == "Start looks for a paired MindWave"
     assert _saved(app, b) is None
 
 
@@ -186,13 +132,14 @@ def test_with_no_mindwave_a_load_lists_every_paired_device(app, paired):
     assert _listed(app) == {SPEAKER["address"]}
 
 
-def test_a_mock_profile_does_not_scan(app, paired):
+def test_a_profile_left_in_the_old_demo_mode_is_a_headsets_now(app, paired):
+    """Before #209 a profile could be kept in demo mode: its stored choice changes nothing any more."""
     paired.devices.append(_mindwave(BLUE))
     b = _profile(app, "B")
-    _load(app, b, mock=True)
-    assert not paired.queued
-    assert APP.USE_MOCK_DEVICE is True
-    assert app._real_stream._device_address is None and _shown(app) == "Demo"
+    app._db.set_user_setting(b, "use_mock", "True")
+    _load(app, b)
+    paired.arrive()
+    assert app._real_stream._device_address == BLUE and _shown(app) == "MindWave Mobile"
 
 
 def test_the_serial_override_keeps_its_device(app, paired, monkeypatch):
@@ -230,28 +177,14 @@ def test_a_scan_for_the_last_profile_does_nothing_for_the_next(app, paired):
     assert _saved(app, b) is None and _saved(app, c) == GREY
 
 
-def test_a_new_profiles_scan_leaves_the_next_mock_profile_alone(app, paired):
-    """The mode doesn't change between two profiles on the mock: only the load ends the first one's scan."""
-    paired.devices.append(_mindwave(BLUE))
-    b, c = _profile(app, "B"), _profile(app, "C")
-    _load(app, b, mock=True)
-    app._headset.scan_for_new_profile()
-    _load(app, c, mock=True)  # B's scan still running
-    paired.arrive()
-    assert APP.USE_MOCK_DEVICE is True
-    assert app._real_stream._device_address is None
-    assert _saved(app, b) is None and _saved(app, c) is None
-
-
 def test_a_scan_result_after_a_session_started_does_nothing(app, paired):
     """A Start right after launch: the result neither switches the headset nor refuses with "Session in progress"."""
     paired.devices.append(_mindwave(BLUE))
-    _load(app, _profile(app, "New"), mock=True)
-    app._headset.scan_for_new_profile()  # still running
-    app._controls.start()  # on the mock: the session runs at once
+    _load(app, _profile(app, "New"))  # its scan still running
+    app._controls.start_demo()  # runs at once
     assert app._session.live()
     paired.arrive()
-    assert app._real_stream._device_address is None and APP.USE_MOCK_DEVICE is True
+    assert app._real_stream._device_address is None
     assert popups() == [] and app._sm.current == "live_session"
 
 
@@ -268,27 +201,14 @@ def test_a_scan_result_after_a_pick_keeps_the_pick_and_the_list_it_came_from(app
     assert _listed(app) == {BLUE, GREY}
 
 
-def test_a_scan_result_after_a_switch_to_the_mock_keeps_the_mock(app, paired):
-    paired.devices.append(_mindwave(BLUE))
-    b = _profile(app, "B")
-    _load(app, b)
-    app._settings_screen.device._device_mode_cb.active = True  # ticked while the scan ran
-    paired.arrive()
-    assert APP.USE_MOCK_DEVICE is True
-    assert app._real_stream._device_address is None
-
-
 # ---- a new profile ----
 
 
 def _new_profile(app, paired) -> int:
-    """As the first run makes one: saved on the mock, loaded, then scanned for."""
-    uid = _profile(app, "New")
-    app._db.set_user_setting(uid, "use_mock", "True")
-    _load(app, uid, mock=True)
-    app._headset.scan_for_new_profile()
+    """The first run's: a name typed in the welcome window."""
+    app._gate.complete_first_run("New")
     paired.arrive()
-    return uid
+    return app._current_user_id
 
 
 @pytest.mark.parametrize("found", [[BLUE], [BLUE, GREY]])
@@ -304,11 +224,11 @@ def test_a_new_profile_is_told_why_before_android_asks_for_bluetooth(app, paired
     next(w for w in card.walk() if isinstance(w, StyledButton) and w.text == answer).dispatch("on_release")
     paired.arrive()
     assert app._real_stream._device_address == (BLUE if answer == "Continue" and len(found) == 1 else None)
-    assert APP.USE_MOCK_DEVICE is (answer == "Not now")
+    assert _listed(app) == (set(found) if answer == "Continue" else set())
 
 
 def test_a_profile_load_never_makes_android_ask(app, paired, monkeypatch):
-    """A real-mode profile with no headset, after a reinstall: Start and Settings' Scan ask when they are tapped."""
+    """A profile with no headset, after a reinstall: Start and Settings' Scan ask when they are tapped."""
     monkeypatch.setattr(bt_links, "missing_permissions", lambda: ["android.permission.BLUETOOTH_CONNECT"])
     paired.devices.append(_mindwave(BLUE))
     _load(app, _profile(app, "B"))
@@ -347,29 +267,42 @@ def test_a_refused_bluetooth_question_ends_the_start_on_the_retry_screen(fresh_a
     assert overlay._status.text != NOTHING_LISTED  # it scans
     frames_until(lambda: overlay._status.text == NOTHING_LISTED)
     assert len(asked) == 1 and not _connecting(app) and overlay.retry_btn.parent is not None
+    assert overlay.demo_btn.parent is None  # the profile has a headset: a made-up session is no way on
 
 
 def test_a_new_profile_takes_the_one_paired_mindwave(app, paired):
     paired.devices.append(_mindwave(BLUE))
     uid = _new_profile(app, paired)
-    assert APP.USE_MOCK_DEVICE is False
-    assert app._real_stream._device_address == BLUE
-    assert _saved(app, uid) == BLUE and app._db.get_user_setting(uid, "use_mock") == "False"
+    assert app._real_stream._device_address == BLUE and _saved(app, uid) == BLUE and popups() == []
 
 
-def test_a_new_profile_with_several_mindwaves_leaves_the_mock_for_start_to_ask(app, paired):
+def test_a_new_profile_with_several_mindwaves_leaves_the_pick_for_start_to_ask(app, paired):
     paired.devices.extend([_mindwave(BLUE), _mindwave(GREY)])
-    uid = _new_profile(app, paired)
-    assert APP.USE_MOCK_DEVICE is False and app._db.get_user_setting(uid, "use_mock") == "False"
+    _new_profile(app, paired)
     assert app._real_stream._device_address is None
     assert _listed(app) == {BLUE, GREY}
     assert app._sm.current == "live_session"
 
 
-def test_a_new_profile_with_no_mindwave_stays_on_the_mock(app, paired):
-    paired.devices.append(SPEAKER)
+def test_a_new_profile_without_a_mindwave_records_nothing_until_it_asks_for_a_demo(app, paired):
+    """#209: its first Start looked for no headset, it ran on a simulated signal that nothing named."""
     uid = _new_profile(app, paired)
-    assert APP.USE_MOCK_DEVICE is True and app._db.get_user_setting(uid, "use_mock") == "True"
+    app._controls.start()
+    paired.arrive()
+    overlay = app._live_screen.connect_overlay
+    assert not app._session.live() and app._db.count_sessions(uid) == 0
+    assert [w for w in reversed(overlay._panel.children) if isinstance(w, StyledButton)][-2:] \
+        == [overlay.demo_btn, overlay.retry_btn]  # the way on last, nearest the thumb
+    overlay.demo_btn.dispatch("on_release")
+    frames()
+    assert app._session.on_demo() and overlay.opacity == 0
+    app._controls.stop_and_save()
+    frames_until(lambda: app._session.run is None)
+    app._shown.on_ok()
+    app._controls.start()  # the demo was one session's choice: this one looks for the headset again
+    assert paired.queued and not app._session.live()
+    paired.arrive()
+    assert overlay.demo_btn.parent is not None and not app._session.live()
 
 
 # ---- Start ----
@@ -387,7 +320,7 @@ def test_start_with_several_mindwaves_asks_which_in_settings(app, paired):
     assert session_buttons(app) == IDLE and app._live_screen.connect_overlay.opacity == 0
 
 
-@pytest.mark.parametrize("answer", ["pick", "another profile", "demo mode"])
+@pytest.mark.parametrize("answer", ["pick", "another profile"])
 def test_starts_pick_one_prompt_goes_once_answered(app, paired, answer):
     paired.devices.extend([_mindwave(BLUE), _mindwave(GREY)])
     _load(app, _profile(app, "B"))
@@ -398,8 +331,6 @@ def test_starts_pick_one_prompt_goes_once_answered(app, paired, answer):
     assert banner.text
     if answer == "pick":
         app._headset.on_select(GREY, "MindWave Mobile")
-    elif answer == "demo mode":
-        app._settings_screen.device._device_mode_cb.active = True
     else:
         _load(app, _profile(app, "C", saved=BLUE))
     assert banner.text == ""
@@ -453,14 +384,6 @@ def test_start_with_no_mindwave_paired_says_why(app, paired, monkeypatch, device
 
 
 # ---- Settings → Device ----
-
-
-def test_a_headset_picked_on_mock_data_takes_the_profile_off_it(app, paired):
-    b = _profile(app, "B")
-    _load(app, b, mock=True)
-    app._headset.on_select(BLUE, "MindWave Mobile")
-    assert APP.USE_MOCK_DEVICE is False and app._db.get_user_setting(b, "use_mock") == "False"
-    assert _saved(app, b) == BLUE
 
 
 def test_scan_while_a_profile_scan_runs_lists_every_device_and_keeps_its_pick(app, paired):

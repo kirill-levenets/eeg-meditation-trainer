@@ -101,6 +101,12 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   a key that is no series of the graph (a program session's "program" from before per-tick keys, a session from before #51) colours none.
   A program session's detail shows exactly the program's lines, its formula lines too, as the live graph did ([session-detail](session-detail.md)), so every segment's line is drawn and coloured there as it was live.
   Settings → Display shows Mono and the six gradients in a grid of three (`PresetRow(cells=3)`), Mirrored in the middle cell of the third row, each gradient with a `GradientStrip` of itself as the graphs draw it on the current theme; the choice is the per-profile `line_colours` setting.
+- **DEMO across a demo session's graphs** (#209, `set_demo`, `_draw_demo`): the word stands behind everything else of the plot, on the live graphs, full screen (the same widgets) and a saved demo session's page, a set's of demo sessions too.
+  It is as large as fits 0.7 of the plot's width and 0.5 of its height, in the grid's hue at 1.5:1 on the graph's background:
+  a line in a theme's colour, which has 4.5:1 there (`TEXT_FLOOR`), then keeps the 3:1 a line needs where it crosses the word.
+  A gradient has only 3:1 on the background to begin with, so a demo's is made for the word's colour instead (`_gradient_ground`): the nearer of the two to its colours, so it reads on both.
+  In a demo the grey line at 100 is made for the word's colour too.
+  The live graphs hold it from the demo's Start until the next Start or the clearing of the Session screen (`ShownSession`), so the lines left under a closed end card keep it.
 - `threshold_place` is where the threshold in force is drawn, for the tip that points at it ([Tips](live-session-and-settings.md#tips)).
 - `ScrollableGraphWidget.set_threshold_steps(steps)` draws the threshold line piecewise, along a list of `(start_tick, target)` steps, one level line per step;
   either way it is solid, opaque and in a colour of its own, `_THRESHOLD_PX` thick, with the value in force at the plot's right edge and each earlier step's over its own end, on a patch of the graph's colour (none on a step narrower than it);
@@ -115,7 +121,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Drawing cost
 
 - **Graph drawing cost**: `ScrollableGraphWidget._draw` rebuilds the graph from scratch on every `add_point` (2 Hz per live graph, within the budget of (6)), and GL re-renders it every frame.
-  It draws in this order: the background, the y axis (`_draw_y_axis`), the border, the threshold's levels (`_threshold_runs`) and the reference line (`_draw_threshold`) and the value in force (`_draw_threshold_value`),
+  It draws in this order: the background, a demo session's DEMO (`_draw_demo`), the y axis (`_draw_y_axis`), the border, the threshold's levels (`_threshold_runs`) and the reference line (`_draw_threshold`) and the value in force (`_draw_threshold_value`),
   then, with data in view, the time axis (`_draw_x_axis`), the series (`_draw_lines`, the scored parts last, each end label `_draw_end_label`), the earlier thresholds' values (`_draw_past_thresholds`), the markers (`_draw_markers`) and a set's joins (`_draw_joins`), and the glyphs and the title (`_draw_title`) last;
   `_visible_slices` and `_y_axis` give them the window and the axis.
   (1) Axis and value labels come from `_LABEL_CACHE`, an LRU of 512 white `CoreLabel`s keyed by text and size;

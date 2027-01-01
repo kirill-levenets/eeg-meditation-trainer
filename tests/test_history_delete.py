@@ -260,7 +260,6 @@ def test_a_reload_keeps_the_active_day_filter():
 
 def _another_profile(app) -> int:
     other = app._db.create_user("other")
-    app._db.set_user_setting(other, "use_mock", "True")
     app._profiles.refresh()
     return other
 

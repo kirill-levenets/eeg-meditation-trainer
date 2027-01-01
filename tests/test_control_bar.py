@@ -115,7 +115,6 @@ def test_the_running_buttons_come_with_the_headsets_first_data(fresh_app, monkey
 
 def test_a_start_that_looks_for_a_headset_keeps_the_idle_buttons(fresh_app, monkeypatch):
     app, found = fresh_app, []
-    app._user_settings.change("use_mock", False)
     monkeypatch.setattr(app._headset, "find_paired", found.append)
     app._controls.start()
     assert len(found) == 1 and app._live_screen.connect_overlay.opacity > 0 and session_buttons(app) == IDLE
@@ -270,7 +269,7 @@ def test_the_buttons_take_their_taps_after_the_clock_was_set_back(screen, monkey
 @pytest.mark.parametrize(("apart", "lasting"), [(0.1, 0.0), (0.25, 0.0), (0.2, 0.2)])
 @pytest.mark.parametrize("across", [0.1, 0.5, 0.95])
 def test_a_double_tap_on_start_only_starts(fresh_app, across, apart, lasting):
-    """The mock session runs at once: the second tap falls on the running bar, its Pause or its Stop by the place."""
+    """The demo session runs at once: the second tap falls on the running bar, its Pause or its Stop by the place."""
     app = fresh_app
     with KIVY_CLOCK.held(), on_window(app._float_root):  # a slow start would count towards the time between the taps
         settle()

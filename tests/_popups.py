@@ -80,6 +80,12 @@ def _sets() -> SetsFlow:
     return SetsFlow(_context(), _history(), MagicMock())
 
 
+def _demo_in_a_set() -> None:
+    flow = _sets()
+    flow._history.update_session(1, is_demo=1)
+    flow.combine([1, 3])
+
+
 def _labels() -> LabelsFlow:
     db = MagicMock()
     db.labels.all.return_value = [Label(1, "Morning", 2), Label(2, "After coffee", 1)]
@@ -104,7 +110,7 @@ def _gate(users: list[dict]) -> None:
     db = MagicMock()
     db.get_all_users.return_value = users
     ProfileGate(_context(db=db, user_id=lambda: None), MagicMock(), refresh_profiles=MagicMock(),
-                scan_for_new_profile=MagicMock())._show(0)
+                explain_bluetooth=MagicMock())._show(0)
 
 
 def _controls(**session) -> SessionControls:
@@ -152,7 +158,7 @@ def _bluetooth_reason() -> None:
     headset = Headset(_context(), MagicMock(), MagicMock(), MagicMock(), serial_override=lambda: None)
     Clock.unschedule(headset._watch_link)
     with patch.object(bt_links, "missing_permissions", lambda: ["BLUETOOTH_CONNECT"]):
-        headset.scan_for_new_profile()
+        headset.explain_bluetooth()
 
 
 def _full_library() -> None:
@@ -196,6 +202,7 @@ POPUPS: list[tuple[str, Callable[[], object]]] = [
                                          "the program."))),
     ("Program targets", lambda: _controls(**{"live.return_value": False}).pick_target()),
     ("Target threshold", lambda: _controls().pick_target()),
+    ("Demo and headset sessions", _demo_in_a_set),
     ("Graph series", lambda: (lambda series: series.present_picker(series._live_graph))(_graph_series())),
     ("Choose saved formula", lambda: _graph_series()._choose_saved_formula(0, MagicMock())),
     ("Delete this session?", lambda: _history().confirm_delete([1], MagicMock())),

@@ -9,7 +9,6 @@ from unittest.mock import MagicMock
 import pytest
 from kivy.clock import Clock
 
-from app.config import APP
 from app.session.bt_wait import BtWait
 from app.session.session_events import Connecting
 from app.session.session_run import SessionRun
@@ -39,19 +38,12 @@ def db_path():
             os.remove(path + suffix)
 
 
-@pytest.fixture(autouse=True)
-def _real_mode(monkeypatch):
-    """A real headset is in use unless a test says otherwise: the module's shared app leaves the mode its last
-    profile loaded."""
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", False)
-
-
-def _rig(db: DatabaseManager | None = None, uid: int = 1) -> SimpleNamespace:
+def _rig(db: DatabaseManager | None = None, uid: int = 1, **ctx_fields) -> SimpleNamespace:
     """A Headset built by its constructor, with BLUE selected and not connected: `headset`, and the stand-ins it works
     on (`stream`, `device` for Settings › Device, `header` for the Session screen's, `db` unless a real one is given)."""
     stream = MagicMock(_device_address=BLUE, _device_name="MindWave Mobile", is_connected=False)
     device, header = MagicMock(), MagicMock()
-    ctx = stub_context(db=db or MagicMock(), user_id=lambda: uid)
+    ctx = stub_context(db=db or MagicMock(), user_id=lambda: uid, **ctx_fields)
     headset = Headset(ctx, stream, device, header, serial_override=lambda: None)
     if db is not None:
         headset.load_aliases()
@@ -68,8 +60,7 @@ def test_a_headset_is_called_by_its_alias_else_its_bluetooth_name_else_its_addre
     assert device_row_text("Blue", BLUE) == f"Blue  ({BLUE})"
 
 
-def test_an_alias_survives_a_restart_and_names_new_sessions(db_path, monkeypatch):
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", False)
+def test_an_alias_survives_a_restart_and_names_new_sessions(db_path):
     db = DatabaseManager(db_path=db_path)
     try:
         _rig(db).headset.on_rename(BLUE, "MindWave Mobile", "  Blue  ")
@@ -143,22 +134,19 @@ def test_renaming_the_selected_headset_renames_it_on_screen(db_path):
         rig.stream.is_connected = True
         rig.headset.on_rename(BLUE, "MindWave Mobile", "Blue 2")
         rig.header.update_device_status.assert_called_with(True, device_name="Blue 2", connecting=False)
-        rig.device.update_device_status.assert_called_with(True, name="Blue 2")
+        rig.device.update_device_status.assert_called_with(True, name="Blue 2", meta="Sessions use the headset")
     finally:
         db.close()
 
 
-def test_in_mock_mode_no_headset_is_in_use_and_a_rename_leaves_the_mock_labels(db_path, monkeypatch):
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", True)
+def test_a_headset_renamed_during_a_demo_session_leaves_the_session_screen_on_demo(db_path):
     db = DatabaseManager(db_path=db_path)
     try:
-        rig = _rig(db)
-        rig.stream.is_connected = True  # the link outlives a switch to mock data
-        assert rig.headset.state() == (None, None)
+        rig = _rig(db, live=lambda: True, on_demo=lambda: True)
         rig.headset.on_rename(BLUE, "MindWave Mobile", "Blue")
         rig.device.relabel_bt_device.assert_called_with(BLUE, "Blue")
-        rig.header.update_device_status.assert_not_called()
-        rig.device.update_device_status.assert_not_called()
+        rig.header.update_device_status.assert_called_once_with(False, device_name="Demo")
+        rig.device.update_device_status.assert_called_once_with(False, meta="Selected: Blue")
     finally:
         db.close()
 
@@ -219,7 +207,7 @@ def _refusal() -> str:
 
 def test_switching_headsets_while_a_session_runs_is_refused(fresh_app):
     app = fresh_app
-    app._controls.start()
+    app._controls.start_demo()
     app._headset.on_select(GREY, "MindWave Mobile")
     assert "switching headsets" in _refusal() and app._real_stream._device_address != GREY
 
@@ -233,13 +221,12 @@ def test_switching_headsets_while_connecting_is_refused(fresh_app, monkeypatch):
 
 def test_picking_the_selected_headset_during_a_session_is_not_refused(fresh_app, monkeypatch):
     app = fresh_app
-    start_connecting(app, monkeypatch)  # in real mode it changes nothing; on the mock it would
+    start_connecting(app, monkeypatch)
     app._headset.on_select(*HEADSET)
     assert popups() == [] and app._real_stream._device_address == HEADSET[0]
 
 
-def test_switching_headsets_between_sessions_selects_the_new_one(monkeypatch):
-    monkeypatch.setattr(APP, "USE_MOCK_DEVICE", False)
+def test_switching_headsets_between_sessions_selects_the_new_one():
     rig = _rig()
     rig.headset.on_select(GREY, "MindWave Mobile")
     rig.stream.set_device.assert_called_once_with(GREY, "MindWave Mobile")
@@ -274,7 +261,7 @@ def test_picking_the_connected_headset_again_keeps_it_shown_connected():
     _select_for_real(rig)
     rig.stream.is_connected = True
     rig.headset.on_select(BLUE, "MindWave Mobile")
-    rig.device.update_device_status.assert_called_with(True, name="MindWave Mobile")
+    rig.device.update_device_status.assert_called_with(True, name="MindWave Mobile", meta="Sessions use the headset")
     rig.header.update_device_status.assert_called_with(True, device_name="MindWave Mobile", connecting=False)
 
 

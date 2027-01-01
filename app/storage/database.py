@@ -73,12 +73,13 @@ _SESSION_STAT_DEFAULTS: tuple[tuple[str, object], ...] = (
     ("time_above_threshold", 0), ("longest_streak", 0), ("time_shamatha_90", 0),
     ("score_metric_key", ""), ("score_metric_name", ""), ("avg_score", None), ("score_targets", ""),
 )
-# A session row's fields besides its stats, with their defaults: its profile and name, set when it is inserted, and its
-# formula lines, program and engine version, which every checkpoint writes when it has them.
+# A session row's fields besides its stats, with their defaults: its profile, name and whether it is a demo, set when it is
+# inserted, and its formula lines, program and engine version, which every checkpoint writes when it has them.
 _SESSION_FIELD_DEFAULTS: tuple[tuple[str, object], ...] = (
     ("user_id", None), ("session_name", ""), ("custom_formulas", ""), ("session_program", ""), ("engine_version", ""),
+    ("is_demo", 0),
 )
-_SESSION_INSERT_ONLY = ("user_id", "session_name")
+_SESSION_INSERT_ONLY = ("user_id", "session_name", "is_demo")
 
 # Each table's columns after its key, in the order a new database has them (an older one, migrated, has the ones it
 # lacked added at its end): the CREATE, the migration and the inserts are built from these.
@@ -93,7 +94,14 @@ _SESSION_COLUMNS: tuple[tuple[str, str], ...] = (
     # Which metric the session was scored on (#51); '' marks rows from before, scored on meditation.
     ("score_metric_key", "TEXT DEFAULT ''"), ("score_metric_name", "TEXT DEFAULT ''"), ("avg_score", "REAL DEFAULT NULL"),
     ("score_targets", "TEXT DEFAULT ''"),  # the targets in force, in order
+    ("is_demo", "INTEGER DEFAULT 0"),  # on the simulated signal: kept apart from the charts and totals (#209)
 )
+# A database from before is_demo tells a demo session only by the name it was given at its start, in the formats and under
+# the device names that had: "2026-10-16 07:05 - Demo", "07:05 - Mock". A renamed one can't be told.
+_OLD_DEMO_DEVICES = ("Demo", "Mock")
+_MARK_NAMED_DEMOS = ("UPDATE sessions SET is_demo = 1 WHERE session_name IN ("
+                     "substr(date_time, 1, 10) || ' ' || substr(date_time, 12, 5) || ' - ' || :device, "
+                     "substr(date_time, 12, 5) || ' - ' || :device)")
 
 # (column, SQL type, the tick record's key it is written from, its value when the tick has none)
 _METRIC_COLUMNS: tuple[tuple[str, str, str, object], ...] = (
@@ -224,16 +232,32 @@ class DatabaseManager:
         self._conn.commit()
 
     def _migrate(self) -> None:
-        """Add the columns an older database lacks, at its tables' ends."""
-        for table, columns in (("metrics", _METRIC_COLUMNS), ("sessions", _SESSION_COLUMNS)):
-            existing = {row[1] for row in self._conn.execute(f"PRAGMA table_info({table})").fetchall()}
-            for name, sql, *_ in columns:
-                if name not in existing:
-                    self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sql}")
-                    logger.info(f"Migrated: added column {table}.{name}")
+        """Add the columns an older database lacks, at its tables' ends, and what they say of the sessions in it: in one
+        transaction, since a launch cut short between the two would leave a column no later launch fills."""
+        with self._conn as c:
+            c.execute("BEGIN")
+            added = set()
+            for table, columns in (("metrics", _METRIC_COLUMNS), ("sessions", _SESSION_COLUMNS)):
+                existing = {row[1] for row in c.execute(f"PRAGMA table_info({table})").fetchall()}
+                for name, sql, *_ in columns:
+                    if name not in existing:
+                        c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sql}")
+                        added.add((table, name))
+                        logger.info(f"Migrated: added column {table}.{name}")
+            if ("sessions", "is_demo") in added:
+                self._mark_old_demos(c)
         self._conn.executescript(_INDEXES)
         LabelStore.import_tags(self._conn)  # after the columns: an older database's sessions get theirs first
         self._conn.commit()
+
+    def _mark_old_demos(self, c) -> None:
+        """Inside the migration's transaction: the demo sessions from before they had a mark, by the names they were
+        given, and out of the sets they share with a headset's. A name its user gave a headset says nothing."""
+        headsets = self.get_headset_names().values()
+        marked = sum(c.execute(_MARK_NAMED_DEMOS, {"device": device}).rowcount
+                     for device in _OLD_DEMO_DEVICES if device not in headsets)
+        parted = SetStore.part_demos(c)
+        logger.info(f"Migrated: {marked} sessions marked as demo by their names, {parted} of them taken out of a set")
 
     @staticmethod
     def _insert_session(c, row: dict) -> int | None:

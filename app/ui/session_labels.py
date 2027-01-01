@@ -16,6 +16,7 @@ from app.session.session_program import (
 )
 from app.session.session_set import MIXED, SessionSet
 from app.session.what_if import ScoredTicks, Segment, program_keys
+from app.ui.device_labels import DEMO_LABEL
 from app.ui.formatting import format_duration, format_length
 from app.ui.period_totals import day_text
 
@@ -99,14 +100,19 @@ def session_stats_line(session: dict) -> str:
     duration = format_duration(int(session.get("duration", 0) or 0))
     score = recorded_score(session)
     if score is None:
-        return f"Shamatha {average_text(session.get('avg_shamatha'))} · {duration}"
+        return " · ".join([*_demo_mark(session), f"Shamatha {average_text(session.get('avg_shamatha'))}", duration])
     _key, name, avg = score
     # No average for a program (one metric per segment, on different scales) or a session with no scored tick.
-    parts = [name if avg is None else f"{name} {average_text(avg)}", duration]
+    parts = [*_demo_mark(session), name if avg is None else f"{name} {average_text(avg)}", duration]
     streak = int(session.get("longest_streak", 0) or 0)
     if streak:
         parts.append(f"Streak {format_duration(streak)}")
     return " · ".join(parts)
+
+
+def _demo_mark(entry: dict | SessionSet) -> list[str]:
+    """First in a demo session's facts, whatever its name became."""
+    return [DEMO_LABEL] if (entry.demo if isinstance(entry, SessionSet) else entry.get("is_demo")) else []
 
 
 def _row_score(entry: dict | SessionSet) -> tuple[str, str, float | None]:
@@ -144,14 +150,14 @@ def _row_total(entry: dict | SessionSet, key: str) -> float:
 
 
 def row_facts(entry: dict | SessionSet) -> str:
-    """What a row's curve and number don't say: a set's count, the length, the longest streak (within one session; none
-    when only from before #51, whose streak was Meditation's) and what was trained unless it is Shamatha: last, since a
-    name of any length is what a narrow row cuts."""
+    """What a row's curve and number don't say: that it is a demo, a set's count, the length, the longest streak (within
+    one session; none when only from before #51, whose streak was Meditation's) and what was trained unless it is
+    Shamatha: last, since a name of any length is what a narrow row cuts."""
     key, name, _average = _row_score(entry)
     if isinstance(entry, SessionSet):
-        parts, streak = [set_size(entry)], entry.longest_streak
+        parts, streak = [*_demo_mark(entry), set_size(entry)], entry.longest_streak
     else:
-        parts, streak = [], entry.get("longest_streak")
+        parts, streak = _demo_mark(entry), entry.get("longest_streak")
     parts.append(format_duration(int(_row_total(entry, "duration"))))
     if streak and _recorded(entry) is not None:
         parts.append(f"Streak {format_duration(int(streak))}")

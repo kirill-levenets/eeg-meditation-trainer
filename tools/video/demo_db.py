@@ -97,12 +97,11 @@ class SessionClock:
 
 
 def seed_profile() -> None:
-    """The profile the app opens on, with the simulated headset as its own, on the mock while the history is made."""
+    """The profile the app opens on, with the simulated headset as its own."""
     db = DatabaseManager(db_path=APP.DB_PATH)
     uid = db.create_user(t("profile.name"))
     db.set_setting("last_user_id", str(uid))
-    for key, value in {"use_mock": "True", "bt_device_address": demo_link.HEADSET["address"],
-                       "bt_device_name": demo_link.HEADSET["name"]}.items():
+    for key, value in {"bt_device_address": demo_link.HEADSET["address"], "bt_device_name": demo_link.HEADSET["name"]}.items():
         db.set_user_setting(uid, key, value)
     db.set_user_json_setting(uid, "graph_series_diary_metrics", ["shamatha_score"])  # the detail's graph: the score alone
     for name, segments in PROGRAMS.items():
@@ -143,7 +142,7 @@ class Builder:
             app._session.mock_stream = demo_link.ScriptedMock(s.script, virtual_clock=True)
             app._session.start_running = lambda: None  # no runner: this step is the session's writer, as in the tests
             try:
-                app._controls.start()
+                app._controls.start_demo()
             finally:
                 del app._session.start_running
             yield 0.1
@@ -154,6 +153,8 @@ class Builder:
             yield 0.3
             sid = app._live_screen.end_card.session_id
             app._db.rename_session(sid, f"{start_stamp(s.start)} - {demo_link.HEADSET['name']}")
+            with app._db._write() as c:  # the history stands for a headset's: its charts and totals count it
+                c.execute("UPDATE sessions SET is_demo = 0 WHERE id = ?", (sid,))
             note = t(f"note.{s.days_back}") if s.days_back in NOTES else None
             mood = NOTES.get(s.days_back, s.mood)
             app._history.save_notes(sid, note, mood)
@@ -163,7 +164,6 @@ class Builder:
             yield 0.2
         app._settings_screen.threshold.value = 80
         yield 1.0  # its settle, which keeps it for the profile
-        app._db.set_user_setting(app._current_user_id, "use_mock", "False")  # the scenes run on the headset
         log.info(f"{len(self.planned)} sessions in {time.monotonic() - began:.0f} s")
 
 

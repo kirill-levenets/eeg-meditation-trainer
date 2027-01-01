@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app import android_jni
-from app.config import APP, APP_VERSION
+from app.config import APP_VERSION
 from app.logger import logger
 
 # Per-label cooldown for soft errors so one flaky subsystem can't spam dialogs.
@@ -47,15 +47,16 @@ def _platform_string() -> str:
 def _device_name(app) -> str:
     """Best-effort device display name from app state."""
     try:
-        if getattr(APP, "USE_MOCK_DEVICE", False):
-            from app.ui.device_labels import MOCK_LABEL  # noqa: PLC0415 - app/session imports nothing of app.ui
-            return MOCK_LABEL
+        from app.ui.device_labels import DEMO_LABEL, NO_HEADSET  # noqa: PLC0415 - app/session imports nothing of app.ui
+        session = getattr(app, "_session", None)
+        if session is not None and session.on_demo():
+            return DEMO_LABEL
         real_stream = getattr(app, "_real_stream", None)
         if real_stream is not None:
             name = getattr(real_stream, "_device_name", None)
             if name:
                 return str(name)
-            return "Real EEG"
+            return NO_HEADSET
     except Exception as e:  # noqa: BLE001 - the report goes out with "unknown" rather than not at all
         logger.debug(f"Device name for the report not read: {e}")
     return "unknown"

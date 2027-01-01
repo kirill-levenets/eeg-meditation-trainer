@@ -59,7 +59,7 @@ def test_the_link_coming_up_is_shown_in_settings_once(watch):
     w.follow_link(run)
     w.follow_link(run)
     _shown(w, queued)
-    device.update_device_status.assert_called_once_with(True, name="MWM2")
+    device.update_device_status.assert_called_once_with(True, name="MWM2", meta="Sessions use the headset")
 
 
 def test_the_link_lost_mid_session_shows_reconnecting_with_the_alert(watch):
@@ -74,7 +74,7 @@ def test_the_link_lost_mid_session_shows_reconnecting_with_the_alert(watch):
 
 
 def test_a_mock_session_follows_no_link_and_never_goes_stale(watch):
-    # The headset's link outlives sessions: it may be up, or long silent, during a mock session.
+    # The headset's link outlives sessions: it may be up, or long silent, during a demo session.
     w, run, queued, stream, _header, device, audio = watch
     stream.is_connected, stream.seconds_since_last_packet = True, w.STALE_DATA_THRESHOLD + 1
     assert w.check(run, elapsed=0, on_headset=False) is None

@@ -153,9 +153,11 @@ class DetailGraphs:
     def tab(self) -> str:
         return self._tabs.chosen
 
-    def show_loading(self, scored_key: str | None) -> None:
-        """A newly opened session: every graph empty and waiting for its data, on the Metrics tab."""
+    def show_loading(self, scored_key: str | None, demo: bool) -> None:
+        """A newly opened session, a `demo` or not: every graph empty and waiting for its data, on the Metrics tab."""
         self._scored_key = scored_key
+        for graph in self.all:
+            graph.set_demo(demo)
         self.metrics.clear_data()
         self.metrics.set_gradient_series(scored_key)
         self.raw.clear_data()
