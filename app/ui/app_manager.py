@@ -252,6 +252,8 @@ class EEGMeditationApp(App):
         self._wire_session_screen()
         self._wire_settings_screen()
         self._wire_history_screens()
+        for badge in self._profile_badges:
+            wire(badge, on_open=self._show_profiles)
         Window.bind(on_key_down=self._on_key_down)
         Window.bind(on_keyboard=self._nav.on_keyboard)
 
@@ -333,6 +335,11 @@ class EEGMeditationApp(App):
         """From the picker beside Start."""
         self._nav.switch("settings")
         self._settings_screen.show_programs()
+
+    def _show_profiles(self) -> None:
+        """From the profile's circle on any screen."""
+        self._nav.switch("settings")
+        self._settings_screen.show_profiles()
 
     def _on_session_event(self, event) -> None:
         self._controls.on_event(event)

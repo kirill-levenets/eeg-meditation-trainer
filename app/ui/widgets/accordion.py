@@ -1,4 +1,5 @@
-"""The Settings screen's accordion: one section open at a time, each a header over its content, and rows that open a page."""
+"""The Settings screen's accordion: one section open at a time, each a header over its content, and rows that open a page,
+in groups."""
 
 from functools import partial
 
@@ -6,7 +7,7 @@ from kivy.clock import Clock
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.scrollview import ScrollView
 
-from app.ui.theme import C, F, Icons, S, fit_height_to_children
+from app.ui.theme import C, F, Icons, S, ThemedLabel, fit_height_to_children, fit_height_to_text
 from app.ui.widgets.rows import row_chevron
 from app.ui.widgets.styled_button import StyledButton
 
@@ -39,6 +40,13 @@ class ThemedAccordion(BoxLayout):
         super().add_widget(section)
         self._sections.append(section)
         return section
+
+    def add_group(self, title: str) -> None:
+        """What is added next is a group of its own, under its heading: a text, no control."""
+        heading = ThemedLabel(text=title, font_size=F.SMALL, bold=True, color=C.TEXT_SECONDARY, halign="left",
+                              size_hint_y=None, padding=[S.PAGE_PAD, 2 * S.GAP if self.children else 0, S.PAGE_PAD, S.GAP_SM])
+        fit_height_to_text(heading)
+        super().add_widget(heading)
 
     def add_link(self, title: str, icon: str) -> StyledButton:
         """A row among the headings that opens a page: its chevron at the right end, where a fold's is at the left."""

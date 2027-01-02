@@ -31,7 +31,7 @@ The app has three tabs at the bottom:
 
 - **Session**: the live session, with its graphs and controls
 - **History**: past sessions on a calendar or bar chart, and their list
-- **Settings**: profile, programs, device, backup, threshold, audio, display, formulas, theme and help
+- **Settings**: threshold and metric, programs, audio, formulas, device, display, profiles, backup and help
 
 ---
 
@@ -156,7 +156,7 @@ In a program the row follows each segment's metric and target; its average is th
 Tap **Live** or **Avg** to switch; your choice is remembered.
 
 **Setting the target.** In **Live**, tap the number under **Target** to set your threshold without going to Settings: pick a preset, or move the slider and tap **Set 85**.
-It is the same threshold as in Settings → Threshold.
+It is the same threshold as in Settings → Threshold and metric.
 With no session running it is the next session's; during one it applies at once.
 A program sets its own targets, so with one loaded or running a message says so instead.
 
@@ -371,44 +371,26 @@ If Excel puts everything into one column, open the file through **Data › From 
 ## Settings
 
 Settings is a list of sections: tap a section's header to open or close it.
+The sections stand in groups, what is changed most often first: **Practice**, **Headset**, **Appearance**, **Profile and data** and **Help**.
 When the list runs longer than a screen, a round arrow button shows while it scrolls and jumps to its top or its end, as in History.
 
-### User profile
+### Threshold and metric
 
-- The current profile shows at the top.
-- **Existing profiles** are listed above the name field: tap one to switch to it.
-  A short message at the bottom of the screen names the profile you tapped, the current one too.
-- The current profile's first letter shows in a coloured circle at the top right of every screen (Session, History, Settings and a session's detail), each profile in its own colour.
-  It only marks whose sessions and settings you see: tapping it does nothing.
-- Type a new name and tap **Create** to add a profile.
-- If the name already exists, two buttons offer **Use existing** (switch to that profile) or **Change name** (back to the field).
-  Names are unique and case-sensitive.
-- Each profile has its own sessions, settings, programs and formulas.
-  The bin on a row deletes that profile, with all its sessions and settings, after a confirmation that says how many sessions go.
-- Switching profiles is refused while a session runs or connects ("Session in progress"): the session keeps the settings it started with.
-  Stop it first.
-- Switching to another profile clears the last session from the Session screen (it stays in History); if its Session saved card is still open, it closes and keeps the notes you typed.
-
-### Data backup
-
-Settings → **Data backup** saves a copy of your sessions to a file and restores it later.
-
-- **Backup database** saves your current settings, then writes a transaction-safe copy of the whole database (all profiles).
-  The suggested file name carries the profile name and the date and time, e.g. `eeg_backup_Anna_2026-09-29_17-49.db`; a name already there gets a number.
-  You choose where: on Android in the system's save dialog (Downloads, Documents, a cloud drive...), on desktop in a file dialog that starts in your Documents folder.
-  A short message names the file saved.
-- **Restore database**: pick a backup file.
-  On desktop the dialog starts in your Documents folder; when the app's own folder holds backups saved there by an earlier version, a button shows them.
-  The database in use isn't offered: it is no backup of itself.
-  The app checks it (a SQLite file with `users` and `sessions` tables), asks you to confirm, then replaces the database and exits; relaunch it to see the restored history.
-
-Before restoring, know that:
-- Restore replaces the **entire database, all profiles** on this device, not just the current one, and can't be undone: use Backup first if you want to keep the current state.
-- A backup holds only the database.
-  **Custom sound files** (feedback, reward, session end) are referenced by their path and are **not** included, so on another device those paths may not resolve.
-
-A message that some of what you typed in is damaged names what couldn't be read: programs, saved formulas, the formulas in use or the headset names.
-What can be read stays in Settings, and the damaged data is kept in the app's data, so a database backup holds it too.
+- A slider from 20 to 180 (−/+ by 5), with presets 50, 80, 100, 130 and 160; the same threshold as the Session screen's **Target**.
+- It sets the threshold line on the graphs, the time above threshold and the feedback sound's target.
+- Moving it during a session changes the threshold once the slider stays put for half a second (a drag is one change, at the value it stops on).
+  The feedback sound, Time above threshold, Longest streak and the on-target badge (**Shamatha** or **On target**) follow it, and the graph's threshold line steps at the change, live and later in History.
+  The session keeps each threshold it ran with.
+- With no session running, a new threshold clears the last session from the Session screen (its graphs, numbers, timer and state; it stays in History) and shows the new line.
+  With a program picked the program sets the targets, so moving it changes neither: the line stays at the program's first target, which the next session starts with.
+- During a program session the segments set the targets, so the threshold is locked until it stops: the slider, −/+ and presets are dimmed and don't move, and touching them shows **Session in progress** with the reason.
+- **Time above threshold** and **Longest streak** are measured on the **Metric to train** below, the one that drives the feedback sound; the live graph's legend marks it with **»** when its line is shown.
+  Each session records the metric it was scored on; sessions recorded before the app did that were measured on Meditation.
+- **Metric to train**: Shamatha, NeuroSky meditation, NeuroSky attention or Custom formula, which of the three picked with the **1**, **2**, **3** buttons.
+  If that slot has no valid formula, Shamatha drives the sound.
+  While a session runs or connects, this choice and the formula in the selected slot are locked: a session is scored on one metric from start to stop.
+  The other formula slots and the threshold stay editable.
+  A program session, scored on its segments' metrics, leaves the metric and the slots free (its threshold is locked, see above).
 
 ### Programs
 
@@ -458,39 +440,6 @@ If you used programs before, everything you had is there: a program you had chan
 - In History a program session's detail shows the lines the Session screen showed while it ran, the formula lines too (**Program: \<name\>**), each segment's line coloured as it was during the session;
   a simple session opened next shows your own series again.
 
-### Device
-
-- The connection status and the selected headset.
-- **Scan paired devices** lists the paired Bluetooth devices, each with its name and address: every MindWave has the same Bluetooth name.
-  When there is no MindWave among them, it says where to pair one.
-- Tap a device to use it.
-  The row of the headset in use is filled, and the connected one shows a Bluetooth sign.
-  You can't switch headsets while a session runs or connects.
-- **Name a headset**: tap the pencil on its row, type a name and tap **Save** (or Enter).
-  The name is the same for every profile on the phone and shows in the device status, on the Session screen and in the names of new sessions.
-  Leave it blank to go back to the Bluetooth name.
-- **Try a demo session** starts one session without a headset (see [Demo Session](#demo-session)).
-- **Locked-screen sessions** (Android): whether battery optimisation applies to the app, with the buttons that open the phone's settings (see Locked-screen sessions above).
-- **Show diagnostics** opens a report on the app, the headset and the paired devices, to read first; **Copy** copies it, to paste where you ask for help.
-
-### Threshold
-
-- A slider from 20 to 180 (−/+ by 5), with presets 50, 80, 100, 130 and 160; the same threshold as the Session screen's **Target**.
-- It sets the threshold line on the graphs, the time above threshold and the feedback sound's target.
-- Moving it during a session changes the threshold once the slider stays put for half a second (a drag is one change, at the value it stops on).
-  The feedback sound, Time above threshold, Longest streak and the on-target badge (**Shamatha** or **On target**) follow it, and the graph's threshold line steps at the change, live and later in History.
-  The session keeps each threshold it ran with.
-- With no session running, a new threshold clears the last session from the Session screen (its graphs, numbers, timer and state; it stays in History) and shows the new line.
-  With a program picked the program sets the targets, so moving it changes neither: the line stays at the program's first target, which the next session starts with.
-- During a program session the segments set the targets, so the threshold is locked until it stops: the slider, −/+ and presets are dimmed and don't move, and touching them shows **Session in progress** with the reason.
-- **Time above threshold** and **Longest streak** are measured on the **Metric to train** below, the one that drives the feedback sound; the live graph's legend marks it with **»** when its line is shown.
-  Each session records the metric it was scored on; sessions recorded before the app did that were measured on Meditation.
-- **Metric to train**: Shamatha, NeuroSky meditation, NeuroSky attention or Custom formula, which of the three picked with the **1**, **2**, **3** buttons.
-  If that slot has no valid formula, Shamatha drives the sound.
-  While a session runs or connects, this choice and the formula in the selected slot are locked: a session is scored on one metric from start to stop.
-  The other formula slots and the threshold stay editable.
-  A program session, scored on its segments' metrics, leaves the metric and the slots free (its threshold is locked, see above).
-
 ### Audio
 
 - **Feedback sound** (below the threshold): its button opens a picker:
@@ -519,18 +468,6 @@ If you used programs before, everything you had is there: a program you had chan
 - **Bell for sinking**, **Chime for subtle distraction** and **Warble for a lost connection** turn those alerts on (all off by default).
 - The volume rises on a log curve: quickly at first, then flattening (max 0.3).
 
-### Display
-
-- **Text size**: **Normal**, **Large** (125 %) or **Larger** (150 %), for every text in the app; it applies at once.
-- **Scored line colours**: how the line of the metric you train on is coloured on the graphs (the Session screen's, and a session's in History).
-  **Mono** gives it its own colour; a gradient colours it by its value from 0 to 200: **Blue › Red** (the default), **Viridis**, **Plasma**, **Turbo**, **Red › Green** or **Mirrored** (the rainbow from violet at 0 to red at 100 and back to violet at 200, so the colour shows how far a value is from 100).
-  A gradient keeps every part of the line readable on the current theme.
-  In a program each part of the graph colours the line its segment trained, and a new segment leaves what is already drawn as it was.
-  It applies at once.
-- **Line width**: a slider from 0.5 to 4.0, with presets.
-- **Rotate screen** (desktop): each tap turns the screen 90° (0, 90, 180, 270).
-- **Marker hotkey** (desktop): the key that places a marker.
-
 ### Custom formulas
 
 A custom formula is a metric of your own, made from the bands and scores.
@@ -549,16 +486,76 @@ A saved formula with an error (one saved before Save checked it) can't go into a
 Exporting again keeps the earlier file; one exported in the same minute gets a number.
 
 To put a saved formula into a slot without opening Settings, tap **Choose…** on that slot's row in the live metrics graph's series list.
-Settings → Threshold picks which slot drives the feedback sound.
+Settings → Threshold and metric picks which slot drives the feedback sound.
 
 All three formula series share one Y-axis (0–200, reference line at 100), so keep their values in a range comparable to the other metrics.
 
 A session's detail **replays the formulas that were active during it**: it recomputes them from the stored band powers, so you see the names and values you saw live.
 
-### Theme
+### Device
 
-Four colour themes: **Dark blue** (default), **Dark green**, **Light cream** and **Light green**.
-A change applies at once.
+- The connection status and the selected headset.
+- **Scan paired devices** lists the paired Bluetooth devices, each with its name and address: every MindWave has the same Bluetooth name.
+  When there is no MindWave among them, it says where to pair one.
+- Tap a device to use it.
+  The row of the headset in use is filled, and the connected one shows a Bluetooth sign.
+  You can't switch headsets while a session runs or connects.
+- **Name a headset**: tap the pencil on its row, type a name and tap **Save** (or Enter).
+  The name is the same for every profile on the phone and shows in the device status, on the Session screen and in the names of new sessions.
+  Leave it blank to go back to the Bluetooth name.
+- **Try a demo session** starts one session without a headset (see [Demo Session](#demo-session)).
+- **Locked-screen sessions** (Android): whether battery optimisation applies to the app, with the buttons that open the phone's settings (see Locked-screen sessions above).
+- **Show diagnostics** opens a report on the app, the headset and the paired devices, to read first; **Copy** copies it, to paste where you ask for help.
+
+### Display
+
+- **Theme**: **Dark blue** (the default), **Dark green**, **Light cream** or **Light green**; it applies at once.
+- **Text size**: **Normal**, **Large** (125 %) or **Larger** (150 %), for every text in the app; it applies at once.
+- **Scored line colours**: how the line of the metric you train on is coloured on the graphs (the Session screen's, and a session's in History).
+  **Mono** gives it its own colour; a gradient colours it by its value from 0 to 200: **Blue › Red** (the default), **Viridis**, **Plasma**, **Turbo**, **Red › Green** or **Mirrored** (the rainbow from violet at 0 to red at 100 and back to violet at 200, so the colour shows how far a value is from 100).
+  A gradient keeps every part of the line readable on the current theme.
+  In a program each part of the graph colours the line its segment trained, and a new segment leaves what is already drawn as it was.
+  It applies at once.
+- **Line width**: a slider from 0.5 to 4.0, with presets.
+- **Rotate screen** (desktop): each tap turns the screen 90° (0, 90, 180, 270).
+- **Marker hotkey** (desktop): the key that places a marker.
+
+### User profile
+
+- The current profile shows at the top.
+- **Existing profiles** are listed above the name field: tap one to switch to it.
+  A short message at the bottom of the screen names the profile you tapped, the current one too.
+- The current profile's first letter shows in a coloured circle at the top right of every screen, each profile in its own colour.
+  Tap it, on any screen, to open this section: to switch to another profile or add one.
+- Type a new name and tap **Create** to add a profile.
+- If the name already exists, two buttons offer **Use existing** (switch to that profile) or **Change name** (back to the field).
+  Names are unique and case-sensitive.
+- Each profile has its own sessions, settings, programs and formulas.
+  The bin on a row deletes that profile, with all its sessions and settings, after a confirmation that says how many sessions go.
+- Switching profiles is refused while a session runs or connects ("Session in progress"): the session keeps the settings it started with.
+  Stop it first.
+- Switching to another profile clears the last session from the Session screen (it stays in History); if its Session saved card is still open, it closes and keeps the notes you typed.
+
+### Data backup
+
+Settings → **Data backup** saves a copy of your sessions to a file and restores it later.
+
+- **Backup database** saves your current settings, then writes a transaction-safe copy of the whole database (all profiles).
+  The suggested file name carries the profile name and the date and time, e.g. `eeg_backup_Anna_2026-09-29_17-49.db`; a name already there gets a number.
+  You choose where: on Android in the system's save dialog (Downloads, Documents, a cloud drive...), on desktop in a file dialog that starts in your Documents folder.
+  A short message names the file saved.
+- **Restore database**: pick a backup file.
+  On desktop the dialog starts in your Documents folder; when the app's own folder holds backups saved there by an earlier version, a button shows them.
+  The database in use isn't offered: it is no backup of itself.
+  The app checks it (a SQLite file with `users` and `sessions` tables), asks you to confirm, then replaces the database and exits; relaunch it to see the restored history.
+
+Before restoring, know that:
+- Restore replaces the **entire database, all profiles** on this device, not just the current one, and can't be undone: use Backup first if you want to keep the current state.
+- A backup holds only the database.
+  **Custom sound files** (feedback, reward, session end) are referenced by their path and are **not** included, so on another device those paths may not resolve.
+
+A message that some of what you typed in is damaged names what couldn't be read: programs, saved formulas, the formulas in use or the headset names.
+What can be read stays in Settings, and the damaged data is kept in the app's data, so a database backup holds it too.
 
 ### Help & troubleshooting
 

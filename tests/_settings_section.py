@@ -7,8 +7,8 @@ from app.ui.widgets.accordion import ThemedAccordion
 
 
 def settings_section(build: Callable, title: str = "Section"):
-    """`build(section, scroll)` makes the section object, as SettingsScreen's `_build_ui` does."""
+    """`build(section)` makes the section object, as SettingsScreen does."""
     scroll = ScrollView()
     accordion = ThemedAccordion()
     scroll.add_widget(accordion)
-    return build(accordion.add_section(title, collapsed=True), scroll)
+    return build(accordion.add_section(title, collapsed=True))

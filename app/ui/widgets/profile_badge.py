@@ -1,10 +1,12 @@
-"""The active profile's initial in a circle of its own colour, at the top right of every screen (#121): a mark of whose
-data the screen shows, not a control."""
-from kivy.graphics import Color, Ellipse
+"""The active profile's initial in a circle of its own colour, at the top right of every screen (#121): whose data the
+screen shows, and the way to another profile (#211)."""
+from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.widget import Widget
 
-from app.ui.theme import C, F, S, ThemedLabel, fit_width_to_text, readable_fg
+from app.ui.hooks import Hook
+from app.ui.theme import C, F, S, ThemedLabel, fit_width_to_text
+from app.ui.widgets.styled_button import StyledButton
 
 # Tableau 10's hues without its red (the app's recording and danger) and grey (disabled), its pink turned magenta, away
 # from the red; each at luminance 0.15, where a white letter reads 4.5:1 on it and it reads 3:1 on every theme's
@@ -12,6 +14,7 @@ from app.ui.theme import C, F, S, ThemedLabel, fit_width_to_text, readable_fg
 _COLOURS = ("476F99", "A6580A", "43783B", "945884", "83690D", "3E7571", "BD3389", "866552")
 
 _ROW_MIN = S.TOUCH  # a Back button's height
+_DISC = dp(32)  # over 34 the Session header's names break mid-word on a 300 dp phone at the largest text
 
 
 def profile_colour(user_id: int) -> tuple[float, float, float]:
@@ -25,35 +28,38 @@ def initial(name: str) -> str:
     return next((ch.upper() for ch in name if ch.isalnum()), "?")
 
 
-class ProfileBadge(ThemedLabel):
-    """The circle and its letter, as wide as two letters of the capped small text: it fits a status row."""
+class _Circle(StyledButton):
+    """The button: a circle painted in the middle of its touch box, the letter capped at under half of it."""
 
     def __init__(self) -> None:
-        super().__init__(font_size=F.capped(F.SMALL), bold=True, halign="center", valign="middle",
-                         size_hint=(None, None), pos_hint={"center_y": 0.5})
-        with self.canvas.before:
-            self._paint = Color(0, 0, 0, 0)
-            self._disc = Ellipse()
-        self.bind(pos=self._place, size=self._place, font_size=self._fit)
-        self._fit()
+        super().__init__(font_size=F.capped(F.SMALL), size_hint=(None, None), size=(S.TOUCH, S.TOUCH))
+
+    def painted(self) -> tuple[float, float, float, float]:
+        # Not by its center, which Kivy brings up to date only after the move this is drawn for.
+        return self.x + (self.width - _DISC) / 2, self.y + (self.height - _DISC) / 2, _DISC, _DISC
+
+    def _radius(self) -> float:
+        return _DISC / 2
+
+
+class ProfileBadge(Widget):
+    """The room the circle takes at the end of a row, as wide as it is painted: its touch box reaches past it on both
+    sides, into the page's margin and over the row's gap, and takes no width from the texts beside it."""
+
+    on_open = Hook()  # a tap
+
+    def __init__(self) -> None:
+        super().__init__(size_hint=(None, None), size=(_DISC, S.TOUCH), pos_hint={"center_y": 0.5})
+        self.button = _Circle()
+        self.button.bind(on_release=lambda *_a: self.on_open())
+        self.bind(center=self.button.setter("center"))
 
     def show(self, user_id: int | None, name: str = "") -> None:
-        """The profile's initial in its colour; nothing while no profile is active."""
-        if user_id is None:
-            self.text, self._paint.rgba = "", (0, 0, 0, 0)
-            return
-        fill = profile_colour(user_id)
-        self.text = initial(name)
-        self._paint.rgba = (*fill, 1)
-        self.color = self.disabled_color = readable_fg(fill)
-
-    def _fit(self, *_args) -> None:
-        side = round(self.font_size * 2)
-        self.size = (side, side)
-        self.text_size = (side, side)
-
-    def _place(self, *_args) -> None:
-        self._disc.pos, self._disc.size = self.pos, self.size
+        """The profile's initial in its colour; nothing to see or tap while no profile is active."""
+        self.clear_widgets()
+        if user_id is not None:
+            self.button.text, self.button.bg_color = initial(name), (*profile_colour(user_id), 1)
+            self.add_widget(self.button)
 
 
 def top_row(badge: ProfileBadge, *start, **kwargs) -> BoxLayout:

@@ -29,7 +29,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **Multi-channel audio** — a below-threshold feedback sound (Off, Rain, Tone, or your own wav/mp3/ogg/flac/m4a file) whose volume log-scales with the scored metric;
   a reward sound that fades in above the threshold (Off, Rain, Tone, Crickets — a soft chirp about every 10 s — or a file);
   a tingsha bell for sinking, a chime for subtle distraction and a warble for a lost connection.
-  Settings → Audio picks the sounds; Settings → Threshold picks the metric that drives the feedback and reward sounds:
+  Settings → Audio picks the sounds; Settings → Threshold and metric picks the metric that drives the feedback and reward sounds:
   Shamatha, NeuroSky meditation, NeuroSky attention or a custom formula's slot (1/2/3; an invalid slot falls back to Shamatha).
 - **Scoring against the threshold in force** — moving the threshold during a session moves the feedback sound, the time above the threshold, the longest streak and the on-target badge (Shamatha or On target) together, once the slider stays put for half a second;
   every recorded tick stores the metric it was scored on, its value and the threshold in force (also in a shared session's file), and the session cards list the thresholds in order ("70 › 85").
@@ -44,7 +44,8 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
   a ThinkGear parser (8 band powers, attention, meditation, signal quality, 512 Hz raw wave) on a background reader thread that reconnects after a read error.
   At Start the app waits for the connection and the first data and shows its status;
   Settings → Device lists the paired headsets, marks the one in use and the connected one, and lets you name each.
-- **Settings panel** — accordion sections: User profile, Programs, Device, Data backup, Threshold (20-180), Audio, Display, Custom formulas, Theme, and Developer tools in a debug build, with the help under them;
+- **Settings panel** — accordion sections in groups, what is changed most often first:
+  Practice (Threshold and metric, 20-180; Programs; Audio; Custom formulas), Headset (Device), Appearance (Display, with the theme), Profile and data (User profile; Data backup), Help, with Developer tools in a debug build;
   preset buttons under the sliders; settings are saved per profile.
   The help shows in Ukrainian on a phone set to Ukrainian, English otherwise.
   Display holds the text size (Normal / Large / Larger), the scored line's colours (mono or one of six gradients), line width and, on a desktop, screen rotation and the marker hotkey.
@@ -62,7 +63,7 @@ Inspired by the [EEG meditation research and Vernihor formula](https://scripture
 - **Demo session** — one session on a simulated signal, to try the app without a headset: marked DEMO on its graphs and left out of History's charts and totals;
   NeuroSky-compatible band powers from a state machine (relaxed, focused, drowsy, distracted, deep calm) with smooth transitions, a 512 Hz synthesized raw waveform and eSense values.
 - **User profiles** — sessions, settings, formulas and headset per profile; the last profile opens at start, and the app can't be used without one;
-  every screen shows the active profile's first letter in a circle of its own colour.
+  every screen shows the active profile's first letter in a circle of its own colour, and a tap on it opens the profiles.
 - **Session guards** — Start needs a profile and, with no headset selected, scans the paired ones first; every ending (Stop, timer, lost signal) saves the session.
 - **Navigation** — 3-tab bottom navigation (Session / History / Settings) with Material Design icons.
 - **First run** — create a profile or pick an existing one, so a restored database doesn't lose history;

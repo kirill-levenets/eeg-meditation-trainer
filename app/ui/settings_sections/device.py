@@ -1,11 +1,9 @@
 """Settings → Device: the connection status, the paired MindWaves to pick from (each can be renamed), a demo session, what may
 close a locked session (Android) and the diagnostics copy."""
 
-from kivy.clock import Clock
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
-from app.logger import logger
 from app.ui.device_labels import MAX_DEVICE_ALIAS, device_row_text
 from app.ui.hooks import Hook
 from app.ui.theme import (
@@ -26,8 +24,7 @@ DEMO_NOTE = "To try the app without a headset: one session on a simulated signal
 
 
 class DeviceSection:
-    """Builds the section's content into `section` and reports the user's actions through its callbacks; `scroll` is
-    the Settings scroll view, which focus_device_section brings the section into."""
+    """Builds the section's content into `section` and reports the user's actions through its callbacks."""
 
     on_demo_session = Hook()
     on_scan_devices = Hook()
@@ -38,8 +35,7 @@ class DeviceSection:
     on_battery_settings = Hook()
     on_maker_settings = Hook()
 
-    def __init__(self, section, *, scroll) -> None:
-        self._scroll = scroll
+    def __init__(self, section) -> None:
         self._bt_devices: dict[str, dict] = {}  # address -> the listed device, with the alias its user gave it
         self._bt_rows: dict[str, StyledButton] = {}
         self._bt_pencils: dict[str, StyledButton] = {}
@@ -245,25 +241,7 @@ class DeviceSection:
         self._device_picker_banner.text = ""
 
     def focus_device_section(self, message: str = "") -> None:
-        """Open the Device accordion, scroll it into view, and surface a prompt.
-
-        Used when the app needs the user's attention on device selection — e.g.
-        multiple MindWave devices paired, or a scan returned zero results and we
-        want the user to retry / check permissions.
-        """
-        if hasattr(self, "_device_section") and self._device_section is not None:
-            self._device_section.open()
-        self._device_picker_banner.text = message  # the banner over the device list; none for no message
-
-        def _scroll(_dt):
-            scroll = self._scroll
-            section = getattr(self, "_device_section", None)
-            if scroll is not None and section is not None:
-                try:
-                    scroll.scroll_to(section)
-                except Exception as e:  # noqa: BLE001 - the section is open and its banner shown, just not scrolled to
-                    logger.warning(f"Couldn't scroll Settings to the Device section: {e}")
-
-        # Defer to next frame so the section's expanded height is laid out
-        # before we ask the ScrollView to bring it into view.
-        Clock.schedule_once(_scroll, 0)
+        """Its fold open at the top of the page, with `message` over the device list: Start needs the user's pick, several
+        MindWaves being paired."""
+        self._device_picker_banner.text = message  # none for no message
+        self._device_section.open_at_top()

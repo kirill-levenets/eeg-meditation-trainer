@@ -16,9 +16,9 @@ A new profile gets tips on the Session screen, one at a time, each beside what i
 
 The app compares one score with one number all the time: the score you train and its target, also called the threshold. On the graph the target is the level line. If you hold it nearly all the time, raise it; if you hardly ever do, lower it.
 
-Tap Target in the stats row to set it (Settings › Threshold is the same one). During a session it changes at once, Settings' slider once it rests for half a second: the sound, the stats and the badge follow it, and the graph's line steps there. In a program the segments set the targets: yours is locked until it stops.
+Tap Target in the stats row to set it (Settings › Threshold and metric is the same one). During a session it changes at once, Settings' slider once it rests for half a second: the sound, the stats and the badge follow it, and the graph's line steps there. In a program the segments set the targets: yours is locked until it stops.
 
-The sound, the time on target and the streaks count the same score: Settings › Threshold › Metric to train. It is marked » under the graph when its line is shown. It can't change while a session runs (a program uses its segments' metrics instead).
+The sound, the time on target and the streaks count the same score: Settings › Threshold and metric › Metric to train. It is marked » under the graph when its line is shown. It can't change while a session runs (a program uses its segments' metrics instead).
 
 In the stats row, Live shows the score now, its target and the streak you are in. Avg shows the average, the time on target and the longest streak.
 
@@ -200,7 +200,7 @@ A finished session's graph keeps the lines it recorded. A formula you apply whil
 
 A formula is written with + - * / and ( ), as in alpha1 / (beta1 + 1), and functions such as sqrt, log, min and max. It can use band powers (alpha1, alpha2, beta1, beta2, theta, delta, gamma1, gamma2, and the sums alpha, beta, gamma), normalized bands (alpha_norm etc.), sqrt-normalized bands (s_alpha1, s_beta2 etc.), computed scores (shamatha_score, meditation_score, distraction, sinking), and windowed avg(expr, N).
 
-One slot can drive the feedback sound. Select it with the [1][2][3] buttons under the "Custom formula" option in Settings › Threshold. If that slot's formula is invalid, audio falls back to shamatha.
+One slot can drive the feedback sound. Select it with the [1][2][3] buttons under the "Custom formula" option in Settings › Threshold and metric. If that slot's formula is invalid, audio falls back to shamatha.
 
 All three formula series share one Y-axis (0–200, reference line at 100). Keep your formula output in a range comparable to the other metrics so the graph stays readable.
 
@@ -210,7 +210,7 @@ A session's detail replays its own formulas: opening a past session shows the na
 
 ## [look] Theme, text size and line colours
 
-Settings › Theme has 4 colour themes: Dark blue (default), Dark green, Light cream and Light green.
+Settings › Display › Theme has 4 colour themes: Dark blue (default), Dark green, Light cream and Light green.
 
 Settings › Display › Text size makes every text larger: Normal, Large (125%) or Larger (150%).
 
@@ -222,7 +222,7 @@ Each takes effect at once, and each profile keeps its own.
 
 If you've used the app before and reinstall (or move to a new device by restoring a backup), your existing profiles are shown when you create a profile. Tap an existing profile to keep using it, or type a new name to start fresh. Names must be unique — if you type a name that exists, you'll be offered a "Use existing" / "Change name" choice.
 
-Your profile's first letter shows in a coloured circle at the top right of every screen, each profile in its own colour. A switch names the new profile at the bottom of the screen.
+Your profile's first letter shows in a coloured circle at the top right of every screen, each profile in its own colour. Tap it to switch profiles or add one: it opens Settings › User profile. A switch names the new profile at the bottom of the screen.
 
 You can't switch profiles while a session is running or connecting — stop the session first. Switching to another profile clears the last session from the Session screen; it stays in History.
 

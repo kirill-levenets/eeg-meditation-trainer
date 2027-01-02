@@ -58,7 +58,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Only Start sends the user to Settings → Device.**
   Start with no headset selected, or without the Bluetooth permission, runs `find_paired` and `adopt` itself:
   a headset then selected (the profile's own, the single MindWave, or one picked in Settings while it scanned) connects once Bluetooth is allowed;
-  several MindWaves route the user to Settings → Device, where `DeviceSection.focus_device_section(message)` expands the section, scrolls it into view and shows a "pick one" banner over a list of only the matching devices;
+  several MindWaves route the user to Settings → Device, where `DeviceSection.focus_device_section(message)` opens the section at the top of the page and shows a "pick one" banner over a list of only the matching devices;
   none gets a retry screen, with Try a demo session between Retry and Close (`SessionControls._after_scan`); a selected headset that fails to connect gets one without it.
   Its result does nothing for a Start already ended or replaced (its run is no longer `RunningSession.run`), and ends the Start (`SessionControls.cancel`) when another profile was picked while it scanned.
   An empty listing doesn't say why (nothing paired, Bluetooth off, the permission refused), so its texts, on the retry screen and in Settings → Device, name both: Bluetooth on and allowed, then the pairing.

@@ -24,11 +24,12 @@ Add a new shared function or widget here in the change that adds it.
 - toast `_toast` (`ctx.toast`), with Undo for what a delete took `ctx.toast(message, undo=...)`
 - modal surface `paint_panel`, outline `theme.outline`
 - screen background `fill_background`
-- fold button `folds.FoldChevron`, the chevron of a row that opens a page `rows.row_chevron`, such a row among Settings' folds `ThemedAccordion.add_link`
+- fold button `folds.FoldChevron`, the chevron of a row that opens a page `rows.row_chevron`, such a row among Settings' folds `ThemedAccordion.add_link`, a group's heading over them `ThemedAccordion.add_group`
 - a switch between views `widgets.choice_toggle.ChoiceToggle`, an option's switch or a radio `checkbox_row`
 - a long list's jump to its top or end `widgets.scroll_jump.ScrollJump`
 - a scrolled page whose content changes `widgets.scroll_jump.StableScrollView`
-- a screen's top row with the profile's badge `profile_badge.top_row` / `title_row`
+- a screen's top row with the profile's badge `profile_badge.top_row` / `title_row`; a Settings section opened from another screen `_AccordionSection.open_at_top`
+- a setting's name over a control that holds only its choices `settings_sections.common.setting_heading`
 - text of any length `theme.wrapped_label`; label height `fit_height_to_text`, a layout's `fit_height_to_children`, a message set later `message_label`, text placed in its box `text_fills_box`, wrapped at its width `text_wraps_at_width`
 - label width `fit_width_to_text`, text cut to a width `theme.fit_to_width`, one line of a row `theme.one_line_label`
 - row height `fit_row_to_text`

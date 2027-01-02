@@ -83,7 +83,10 @@ They are Apple's eight ([design principles](https://developer.apple.com/design/h
     *Check:* `tests/test_power_exemption.py` for the locked-screen alert, `tests/test_profile_headset.py` for the Bluetooth card; review of the first start and of every Start.
 17. An option a task needs lives on the task's screen; Settings holds the general, rarely changed ones ([settings](https://developer.apple.com/design/human-interface-guidelines/settings)).
     What has its control there has no second one in Settings, unless it is a profile's standing value (the threshold).
-    *Check:* what is set before or during most sessions (the duration, the threshold) has a control on the Session screen.
+    A new section of Settings goes into the group of what the user is doing (practising, setting the headset up, changing how the app looks, keeping profiles and data, looking for help);
+    the groups, and the sections in each, run from what is changed most often to least.
+    An option goes into the section a user would look in before a section is made for it: the theme is in Display.
+    *Check:* what is set before or during most sessions (the duration, the threshold) has a control on the Session screen; the order, `tests/test_settings_by_build.py`.
 18. Something shows at once while content loads, and the rest of the app stays usable ([loading](https://developer.apple.com/design/human-interface-guidelines/loading)).
     *Check:* review.
 

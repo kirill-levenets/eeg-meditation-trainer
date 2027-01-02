@@ -1,15 +1,14 @@
-"""Settings → Threshold: the threshold slider with its steps and presets, and the metric that drives the sound (a
+"""Settings → Threshold and metric: the threshold slider with its steps and presets, and the metric that drives the sound (a
 custom formula's slot included). Two owners, so two classes in the one fold."""
 
 from collections.abc import Callable
 
-from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app.config import METRICS
 from app.ui.hooks import Hook
-from app.ui.settings_sections.common import checkbox_row
-from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_children, fit_width_to_text, text_fills_box
+from app.ui.settings_sections.common import checkbox_row, setting_heading
+from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_children, fit_width_to_text
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.rows import PresetRow, SliderRow
 
@@ -68,10 +67,7 @@ class MetricPicker:
     on_formula_index = Hook()
 
     def __init__(self, section) -> None:
-        heading = ThemedLabel(text="Metric to train", font_size=F.BODY, size_hint_y=None, height=dp(24),
-                              color=C.TEXT_SECONDARY, halign="left")
-        text_fills_box(heading)
-        section.add_widget(heading)
+        section.add_widget(setting_heading("Metric to train"))
         self._radios = {}
         radios = BoxLayout(orientation="vertical", size_hint_y=None)  # one choice's options touch (ui-design.md, rule 3)
         fit_height_to_children(radios)

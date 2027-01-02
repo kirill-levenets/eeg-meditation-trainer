@@ -428,7 +428,7 @@ def test_the_locked_controls_take_no_touch_and_each_touch_says_why():
     Window.add_widget(screen)
     try:
         next(x for x in screen.walk() if type(x).__name__ == "_AccordionSection"
-             and x._header.text == "Threshold").open()
+             and x._header.text == "Threshold and metric").open()
         for _ in range(8):
             EventLoop.idle()
         slider_row, presets = screen.threshold._controls

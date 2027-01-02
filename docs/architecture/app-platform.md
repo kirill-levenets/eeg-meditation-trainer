@@ -34,7 +34,8 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   `Profiles.on_switch` to another profile is refused through `SessionControls.refused` while `RunningSession.live()` ("Session in progress", the picker snapped back via `Profiles.refresh`):
   the running session owns its loaded timer/threshold/sound settings and saves under the profile it started with.
   Any other pick there, the active profile's own too, answers with a toast that names the profile (#121).
-  Every screen marks the active profile at its top right with a `ProfileBadge` (`app/ui/widgets/profile_badge.py`): its initial in a circle of its own colour, a mark and not a control;
+  Every screen marks the active profile at its top right with a `ProfileBadge` (`app/ui/widgets/profile_badge.py`): its initial in a circle of its own colour;
+  a tap opens Settings → User profile (`_show_profiles`), during a session too, where the switch is what is refused;
   `_activate_user` draws the badges and `_deactivate_user` clears them (`_show_profile`), so no path that changes the profile can leave a screen naming another.
 - `DatabaseManager.create_user` raises `UserExistsError(user_id, name)` on a duplicate.
   The first-run popup and Settings → User profile use the shared `UserPickerForm` widget (`app/ui/widgets/user_picker.py`);

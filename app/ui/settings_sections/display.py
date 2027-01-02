@@ -2,13 +2,13 @@
 and the marker hotkey."""
 
 from kivy.core.window import Keyboard, Window
-from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 
 from app import android_jni
 from app.ui.hooks import Hook
 from app.ui.line_colours import LINE_COLOURS, MONO, GradientStrip
 from app.ui.line_colours import OPTIONS as LINE_OPTIONS
+from app.ui.settings_sections.common import setting_heading
 from app.ui.theme import TEXT_SIZES, C, F, S, ThemedLabel, TouchSlider, fit_row_to_text, text_fills_box
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.styled_button import StyledButton
@@ -49,15 +49,9 @@ class DisplaySection:
             self._build_rotation(section)
             self._build_marker_hotkey(section)
 
-    @staticmethod
-    def _heading(section, text: str) -> None:
-        label = ThemedLabel(text=text, font_size=F.BODY, color=C.TEXT, halign="left", size_hint_y=None, height=dp(28))
-        text_fills_box(label)
-        section.add_widget(label)
-
     def _build_text_size(self, section) -> None:
         """Text size: every font in the app, applied at once (F.set_scale)."""
-        self._heading(section, "Text size")
+        section.add_widget(setting_heading("Text size"))
         self._text_size_presets = PresetRow(items=[(name, scale) for scale, name in TEXT_SIZES],
                                             callback=self._on_text_size_pressed)
         section.add_widget(self._text_size_presets)
@@ -66,7 +60,7 @@ class DisplaySection:
 
     def _build_line_colours(self, section) -> None:
         """Scored line colours (#94): the trained series in its own colour or a gradient by value, on every graph."""
-        self._heading(section, "Scored line colours")
+        section.add_widget(setting_heading("Scored line colours"))
         per_row = 3  # a grid: the last row's buttons in its middle cells
         self._line_colour_rows = [PresetRow(items=[(label, name) for name, label in LINE_OPTIONS[i:i + per_row]],
                                             callback=self._on_line_colours_pressed, cells=per_row)

@@ -1,5 +1,5 @@
 """Pieces more than one Settings section builds with: the sound file chooser, the sound picker with its Custom
-file choice, a saved formula's name and the checkbox row."""
+file choice, a saved formula's name, a setting's heading and the checkbox row."""
 import os
 from collections.abc import Callable
 
@@ -10,7 +10,7 @@ from app import android_jni
 from app.config import APP
 from app.crash_handler import report_soft_error
 from app.storage import android_saf as _saf
-from app.ui.theme import C, F, S, ThemedLabel, fit_row_to_text
+from app.ui.theme import C, F, S, ThemedLabel, fit_height_to_text, fit_row_to_text
 from app.ui.widgets.check_box import ThemedCheckBox
 from app.ui.widgets.popups import ThemedFileChooser, file_dialog, pick_one_popup
 from app.ui.widgets.styled_button import StyledButton
@@ -82,6 +82,13 @@ def saved_formula_label(index: int, entry: dict) -> str:
     """A saved formula as its list row, a segment's metric picker and its delete confirmation name it: its name, or
     its text when it has none."""
     return entry.get("name") or entry.get("formula", "")[:30]
+
+
+def setting_heading(text: str) -> ThemedLabel:
+    """The name over a setting whose control holds only its choices."""
+    label = ThemedLabel(text=text, font_size=F.BODY, color=C.TEXT, halign="left", size_hint_y=None)
+    fit_height_to_text(label, extra=S.GAP)
+    return label
 
 
 def checkbox_row(text: str, **checkbox_kwargs) -> tuple[BoxLayout, ThemedCheckBox]:
