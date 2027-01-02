@@ -8,7 +8,9 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 - **Session screen** (`live_session.py`): its parts in `session_sections/`, built by the screen and reached as its attributes, and a warning over the graph:
   a low headset battery, mains noise, or why a check ended the session (`show_alert`) lies on a panel over the top of the graph, a finger's room under the view switch, and moves nothing: a line in the page's flow pushed the graph down mid-session;
   a tap puts it away (it covers the graph's buttons), and the next warning or the next start decides again;
-  `header` (`SessionHeader`: the headset, the clock, the state or the Shamatha pill, and the profile's badge; as tall as the badge, the headset's name or the tallest state name at the state's width (`_fit_height`), so a state change mid-session never moves the page),
+  `header` (`SessionHeader`: the headset, the clock, the state or the Shamatha pill, and the profile's badge;
+  as tall as the badge's touch box, or the headset's name or the tallest state name at the state's width where that, with 4 dp over and under it, is taller (`_fit_height`), so a state change mid-session never moves the page;
+  the page has no margin above it, as the badge's circle is drawn 8 dp in from its touch box),
   `graphs` (`LiveGraphs`: Metrics, the metrics graph and its legend, or EEG signal, the waveform, the band power and its legend, behind their switch, inline, no separate screen;
   the view shown is the one in its area, and only its graphs draw; the training mark, the raw feed, the mirror reload, `on_lines_shown`),
   `stats` (`StatsStrip`), `controls` (`ControlBar`, a hook per tap; `picker`, its `StartPicker`, [programs](programs.md#the-picker-beside-start)),
@@ -33,7 +35,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   the second tap of a double tap on Start would pause the session it started, or ask to stop it;
   and the page's ScrollView hands a quick tap down only as the finger lifts, so one on Pause as the timer ends the session would press Start, through the end card.
   A button that left the bar under a held finger reports nothing either (`_report`).
-  Adaptive landscape layout: `_graph_height` gives the graph what the page leaves it under the stats and the controls when that is at least `dp(320)` (the desktop's default 800x600 window leaves at least 320 at every text size), else the viewport's height, the page scrolling (never under `dp(240)`).
+  Adaptive landscape layout: `_graph_height` gives the graph what the page leaves it under the stats and the controls when that is at least `dp(300)` (the desktop's default 800x600 window, the tabs under it, leaves 309 at the largest text size), else the viewport's height, the page scrolling (never under `dp(240)`).
   The bottom bar lives inside the body ScrollView.
 - **The Session screen shows one profile's session.**
   `ShownSession` (`app/ui/shown_session.py`, the app's `_shown`) is that session: its `owner` is the profile whose session the screen shows (graphs, readout, end card), set at Start (`take`), cleared when the start never became a session (a Cancel, a wait's give-up) (the Start already emptied the display).
@@ -100,12 +102,15 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
 ## Settings screen
 
 - **Settings screen** (`settings_screen.py`): its title and the profile's badge (`profile_badge.title_row`, pinned above the folds), then `ThemedAccordion` sections:
-  User profile, **Programs**, Device, Data backup, Threshold (max 180), Audio, Display, Custom formulas, Theme, Developer tools; the last row, Help & troubleshooting, opens a screen of its own (`ThemedAccordion.add_link`, [below](#help)).
+  Practice (Threshold and metric, max 180; **Programs**; Audio; Custom formulas), Headset (Device), Appearance (Display), Profile and data (User profile; Data backup), Help; where a new one goes is rule 17 of [ui-design](ui-design.md).
+  A group is its heading (`ThemedAccordion.add_group`, a label that takes no tap) and the rows added after it; every group has one, those of one section too: without it such a section reads as part of the group above.
+  No section is open until the user opens one, and it stays open while the app runs; one reached from another screen (Programs from the picker beside Start, Device when Start finds several headsets, User profile from the badge) opens at the top of the page (`open_at_top`).
+  Help's row, Help & troubleshooting, opens a screen of its own (`ThemedAccordion.add_link`, [below](#help)).
   Developer tools (crash triggers) is there only in a debug build (`android_jni.debug_build`): an APK a developer can attach to, or a desktop run from the source.
   Every fold is its own class in `settings_sections/`, built into its accordion section, reporting the user's actions through its hooks and reached as an attribute of the screen:
   `.profile` `ProfileSection`, `.device` `DeviceSection`, `.backup` `BackupSection`, `.audio` `AudioSection`, `.display` `DisplaySection`, `.formulas` `FormulaSection`, `.theme` `ThemeSection`, and the Developer tools section;
-  the Threshold fold holds two, `.threshold` `ThresholdSlider` (the slider, its steps and presets, its lock while a program runs) and `.metric` `MetricPicker` (the sound's metric), because two owners use them: the threshold the session's controls and Start, the metric `AudioMetric`;
-  so does the Audio fold, `.audio` and `.timer_sound` `TimerSound` (the session end sound and its Test); `.programs` is `ProgramsSection`.
+  the Threshold and metric fold holds two, `.threshold` `ThresholdSlider` (the slider, its steps and presets, its lock while a program runs) and `.metric` `MetricPicker` (the sound's metric), because two owners use them: the threshold the session's controls and Start, the metric `AudioMetric`;
+  so does the Audio fold, `.audio` and `.timer_sound` `TimerSound` (the session end sound and its Test), and the Display fold, `.theme` at its top and `.display`; `.programs` is `ProgramsSection`.
   The screen keeps only the fold order and its on-enter refresh; each part of the app is given the section it owns (`Profiles` the profile section, `BackupFlow` the backup one, `AudioMetric` the picker), as `Headset` is given the device one.
   Its scroll view sits in a `ScrollJump` ([ui-theme](ui-theme.md)): while it scrolls, a round arrow button over its bottom centre jumps to its top or its end.
   The metric picker keeps no copy of the choice: it reads its radios and slot buttons, and the profile's setting is the one owner.
@@ -115,7 +120,7 @@ Hard rules are summarized under **Invariants** in [CLAUDE.md](../../CLAUDE.md); 
   Rotate screen and Marker hotkey, in Display, are built on a desktop only: a phone turns its screen itself, and a tap on its graph sets a marker.
   Graph series are picked on the graph (the series picker); `graph_series.FIRST_RUN_LIVE_SERIES` is only the first-run default set.
   Custom formulas has **three named slots** (Formula 1/2/3, named Custom 1–3 by default), one `FormulaSlot` each (`FormulaSection.slots`): name input, expression input, Apply, Save, and per-slot status.
-  In Threshold, a `[1][2][3]` button group below the "Custom formula" radio selects which slot drives the audio (`MetricPicker.on_formula_index` → `AudioMetric.on_formula_index`).
+  In Threshold and metric, a `[1][2][3]` button group below the "Custom formula" radio selects which slot drives the audio (`MetricPicker.on_formula_index` → `AudioMetric.on_formula_index`).
   **Programs** lists the profile's programs, each opening its page ([programs](programs.md#settings--programs-and-a-programs-page)); which one Start runs, and a timer's length, are picked beside Start only.
 - **Locked-screen sessions** (Settings → Device, Android):
   whether battery optimisation applies to the app and the buttons that open the phone's settings, from `PowerExemption.refresh` ([app-platform](app-platform.md#background-running-android)).

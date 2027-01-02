@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Settings is in groups, what you change most often first** (#211): Practice, Headset, Appearance, Profile and data, Help.
+  Threshold is now "Threshold and metric", the theme is in Display, and all of them are closed until you open one.
+- **The circle with your profile's letter opens the profiles** (#211), from every screen that has it; before, a tap did nothing.
 - **Start is always for your headset, and a demo is one session you ask for** (#209), in place of Use Mock Data, a switch that stayed on until you turned it off, so a session could be recorded on made-up data by accident.
   - With no headset found, Start says so and offers Try a demo session beside Retry; Settings › Device has the same button.
     The next Start looks for the headset again, and a profile that had the switch on is a headset's profile after the update.

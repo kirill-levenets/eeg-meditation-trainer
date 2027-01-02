@@ -93,7 +93,6 @@ class SessionHeader(BoxLayout):
     def __init__(self) -> None:
         super().__init__(size_hint_y=None, spacing=S.GAP_SM)
         self.profile_badge = ProfileBadge()
-        self.profile_badge.bind(height=self._fit_height)  # it follows the text size
         # The headset's and the state's names wrap in their thirds ("Subtle / distraction"), the header as tall as
         # the headset's name or the tallest state name (_fit_height).
         self._device_label = HeadsetLabel(
@@ -143,11 +142,12 @@ class SessionHeader(BoxLayout):
         self._fit_height()
 
     def _fit_height(self, *_args) -> None:
-        """As tall as the badge, the headset's name, or the tallest state name at the state's width, so a state change
-        never moves the page under it, and the text shown whole (one off the list too); the clock's is capped and fits."""
+        """As tall as the badge, or the headset's name or the tallest state name at the state's width with a little room,
+        so a state change never moves the page under it, and the text shown whole (one off the list too); the clock's is
+        capped and fits."""
         state = self._state_label
         tallest = max(text_height(text, state.font_size, state.width, bold=True) for text in _STATE_TEXTS)
-        self.height = max(self.profile_badge.height, tallest, state.height, self._device_label.height)
+        self.height = max(self.profile_badge.height, max(tallest, state.height, self._device_label.height) + 2 * S.GAP_SM)
 
     def update_timer(self, text: str) -> None:
         if self._start_time:

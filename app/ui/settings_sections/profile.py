@@ -18,6 +18,7 @@ class ProfileSection:
     session_counter = Hook(default=0)
 
     def __init__(self, section) -> None:
+        self._section = section
         self._current_label = ThemedLabel(text="Current: none", font_size=F.BODY, color=C.SELECTED, bold=True,
                                           size_hint_y=None, height=dp(24), halign="left")
         text_wraps_at_width(self._current_label)
@@ -32,6 +33,10 @@ class ProfileSection:
         self.picker.populate_users(users)
         name = next((u["name"] for u in users if u["id"] == current_user_id), "none")  # none: the gate is up
         self._current_label.text = f"Current: {name}"
+
+    def reveal(self) -> None:
+        """Its fold open at the top of the page, the others closed."""
+        self._section.open_at_top()
 
     def refresh_counts(self) -> None:
         """Draw the profile rows again: each reads its session count as it is drawn."""

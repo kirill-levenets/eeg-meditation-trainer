@@ -6,7 +6,6 @@ from kivy.metrics import dp
 from kivy.uix.widget import Widget
 
 import app.ui.settings_sections.common as common
-import app.ui.settings_sections.device as device_section
 from app.ui.detail_sections.graphs import detail_graph_data
 from app.ui.graph_kinds import GraphKind
 from app.ui.graph_scroll import GraphAwareScrollView
@@ -372,7 +371,7 @@ class TestSettingsTimerSoundRow(unittest.TestCase):
     loaded path shows on it without counting as a change, and a pick reaches TimerState through the change callback."""
 
     def setUp(self):
-        self.sound = settings_section(lambda section, _scroll: TimerSound(section))
+        self.sound = settings_section(TimerSound)
         self.captured = []
         wire(self.sound, on_change=self.captured.append)
 
@@ -441,7 +440,7 @@ class TestSettingsFormulaSlots(unittest.TestCase):
     slot's Apply and Save report that slot."""
 
     def setUp(self):
-        self.formulas = settings_section(lambda section, _scroll: FormulaSection(section))
+        self.formulas = settings_section(FormulaSection)
 
     def _type(self, idx, name, formula):
         slot = self.formulas.slots[idx]
@@ -556,7 +555,7 @@ class TestSettingsDevicePicker(unittest.TestCase):
     """Multi-device routing surface in Settings' Device section."""
 
     def setUp(self):
-        self.device = settings_section(lambda section, scroll: DeviceSection(section, scroll=scroll))
+        self.device = settings_section(DeviceSection)
 
     def test_focus_device_section_shows_banner_and_opens_section(self):
         # Device section starts collapsed. focus_device_section should open it
@@ -579,14 +578,6 @@ class TestSettingsDevicePicker(unittest.TestCase):
         Clock.tick()
         self.assertEqual(self.device._device_picker_banner.text, "")
         self.assertEqual(self.device._device_picker_banner.height, 0)
-
-    def test_a_failed_scroll_to_the_section_is_logged_not_swallowed(self):
-        with mock.patch.object(device_section.logger, "warning") as warning, \
-                mock.patch.object(self.device._scroll, "scroll_to", side_effect=ValueError("not in its scroll view")):
-            self.device.focus_device_section("Pick one")
-            Clock.tick()
-        warning.assert_called_once()
-        self.assertEqual(self.device._device_picker_banner.text, "Pick one")
 
 
 class TestFilterMindwave(unittest.TestCase):

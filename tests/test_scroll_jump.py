@@ -225,7 +225,6 @@ def test_a_fold_opened_by_a_tap_moves_the_page_without_it(settings):
 def test_a_list_that_fits_has_none():
     holder, screen = _shown(360, 900)
     try:
-        _fold(screen, "User profile")._set_collapsed(True)  # every fold closed: the headers fit
         _frames()
         assert screen._accordion.height < screen._settings_scroll.height
         _finger(_jump(screen), 120)

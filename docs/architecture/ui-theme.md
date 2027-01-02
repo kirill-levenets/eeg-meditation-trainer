@@ -81,7 +81,7 @@ With no active user the first-run popup (the user gate) is shown.
   To save and restore a themed colour use `widget.assigned_color(prop)`: a `list()` copy freezes it.
   Code that keeps colours and unpacks them into canvas `Color`s draws `C.resolve(color)`, a palette colour in the current palette and anything else as it is:
   module-level series dicts like `graph_kinds.METRICS_COLORS` are read once at import, and `ScrollableGraphWidget.series_color` resolves them, so a line and its legend swatch agree.
-  The Settings → Theme highlight is a listener, so it also follows a theme applied by a profile switch.
+  The highlight of Settings → Display's theme is a listener, so it also follows a theme applied by a profile switch.
   `build()` builds the UI in `startup_theme(db)`, the startup profile's theme (see [storage.md](storage.md#per-user-settings)), so loading that profile applies the theme already showing.
   `tests/test_theme_switch.py` shows each screen in one palette from its default view (each screen is built once per module and handed back reset to that view, `tests/_shared_screens.py`);
   it switches and checks every widget colour property and canvas `Color` for a colour from the old palette:
@@ -192,8 +192,10 @@ With no active user the first-run popup (the user gate) is shown.
   Its handlers are hooks (`on_create`, `on_pick`, `on_count`, `on_delete`): unwired, a row shows no session count and no delete button.
   `ChoiceToggle` (`widgets/choice_toggle.py`) is a switch whose every position shows what it picks: one tinted track with a button per choice, the chosen one filled and bold, the others bare in the text colour, so they read on a card as on the screen;
   every switch between views or modes uses it, each with its own button size: the Session screen's Metrics / EEG signal and its stats bar's Live / Avg, History's Weeks / Days,
-  the session detail's Metrics / EEG signal / Band power and its band breakdown's Detailed / Grouped, the Timer / Program of the picker beside Start, Settings › Threshold's formula Slot and Settings › Theme.
-  `ProfileBadge` (`widgets/profile_badge.py`) is the active profile's initial in a circle at a screen's top right, in a screen's top row (`top_row`; `title_row` when the row starts with the screen's title, growing with it).
+  the session detail's Metrics / EEG signal / Band power and its band breakdown's Detailed / Grouped, the Timer / Program of the picker beside Start, Settings › Threshold and metric's formula Slot and Settings › Display's theme.
+  `ProfileBadge` (`widgets/profile_badge.py`) is the active profile's initial in a circle at a screen's top right;
+  its button's circle is painted 32 dp in a 48 dp touch box, and the badge takes only the 32 dp in its row: the box reaches into the page's margin and over the row's gap, since 48 dp taken from the Session header broke its names mid-word on a narrow phone;
+  with no profile it holds no button, and it stands in a screen's top row (`top_row`; `title_row` when the row starts with the screen's title, growing with it).
   A profile's colour is fixed across themes: Tableau 10's hues without its red (the app's recording and danger) and grey, each at luminance 0.15, where a white letter reads 4.5:1 on it and it reads 3:1 on every theme's background;
   a hue lightened or darkened per theme to read on it (`with_contrast`) would drift, the pink into the app's red on a light theme.
   `LoadingOverlay` (`widgets/loading_overlay.py`) is the app-global modal spinner (status + animated dots on the theme's `ModalPanel` over a dim);

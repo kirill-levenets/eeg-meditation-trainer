@@ -39,6 +39,7 @@ from app.ui.settings_screen import SettingsScreen
 from app.ui.theme import F, Icons
 from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.label_picker import ALL, SOME, LabelPicker, PickerRow
+from app.ui.widgets.profile_badge import ProfileBadge
 from app.ui.widgets.tip import TipBubble, TipLayer
 from tests._app import settle
 from tests._context import stub_context
@@ -363,6 +364,8 @@ def _walk(holder, checks, switch: str, to: float) -> list[list]:
         widget = build()
         holder.clear_widgets()
         holder.add_widget(widget)
+        for badge in [w for w in widget.walk() if isinstance(w, ProfileBadge)]:
+            badge.show(1, "Mock")  # with no profile it holds no button
         settle()
         if switch == "before":
             F.set_scale(to)

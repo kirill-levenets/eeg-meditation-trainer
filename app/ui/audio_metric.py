@@ -18,7 +18,7 @@ class AudioMetric:
     def __init__(self, ctx: AppContext, program_run, picker) -> None:
         self._ctx = ctx
         self._program_run = program_run
-        self._picker = picker  # Settings › Threshold's metric picker
+        self._picker = picker  # Settings › Threshold and metric's picker
 
     def scoring_locked(self, doing: str) -> bool:
         """True (after telling the user) while a simple session runs: it is scored on this metric until it stops. A

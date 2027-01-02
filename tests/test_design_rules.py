@@ -60,6 +60,7 @@ from app.ui.widgets.bottom_nav import BottomNav
 from app.ui.widgets.check_box import ThemedCheckBox
 from app.ui.widgets.choice_toggle import ChoiceToggle
 from app.ui.widgets.popups import ModalScrim
+from app.ui.widgets.profile_badge import ProfileBadge
 from app.ui.widgets.rows import PresetRow
 from app.ui.widgets.scroll_jump import ScrollJump
 from app.ui.widgets.styled_button import StyledButton
@@ -530,11 +531,12 @@ def _window_box(widget) -> tuple[float, float, float, float]:
 
 def _outside_their_row(root, where: str) -> set[tuple]:
     """(view, class, its parent's class) of each control drawn past its parent's box, over what is beside it: what a
-    row shorter than its controls' floor does. A scroller's content is meant to run past it."""
+    row shorter than its controls' floor does. A scroller's content is meant to run past it, and the profile's circle
+    past its badge: what is beside it there is _crowded's."""
     outside = set()
     for w in root.walk():
         parent = w.parent
-        if not (_takes_touches(w) and shown(w)) or parent is None or isinstance(parent, ScrollView):
+        if not (_takes_touches(w) and shown(w)) or parent is None or isinstance(parent, (ScrollView, ProfileBadge)):
             continue
         box, room = _window_box(w), _window_box(parent)
         if box[0] < room[0] - dp(1) or box[1] < room[1] - dp(1) or box[2] > room[2] + dp(1) or box[3] > room[3] + dp(1):

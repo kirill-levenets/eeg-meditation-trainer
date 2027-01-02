@@ -285,7 +285,7 @@ def _listed(device, selected, connected) -> dict:
 
 def _settings(selected=BLUE, connected=None) -> SimpleNamespace:
     """The Device section alone, as Settings builds it."""
-    device = settings_section(lambda section, scroll: DeviceSection(section, scroll=scroll))
+    device = settings_section(DeviceSection)
     return SimpleNamespace(device=device, _state=_listed(device, selected, connected))
 
 
